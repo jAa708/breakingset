@@ -37,10 +37,10 @@ const codeOf = e => /device.{0,20}lost|lost.{0,20}device|MapAsync|GPUDevice|inst
 
 let download = null;
 async function load({ files = FILES_AT }) {
-  const c = await check(); if (!c.ok) return say('error', c); if (model) return say('ready', { seconds: 0, stays: true, gpu: c.gpu });
-  const t0 = performance.now(); download = new AbortController(); let last = 0;
+  const mine = download = new AbortController(), c = await check(); if (!c.ok || model) download = null; if (!c.ok) return say('error', c); if (model) return say('ready', { seconds: 0, stays: true, gpu: c.gpu });   // a pause can come before the check ends
+  const t0 = performance.now(); let last = 0;
   try {
-    const box = await bring(files, { signal: download.signal, told: p => { const now = performance.now(); if (now - last > 100 || p.loaded === p.total) { last = now; say('progress', p); } } }); download = null; say('preparing');
+    const box = await bring(files, { signal: mine.signal, told: p => { const now = performance.now(); if (now - last > 100 || p.loaded === p.total) { last = now; say('progress', p); } } }); download = null; say('preparing');
     T ??= await import('./lib/transformers.min.js'); const E = T.env;
     E.allowLocalModels = true; E.allowRemoteModels = false; E.localModelPath = '/'; E.useBrowserCache = false; E.useWasmCache = false; E.useCustomCache = true; E.fetch = async () => new Response(null, { status: 404 });
     E.customCache = { put: async () => {}, match: async u => { const n = /\/?reader-model\/(.+)$/.exec(String(u?.url ?? u))?.[1]; return n ? await box.find(n) : undefined; } };

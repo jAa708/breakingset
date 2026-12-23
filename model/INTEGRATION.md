@@ -30,6 +30,15 @@ The address of the packed files is one constant: `FILES_AT` in `src/where.js`, o
 **Better a repository of models than GitHub Pages.** Pages refuses files over 100 MB (none here), limits a site to 1 GB and has a soft limit of 100 GB a month, which is about 320 first downloads; and each new version would add another 300 MB to the history.
 Hugging Face answers other sites and partial downloads (both checked on 23-Dec-2026), so a cut download goes on there too. Use the address with the commit, never `main`: the hashes in `src/manifest.js` are of one version.
 
+### Publishing the packed files
+1. `python model/train/pack.py …` writes the 15 files and `src/manifest.js`; `python model/train/card.py FILES` adds the card and the licences.
+2. Upload everything in that folder to a public repository of models, as loose files.
+3. The address is `https://huggingface.co/USER/REPOSITORY/resolve/COMMIT/`, with the whole commit and the slash at the end. With `main` instead of the commit, a later change of any file would make the page refuse it, because it checks each hash.
+4. `node model/measure/check_host.mjs ADDRESS` asks for every file as the page does, from another site. It has to end in GOOD; otherwise it says which file fails and why.
+5. Put the address in `FILES_AT` (`src/where.js`).
+
+If the repository is ever withdrawn, the page goes on with the form; whoever had already downloaded the files keeps reading with them.
+
 ## Where it goes
 The library of `ai/` runs in `web/src/ai.worker.js`. A worker can start another, so the reader lives there:
 
@@ -53,7 +62,7 @@ Only the reader job may use this door. It was trained for that alone: do not giv
 |---|---|
 | `{ type: 'check' }` | `{ type: 'check', ok, code, kept: { bytes, total, complete } }`. Downloads nothing. If `ok` is false do not offer the reader: show `WHY[code]` |
 | `{ type: 'load' }` | `{ type: 'progress', loaded, total }` several times · `{ type: 'preparing' }` (2 to 6 s, no percentage) · `{ type: 'ready', seconds, stays }` or `{ type: 'error', code }` |
-| `{ type: 'pause' }` | `{ type: 'paused' }`. Send `load` again to go on |
+| `{ type: 'pause' }` | `{ type: 'paused' }`, up to a second later: the files in course are left in order first. Send `load` again to go on. After `preparing` there is nothing to pause, and no answer |
 | through `browserModel()` | `{ type: 'writing', tokens, seconds }` while it reads (it has no `id`), and the answer to `ai/`. A usual text needs 100 to 200 tokens, about 20 a second on integrated graphics |
 | `{ type: 'free' }` | `{ type: 'freed' }`. Gives most of the memory back; the files stay on the computer. Do it when the reading has been accepted |
 | `{ type: 'forget' }` | `{ type: 'forgotten' }`. Deletes the files |

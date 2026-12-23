@@ -4,7 +4,8 @@ import { FILES, BYTES, VERSION } from './manifest.js';
 const PREFIX = 'reader-files ', NAME = PREFIX + VERSION, key = f => `https://reader.local/${VERSION}/${f.name}`;
 const half = new Map(), memory = new Map();                            // what came of a file so far; whole files that the browser refused to keep
 const store = async () => { try { return await caches.open(NAME); } catch { return null; } };
-const wait = (ms, signal) => new Promise((ok, no) => { const t = setTimeout(ok, ms); signal?.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('stopped', 'AbortError')); }, { once: true }); });
+const ended = () => new DOMException('stopped', 'AbortError'), goOn = signal => { if (signal?.aborted) throw ended(); };             // a signal that is already off never tells: it has to be looked at
+const wait = (ms, signal) => new Promise((ok, no) => { if (signal?.aborted) return no(ended()); const t = setTimeout(ok, ms); signal?.addEventListener('abort', () => { clearTimeout(t); no(ended()); }, { once: true }); });
 
 /** What is already on this computer. */
 export async function kept() {
@@ -18,7 +19,7 @@ export async function forget() { half.clear(); memory.clear(); try { for (const 
 async function arrive(f, at, signal, moved) {                          // the bytes of one file, as many attempts as it takes while something new comes
   const h = half.get(f.name) ?? { parts: [], got: 0 }; half.set(f.name, h); let dry = 0;
   while (h.got < f.bytes || !h.done) {
-    const before = h.got, one = new AbortController(), stop = () => one.abort(); signal?.addEventListener('abort', stop); let quiet;
+    goOn(signal); const before = h.got, one = new AbortController(), stop = () => one.abort(); signal?.addEventListener('abort', stop); let quiet;
     const alive = () => { clearTimeout(quiet); quiet = setTimeout(stop, 30_000); };                      // thirty seconds without a byte: that connection is dead
     try {
       alive(); const r = await fetch(new URL(f.file, at), { signal: one.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: h.got ? { Range: `bytes=${h.got}-` } : {} });
@@ -29,7 +30,7 @@ async function arrive(f, at, signal, moved) {                          // the by
       h.done = h.got >= f.bytes || !(h.parts[0]?.[0] === 0x1f && h.parts[0]?.[1] === 0x8b);                                                                      // some hosts open the file on the way: then it is whole when it ends
       if (h.done) break; throw new Error('cut');
     } catch (e) {
-      if (signal?.aborted) throw new DOMException('stopped', 'AbortError'); if (e.final) throw e;
+      goOn(signal); if (e.final) throw e;
       dry = h.got > before ? 0 : dry + 1; if (dry > 4) throw Object.assign(new Error('The download stopped. What arrived is kept, and it goes on from there.'), { code: 'download' });
       await wait(Math.min(8000, 500 * 2 ** dry), signal);
     } finally { clearTimeout(quiet); signal?.removeEventListener('abort', stop); }
@@ -45,13 +46,15 @@ async function whole(f, at, signal, moved) {
   }
 }
 /** Brings what is missing. told({ loaded, total, kept }) while it moves. Answers a store for transformers.js and whether the browser kept the files. */
-export async function bring(at, { signal, told = () => {} } = {}) {
+export async function bring(at, { signal: outside, told = () => {} } = {}) {
+  const all = new AbortController(), { signal } = all, stop = () => all.abort(); if (outside?.aborted) stop(); outside?.addEventListener('abort', stop);
   const c = await store(), have = {}, todo = []; let stays = !!c;
   const say = () => told({ loaded: Object.values(have).reduce((a, x) => a + x, 0), total: BYTES });
   for (const f of FILES) if (memory.has(f.name) || (c && await c.match(key(f)))) have[f.name] = f.bytes; else todo.push(f); say();
-  const one = async () => { for (let f; (f = todo.shift());) { const open = await whole(f, at, signal, n => { have[f.name] = n; say(); }); have[f.name] = f.bytes; say();
+  const one = async () => { for (let f; goOn(signal), (f = todo.shift());) { const open = await whole(f, at, signal, n => { have[f.name] = n; say(); }); have[f.name] = f.bytes; say();
     try { if (!c) throw 0; await c.put(key(f), new Response(open, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(open.byteLength) } })); } catch { stays = false; memory.set(f.name, open); } } };
-  await Promise.all([one(), one()]);
+  // two at a time. If one ends badly the other is stopped and waited for: nobody goes on alone, writing in the same half file as the next attempt
+  let why; const first = e => { why ??= e; stop(); }; try { await Promise.all([one().catch(first), one().catch(first)]); } finally { outside?.removeEventListener('abort', stop); } if (why) throw why; goOn(signal);
   try { for (const n of await caches.keys()) if (n.startsWith(PREFIX) && n !== NAME) await caches.delete(n); } catch { /* older versions stay, no harm */ }
   const find = async name => memory.has(name) ? new Response(memory.get(name), { headers: { 'content-length': String(memory.get(name).byteLength) } }) : c?.match(key({ name }));
   return { stays, find };
