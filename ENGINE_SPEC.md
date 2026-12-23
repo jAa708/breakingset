@@ -217,6 +217,11 @@ The defaults give v1.3.2 to the last bit, except where v1.3.2 failed an error ch
 - **13.3 `limit`**: the result carries, for every day, the credit limit at the end of the day, next to `drawn`.
 - **13.4 `blow_index`** of an event (integer, optional; default: its place in the list) decides every order of events of the same day in which the order changes the result, not only the attribution of claims: events are applied by `day`, then by
   `blow_index`, then by their place in the list. The order of the list alone never changes a result when the indices are given.
-- **13.5 Checks.** A sum of shares passes up to `1 + 1e-9`; each share is 0..1 exactly. `demand_fall`, `credit_cut`, `customer_lost` and every `share` of an event: 0..1. Amounts of money, scheduled or not: finite and at most `1e15`; a charge of an
+- **13.5 Checks.** `customers[].share` is a weight, as in section 1: finite, 0 or more, with a sum over 0, and it is divided by the sum; it is not limited to 1. The limit `1 + 1e-9` is for the sum of `payroll_share`. 0..1 exactly: `payroll_share`,
+  `stops_share`, `grow_costs`, `regain`, `can_cut.payroll`, `can_cut.other`. `demand_fall`, `credit_cut`, `customer_lost` and every `share` of an event: 0..1. Amounts of money, scheduled or not: finite and at most `1e15`; a charge of an
   event, `size * revenue_per_day`, the same. `credit_cover`, `cyber_cover`, `interruption_cover`, `cyber_interruption_cover`: 0..1. Ids of customers, suppliers, channels and loans: unique, not empty. Both programs refuse the same companies:
   a common file of at least 40 bad inputs, `engine/tests/bad_inputs.json`, that both read.
+- **13.6 Readings that were asked.** Not limited to 1: `cost_rate`, `other_variable_rate`, `rate_year` and the size of the events not named in 13.5. An event with `day >= H` does nothing and is checked all the same. `blow_index`: integer, 0 or more;
+  absent or null = its place; ties by place. Ids are text that is not empty, unique inside each list. `start_day`: integer 0..364. `null` in an optional field is its default; inside `owner_keeps` it is an error. `payroll_cut_on` that returns
+  something outside 0..1 is an error. The threshold of the reaction keeps the whole `owner_month`, whatever `owner_keeps` says. The limit of 1e15 is for every amount of the company, protections included. The same customer lost twice on one
+  day: the latest is the last by (`day`, `blow_index`, place).
