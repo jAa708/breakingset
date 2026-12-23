@@ -39,7 +39,7 @@ STEPS = [
 
 def said(text):
     """The line that says how it ended, whatever the program."""
-    if m := re.search(r'tests (\d+)[\s\S]*?pass (\d+)[\s\S]*?fail (\d+)', text): return f'{m[1]} tests, {m[2]} pass, {m[3]} fail'
+    if m := re.search(r'tests (\d+)[\s\S]*?pass (\d+)[\s\S]*?fail (\d+)[\s\S]*?skipped (\d+)', text): return f'{m[1]} tests, {m[2]} pass, {m[3]} fail' + (f', {m[4]} skipped' if m[4] != '0' else '')
     if m := re.search(r'Ran (\d+) tests[\s\S]*?(OK|FAILED.*)', text): return f'{m[1]} tests, {m[2]}'
     if m := re.search(r'cases: (\d+) +\(broke in the other engine: (\d+)\)\s+largest relative difference: (\S+)[\s\S]*?differ by more than 1e-06: (\d+)', text): return f'{m[1]} cases, {m[2]} ran out, largest difference {m[3]}, {m[4]} over 1e-06'
     if m := re.search(r'accepted by both (\d+)[\s\S]*?refused by both (\d+)[\s\S]*?different (\d+)', text): return f'{m[1]} accepted by both, {m[2]} refused by both, {m[3]} different'

@@ -11,10 +11,10 @@ States, outside finance, with 2 to 1,000 million dollars in assets; 107 filed fo
    1.1 and 0.3 %.) Next to it: 95.5 % of the companies already on course to run out did not go bankrupt within a year, and sorting by months of cash alone gives 4.1, 1.3 and 0.6 %.
 3. «Two programs written separately from the same text agree on the cash of every day in 3,600 of 3,600 random companies.» The largest relative difference is 2e-13. The searches (worst cases, pairs, sets of three, plans) were compared on 78 companies: say that.
 4. «Every simulated year follows a stretch lived by a real business: 35,914 stretches, seven in ten from bars and restaurants of Texas (their drinks), the rest from listed firms of Taiwan, car services of New York and liquor stores of
-   Oregon.» On 3,390 businesses never seen: 5.1 % of simulated years down more than 30 %, 6.2 % in reality, a formula with 12 numbers 5.8 %, repeating this year 0 %. «A little kinder than reality.»
+   Oregon.» On 3,390 businesses never seen, as the program is today: 5.4 % of simulated years down more than 30 %, 6.2 % in reality, a formula with 12 numbers 5.8 %, repeating this year 0 %. «A little kinder than reality.»
+   A month never sells more than 1.5 times the normal month: an assumption of ours; 4.45 % of the real months of that exam do, and with a higher limit the error of the exam is 2 to 3 % smaller: say it on the evidence page.
 5. «How often each blow happens and how hard it hits come from published surveys and statistics, each with its source on the screen; what is an assumption says so.»
-6. «We looked at the 15 closest tools: we did not find another one for ordinary companies that searches both the smallest set of blows that leaves the company without cash and the cheapest set of protections that prevents it.» Always
-   «we did not find», never «the first» or «the only».
+6. The closest tools, three or four, in a small table with their address: for whom, how the blows are chosen, whether they look for the remedy; «from their public pages». «We did not find another one for ordinary companies that searches both» may be said once, beside the table. Never «the first» or «the only».
 7. The AI never writes a result: the engine does (tests in `ai/tests/`). The adversary proposes sizes and days, inside the range of the library, and the page says so.
 8. «On a sealed exam of 60 invented businesses in six languages, our reader got 92.5 % of the facts right and 1.3 % wrong; the same model asked directly, 80.6 % and 11.5 %. It noticed 15 of 15 contradictions; the model alone, 8.» Facts
    present without being said: 4.0 % against 14.9 %. Never the practice figure (125 of 125).
@@ -34,9 +34,13 @@ States, outside finance, with 2 to 1,000 million dollars in assets; 107 filed fo
 7. «Financial advice», «guaranteed», «safe», «approved by», or any bank's endorsement. The readers and the finance director who reviewed it were AI readers: if they are mentioned, say so.
 
 ## Words
+- Pairs: «at least 34», «no failure found on the dates tried»; never «safe» of a pair or a square. With a plan, always the same and the new: «13: 7 of the same and 6 new, that come with the larger credit line».
+- The price of a plan never goes alone: what is borrowed and what is usually owed go beside it.
+- The AI has three jobs: it reads the owner's words, proposes blows and suggests a paragraph. The question is chosen by the engine and worded by code.
+- Two dates: the first payday that cannot be paid in full, and ten days in a row without money.
 - Never «the best plan», «the cheapest plan» or «the smallest set» as something proved: «the best we found up to that price», «the smallest we found, on the dates tried».
 - «Runs out of cash» = cannot pay its bills for ten days in a row. Never «fails», «dies» or «goes bankrupt» for a simulated year: owners put in money, renegotiate or sell. If it recovers within the year, say so.
-- «Gets through 94 of 100 simulated years, between 86 and 96.» Never a percentage called chance, risk or probability of failing.
+- «Gets through 95 of 100 simulated years, between 87 and 96 if blows are more or less frequent.» Never a percentage called chance, risk or probability of failing.
 
 ## On the page
 The section «How right is it» shows the good and the bad results above, with a link to the code.

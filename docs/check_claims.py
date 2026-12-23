@@ -24,28 +24,31 @@ FILES = {
     'SETS': 'core/src/sets.ts', 'PLANS': 'core/src/plans.ts', 'SALES': 'core/src/sales.ts', 'EXAMPLE': 'data/examples/transport.json', 'TESTS': 'docs/tests.txt', 'INTERVIEW': 'AI_SPEC.md', 'AI': 'ai/README.md',
     'WEB': 'web/index.html', 'SALESTEST': 'evidence/sales/resultados.md', 'REAL': 'evidence/real-engine/RESULTS.md',
     'CHECK': 'engine-check/README.md', 'CORE_REVIEW': 'core/REVIEW.md', 'CLEANER': 'data/examples/cleaning.json',
-    'REAL1': 'evidence/real-engine/RESULTS_FIRST_RUN.md', 'BROWSER': 'evidence/reader-exam/grade_browser.txt', 'SMALL': 'model/MODEL_CARD.md', 'CODE2': 'evidence/reviews/code-2.md', 'RECORDED': 'web/recorded.json', 'EXAMPLES': 'data/examples/README.md',
+    'REAL1': 'evidence/real-engine/RESULTS_FIRST_RUN.md', 'BROWSER': 'evidence/reader-exam/grade_browser.txt', 'SMALL': 'model/MODEL_CARD.md', 'CODE2': 'evidence/reviews/code-2.md', 'JUDGE': 'evidence/reviews/technical-judge.md', 'VISITORS': 'evidence/reviews/visitors.md', 'POLAND': 'evidence/private-companies/PLAN.md', 'RECORDED': 'web/recorded.json', 'EXAMPLES': 'data/examples/README.md',
     'ATTACK': 'evidence/reviews/README.md', 'FINANCE': 'evidence/reviews/finance-director.md', 'STRANGER': 'evidence/reviews/stranger.md', 'PLAN': 'evidence/real-engine/REGISTRO.md',
 }
 EXAMPLE = '''
 import { readFileSync } from 'node:fs'
-import { loadSales, portFromCore, runNow } from './core/src/index.ts'
+import { loadSales, planYears, portFromCore, runNow } from './core/src/index.ts'
 import { adversary, ownKey } from './ai/src/index.ts'
-const sales = loadSales(readFileSync('data/sales/library.json', 'utf8'))
+const sales = loadSales(readFileSync('data/sales/library.json', 'utf8')), levels = JSON.parse(readFileSync('data/protections.json', 'utf8')).protections.map((p) => p.levels.length)
+console.log(`protections ${levels.length} levels ${Math.min(...levels)} to ${Math.max(...levels)}`)
 for (const name of ['transport', 'cleaning']) {
   const j = JSON.parse(readFileSync(`data/examples/${name}.json`, 'utf8')), r = runNow(j.company, j.context, { sales, history: j.history, focus: j.about.focus ?? undefined })
   const b = r.blows, p = r.plans, m = b.sets[b.main], say = (...x) => console.log(x.join(' '))
   say(name, `through ${r.years.got_through} of ${r.years.n}, ${r.years.of_100} of 100, ${r.range.text}`)
   say('alone', b.alone.length); say('pairs out', b.pairs_out.length); say('tested', b.tested.single, b.tested.pairs); say('needed', b.needed); say('main', m.text)
+  const h = m.hole.dates; say('first short', h.first_short?.date, Math.round(h.first_short?.missing), 'worst', h.worst?.date, Math.round(m.hole.deepest)); if (m.hole.waits) say('waits from', m.hole.waits.from_date, 'owner', Math.round(m.hole.waits.owner), 'tax owed', Math.round(m.hole.waits.tax_owed))
   for (const s of m.story) say('story', s.date, s.text)
   if (m.bridge) say('bridge', m.bridge.amount, m.bridge.from_date, m.bridge.to_date)
-  for (const i of p.slider) { const q = p.plans[i]; say(`step ${q.money} through ${q.got_through}, ${q.of_100} of 100, pairs ${q.pairs_left.length}, back ${q.back} debt ${q.back_with_debt} ${Math.round(q.owes_after / 1000) * 1000}: ${q.items.map(x => x.what).join('; ')}`) }
+  for (const i of p.slider) { const q = p.plans[i]; say(`step ${q.money} through ${q.got_through}, ${q.of_100} of 100, pairs ${q.pairs_left.length} same ${q.pairs_left.length - q.pairs_new.length} new ${q.pairs_new.length}, back ${q.back} lost ${q.lost} debt ${q.back_with_debt} ${Math.round(q.owes_after / 1000) * 1000}, more credit ${Math.round((q.credit?.more ?? 0) / 1000) * 1000}, ready in ${q.ready_in}: ${q.items.map(x => x.what).join('; ')}`) }
   say('why', ...r.why.need.map(x => Math.round(x * 100)))
   if (name === 'transport') {                          // the ideas of the AI that are kept in the page, judged now as the page does it, without a model
     const kept = JSON.parse(readFileSync('web/recorded.json', 'utf8')).examples.transport.adversary, context = { channels: [], in_place: [], ...j.context }; let n = 0
     const model = { ...ownKey({ id: 'large', baseUrl: 'http://127.0.0.1:9/v1', allowed: ['company'] }), ask: async () => kept[n++] }
     const r = await adversary(j.company, context, portFromCore(j.company, context, sales, j.about.focus ? { focus: j.about.focus } : {}), model, { rounds: 4 }), date = (d) => new Date(Date.UTC(2026, 0, 1 + d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-    say('ideas of the AI judged', r.judged.length); for (const f of r.found) say('idea of the AI:', f.proposal.fact.text, '· alone', f.alone.broke ?? 'gets through', '· with', f.lethal?.with.map((w) => w.name).join(' and '), 'cash runs out on', f.lethal ? date(f.lethal.broke) : '-', '·', f.proposal.story.text)
+    say('ideas of the AI judged', r.judged.length); for (const f of r.found) say('idea of the AI:', f.proposal.fact.text, '· alone', f.alone.broke ?? 'gets through', '· with', f.lethal?.with.map((w) => w.name).join(' and '), 'cash runs out on', f.lethal ? date(f.lethal.broke) : '-', '·', f.proposal.story.text, '· answer', f.answer?.name, f.answer?.amount)
+    const more = [...p.plans[p.slider.at(-1)].items.map((x) => ({ protection: x.protection, level: x.level })), { protection: 'cash_reserve', level: 3 }]; say('last step with the reserve', planYears(j.company, j.context, { sales, history: j.history, focus: j.about.focus ?? undefined }, more).got_through)
   }
 }
 '''

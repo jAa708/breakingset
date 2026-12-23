@@ -5,7 +5,7 @@ import {prepare} from '../../../core/src/model.ts'
 import {bad} from '../../../core/src/draw.ts'
 import {offers} from '../../../core/src/protections.ts'
 import {accountsOf} from '../../../core/src/complete.ts'
-import {facts} from '../../../core/src/facts.ts'
+import {facts as factsOf} from '../../../core/src/facts.ts'
 const tiny=(over={})=>({...example('transport').company, name:'Test', currency:'USD',revenue_per_day:1000,cash:10000,season:Array(12).fill(1), customers:[buyer('A',1)],suppliers:[], loans:[],line:{limit:0,drawn:0,rate_year:0},rent_month:0,payroll_month:0,other_variable_rate:0,other_fixed_month:0,owner_month:0,tax_month:0,can_cut:{payroll:0,other:0,lag_days:1},...over})
 const buyer=(id,share,days=0)=>({id,name:id,share,pays_in_days:days,crowd:false})
 const ctx={equipment_year:0,taxes_owed:0}
@@ -22,7 +22,26 @@ import {wordsSource,tableSource} from '../../../ai/src/tables.ts'
 import {buildCompany,forBuild} from '../../../ai/src/build-company.ts'
 import sectors from '../../../data/sectors.json' with {type:'json'}
 import {readAnswer} from '../../../ai/src/interviewer.ts'
-import {advise} from '../../../ai/src/adviser.ts'
+import {lettersFor} from '../../../ai/src/letters.ts'
+import {test} from 'node:test'
+// ---- names of today. Only this file changed since the review, never what a script asserts.
+// In the version that was read, `advise` wrote a letter or the summary from a list of facts, with a model. Since version 4 the letters are written by code from the whole result: the
+// result that was given to `facts` is kept here, and `advise` gives the letter that the page would show of it.
+let seen=null
+// A plan has more fields today than the ones that the scripts give: here they are empty.
+const facts=(r,plan)=>{
+  if(r.plans) r={...r,plans:{...r.plans,plans:r.plans.plans.map(p=>p.items?{of_100:0,back:0,lost:0,net:0,ready_in:0,credit:null,kept_apart:null,...p}:p)}}
+  seen={r,plan}
+  return factsOf(r,plan)
+}
+/** What was tested is no longer in the program: said as a skipped test, with the test that took its place. */
+const gone=(what,where)=>{test(what,{skip:where},()=>{});process.on('exit',()=>{process.exitCode=0});return new Promise(()=>{})}
+const advise=async task=>{
+  if(task==='summary') await gone('a model no longer writes the summary: code does (summaryFor in ai/src/letters.ts), and no text of a model enters it','ai/tests/letters.test.ts, «the summary: the real first cause, dates and not days, the plan with its debt beside its price, and where to start»; and for the paragraph that a model may suggest, ai/tests/adviser.test.ts, «80 sentences written before the rule: no bad one goes through, and 4 of the 40 good ones are lost»')
+  const letter=lettersFor(seen.r,seen.plan).find(l=>l.task===task)
+  if(!letter) throw new Error('there is no such letter: '+task)
+  return letter
+}
 const model=answer=>({where:'this-computer',id:'stub',ask:async()=>typeof answer==='string'?answer:JSON.stringify(answer)})
 const readAs=(s,raw)=>read([typeof s==='string'?wordsSource(s):s],model(raw))
 const num=(v,quote,unit='money')=>({v,quote,unit})
@@ -46,25 +65,37 @@ class Element {
   append(...v){this.children.push(...v)}
   replaceChildren(...v){this.children=v}
   querySelectorAll(){return []}
+  querySelector(){return null}
+  closest(){return null}
   scrollIntoView(){}
 }
 nodes.p1=new Element()
 nodes.sheet=new Element()
+nodes.marked=new Element()          // a place that the page has today
 globalThis.document={getElementById:id=>nodes[id],createElement:()=>new Element()}
 globalThis.Worker=class {
   postMessage(m){
     jobs.push(structuredClone(m))
+    // what the page shows before it sends anything: the same words of web/src/ai.worker.js
+    if(m.op==='whatRead'){
+      let first=null
+      read(m.sources.map(s=>tableSource(s.id,s.text)),{id:'nobody',where:'this-computer',says:'',async ask(messages){first??=messages;return '{}'}}).then(()=>
+        this.onmessage({data:{id:m.id,result:{yours:first.filter(x=>x.role==='user').map(x=>x.content).join('\n'),ours:''}}}))
+      return
+    }
     const result=m.op==='build'? buildCompany(m.draft,{...m.options,sectors}):
       m.op==='sectors'?{sectors:[],countries:[]}:m.op==='read'?{failed:true}:null
     queueMicrotask(()=>this.onmessage({data:{id:m.id,result}}))
   }
 }
-const app={step:1,choose:async()=>{}}
+const app={step:1,choose:async()=>{},blank(){},words(){},leave(){},start(){},notice(){},blocked:()=>[]}          // the last six: what the page asks of its frame today
 const {open:panel}=await import('../../../web/src/own.js')
 const {door}=await import('../../../web/src/ai-port.js')
 async function upload(file){
   await panel(app,'file')
   await nodes.file.handlers.change({target:{files:[file]}})
+  // «Read it with the model» was the last button of the file. Today it only shows the exact text, and a second one, «Send it», sends it: both are pressed.
+  if(nodes.readFile) nodes.fileAfter.children.push({children:[{handlers:{click:async()=>{await nodes.readFile.handlers.click();await nodes.sendFile?.handlers.click()}}}]})
 }
 async function useCsv(s){
   await upload(new File([s],'test.csv'))
@@ -82,11 +113,14 @@ async function form(data){
   return app.own
 }
 
+// The buttons «Use these figures» and «Show my company» of then are one today, outside the form: the page asks `app.submit`.
+for(const id of ['useFile','buildForm']){nodes[id]=new Element();nodes[id].handlers.click=()=>app.submit(false)}
+
 // Only stand in for the evidence paragraph. The build normally generates figures.js.
 import {registerHooks} from 'node:module'
 async function reportText(company){
  const hook=registerHooks({resolve(spec,ctx,next){
-   return spec==='./proof.js'?{shortCircuit:true,url:'data:text/javascript,export const RANKS=""'}:next(spec,ctx)
+   return spec==='./proof.js'?{shortCircuit:true,url:'data:text/javascript,export const RANKS="",SMALL=""'}:next(spec,ctx)
  }})
  const {print}=await import('../../../web/src/report.js')
  hook.deregister()

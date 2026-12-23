@@ -1,11 +1,15 @@
 # What was tested, what came out and how to repeat it
 
+**What it is good for.** To see which events would leave a company without cash, when, and what a measure would change. One average year already tells you if a company is weak. The ten thousand tell you when, why and what a measure changes.
+
+**What it is not.** It does not say whether a company will go bankrupt. No owner has taken a decision with it yet, and no person has reviewed it.
+
 | Test | Question | Short answer |
 |---|---|---|
-| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Yes. Better than two simple rules, worse than a formula trained on past bankruptcies |
+| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Listed companies: yes. Better than two simple rules, worse than a formula trained on past bankruptcies. {{LISTED_COMPANIES}} Private ones: {{PRIVATE_COMPANIES}} |
 | [2. Two engines](#2-two-engines) | Does the program do what its rules say? | The same cash every day in 3,600 of 3,600 random companies |
-| [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | 92.5% of the facts right, 1.3% wrong. The same model alone: 80.6% and 11.5%.{{SMALL_READER}} The small one of the browser: 79.7% and 4.2%{{/SMALL_READER}} |
-| [4. The reviews](#4-the-reviews) | What did others find? | 133 findings of three AI readers, and 55 and 71 of two blind reviews of the code |
+| [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | With a large model, 596 of 644 facts right, 40 missed.{{SMALL_READER}} With the small one of the browser, 513 and 107{{/SMALL_READER}} |
+| [4. The reviews](#4-the-reviews) | What did others find? | 405 findings of ten AI reviewers. Three of them judged it: 73, 66 and 63 of 100, before the last corrections |
 | [5. The simulated sales](#5-the-simulated-sales) | Do sales move like real ones? | A little kinder than reality |
 
 [tests.txt](tests.txt) is the record of the last run of every automatic test. `python -X utf8 docs/run_tests.py --page` writes it again.
@@ -16,7 +20,11 @@
 
 **How it was kept honest.** Nothing was fitted on bankruptcies. The [plan](../evidence/real-engine/REGISTRO.md) was sealed before any score was joined to an outcome, and it was run once. The order can be seen in the history of the repository. The plan is the commit of 07:01 of 23 December 2026, «Plan of the test of the page's engine on real bankruptcies, written and sealed before any score is joined to an outcome». The results are the commit of 08:20.
 
-**Two runs.** Later that day a blind review of the code found errors in the program. They were corrected and the test was run once more, word for word, with a [second plan](../evidence/real-engine/SECOND_RUN.md) committed at 10:38, before looking. The corrected program ranks a thousandth lower: 0.768 against 0.769. No sentence of this page changes, and the tables below are those of the second run. The [first one](../evidence/real-engine/RESULTS_FIRST_RUN.md) stays as it was published. The outcomes are the same, so the second run is not new evidence. It is the third look at them, because an earlier program had been tried on them too (see below).
+**Two runs.** Later that day a blind review of the code found errors in the program. They were corrected and the test was run once more, word for word, with a [second plan](../evidence/real-engine/SECOND_RUN.md) committed at 10:38, before looking. The corrected program ranks a thousandth lower: 0.768 against 0.769. No sentence of this page changed, and the tables below are those of the second run. The [first one](../evidence/real-engine/RESULTS_FIRST_RUN.md) stays as it was published. The outcomes are the same, so the second run is not new evidence. It is the third look at them, because an earlier program had been tried on them too (see below).
+
+**A third run**, with the last version of the program, by a [plan](../evidence/real-engine/THIRD_RUN.md) committed before. {{LISTED_COMPANIES}}
+
+**How to read the tables.** Each row is one yearly account and what happened in the 365 days after it was public. A company can have up to three accounts, and the intervals are drawn by company, not by account. The formula was trained on earlier years and tried on these. Months of cash and the Altman score need no training. All of them read the same figures.
 
 **Ranking.** Take one company that went bankrupt and one that did not. How often does each rule point at the right one? 0.5 is a coin and 1 is perfect.
 
@@ -48,6 +56,8 @@ Any rule that ranks well makes a slope like this one, so months of cash is besid
 - The random years add nothing to the ranking. One average year gives the same.
 - One of the 107 needed exactly two blows. Public accounts do not name customers or suppliers, so the blows of a large customer or a key supplier could not be tried.
 - Small private companies, for whom the page is made, are not in this test.
+
+**Private companies.** This one is new evidence: 5,818 companies of Poland, most of them small or medium, with a [plan](../evidence/private-companies/PLAN.md) sealed before any score was joined to an outcome. The accounts were worked back from published ratios. {{PRIVATE_COMPANIES}}
 
 **Two closed cases, chosen by hand.** Tattooed Chef, frozen food, was in the riskiest tenth and filed for bankruptcy 52 days after its accounts were public. InVivo Therapeutics, medical implants, was missed: it ran out in 28 of 10,000 years. Eight days after its accounts were public its decisive trial failed, and it filed eleven months later.
 
@@ -89,11 +99,13 @@ python -X utf8 against.py --cases 600 --seed 211
 
 **What was compared.** 60 invented businesses told in messy words, in 12 sectors and six languages. 20 have a table, 15 contradict themselves and 15 leave out something important. An author from another family of models wrote them without seeing the reader's instructions. The files were [sealed](../ai-exam-SEAL.txt) before the reader was adjusted. The reader was then frozen, and the exam ran once. The first two rows use the same open model, Qwen4 35B.
 
-| | Right | Wrong | Present, but not said by the owner | Contradictions noticed |
-|---|---|---|---|---|
-| **The reader** (the model marks, code checks every quote and number) | 596 of 644 = 92.5% | 8 of 629 = 1.3% | 25 of 629 = 4.0% | 15 of 15 |
-| The same model, asked directly for the same form | 519 of 644 = 80.6% | 81 of 705 = 11.5% | 105 of 705 = 14.9% | 8 of 15 |
-{{SMALL_READER}}| The small reader of the browser, another model | 513 of 644 = 79.7% | 25 of 596 = 4.2% | 58 of 596 = 9.7% | 11 of 15 |
+Two denominators: the 644 facts that the owners said, and the facts that each reader wrote.
+
+| | Right, of the 644 said | Missed, of the 644 | Wrong, of what it wrote | Not said by the owner, of what it wrote | Contradictions noticed |
+|---|---|---|---|---|---|
+| **The reader with a large model** (the model marks, code checks every quote and number) | 596 = 92.5% | 40 = 6.2% | 8 of 629 = 1.3% | 25 of 629 = 4.0% | 15 of 15 |
+| The same model, asked directly for the same form | 519 = 80.6% | 47 = 7.3% | 81 of 705 = 11.5% | 105 of 705 = 14.9% | 8 of 15 |
+{{SMALL_READER}}| **The small reader of the browser**, another model | 513 = 79.7% | 107 = 16.6% | 25 of 596 = 4.2% | 58 of 596 = 9.7% | 11 of 15 |
 {{/SMALL_READER}}
 | Facts right, by language | English | Spanish | German | Hindi | French | Portuguese |
 |---|---|---|---|---|---|---|
@@ -102,7 +114,7 @@ python -X utf8 against.py --cases 600 --seed 211
 
 {{SMALL_READER}}**The small reader.** I trained a model of 0.6B that runs inside the browser, so that nothing you write leaves the computer. It weighs 309 MB and is downloaded only if you ask. It took the same exam once, by a plan committed before. The plan had fixed what each result would mean, and this one means a helper: the page offers it after the form, and asks you for the trade and the total sales, which it often misses. It is weakest in German, with 67.1% right.
 {{/SMALL_READER}}
-**The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses. The reader was tried with one large model. The exam covers one of the four jobs. The other three have tests on what they may not do, and no exam on how well they do it.
+**The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses. The reader was tried with one large model. The exam covers one of the three jobs. The other two have tests on what they may not do, and no exam on how well they do it.
 
 **Repeat it.** The first command checks the seal. The others grade the saved answers.
 
@@ -118,6 +130,8 @@ python -X utf8 exam/grade.py --out answers/direct
 
 All of them were made by AI. No person has reviewed the project yet.
 
+Ten reviews left 405 findings: 133 of three readers, 55 and 71 of two blind reviews of the code, 16 and 21 of two judges, and 109 of three visitors of the page. The same fault can be in several.
+
 **Three readers with no context** got version 1 and a role each. The stranger left 64 findings, the finance director 39 and the auditor 30. Three examples of what they changed:
 
 - The auditor saw that the bankruptcy test belonged to another program. It was run again with the real one.
@@ -128,15 +142,21 @@ All of them were made by AI. No person has reviewed the project yet.
 
 - When cash was short, the program cut wages knowing what would happen later in the year. A customer that left in May changed the cash of April. Now the cut is decided with what is known that day.
 - Hidden sheets, rows and columns of a spreadsheet reached the AI. Now they are not read, the page counts them, and nothing goes to a model until you have seen the exact text.
-- The page said that it would take «more than three blows», when it had not tried every date. Now the search looks around the worst days, and what it does not find is «none found on the dates tried». The haulier went from 25 pairs to 30.
+- The page said that it would take «more than three blows», when it had not tried every date. Now every pair is tried on every combination of 37 days, and what is not found is said as such. The haulier went from 25 pairs to 34.
 
-That review came with 50 scripts. They failed on the version that it read and they pass on this one:
+That review came with 50 scripts. All 50 failed on the version that it read. On this one 49 pass, and the other says that what it tested is no longer there:
 
 ```
 node --test "evidence/reviews/repro/[0-9]*.mjs"
 ```
 
-The five reports are published whole in [evidence/reviews](../evidence/reviews/README.md), with a table that says where each answer is and what was not followed.
+**Two judges with the rubric of the contest, and three visitors of the page.** The judges were AIs of the other family. One read what a judge sees in ten minutes and gave 73 of 100. The other ran everything and gave 66. Then an AI in the role of a judge used the page (63), and two more were the owner of a workshop on a phone and an accountant. Those figures are from before the last corrections. Three of the things they changed:
+
+- The technical judge ran a wider search and found four pairs that the program had missed. It also saw that «30 pairs become 9» hid that some of the 9 were new. Now the page says which stay, which go and which are new, and its four cases are a [test](../core/tests/version4.test.ts).
+- It got a model to promise the machines of a company to a bank, inside a letter. Now no text of a model enters a letter unless you put it there, and that sentence is a [test](../ai/tests/adviser.test.ts).
+- The accountant saw a haulier of ten trucks end a year with €1,920,000. Now no month sells more than 1.5 times its normal month.
+
+The reports are published whole in [evidence/reviews](../evidence/reviews/README.md), with tables that say where each answer is and what was not followed.
 
 ## 5. The simulated sales
 
@@ -146,9 +166,12 @@ How often does a business lose more than 30% of its sales in a year? This was ch
 |---|---|
 | Real businesses | 6.2% |
 | A formula with 12 numbers | 5.8% |
-| Simulated years | 5.1% |
+| Simulated years, with the limit that the page uses | 5.4% |
+| Simulated years, without it | 5.1% |
 | Assuming that next year repeats this one | 0% |
 
-The simulated years are a little kinder than reality, and the formula comes nearer on this measure. Real stretches were kept because over all the months they missed by less.
+The page does not let a month sell more than 1.5 times its normal month. That limit was added after the exam, because of a year that nobody could believe and not because of these figures, and the exam was repeated with it. It brings the bad years closer to the real ones and makes the monthly error 3% larger.
+
+The simulated years are a little kinder than reality, and the formula comes nearer on this measure. In the exam each business follows its 200 nearest stretches; the page uses 400. Real stretches were kept because over all the months they missed by less.
 
 Seven in ten of the 35,914 stretches come from bars and restaurants of Texas, and count their drinks, not their food. The rest come from listed companies of Taiwan, car services of New York and liquor stores of Oregon. The study is in [evidence/sales](../evidence/sales/resultados.md), without names or addresses.
