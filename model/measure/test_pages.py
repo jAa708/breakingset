@@ -2,12 +2,12 @@
 import argparse, json, pathlib, shutil, subprocess, tempfile, time, urllib.request; from playwright.sync_api import sync_playwright
 a = argparse.ArgumentParser(); a.add_argument('--page', required=True); a.add_argument('--reader', required=True); a = a.parse_args(); here = pathlib.Path(__file__).resolve().parent; ok = True; WORDS = (here.parent / 'recorded/print-shop.txt').read_text(encoding='utf8').strip(); U = 'http://127.0.0.1:8961/'
 def check(what, good, more=''): global ok; ok &= bool(good); print('  ok ' if good else 'FAIL', what, more, flush=True)
-seen = lambda: [x for x in json.load(urllib.request.urlopen(U + 'seen')) if x[0].startswith('/breakingset-reader/')]
+seen = lambda: [x for x in json.load(urllib.request.urlopen(U + 'seen')) if x[0].startswith('/breakingset-reader/') and x[2] == 'GET']
 S = subprocess.Popen(['node', str(here / 'pages.mjs'), '--page', a.page, '--reader', a.reader, '--port', '8961', '--cut', '3', '--slow', '70000000'], stdout=subprocess.PIPE, text=True); S.stdout.readline(); profile = tempfile.mkdtemp(prefix='reader-pages-')
 try:
     with sync_playwright() as p:
         def visit(): c = p.chromium.launch_persistent_context(profile, channel='chrome', headless=True, args=['--mute-audio'], viewport={'width': 1300, 'height': 900}); pg = c.new_page(); pg.set_default_timeout(200000); pg.goto(U + 'breakingset/'); pg.wait_for_function('window.app&&app.ready'); return c, pg
-        def words(pg): pg.click('.which .mine'); pg.wait_for_selector('[data-way=words]'); pg.click('[data-way=words]'); pg.wait_for_selector('#readerGo', timeout=30000)
+        def words(pg): pg.click('#mine'); pg.wait_for_selector('[data-way=words]'); pg.click('[data-way=words]'); pg.wait_for_selector('#readerGo', timeout=30000)
         c, pg = visit(); pg.evaluate('navigator.serviceWorker.ready.then(() => 1)'); pg.reload(); pg.wait_for_function('window.app&&app.ready'); check('the service worker of the page is in charge', pg.evaluate('!!navigator.serviceWorker.controller')); words(pg)
         check('nothing of the second repository is asked for before the click', not seen()); pg.fill('#words', WORDS); pg.click('#readerGo'); pg.wait_for_function('/\\b[4-9]\\d MB|\\b1\\d\\d MB/.test(document.querySelector("#reader .loading + .act, #reader .act")?.innerText ?? "")'); pg.click('#readerPause'); pg.wait_for_function('/Go on/.test(document.getElementById("readerGo")?.innerText ?? "")', timeout=20000); n = len(seen()); time.sleep(2); check('the pause holds', len(seen()) == n, pg.inner_text('#readerGo'))
         pg.click('#readerGo'); t = time.time(); pg.wait_for_function('document.getElementById("readerGo")?.innerText==="Read them here" || document.getElementById("r_use")', timeout=180000); check('it goes on and loads', True, f'{time.time() - t:.0f} s, {sum(bool(x[1]) for x in seen())} requests that went on from the middle')
@@ -16,4 +16,12 @@ try:
         K = pg.evaluate('(async () => { const o = {}; for (const n of await caches.keys()) o[n] = (await (await caches.open(n)).keys()).filter(r => /breakingset-reader|onnx|ort\\.wasm/.test(r.url)).length; return o })()'); check('the page keeps none of the heavy files; the reader keeps them once', sum(v for k, v in K.items() if k.startswith('reader-files')) > 0 and not sum(v for k, v in K.items() if not k.startswith('reader-files')), json.dumps(K)); c.close(); n = len(seen())
         c, pg = visit(); words(pg); label = pg.inner_text('#readerGo'); pg.fill('#words', WORDS); pg.click('#readerGo'); pg.wait_for_function('document.getElementById("readerGo")?.innerText==="Read them here" || document.getElementById("r_use")'); check('second visit: nothing is downloaded', len(seen()) == n, label); c.close()
 finally: S.kill(); shutil.rmtree(profile, ignore_errors=True)
+# the second repository is not there: the page has to offer the recorded reading of the print shop, and say that it is recorded
+S = subprocess.Popen(['node', str(here / 'pages.mjs'), '--page', a.page, '--port', '8962'], stdout=subprocess.PIPE, text=True); S.stdout.readline()
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel='chrome', headless=True, args=['--mute-audio']); pg = b.new_page(viewport={'width': 1300, 'height': 900}); pg.set_default_timeout(30000); pg.goto('http://127.0.0.1:8962/breakingset/'); pg.wait_for_function('window.app&&app.ready'); pg.click('#mine'); pg.wait_for_selector('[data-way=words]'); pg.click('[data-way=words]')
+        pg.wait_for_selector('#recorded', state='attached'); said = pg.inner_text('body'); check('without the second repository there is no download to press', not pg.locator('#readerGo').count())       # #recorded is only a mark on a wide screen
+        check('the recorded reading is there, it says that it is recorded, and shows the fact that it missed', 'Recorded on' in said and 'not reading anything now' in said and '14,000' in said and 'Harbour Press' in said); pg.screenshot(path=str(pathlib.Path(tempfile.gettempdir()) / 'reader-recorded.png')); b.close()
+finally: S.kill()
 print('ALL FINE' if ok else 'SOMETHING FAILED'); raise SystemExit(not ok)
