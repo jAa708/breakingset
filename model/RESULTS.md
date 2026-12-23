@@ -8,7 +8,7 @@ The tables are written by `measure/report.py` from the answer files. The text be
 | Reader | Texts | Right [95 %] | Invented [95 %] | Wrong | Traps noticed | Seconds, median |
 |---|---|---|---|---|---|---|
 | Base without training, 4 bits, in Chrome | 40 | 4.2% [3.2%, 5.2%] | 0.0% [0.0%, 0.0%] | 59.0% | 0/9 | 7.9 s |
-| **Trained, 4 bits, in Chrome**, with the copy rule | 200 | 91.8% [90.3%, 93.2%] | 3.7% [2.5%, 4.9%] | 2.1% | 36/41 | 3.8 s |
+| **Trained, 4 bits, in Chrome**, with the copy rule | 200 | 91.8% [90.3%, 93.2%] | 3.7% [2.5%, 4.9%] | 2.1% | 36/41 | 3.5 s |
 | Qwen4 35B, same instructions (server) | 200 | 81.3% [78.7%, 83.7%] | 5.4% [4.1%, 6.7%] | 3.6% | 32/41 | 3.3 s |
 
 200 texts, 2789 fields. The most any reader could reach here is 99.4% (the target lines scored against their own keys).
@@ -44,7 +44,7 @@ Right, by group:
 |---|---|---|---|---|---|---|
 | Base without training, same instructions (transformers, half precision) | 12 | 13.6% [8.7%, 18.8%] | 34.7% [0.0%, 56.5%] | 30.6% | 0/3 | — |
 | Trained (transformers, half precision) | 12 | 86.4% [75.9%, 94.9%] | 8.1% [0.0%, 19.8%] | 4.1% | 1/3 | — |
-| **Trained, 4 bits, in Chrome**, with the copy rule | 12 | 84.8% [73.4%, 93.5%] | 5.0% [0.0%, 11.7%] | 5.9% | 1/3 | 3.4 s |
+| **Trained, 4 bits, in Chrome**, with the copy rule | 12 | 84.8% [73.4%, 93.5%] | 5.0% [0.0%, 11.7%] | 5.9% | 1/3 | 2.5 s |
 | Qwen4 35B, same instructions (server) | 12 | 90.4% [81.7%, 97.7%] | 4.2% [0.0%, 9.6%] | 0.0% | 3/3 | 2.2 s |
 
 12 texts, 125 fields. The most any reader could reach here is 100 % in principle; the reading code alone was checked on these keys with `ceiling.py`.
@@ -69,37 +69,50 @@ The same answers with the strict parser, which refuses any layout but the one as
 
 ### Time in the browser
 
-Headless Chrome 159 on an NVIDIA RTX 5070 Laptop (8 GB), 23-Dec-2026 in the morning, with the computer shared with other work. No other graphics card was tried.
+Headless Chrome 159 on Windows 11, 23-Dec-2026, with the computer shared with other work. «Load» is with the files already on the computer.
 
-| Set | Readings | Load, files already on this computer | Median | Best | Worst | Tokens a second |
-|---|---|---|---|---|---|---|
-| development cases, three times | 36 | 5.0 s | 2.9 s | 1.6 s | 4.7 s | 37.5 |
-| the 200 kept aside | 200 | 3.5 s | 3.8 s | 1.1 s | 15.5 s | 44.3 |
+| Graphics | Texts | Readings | Load | Median | Best | Worst | Tokens a second |
+|---|---|---|---|---|---|---|---|
+| Intel UHD, integrated: what Chrome gives a visitor on this laptop | three texts of 86 to 96 words | 6 | 4.9 s | 9.2 s | 8.4 s | 10.6 s | 20.0 |
+| Intel UHD, integrated | the 12 development cases | 12 | 5.1 s | 7.2 s | 4.8 s | 10.3 s | 20.1 |
+| NVIDIA RTX 5070 Laptop, asked for with a flag | the 12 development cases | 36 | 5.8 s | 2.8 s | 1.3 s | 4.8 s | 43.2 |
+| NVIDIA RTX 5070 Laptop, asked for with a flag | the 200 kept aside | 200 | 6.0 s | 3.5 s | 0.9 s | 20.9 s | 48.8 |
 
-In the 200 the copy rule changed 6 tokens.
+Same answers on both cards? 12 texts in both; word for word the same: 12 (100%); lines of the first that are in the second: 136/136 (100.0%); lines in the second: 136.
 
-### What has to be hosted
+Memory of the whole browser on the integrated card (private bytes of its processes, `measure/memory.py`): page open, nothing loaded 253 MB; ready 1767 MB; most so far 1775 MB; after one reading 1920 MB; most so far 1929 MB; after freeing 668 MB.
 
-392 MB in all, no file over 90 MB. Model 365 MB, programs that run it 28 MB. The browser keeps them after the first visit.
+### The whole path, on the 12 development cases
 
-| File | Size |
-|---|---|
-| `reader/config.json` | 0.0 MB |
-| `reader/generation_config.json` | 0.0 MB |
-| `reader/LICENSE.txt` | 0.0 MB |
-| `reader/NOTICE.txt` | 0.0 MB |
-| `reader/onnx/model_q4f16.onnx` | 0.4 MB |
-| `reader/onnx/model_q4f16.onnx_data` | 10.6 MB |
-| `reader/onnx/model_q4f16.onnx_data_1` | 77.8 MB |
-| `reader/onnx/model_q4f16.onnx_data_2` | 84.9 MB |
-| `reader/onnx/model_q4f16.onnx_data_3` | 84.3 MB |
-| `reader/onnx/model_q4f16.onnx_data_4` | 84.9 MB |
-| `reader/onnx/model_q4f16.onnx_data_5` | 12.7 MB |
-| `reader/tokenizer.json` | 9.1 MB |
-| `reader/tokenizer_config.json` | 0.0 MB |
-| `lib/ort-wasm-simd-threaded.asyncify.mjs` | 0.1 MB |
-| `lib/ort-wasm-simd-threaded.asyncify.wasm` | 26.9 MB |
-| `lib/transformers.min.js` | 0.6 MB |
+What a visitor gets: small model → `browserModel()` → `ai.read()` at tag `ai-v3` → the form.
+
+```
+whole form                         right 112/125 89.6% [82.0%, 95.6%] | wrong 7/119 5.9% | not said 0/119 0.0% [0.0%, 0.0%] | contradictions 1/3
+without the sector (it is asked)   right 107/113 94.7% [88.4%, 99.2%] | wrong 0/107 0.0% | not said 0/107 0.0% [0.0%, 0.0%] | contradictions 1/3
+```
+Against the small model alone it is better in 2 cases, worse in none and the same in 10 (`measure/path_vs_alone.py`): the checks of `ai/` cut names to their own words («centro Sazabila» to «Sazabila»). That cutting was made looking at these same cases.
+
+### What is downloaded
+
+308.8 MB in 15 files, once, when the person asks, and kept by the browser; the largest is 52.4 MB. Before packing it was 392 MB: out went the tokens of scripts that we do not read, position tables longer than any text of ours, and what compression saves. Besides, 0.6 MB of code in `src/lib`.
+
+| File | Download | Open |
+|---|---|---|
+| `config.json.gz` | 0.0 MB | 0.0 MB |
+| `generation_config.json.gz` | 0.0 MB | 0.0 MB |
+| `tokenizer.json.gz` | 1.2 MB | 3.3 MB |
+| `tokenizer_config.json.gz` | 0.0 MB | 0.0 MB |
+| `onnx-model_q4f16.onnx.gz` | 0.0 MB | 0.4 MB |
+| `onnx-model_q4f16.onnx_data.gz` | 0.7 MB | 1.2 MB |
+| `onnx-model_q4f16.onnx_data_1.gz` | 52.4 MB | 53.6 MB |
+| `onnx-model_q4f16.onnx_data_2.gz` | 35.6 MB | 39.3 MB |
+| `onnx-model_q4f16.onnx_data_3.gz` | 37.9 MB | 40.0 MB |
+| `onnx-model_q4f16.onnx_data_4.gz` | 37.9 MB | 40.0 MB |
+| `onnx-model_q4f16.onnx_data_5.gz` | 37.8 MB | 39.8 MB |
+| `onnx-model_q4f16.onnx_data_6.gz` | 36.4 MB | 38.4 MB |
+| `onnx-model_q4f16.onnx_data_7.gz` | 37.9 MB | 40.0 MB |
+| `onnx-model_q4f16.onnx_data_8.gz` | 24.2 MB | 25.5 MB |
+| `ort.wasm.gz` | 6.6 MB | 26.9 MB |
 
 <!-- /tables -->
 
@@ -120,7 +133,7 @@ In the 200 the copy rule changed 6 tokens.
 - `chrome_base` was measured on 40 of the 200 (every fifth), because the untrained model often writes until it is stopped.
 
 ## What it gets wrong
-- **Sector**, when the owner does not name the trade. The page should show it as a choice to confirm, not as a fact.
+- **Sector**, when the owner does not name the trade: in the browser it was right in 5 of the 12 development cases (7 before the export to 4 bits). The page asks for it, with nothing chosen beforehand.
 - **Who is who**: a customer taken for a supplier, or the other way round, when the sentence is unusual («we are tied to…», «owes us…»). The figure and the quote are right, the place is not.
 - **Hindi and Hinglish** are clearly weaker than the other languages, with several times the inventions of English.
 - **Corrections** said in words it has not seen: it may give both figures, and then the page asks, which is the safe side.
@@ -131,5 +144,6 @@ did not grow, and other programs were using the card that morning. `src/reader.j
 the reading once. `measure/test_lost.py` kills the graphics process of our own browser and checks that the same answer comes back.
 
 ## How to repeat it
-`python demo/serve.py`, then `measure/browser.py` (answers inside Chrome), `measure/score.py` (score of one file), `measure/report.py` (this page). Tests: `node measure/test_numbers.mjs`,
-`node measure/test_copy.mjs SET`, `python data/test_say.py 4000`, `python measure/test_lost.py`. The answers of every model are kept in `WORKSHOP/modelo/measure`.
+`READER_WORK` is the folder with weights, examples and answers, and `READER_FILES` the one with the packed files. `node measure/site.mjs`, then `measure/browser.py` (answers inside Chrome), `measure/path.py` (the whole path), `measure/score.py`
+(score of one file), `measure/report.py` (the tables of this page). Tests: `node measure/test_numbers.mjs`, `node measure/test_copy.mjs SET`, `python data/test_say.py 4000`, `python measure/test_files.py --files FILES` (first visit, cuts, second visit),
+`python measure/test_refuse.py` (where it cannot run), `python measure/test_lost.py` (the graphics card goes away).

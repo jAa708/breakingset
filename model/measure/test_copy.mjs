@@ -1,9 +1,8 @@
 // The copy rule never blocks a right answer: every target line of N examples is written through it, piece by piece. Then the same with a hostile
-// model that always prefers a random piece inside quotes: whatever comes out must still be in the text. usage: node test_copy.mjs set.jsonl [N]
-import fs from 'node:fs'; import { createRequire } from 'node:module'; import { Copier, pieces } from '../src/copy.js'; import { userText } from '../src/prompt.js';
-const W = 'WORKSHOP/modelo/'; const T = await import('file:///' + W + 'bench/node_modules/@huggingface/transformers/dist/transformers.node.mjs');
-T.env.allowRemoteModels = false; T.env.localModelPath = W + 'web/models/'; const tok = await T.AutoTokenizer.from_pretrained('Qwen3-0.6B-ONNX-OPT'), V = pieces(tok.get_vocab(), 151936), stop = 151645;
-const rows = fs.readFileSync(process.argv[2], 'utf8').split('\n').filter(Boolean).slice(0, +process.argv[3] || 200).map(l => JSON.parse(l)); let steps = 0, changed = 0, ms = 0; const seen = []; const D = new Float32Array(151936);
+// model that always prefers a random piece inside quotes: whatever comes out must still be in the text. usage: READER_FILES=folder node test_copy.mjs set.jsonl [N]
+import fs from 'node:fs'; import { Copier, pieces } from '../src/copy.js'; import { userText } from '../src/prompt.js'; import { tokenizer } from './tokens.mjs';
+const tok = await tokenizer(), N = Math.max(...tok.get_vocab().values()) + 1, V = pieces(tok.get_vocab(), N), stop = tok.convert_tokens_to_ids('<|im_end|>');
+const rows = fs.readFileSync(process.argv[2], 'utf8').split('\n').filter(Boolean).slice(0, +process.argv[3] || 200).map(l => JSON.parse(l)); let steps = 0, changed = 0, ms = 0; const seen = []; const D = new Float32Array(N);
 for (const r of rows) {
   const ids = tok.encode(r.lines, { add_special_tokens: false }), c = new Copier(userText(r), V, stop); D.fill(0);
   for (const id of ids) { D[id] = 9; const t = performance.now(), k = c.choose(D); ms += performance.now() - t; D[id] = 0; steps++; if (k !== id) { changed++; if (seen.length < 12) seen.push([r.id, r.lang, tok.decode([id]), tok.decode([k]), new TextDecoder().decode(new Uint8Array(c.line)).slice(-60)]); } c.push(id); }

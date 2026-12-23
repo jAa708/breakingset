@@ -1,8 +1,8 @@
 import json, os, pathlib, re, subprocess
 os.environ['USE_HUB_KERNELS'] = 'NO'            # transformers would otherwise fetch and run code of third parties
 HERE = pathlib.Path(__file__).resolve().parent.parent
-WORK = pathlib.Path('WORKSHOP/modelo')
-EXAM = pathlib.Path('WORKSHOP/codex/examen/exam')
+WORK = pathlib.Path(os.environ.get('READER_WORK') or exit('READER_WORK is needed: the folder for weights, examples and answers'))
+EXAM = HERE.parent / 'evidence/reader-exam/exam'            # only its development cases and its grader are used here
 SYSTEM = subprocess.run(['node', '--input-type=module', '-e', f"import {{SYSTEM}} from '{(HERE / 'src/prompt.js').as_uri()}'; process.stdout.write(SYSTEM)"], capture_output=True, text=True, encoding='utf8', check=True).stdout
 def room(gb=2, floor=26):
     """stops before writing if the disk would be left with less than `floor` GB"""

@@ -6,15 +6,17 @@
  button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid #21406e;background:#21406e;color:#fff;cursor:pointer} button[disabled]{opacity:.45;cursor:default} button.light{background:#fff;color:#21406e} progress{width:100%;height:10px} #state{min-height:1.5em;font-weight:600}
  table{border-collapse:collapse;width:100%;background:#fff;font-size:.92rem} td{padding:6px 8px;border-bottom:1px solid #e3e8ef;vertical-align:top} td:nth-child(2){font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600} td:last-child{color:#51607a} mark{background:#ffe89a}
 </style>
-<h1>Reads your words on this computer</h1><p>The model is downloaded once and runs on your graphics card. The text below is not sent anywhere.</p>
+<h1>Reads your words on this computer</h1><p>A small model that runs on your own graphics card. The text below is not sent anywhere.</p>
+<p><button id="get" disabled>Read on this computer</button> <button id="pause" class="light" hidden>Pause the download</button> <button id="forget" class="light" hidden>Delete the files from this computer</button></p>
 <p id="state" role="status">Checking the graphics card…</p><progress id="bar" max="1" value="0" hidden></progress>
 <div class="two"><div><label for="words">What the owner says</label><textarea id="words">We are Tinder & Loaf, a small bakery in Orrindale, nine people with my cousin. The oven door still squeaks. We sell about 62,000 a month, all in CAD. The Marrow Street Hotel is a third of our sales and pays after 45 days. Flour comes from Pellwick Mill, 7,400 a month, and they give us three weeks. Wages are 21k a month, the rent was 3,900 a month, sorry, that was last year, it is 4,200 a month now. There is a loan for the oven, 1,150 a month and 26 months to go. In the bank we have 38,000 today. December is our best month.</textarea>
 <label for="table">Table (optional, pasted from a sheet)</label><textarea id="table"></textarea><p><button id="go" disabled>Read</button> <button id="stop" class="light" disabled>Stop</button> <button id="free" class="light" disabled>Free the memory</button></p></div>
 <div><table id="out" aria-live="polite"></table><p id="notes"></p></div></div>
 <script type="module">
-import { Reader } from '/src/reader.js';
-const $ = id => document.getElementById(id), w = new Reader({ model: new URL('/reader/', location.href).href, lib: new URL('/lib/', location.href).href }); const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-const state = s => { $('state').textContent = s; }; window.log = [];
+import { Reader } from '/src/reader.js'; import { BYTES } from '/src/manifest.js'; import { WHY } from '/src/texts.js';
+const $ = id => document.getElementById(id), MB = n => `${Math.round(n / 1e6)} MB`, w = new Reader({ files: new URL('/files/', location.href).href }); let kept = { bytes: 0, total: BYTES };
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const state = s => { $('state').textContent = s; }; window.log = []; window.w = w;
 const row = (k, v, q) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td><td>${q || ''}</td></tr>`, fmt = n => `${n.v.toLocaleString('en')} ${n.unit}`;
 function show(m) {
   const d = m.draft, R = []; const num = (k, n, path) => { if (!n) return; const e = m.origin[path]?.exact || '', i = n.quote.toLowerCase().indexOf(e.toLowerCase()); R.push(row(k, fmt(n), i < 0 ? esc(n.quote) : esc(n.quote.slice(0, i)) + '<mark>' + esc(n.quote.slice(i, i + e.length)) + '</mark>' + esc(n.quote.slice(i + e.length)))); };
@@ -26,12 +28,15 @@ function show(m) {
   $('notes').textContent = [...m.conflicts.map(c => `Two figures for ${c.field}: ${c.options.map(fmt).join(' or ')}. Which one is right?`), m.rejected.length ? `${m.rejected.length} lines thrown away by the checks.` : ''].join(' ');
 }
 w.addEventListener('message', ({ data: m }) => { if (m.type !== 'line') window.log.push(m);
-  if (m.type === 'check') { if (!m.ok) return state(m.message); state('Loading the model…'); $('bar').hidden = false; w.postMessage({ type: 'load' }); }
-  if (m.type === 'restarted') state('The graphics card had to start again. Reading…');
-  if (m.type === 'progress') { $('bar').value = m.total ? m.loaded / m.total : 0; state(`Loading the model: ${(m.loaded / 1e6).toFixed(0)} of ${(m.total / 1e6).toFixed(0)} MB`); }
-  if (m.type === 'ready') { $('bar').hidden = true; state(`Ready in ${m.seconds.toFixed(1)} s.`); $('go').disabled = $('free').disabled = false; }
+  const offer = () => { $('get').hidden = false; $('get').disabled = false; $('pause').hidden = true; $('bar').hidden = true; $('forget').hidden = !kept.bytes; $('get').textContent = kept.complete ? 'Read on this computer' : kept.bytes ? `Go on with the download (${MB(kept.total - kept.bytes)} left)` : `Read on this computer (downloads ${MB(BYTES)}, once)`; };
+  if (m.type === 'check') { kept = m.kept; if (!m.ok) { $('get').hidden = true; return state(WHY[m.code]); } state(kept.complete ? 'The files are already on this computer.' : 'Nothing has been downloaded yet.'); offer(); }
+  if (m.type === 'progress') { $('bar').hidden = false; $('bar').value = m.loaded / m.total; $('pause').hidden = m.loaded === m.total; state(`Downloading: ${MB(m.loaded)} of ${MB(m.total)}`); }
+  if (m.type === 'preparing') { $('pause').hidden = true; $('bar').removeAttribute('value'); state('Preparing the graphics card…'); }
+  if (m.type === 'paused') { state('Paused. What arrived is kept.'); w.postMessage({ type: 'check' }); }
+  if (m.type === 'ready') { $('bar').hidden = $('get').hidden = $('pause').hidden = true; $('forget').hidden = false; state(`Ready in ${m.seconds.toFixed(1)} s.${m.stays ? '' : ' This browser did not keep the files: next time they are downloaded again.'}`); $('go').disabled = $('free').disabled = false; }
+  if (m.type === 'forgotten') { $('go').disabled = $('free').disabled = true; w.postMessage({ type: 'check' }); }
   if (m.type === 'line') state(`Reading… ${m.tokens} pieces of words`); if (m.type === 'draft') { state(`Read in ${m.seconds.toFixed(1)} s, ${m.tokens} pieces of words written.`); $('go').disabled = false; $('stop').disabled = true; show(m); }
-  if (m.type === 'freed') { state('The memory is free again.'); $('go').disabled = $('free').disabled = true; } if (m.type === 'error') { state(`It could not run here: ${m.message}`); $('bar').hidden = true; if (m.id) { $('go').disabled = false; $('stop').disabled = true; } } });
-$('go').onclick = () => { $('go').disabled = true; $('stop').disabled = false; w.postMessage({ type: 'read', id: Date.now(), words: $('words').value, table: $('table').value }); }; $('stop').onclick = () => w.postMessage({ type: 'stop' }); $('free').onclick = () => w.postMessage({ type: 'free' });
+  if (m.type === 'freed') { state('The memory is free again.'); $('go').disabled = $('free').disabled = true; w.postMessage({ type: 'check' }); } if (m.type === 'error') { state(WHY[m.code] ?? m.message); $('bar').hidden = true; if (m.id) { $('go').disabled = false; $('stop').disabled = true; } else if (m.code === 'download') offer(); } });
+$('go').onclick = () => { $('go').disabled = true; $('stop').disabled = false; w.postMessage({ type: 'read', id: Date.now(), words: $('words').value, table: $('table').value }); }; $('get').onclick = () => { $('get').disabled = true; w.postMessage({ type: 'load' }); }; $('pause').onclick = () => w.postMessage({ type: 'pause' }); $('forget').onclick = () => w.postMessage({ type: 'forget' }); $('stop').onclick = () => w.postMessage({ type: 'stop' }); $('free').onclick = () => w.postMessage({ type: 'free' });
 w.postMessage({ type: 'check' });
 </script></html>

@@ -1,49 +1,54 @@
 // The reader that runs inside the page. Module worker, normally started through reader.js, which also starts it again if the graphics card is lost.
-// It downloads the model once (the browser keeps it), reads the words on the visitor's graphics card and never sends them anywhere:
-// after loading, this file makes no request at all.
+// It downloads the model once, when it is asked to, and reads the words on the visitor's graphics card. The words are never sent anywhere: the library that runs the model is
+// given a network function that always fails, and this file only asks for the files of manifest.js.
 //
-// in : { type: 'check' }                                    -> { type: 'check', ok, code?, message?, gpu? }
-//      { type: 'load', model, lib }                         -> { type: 'progress', loaded, total } … then { type: 'ready', seconds } or { type: 'error', code, message }
-//      { type: 'read', id, words, table, copy = true }      -> { type: 'line', id, text, tokens } … then { type: 'draft', id, draft, conflicts, rejected, origin, lines, tokens, seconds }
+// in : { type: 'check' }                                    -> { type: 'check', ok, code?, message?, gpu?, kept: { bytes, total, complete } }
+//      { type: 'load', files }                              -> { type: 'progress', loaded, total } … { type: 'preparing' } … { type: 'ready', seconds, stays } or { type: 'error', code, message }
+//      { type: 'pause' }                                    -> { type: 'paused' }: the download stops, what arrived is kept, 'load' goes on
+//      { type: 'read', id, words, table, copy = true }      -> { type: 'line', id, text, tokens, seconds } … then { type: 'draft', id, draft, conflicts, rejected, origin, lines, tokens, seconds }
 //      { type: 'stop' }                                     -> the reading in course ends with what it has
-//      { type: 'free' }                                     -> { type: 'freed' }
-//      { id, messages, … } (what ai/src/providers.ts sends) -> { id, text }   text: the Draft as JSON, with the narrow quotes, so that ai/src/verify.ts checks it again
+//      { type: 'free' }                                     -> { type: 'freed' }: the memory; the files stay on the computer
+//      { type: 'forget' }                                   -> { type: 'forgotten' }: the files too
+//      { id, messages, … } (what ai/src/providers.ts sends) -> { type: 'writing', tokens, seconds } … then { id, text }   text: the Draft as JSON, with the narrow quotes, so that ai/src/verify.ts checks it again
 //      { id, stop: true }                                    -> the same as stop
-// codes: no-webgpu, no-adapter, no-f16, small-gpu, download, memory, lost, failed. reader.js starts again by itself, once, after any reading that fails
+// codes (sentences in texts.js): no-webgpu, no-adapter, no-f16, small-gpu, small-device, download, memory, lost, failed. reader.js starts again by itself, once, after any reading that fails
+import { bring, forget, kept } from './files.js';
+import { FILES_AT } from './where.js';
+import { WHY } from './texts.js';
 import { messages, userText } from './prompt.js';
 import { toDraft } from './draft.js';
 import { copyRule } from './copy.js';
 
 let T = null, tok = null, model = null, stopper = null, busy = Promise.resolve();
-const say = (type, o = {}) => postMessage({ type, ...o });
+const say = (type, o = {}) => postMessage({ type, ...o });   // o may not carry a field called type
 const NEED = 128 * 1024 * 1024;                                       // largest single piece the graphics card must accept
 
 async function check() {
-  if (!('gpu' in navigator)) return { ok: false, code: 'no-webgpu', message: 'This browser cannot use the graphics card (WebGPU). Chrome, Edge or a recent Safari can.' };
-  const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
-  if (!a) return { ok: false, code: 'no-adapter', message: 'The browser has WebGPU but found no graphics card it can use.' };
+  const no = (code, gpu) => ({ ok: false, code, message: WHY[code], ...(gpu ? { gpu } : {}) });
+  if (navigator.userAgentData?.mobile || /iPhone|iPad|Android/.test(navigator.userAgent) || navigator.deviceMemory < 4) return no('small-device');
+  if (!navigator.gpu) return no('no-webgpu');
+  const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null); if (!a) return no('no-adapter');
   const gpu = { vendor: a.info?.vendor || '', architecture: a.info?.architecture || '', software: !!a.info?.isFallbackAdapter };
-  if (!a.features.has('shader-f16')) return { ok: false, code: 'no-f16', message: 'This graphics card does not do half precision, which the model needs.', gpu };
-  if (a.limits.maxStorageBufferBindingSize < NEED || a.limits.maxBufferSize < NEED) return { ok: false, code: 'small-gpu', message: 'This graphics card is too small for the model.', gpu };
+  if (gpu.software) return no('no-adapter', gpu); if (!a.features.has('shader-f16')) return no('no-f16', gpu);
+  if (a.limits.maxStorageBufferBindingSize < NEED || a.limits.maxBufferSize < NEED) return no('small-gpu', gpu);
   return { ok: true, gpu };
 }
 const codeOf = e => /device.{0,20}lost|lost.{0,20}device|MapAsync|GPUDevice|instance dropped|external Instance|OrtRun/i.test(String(e?.message || e)) ? 'lost' : /memory|allocat|createBuffer/i.test(String(e?.message || e)) ? 'memory' : /fetch|network|404|load.*file|locate/i.test(String(e?.message || e)) ? 'download' : 'failed';
 
-async function load({ model: url, lib }) {
-  const c = await check(); if (!c.ok) return say('error', c);
-  const t0 = performance.now();
+let download = null;
+async function load({ files = FILES_AT }) {
+  const c = await check(); if (!c.ok) return say('error', c); if (model) return say('ready', { seconds: 0, stays: true, gpu: c.gpu });
+  const t0 = performance.now(); download = new AbortController(); let last = 0;
   try {
-    T ??= await import(new URL('transformers.min.js', lib).href);
-    const full = new URL(url.endsWith('/') ? url : url + '/', self.location.href), id = full.pathname.replace(/\/$/, '').split('/').pop();
-    const here = full.origin === self.location.origin, folder = full.pathname.replace(/[^/]+\/$/, '');
-    T.env.allowLocalModels = here; T.env.allowRemoteModels = !here; if (here) T.env.localModelPath = folder; else { T.env.remoteHost = full.origin; T.env.remotePathTemplate = folder.slice(1) + '{model}/'; }
-    T.env.backends.onnx.wasm.wasmPaths = lib;
-    const seen = {}; const progress_callback = p => { if (p.status === 'progress' && p.file) { seen[p.file] = [p.loaded || 0, p.total || 0]; const v = Object.values(seen); say('progress', { loaded: v.reduce((a, x) => a + x[0], 0), total: v.reduce((a, x) => a + x[1], 0) }); } };
-    tok = await T.AutoTokenizer.from_pretrained(id, { progress_callback });
-    model = await T.AutoModelForCausalLM.from_pretrained(id, { device: 'webgpu', dtype: 'q4f16', progress_callback });
+    const box = await bring(files, { signal: download.signal, told: p => { const now = performance.now(); if (now - last > 100 || p.loaded === p.total) { last = now; say('progress', p); } } }); download = null; say('preparing');
+    T ??= await import('./lib/transformers.min.js'); const E = T.env;
+    E.allowLocalModels = true; E.allowRemoteModels = false; E.localModelPath = '/'; E.useBrowserCache = false; E.useWasmCache = false; E.useCustomCache = true; E.fetch = async () => new Response(null, { status: 404 });
+    E.customCache = { put: async () => {}, match: async u => { const n = /\/?reader-model\/(.+)$/.exec(String(u?.url ?? u))?.[1]; return n ? await box.find(n) : undefined; } };
+    E.backends.onnx.wasm.wasmPaths = new URL('./lib/', import.meta.url).href; E.backends.onnx.wasm.wasmBinary ??= await (await box.find('ort.wasm')).arrayBuffer();
+    tok = await T.AutoTokenizer.from_pretrained('reader-model'); model = await T.AutoModelForCausalLM.from_pretrained('reader-model', { device: 'webgpu', dtype: 'q4f16' });
     await model.generate({ ...tok('ok'), max_new_tokens: 1 });        // prepares the graphics card now, not during the first reading
-    say('ready', { seconds: (performance.now() - t0) / 1000, gpu: c.gpu });
-  } catch (e) { await free(); say('error', { code: codeOf(e), message: String(e?.message || e).slice(0, 400) }); }
+    say('ready', { seconds: (performance.now() - t0) / 1000, stays: box.stays, gpu: c.gpu });
+  } catch (e) { const paused = e?.name === 'AbortError'; download = null; await free(); if (paused) say('paused'); else say('error', { code: e?.code === 'download' ? 'download' : codeOf(e), message: String(e?.message || e).slice(0, 400) }); }
 }
 
 async function write(src, copy, heard = () => {}) {
@@ -56,7 +61,7 @@ async function write(src, copy, heard = () => {}) {
 async function read({ id, words = '', table = '', copy = true }) {
   if (!model) return say('error', { id, code: 'failed', message: 'The model is not loaded.' });
   const src = { words, table }, t0 = performance.now();
-  try { const r = await write(src, copy, (text, tokens) => say('line', { id, text, tokens })); say('draft', { id, ...toDraft(r.text, src), steered: r.steered, lines: r.text, tokens: r.tokens, seconds: (performance.now() - t0) / 1000 }); }
+  try { const r = await write(src, copy, (text, tokens) => say('line', { id, text, tokens, seconds: (performance.now() - t0) / 1000 })); say('draft', { id, ...toDraft(r.text, src), steered: r.steered, lines: r.text, tokens: r.tokens, seconds: (performance.now() - t0) / 1000 }); }
   catch (e) { say('error', { id, code: codeOf(e), message: String(e?.message || e).slice(0, 400) }); }
 }
 // The door of ai/src: it sends its own instructions and the owner's words between marks. This model has its own instructions, so only the words are taken.
@@ -69,14 +74,17 @@ async function answer({ id, messages: m }) {
   const user = m.filter(x => x.role === 'user'); if (user.length > 1) return postMessage({ id, text: '{}' });               // no second look: it would read the same
   if (!model) return postMessage({ id, error: 'The model is not loaded.' });
   const words = unbox(user[0].content, 'owner_text') || user[0].content, table = untable(unbox(user[0].content, 'owner_table'));
-  try { const { text } = await write({ words, table }, true); const r = toDraft(text, { words, table }, { wide: false });
+  const t0 = performance.now();
+  try { const { text } = await write({ words, table }, true, (_, tokens) => say('writing', { tokens, seconds: (performance.now() - t0) / 1000 })); const r = toDraft(text, { words, table }, { wide: false });
     for (const x of r.draft.suppliers) if ('only_source' in x) { const q = r.origin[`suppliers/${x.name}/only_source`]; if (q) x.only_source = { is: x.only_source, quote: q.exact }; else delete x.only_source; }
+    const list = { customer: 'customers', supplier: 'suppliers', loan: 'loans', channel: 'channels' };                       // named without their figure: ai/ turns them into a question
+    for (const { kind, lacks, name, ...rest } of r.mentioned) if (name && name !== '-') r.draft[list[kind]]?.push({ name, ...rest });
     postMessage({ id, text: JSON.stringify({ ...r.draft, conflicts: r.conflicts.map(c => ({ field: c.field, quotes: c.options.map(o => o.quote) })) }), lines: text }); }
   catch (e) { postMessage({ id, error: String(e?.message || e).slice(0, 300), code: codeOf(e) }); }
 }
 async function free() { try { await model?.dispose(); } catch { /* already gone */ } model = tok = null; }
 
 onmessage = ({ data }) => {
-  if (data.type === 'stop' || data.stop) return stopper?.interrupt();
-  busy = busy.then(async () => { if (data.type === 'check') say('check', await check()); else if (data.type === 'load') await load(data); else if (data.type === 'read') await read(data); else if (!data.type && Array.isArray(data.messages)) await answer(data); else if (data.type === 'free') { await free(); say('freed'); } });
+  if (data.type === 'stop' || data.stop) return stopper?.interrupt(); if (data.type === 'pause') return download?.abort();
+  busy = busy.then(async () => { if (data.type === 'check') say('check', { ...await check(), kept: await kept() }); else if (data.type === 'load') await load(data); else if (data.type === 'read') await read(data); else if (!data.type && Array.isArray(data.messages)) await answer(data); else if (data.type === 'free') { await free(); say('freed'); } else if (data.type === 'forget') { await free(); await forget(); say('forgotten'); } });
 };

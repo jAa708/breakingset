@@ -1,7 +1,7 @@
 """Client of the shared 35B model: one request at a time, a counter on disk that never lets us pass the budget, answers kept on disk."""
 import json, time, urllib.request, pathlib, os
-WORK = pathlib.Path(os.environ.get('STRESS_MODEL_WORK', 'WORKSHOP/modelo'))
-COUNT, BUDGET, URL = WORK / 'data/raw35/_count.txt', 595, 'http://127.0.0.1:18080/v1/chat/completions'
+WORK = pathlib.Path(os.environ.get('READER_WORK') or exit('READER_WORK is needed: the folder for the heavy files'))
+COUNT, BUDGET, URL = WORK / 'data/raw35/_count.txt', 595, os.environ.get('READER_35B', 'http://127.0.0.1:18080/v1') + '/chat/completions'
 
 def count(): return int(COUNT.read_text()) if COUNT.exists() else 1          # one request was spent on the speed test
 

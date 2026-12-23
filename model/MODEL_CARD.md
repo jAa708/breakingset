@@ -26,14 +26,14 @@ JSON (`measure/length.mjs`).
 | | |
 |---|---|
 | Base | `Qwen/Qwen3-0.6B`, revision c1899de289, Apache-2.0 (allows redistribution, with the licence and a note of the changes) |
-| Changes | LoRA (rank 64) merged into the weights, then 4 bits with blocks of 32 (`train/`) |
+| Changes | LoRA (rank 64) merged into the weights, then 4 bits with blocks of 32; the tokens of scripts that we do not read were taken out (`train/`) |
 | Graph for the browser | `onnx-community/Qwen3-0.6B-ONNX-OPT`, revision 4799e65559, with the trained weights put in its place |
 | Runs with | transformers.js 4.3.2 (Apache-2.0) and ONNX Runtime Web (MIT), both served from our own folder |
 | Data | `data/RECIPE.md`. All companies are invented. Helped by Gemma 4 E4B and Qwen4 35B (both Apache-2.0) for the sentences, never for the figures |
 | Measures | `RESULTS.md` |
 
 ## Needs
-A browser with WebGPU and half precision (`shader-f16`), and about 1 GB free on the graphics card. The worker says clearly which of these is missing; the page then offers its other doors.
+A browser with WebGPU and half precision (`shader-f16`), and about 2 GB of free memory. The integrated graphics of an ordinary laptop are enough. The worker says which of these is missing; the page then offers the form.
 
 ## Not for
 Rating companies, financial advice, or reading documents with many businesses in them. It was trained on messages of up to about 260 words and tables of up to 8 rows; longer texts were not measured.

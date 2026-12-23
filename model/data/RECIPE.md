@@ -25,6 +25,7 @@ that neither round trained on (`val.jsonl`) decided between the two.
 train_lora.py hf/Qwen3-0.6B data/train_v1.jsonl runs/q06_v1 --epochs 2 --lr 3e-4 --rank 64
 train_lora.py hf/Qwen3-0.6B data/train_v2.jsonl runs/q06_v2 --adapter runs/q06_v1/step-936 --epochs 1.25 --lr 2e-4 --rank 64
 export_onnx.py runs/q06_v2/merged web/models/Qwen3-0.6B-ONNX-OPT web/models/reader
+pack.py web/models/reader web/lib web/files --texts data/aside.jsonl data/val.jsonl data/train_v2.jsonl
 ```
 The base weights and the first adapter were deleted to free disk; the merged model in half precision and the last adapter are kept in the workshop folder, with both training sets.
 
