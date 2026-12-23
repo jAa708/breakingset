@@ -1,13 +1,13 @@
 # What we may say and what we may not (binding for the page, the texts, the video and the AI)
 
-Every sentence that a judge or a user reads must fit here. Main evidence: `evidence/real-engine/RESULTS.md` (the page's own engine, plan sealed at 07:01 on 23-Dec-2026, run once), `evidence/failures/` (an earlier, simpler monthly
-program), `evidence/sales/`, `evidence/reader-exam/`. Population of the bankruptcy tests: 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets; 107 filed for
-bankruptcy within 12 months (in six, a main subsidiary did). Test years 2022, 2023 and 2024.
+Every sentence that a judge or a user reads must fit here. Main evidence: `evidence/real-engine/RESULTS.md` (the page's own engine on real bankruptcies: run once on 23-Dec-2026 with its plan committed before, and once more, with a second plan, after correcting the errors that a blind
+review of the code found: 0.769 and 0.768; the page uses the second), `evidence/failures/` (an earlier, simpler monthly program), `evidence/sales/`, `evidence/reader-exam/`. Population of the bankruptcy tests: 5,567 yearly accounts of 2,353 listed companies of the United
+States, outside finance, with 2 to 1,000 million dollars in assets; 107 filed for bankruptcy within 12 months (in six, a main subsidiary did). Test years 2022, 2023 and 2024.
 
 ## We may say
 1. «With figures that were already public, the page's engine ranks companies that went bankrupt better than counting months of cash (0.77 against 0.71) and better than the Altman score (0.72). 0.5 is a coin, 1 is perfect. A formula
    trained on past bankruptcies does better: 0.82.» All four figures together, always.
-2. **The headline.** «Companies that ran out of cash with no blow went bankrupt within a year in 4.5 % of the cases; with one blow, 1.4 %; with two or more, 0.2 %.» (88 of 1,940; 14 of 1,026; 5 of 2,601; the same order in the reports of 2017, 2018, 2019 and 2021: 3.1,
+2. **The headline.** «Companies that ran out of cash with no blow went bankrupt within a year in 4.5 % of the cases; with one blow, 1.4 %; with two or more, 0.2 %.» (88 of 1,941; 14 of 1,030; 5 of 2,596; the same order in the reports of 2017, 2018, 2019 and 2021: 3.1,
    1.1 and 0.3 %.) Next to it: 95.5 % of the companies already on course to run out did not go bankrupt within a year, and sorting by months of cash alone gives 4.1, 1.3 and 0.6 %.
 3. «Two programs written separately from the same text agree on the cash of every day in 3,600 of 3,600 random companies.» The largest relative difference is 2e-13. The searches (worst cases, pairs, sets of three, plans) were compared on 78 companies: say that.
 4. «Every simulated year follows a stretch lived by a real business: 35,914 stretches, seven in ten from bars and restaurants of Texas (their drinks), the rest from listed firms of Taiwan, car services of New York and liquor stores of
@@ -27,7 +27,7 @@ bankruptcy within 12 months (in six, a main subsidiary did). Test years 2022, 20
    cut set): say so.
 1. That it predicts bankruptcy, or that the share of simulated years is the chance of failing. Where all 10,000 years ran out, 4.3 % went bankrupt.
 2. That the random years, the random blows or the combinations improve the ranking of real failures: one average year scores the same (0.767). They answer another question: what would happen if.
-3. That it beats a trained formula, or Altman in each year taken alone.
+3. That it beats a trained formula, or Altman in each year taken alone. That the corrected program ranks better or the same as before: it ranks 0.0012 lower (0.0005 to 0.0018), a thousandth, and that is said on the evidence page.
 4. That real companies usually fall by two blows together: one of the 107 needed exactly two. Public accounts do not name customers or suppliers, so those blows could not be tried there.
 5. That it was tested on small private companies: the test is on listed ones.
 6. Anything about how fragile a company of today is. Only closed cases.

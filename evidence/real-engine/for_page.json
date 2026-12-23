@@ -1,10 +1,10 @@
 {
- "about": "Figures of the page from the test of its own engine. Made by scripts/06_report.py from the only run; do not edit by hand. Shares are 0..1.",
+ "about": "Figures of the page from the test of its own engine, second run, after correcting errors of the program (SECOND_RUN.md). Made by scripts/06_report.py; do not edit by hand. Shares are 0..1. `first_run` holds the same figures of the run before the corrections.",
  "engine": {
-  "core": "core-v2 (commit of 23-Dec-2026 07:45)",
-  "engine": "engine-1.3.2 (commit of 23-Dec-2026 07:49)",
-  "plan": "commit of 23-Dec-2026 07:01: Plan of the test of the page's engine on real bankruptcies, written and sealed before any score is joined to an outcome",
-  "code_fingerprint": "416f4e52787b38369c0b1a18a28ffe65f130c39a16c5aedd40870621ce5329c4"
+  "core": "core 1fde493 (commit of 23-Dec-2026 10:48)",
+  "engine": "engine 300ad18 (commit of 23-Dec-2026 10:17)",
+  "plan": "SECOND_RUN.md, commit of 23-Dec-2026 10:38, over the plan of the first run (REGISTRO.md)",
+  "code_fingerprint": "36acd36a4634479aa65c8a65d2ada9ccb63f06a34fb0c81cfcd4afd9ab83a9b9"
  },
  "sample": {
   "reports": 5567,
@@ -38,21 +38,21 @@
    {
     "id": "a",
     "name": "This engine, one average year",
-    "value": 0.7674,
+    "value": 0.7673,
     "shown": 0.77,
     "interval": [
-     0.7364,
+     0.7363,
      0.7994
     ]
    },
    {
     "id": "b",
     "name": "This engine, 10,000 random years",
-    "value": 0.7692,
+    "value": 0.768,
     "shown": 0.77,
     "interval": [
-     0.7407,
-     0.7959
+     0.7398,
+     0.7945
     ]
    },
    {
@@ -78,42 +78,42 @@
   ],
   "differences": {
    "months_of_cash": {
-    "difference": 0.059,
+    "difference": 0.0578,
     "interval": [
-     0.0243,
-     0.0958
+     0.0229,
+     0.0944
     ],
     "read": "higher"
    },
    "altman": {
-    "difference": 0.054,
+    "difference": 0.0529,
     "interval": [
-     0.0192,
-     0.0894
+     0.0181,
+     0.0882
     ],
     "read": "higher"
    },
    "a": {
-    "difference": 0.0018,
+    "difference": 0.0008,
     "interval": [
-     -0.0146,
-     0.0182
+     -0.0157,
+     0.0171
     ],
     "read": "no difference could be shown"
    },
    "first": {
-    "difference": -0.0097,
+    "difference": -0.0109,
     "interval": [
-     -0.0268,
-     0.0064
+     -0.0281,
+     0.005
     ],
     "read": "no difference could be shown"
    },
    "regression": {
-    "difference": -0.0467,
+    "difference": -0.0479,
     "interval": [
-     -0.0864,
-     -0.0051
+     -0.0872,
+     -0.0065
     ],
     "read": "lower"
    }
@@ -122,10 +122,10 @@
  "chance_adds_nothing": {
   "sentence": "The 10,000 random years do not rank companies better than one average year without chance (0.77 and 0.77): they answer another question, what would happen if.",
   "difference": {
-   "difference": 0.0018,
+   "difference": 0.0008,
    "interval": [
-    -0.0146,
-    0.0182
+    -0.0157,
+    0.0171
    ],
    "read": "no difference could be shown"
   }
@@ -140,64 +140,64 @@
    {
     "blows": "0",
     "bankruptcies": 88,
-    "of": 1940,
-    "share": 0.04536,
+    "of": 1941,
+    "share": 0.04534,
     "interval": [
-     0.03696,
-     0.05555
+     0.03695,
+     0.05553
     ],
-    "months_of_cash_same_size": 0.04072,
-    "early_years": 0.03075
+    "months_of_cash_same_size": 0.0407,
+    "early_years": 0.03073
    },
    {
     "blows": "1",
     "bankruptcies": 14,
-    "of": 1026,
-    "share": 0.01365,
+    "of": 1030,
+    "share": 0.01359,
     "interval": [
-     0.00815,
-     0.02277
+     0.00811,
+     0.02269
     ],
-    "months_of_cash_same_size": 0.01267,
-    "early_years": 0.0113
+    "months_of_cash_same_size": 0.01262,
+    "early_years": 0.01119
    },
    {
     "blows": "2 or more",
     "bankruptcies": 5,
-    "of": 2601,
-    "share": 0.00192,
+    "of": 2596,
+    "share": 0.00193,
     "interval": [
      0.00082,
-     0.00449
+     0.0045
     ],
-    "months_of_cash_same_size": 0.00577,
-    "early_years": 0.00304
+    "months_of_cash_same_size": 0.00578,
+    "early_years": 0.00306
    }
   ],
   "two_and_more_apart": {
    "2": {
     "bankruptcies": 1,
-    "of": 250,
-    "share": 0.004,
+    "of": 264,
+    "share": 0.00379,
     "interval": [
-     0.00071,
-     0.02231
+     0.00067,
+     0.02114
     ]
    },
    "more than 2": {
     "bankruptcies": 4,
-    "of": 2351,
-    "share": 0.0017,
+    "of": 2332,
+    "share": 0.00172,
     "interval": [
-     0.00066,
-     0.00437
+     0.00067,
+     0.0044
     ]
    }
   }
  },
  "not_a_chance": {
   "sentence": "The share of years is not a chance of bankruptcy: where every one of the 10,000 years ran out of cash, 4.3 % went bankrupt within a year.",
-  "reports": 1695,
+  "reports": 1711,
   "bankruptcies": 73
  },
  "missed": {
@@ -237,7 +237,7 @@
     "name": "Waitr Holdings (ASAP)",
     "figures_public_on": "2023-04-17",
     "went_bankrupt_on": "2024-04-02",
-    "years_out_of_cash_of_10000": 9928,
+    "years_out_of_cash_of_10000": 9910,
     "average_year_runs_out_on_day": 149,
     "blows_needed": 0,
     "riskier_than_share_of_companies": 0.68
@@ -258,7 +258,7 @@
     "years_out_of_cash_of_10000": 10000,
     "average_year_runs_out_on_day": 239,
     "blows_needed": 0,
-    "riskier_than_share_of_companies": 0.74
+    "riskier_than_share_of_companies": 0.73
    },
    {
     "name": "Proterra Inc",
@@ -279,5 +279,311 @@
     "riskier_than_share_of_companies": 0.78
    }
   ]
+ },
+ "first_run": {
+  "engine": {
+   "core": "core-v2 (commit of 23-Dec-2026 07:45)",
+   "engine": "engine-1.3.2 (commit of 23-Dec-2026 07:49)",
+   "plan": "commit of 23-Dec-2026 07:01: Plan of the test of the page's engine on real bankruptcies, written and sealed before any score is joined to an outcome",
+   "code_fingerprint": "416f4e52787b38369c0b1a18a28ffe65f130c39a16c5aedd40870621ce5329c4"
+  },
+  "sample": {
+   "reports": 5567,
+   "companies": 2353,
+   "bankruptcies": 107,
+   "sentence": "We ran this page's own engine on 5,567 yearly reports of 2,353 companies listed in the United States, outside finance, with 2 to 1,000 million dollars in assets; 107 were followed by a bankruptcy filing within a year (in six of them, of a subsidiary only)."
+  },
+  "ruler": {
+   "sentence": "It ranks the companies that later went bankrupt better than counting months of cash (0.77 against 0.71) and better than the Altman score (0.72); a formula trained on past bankruptcies ranks them better (0.82). 0.5 is a coin, 1 is perfect.",
+   "bars": [
+    {
+     "id": "months_of_cash",
+     "name": "Months of cash",
+     "value": 0.7102,
+     "shown": 0.71,
+     "interval": [
+      0.6655,
+      0.7541
+     ]
+    },
+    {
+     "id": "altman",
+     "name": "Altman score",
+     "value": 0.7151,
+     "shown": 0.72,
+     "interval": [
+      0.6732,
+      0.7537
+     ]
+    },
+    {
+     "id": "a",
+     "name": "This engine, one average year",
+     "value": 0.7674,
+     "shown": 0.77,
+     "interval": [
+      0.7364,
+      0.7994
+     ]
+    },
+    {
+     "id": "b",
+     "name": "This engine, 10,000 random years",
+     "value": 0.7692,
+     "shown": 0.77,
+     "interval": [
+      0.7407,
+      0.7959
+     ]
+    },
+    {
+     "id": "first",
+     "name": "Our first, simpler program",
+     "value": 0.7789,
+     "shown": 0.78,
+     "interval": [
+      0.7479,
+      0.8099
+     ]
+    },
+    {
+     "id": "regression",
+     "name": "A formula trained on past bankruptcies",
+     "value": 0.8159,
+     "shown": 0.82,
+     "interval": [
+      0.7742,
+      0.8519
+     ]
+    }
+   ],
+   "differences": {
+    "months_of_cash": {
+     "difference": 0.059,
+     "interval": [
+      0.0243,
+      0.0958
+     ],
+     "read": "higher"
+    },
+    "altman": {
+     "difference": 0.054,
+     "interval": [
+      0.0192,
+      0.0894
+     ],
+     "read": "higher"
+    },
+    "a": {
+     "difference": 0.0018,
+     "interval": [
+      -0.0146,
+      0.0182
+     ],
+     "read": "no difference could be shown"
+    },
+    "first": {
+     "difference": -0.0097,
+     "interval": [
+      -0.0268,
+      0.0064
+     ],
+     "read": "no difference could be shown"
+    },
+    "regression": {
+     "difference": -0.0467,
+     "interval": [
+      -0.0864,
+      -0.0051
+     ],
+     "read": "lower"
+    }
+   }
+  },
+  "chance_adds_nothing": {
+   "sentence": "The 10,000 random years do not rank companies better than one average year without chance (0.77 and 0.77): they answer another question, what would happen if.",
+   "difference": {
+    "difference": 0.0018,
+    "interval": [
+     -0.0146,
+     0.0182
+    ],
+    "read": "no difference could be shown"
+   }
+  },
+  "blows": {
+   "sentence": "Of the companies that ran out of cash with no blow at all, 4.5 % went bankrupt within a year; of those that needed one blow, 1.4 %; of those that needed two or more, 0.2 %.",
+   "beside": "Counting months of cash alone and making groups of the same sizes gives 4.1 %, 1.3 % and 0.6 %.",
+   "early_years": "In the reports of 2017, 2018, 2019 and 2021: 3.1 %, 1.1 % and 0.3 %.",
+   "warning": "95.5 % of the companies already running out of cash did not go bankrupt within a year: listed companies raise money, cut or sell.",
+   "not_tried": "Public reports do not name customers or suppliers, so no large customer could leave, pay late or go bust, and no key supplier could stop.",
+   "bars": [
+    {
+     "blows": "0",
+     "bankruptcies": 88,
+     "of": 1940,
+     "share": 0.04536,
+     "interval": [
+      0.03696,
+      0.05555
+     ],
+     "months_of_cash_same_size": 0.04072,
+     "early_years": 0.03075
+    },
+    {
+     "blows": "1",
+     "bankruptcies": 14,
+     "of": 1026,
+     "share": 0.01365,
+     "interval": [
+      0.00815,
+      0.02277
+     ],
+     "months_of_cash_same_size": 0.01267,
+     "early_years": 0.0113
+    },
+    {
+     "blows": "2 or more",
+     "bankruptcies": 5,
+     "of": 2601,
+     "share": 0.00192,
+     "interval": [
+      0.00082,
+      0.00449
+     ],
+     "months_of_cash_same_size": 0.00577,
+     "early_years": 0.00304
+    }
+   ],
+   "two_and_more_apart": {
+    "2": {
+     "bankruptcies": 1,
+     "of": 250,
+     "share": 0.004,
+     "interval": [
+      0.00071,
+      0.02231
+     ]
+    },
+    "more than 2": {
+     "bankruptcies": 4,
+     "of": 2351,
+     "share": 0.0017,
+     "interval": [
+      0.00066,
+      0.00437
+     ]
+    }
+   }
+  },
+  "not_a_chance": {
+   "sentence": "The share of years is not a chance of bankruptcy: where every one of the 10,000 years ran out of cash, 4.3 % went bankrupt within a year.",
+   "reports": 1695,
+   "bankruptcies": 73
+  },
+  "missed": {
+   "sentence": "InVivo Therapeutics: the engine said that it would take more than two blows, and it went bankrupt within a year. Its decisive trial failed eight days after the figures were public.",
+   "case": {
+    "name": "InVivo Therapeutics",
+    "figures_public_on": "2023-03-01",
+    "went_bankrupt_on": "2024-02-01",
+    "years_out_of_cash_of_10000": 28,
+    "average_year_runs_out_on_day": null,
+    "blows_needed": "more than two",
+    "riskier_than_share_of_companies": 0.32
+   }
+  },
+  "cases": {
+   "note": "Chosen by hand after the first test because they are known and closed. They illustrate; they prove nothing. Place: share of years, and among equals the average year.",
+   "list": [
+    {
+     "name": "SmileDirectClub",
+     "figures_public_on": "2023-02-28",
+     "went_bankrupt_on": "2023-10-02",
+     "years_out_of_cash_of_10000": 10000,
+     "average_year_runs_out_on_day": 149,
+     "blows_needed": 0,
+     "riskier_than_share_of_companies": 0.8
+    },
+    {
+     "name": "Tattooed Chef",
+     "figures_public_on": "2023-05-15",
+     "went_bankrupt_on": "2023-07-06",
+     "years_out_of_cash_of_10000": 10000,
+     "average_year_runs_out_on_day": 29,
+     "blows_needed": 0,
+     "riskier_than_share_of_companies": 0.92
+    },
+    {
+     "name": "Waitr Holdings (ASAP)",
+     "figures_public_on": "2023-04-17",
+     "went_bankrupt_on": "2024-04-02",
+     "years_out_of_cash_of_10000": 9928,
+     "average_year_runs_out_on_day": 149,
+     "blows_needed": 0,
+     "riskier_than_share_of_companies": 0.68
+    },
+    {
+     "name": "AppHarvest",
+     "figures_public_on": "2023-03-15",
+     "went_bankrupt_on": "2023-07-24",
+     "years_out_of_cash_of_10000": 10000,
+     "average_year_runs_out_on_day": 89,
+     "blows_needed": 0,
+     "riskier_than_share_of_companies": 0.85
+    },
+    {
+     "name": "Shift Technologies",
+     "figures_public_on": "2023-03-31",
+     "went_bankrupt_on": "2023-10-10",
+     "years_out_of_cash_of_10000": 10000,
+     "average_year_runs_out_on_day": 239,
+     "blows_needed": 0,
+     "riskier_than_share_of_companies": 0.74
+    },
+    {
+     "name": "Proterra Inc",
+     "figures_public_on": "2023-03-17",
+     "went_bankrupt_on": "2023-08-08",
+     "years_out_of_cash_of_10000": 9997,
+     "average_year_runs_out_on_day": 269,
+     "blows_needed": 0,
+     "riskier_than_share_of_companies": 0.69
+    },
+    {
+     "name": "Cue Health",
+     "figures_public_on": "2024-03-13",
+     "went_bankrupt_on": "2024-05-28",
+     "years_out_of_cash_of_10000": 10000,
+     "average_year_runs_out_on_day": 179,
+     "blows_needed": 0,
+     "riskier_than_share_of_companies": 0.78
+    }
+   ]
+  },
+  "difference": {
+   "sentence": "The same test before correcting the program gave 0.769; after correcting it, 0.768: the ranking is worse, by 0.001.",
+   "second_minus_first": {
+    "name": "Share of random years that run out of cash",
+    "first": 0.7692,
+    "second": 0.768,
+    "difference": -0.0012,
+    "interval": [
+     -0.0018,
+     -0.0005
+    ],
+    "read": "lower"
+   },
+   "companies_that_need_another_number_of_blows": {
+    "changed": 34,
+    "of": 5567,
+    "joining_two_or_more": 8,
+    "why": {
+     "more dates are tried": 29,
+     "another rule or limit": 4,
+     "costs that were cut come back when the money does": 1
+    }
+   }
+  }
  }
 }
