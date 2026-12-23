@@ -70,6 +70,20 @@ export class Cloud {
     for (let y = 0; y < count; y++) if (ranOut[y] >= 0) this.ended++
   }
 
+  /** Years as they are lived with a plan, all of them. `was` = the day each one ran out without it: the ones that are saved have their own colour from the weeks in which they used to end. */
+  addWith({ money, ran_out, count, from }, was, points, step) {
+    const { W, H, top } = this
+    for (let k = 0; k < count; k++) {
+      const at = k * points, before = was[from + k], now = ran_out[k], ink = this.inkOf(money, at, points)
+      if (before < 0 || now >= 0) { this.year(money, at, points, step, now, ink); if (now >= 0) this.ended++; continue }
+      const turn = Math.max(0, before - TURN)
+      if (turn) addLine(this.live, W, H, top, money, at, points, step, 0, turn, ink)
+      addLine(this.live, W, H, top, money, at, points, step, turn, before, ink, fall(TURN * .5))
+      addLine(this.back, W, H, top, money, at, points, step, turn, 364, 1, rise(TURN * .7))
+      this.returned++
+    }
+    this.lines += count
+  }
   /** The same ten thousand years with a plan: only the years whose end changes are drawn again. A year that comes back keeps its
    *  line up to the weeks in which it used to end, and goes on from there in its own colour. */
   withPlan(years, plan) {

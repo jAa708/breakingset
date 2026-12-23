@@ -67,7 +67,7 @@ export function valueOf(app, path) {
   const inContext = path.startsWith('context.'), own = inContext ? at(context, path.slice(8)) : at(company, path)
   if (own !== undefined && own !== null) return own
   if (DEPENDS[path]) return supposed(app, path)?.share?.typical ?? null
-  return (inContext ? app.run?.filled.find(f => f.field === path)?.value : at(app.run?.company, path)) ?? null
+  return at(inContext ? app.run?.context : app.run?.company, inContext ? path.slice(8) : path) ?? null
 }
 
 // ---- where a number comes from --------------------------------------------------------------------------------

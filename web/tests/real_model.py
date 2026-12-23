@@ -19,11 +19,12 @@ DONE = "app.state==='done' && app.result.plans && app.result.why && app.result.b
 wanted = sys.argv[1:] or ['words', 'blows', 'letters']
 
 with page('1440', URL) as t:
+    t.evaluate("()=>app.choose(app.core.examples[0])"); t.wait_for_timeout(500)
     if 'words' in wanted:
         t.click('.which .mine'); t.click('[data-way=words]'); t.wait_for_selector('#readWords'); print('notice:', t.inner_text('#where'))
         t.fill('#f_name', 'Tidewater Print'); t.fill('#words', WORDS); t.click('#readWords'); t.wait_for_selector('.tale', timeout=90000); t.wait_for_function("!document.querySelector('#question').innerText.includes('Looking')", timeout=60000)
         t.hover('.num[data-path="customers.0.share"]'); t.wait_for_timeout(700); t.screenshot(path=str(SHOTS / '11_my_company_in_my_words.png')); print(t.inner_text('.tale')); print('origin:', t.inner_text('#origin')); print('question:', t.inner_text('#question')[:300]); print('people:', t.evaluate('app.context.people'))
-        t.click('.which button >> nth=0'); t.wait_for_timeout(500)
+        t.evaluate("()=>app.choose(app.core.examples[0])"); t.wait_for_timeout(500)
     if 'blows' in wanted:
         t.click('#go'); t.wait_for_function(DONE, timeout=90000); t.evaluate('()=>app.go(3)'); t.wait_for_timeout(300)
         t.click('#adversary summary'); t.wait_for_function("document.getElementById('goes').textContent.length>50"); goes = t.inner_text('#goes'); print('sent:', goes); names = t.evaluate("[app.company.name,...app.company.customers.map(c=>c.name),...app.company.suppliers.map(s=>s.name)]")
@@ -33,6 +34,6 @@ with page('1440', URL) as t:
     if 'letters' in wanted:
         if t.evaluate("app.state!=='done'"): t.click('#go'); t.wait_for_function(DONE, timeout=90000)
         t.evaluate('()=>app.go(4)'); t.wait_for_timeout(300)
-        t.evaluate("()=>{const p=app.result.plans,k=p.no_pair>0?p.no_pair:p.slider.at(-1);app.usePlan(p.plans[k])}"); t.wait_for_timeout(300); t.click('#letters'); t.wait_for_function("document.getElementById('letter')?.value.length>100"); t.wait_for_timeout(400); print('letters:', t.inner_text('.menu').split('\n')); print('would send:', t.inner_text('#goesLetter'))
+        t.wait_for_function('app.plan&&app.scope.wipe===1', timeout=20000); t.wait_for_timeout(500); t.click('#letters'); t.wait_for_function("document.getElementById('letter')?.value.length>100"); t.wait_for_timeout(400); print('letters:', t.inner_text('.menu').split('\n')); print('would send:', t.inner_text('#goesLetter'))
         t.click('#withModel'); t.wait_for_function("!document.getElementById('withModel').disabled&&!document.getElementById('withModel').textContent.includes('Writing')", timeout=120000); t.wait_for_timeout(500); t.screenshot(path=str(SHOTS / '13_letters.png')); print(t.inner_text('#by')); print(t.input_value('#letter')); print(t.inner_text('#byModel') if t.is_visible('#byModel') else 'no paragraph')
     print('problems:', t.problems)

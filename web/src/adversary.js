@@ -4,7 +4,7 @@ import { $, about, count, date, el, list, lower, rich, tidy } from './format.js'
 import { askAI, door, hasAI, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 
-const fresh = () => ({ state: 'closed', tried: [], round: 0, problem: '', goes: '' })
+const fresh = () => ({ state: 'closed', tried: [], judged: 0, reached: true, round: 0, problem: '', goes: '' })
 let now = fresh(), of = null
 
 export function drawAdversary(app) {
@@ -21,8 +21,8 @@ export function drawAdversary(app) {
   if (now.tried.length) out.push(el('p', { class: 'small' }, 'Size and days proposed by the AI, inside the range of the library. Judged by the engine.'), el('ul', { class: 'tries' }, now.tried.map(t => attempt(app, t))))
   if (now.state === 'running') out.push(el('p', { class: 'small pending' }, 'Thinking of the next ones'))
   if (now.state === 'done') {
-    const broke = now.tried.filter(t => t.found.lethal).length
-    out.push(el('p', { class: 'small', style: { marginTop: '8px' } }, broke ? `${count(broke)} of ${count(now.tried.length)} left it without cash. They are not counted in the 10,000 years, nor in the triangle, unless you add them.` : `It got through all ${count(now.tried.length)}.`, ' ', el('button', { class: 'quiet', onclick: () => run(app) }, 'Look again')))
+    const more = now.judged - now.tried.length, broke = now.tried.filter(t => t.found.lethal).length
+    out.push(el('p', { class: 'small', style: { marginTop: '8px' } }, broke ? 'They are not counted in the 10,000 years, nor in the triangle, unless you add them.' : 'None of its proposals leaves it without cash. This is the one that came closest.', more > 0 ? ` The engine judged ${count(now.judged)}.` : '', ' ', el('button', { class: 'quiet', onclick: () => run(app) }, 'Look again')))
   }
   out.push(...years(app))
   box.replaceChildren(...out.filter(Boolean))
@@ -34,19 +34,19 @@ function years(app) {
   return [el('div', { class: 'sets' }, p.sets.slice(0, 5).map(s => el('button', { class: `${s.hole.recovers === null ? '' : 'passes'} ${app.proposedSet === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, el('span', {}, list(s.blows.map((b, i) => (i ? lower(p.library[b].name) : p.library[b].name))), el('small', {}, 'proposed by the AI, judged by the engine')), el('b', {}, count(s.lasts)))))]
 }
 
-function attempt(app, { found, blow }) {
-  const p = found.proposal, lethal = found.lethal, added = app.options.accepted?.includes(blow?.id), once = text => tidy(text).replace(/([\p{Ll},] )The (?=\p{Ll})/gu, '$1the ').replace(/\.?$/, '.')
+function attempt(app, { found, blows }) {
+  const p = found.proposal, lethal = found.lethal, known = blows?.length > 0 && blows.every(b => app.options.extra_blows?.some(x => x.id === b.id)), added = known && blows.every(b => app.options.accepted?.includes(b.id)), once = text => tidy(text).replace(/([\p{Ll},] )The (?=\p{Ll})/gu, '$1the ').replace(/\.?$/, '.')
   const named = w => { const k = app.result.library?.find(b => b.key === w.id); return k ? lower(k.name) : w.name }, others = lethal?.with.map(named).join(' and ')
-  const verdict = lethal ? rich(others ? `Alone it gets through. Together with «${others}», **it runs out of cash on ${date(lethal.broke)}**.` : `**Runs out of cash on ${date(lethal.broke)}**, on its own.`) : [`It gets through, with ${about(Math.max(0, found.alone.min_room))} left on its worst day.`]
+  const verdict = lethal ? rich(found.sooner ? `**It runs out of cash on ${date(lethal.broke)}**, ${count(found.sooner)} days sooner than with no blow.` : others ? `Alone it gets through. Together with «${others}», **it runs out of cash on ${date(lethal.broke)}**.` : `**Runs out of cash on ${date(lethal.broke)}**, on its own.`) : [`It gets through, with ${about(Math.max(0, found.alone.min_room))} left on its worst day.`]
   return el('li', { class: lethal ? 'broke' : '' }, el('p', {}, once(p.fact.text)), el('p', { class: 'verdict' }, verdict), p.fact.text !== p.story.text ? el('p', { class: 'small why' }, el('em', {}, 'The AI’s reason: '), once(p.story.text)) : null,
-    lethal && blow ? el('button', { class: 'quiet', onclick: () => app.acceptBlow(blow.id) }, added ? 'Take it out of the 10,000 years' : 'Count it in the 10,000 years') : null)
+    lethal && known ? el('button', { class: 'quiet', onclick: () => app.acceptBlows(blows.map(b => b.id)) }, added ? 'Take it out of the 10,000 years' : 'Count it in the 10,000 years') : null)
 }
 
 async function run(app) {
   const mine = now = { ...fresh(), state: 'running' }
   drawAdversary(app)
   const company = app.company, still = () => app.company === company && now === mine
-  const add = found => { if (!mine.tried.some(t => t.found.proposal.id === found.proposal.id)) mine.tried.push({ found, blow: null }) }
+  const add = found => { if (!mine.tried.some(t => t.found.proposal.id === found.proposal.id)) mine.tried.push({ found, blows: null }) }
   try {
     const { options } = app.question(), result = await askAI('adversary', { company, context: app.context, options, door: { ...door } }, news => {
       if (!still()) return
@@ -55,12 +55,11 @@ async function run(app) {
       drawAdversary(app)
     })
     if (!still()) return
-    result.found.forEach(add)
-    for (const t of mine.tried) t.blow = result.blows[t.found.proposal.id] ?? null
-    mine.tried.sort((a, b) => Boolean(b.found.lethal) - Boolean(a.found.lethal))                 // at the end, the ones that matter on top
+    // while it works every attempt is seen; at the end stay the ones worth keeping, the ones that leave it without cash on top
+    mine.tried = result.found.map(found => ({ found, blows: result.blows[found.proposal.id] ?? null })).sort((a, b) => Boolean(b.found.lethal) - Boolean(a.found.lethal)); mine.judged = result.judged; mine.reached = result.reached
     mine.state = result.rounds ? 'done' : 'failed'
     if (!result.rounds) mine.problem = 'The model did not answer. Try again or choose another one.'
-    const lethal = mine.tried.filter(t => t.found.lethal && t.blow).map(t => t.blow)
+    const lethal = mine.tried.filter(t => t.found.lethal && t.blows).flatMap(t => t.blows)
     drawAdversary(app)
     if (lethal.length) app.addFound(lethal)
   } catch (error) { console.warn(error); if (still()) { mine.state = 'failed'; mine.problem = 'It stopped before the end. Try again or choose another model.'; drawAdversary(app) } }

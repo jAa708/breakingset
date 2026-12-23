@@ -37,8 +37,10 @@ const jobs = {
   /** Each attempt is told as soon as the engine has judged it. */
   async adversary({ company, context, options, door, lang }, tell) {
     const known = whole(context), referee = await refereeOf(company, known, options)
-    const { found, rounds } = await ai.adversary(company, known, referee, provider(door, ['company']), { lang: lang ?? 'en', onRound: round => tell({ round }), onFound: (one, round) => tell({ found: one, round }) })
-    return { found, rounds, blows: Object.fromEntries(found.map(f => [f.proposal.id, named(ai.toExtraBlow(f.proposal, referee.library))])) }
+    const out = await ai.adversary(company, known, referee, provider(door, ['company']), { lang: lang ?? 'en', onRound: round => tell({ round }), onFound: (one, round) => tell({ found: one, round }) })
+    // a proposal is one event or two that come together: each one is a blow of its own for the core
+    const blowsOf = p => (ai.toExtraBlows ? ai.toExtraBlows(p, referee.library) : [ai.toExtraBlow(p, referee.library)]).map(named)
+    return { found: out.found, rounds: out.rounds, judged: (out.judged ?? out.found).length, reached: out.reached ?? out.found.some(f => f.lethal), blows: Object.fromEntries(out.found.map(f => [f.proposal.id, blowsOf(f.proposal)])) }
   },
   async advise({ task, facts, door, allowed, lang, sector }) { return ai.advise(task, facts, provider(door, allowed ?? []), lang ?? 'en', undefined, sector) },
   async whatLetterSends({ task, facts }) { return ai.whatIsSent(task, facts) }

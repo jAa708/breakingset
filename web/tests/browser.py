@@ -42,7 +42,7 @@ def page(size='1440', url=URL, scale=None, **more):
         tab = context.pages[0] if context.pages else context.new_page()
         tab.problems = []
         tab.on('console', lambda m: tab.problems.append(f'{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
-        tab.on('pageerror', lambda e: tab.problems.append(f'page: {e}'))
+        tab.on('pageerror', lambda e: tab.problems.append(f'page: {e} {(e.stack or "")[:400]}'))
         tab.on('requestfailed', lambda r: tab.problems.append(f'request: {r.url} {r.failure}'))
         try:
             if url:

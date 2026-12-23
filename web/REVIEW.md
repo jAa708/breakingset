@@ -1,4 +1,6 @@
-# Findings of the first three readers and of the blind review of the code: what was the page's
+# Findings of the first three AI readers and of the blind AI review of the code: what was the page's
+
+The «stranger», the «finance director» and the «auditor» are AI readers with that brief, and so is the reviewer of the code. No person has read it yet in those roles.
 
 Every one was tried on a frozen copy of version 1 before changing anything. «Yes» = it happened again there, with the figure when there is one. «Seen» = it is something on the screen, and it was there in the photos and
 in the copy. «No» says what came out instead. Tests: `tests/units.test.ts` (14 of its 15 failed on version 1; the last one is new) and `tests/test_page.py`. What was not done, and why: `DECISIONS.md`. Faults of the calculation: `../core/REVIEW.md`; of the reader and the letters: `../ai/REVIEW.md`.
@@ -19,7 +21,7 @@ in the copy. «No» says what came out instead. Tests: `tests/units.test.ts` (14
 | M19 shares | yes: one customer at 20 % left the others at nothing | the rest is always somebody; a share that nobody gave shows the value that is simulated, with dots | units |
 | M21 more money, fewer years | yes: 46, 32 and 7 years fewer in three of the six examples | the slider only goes through the steps of the core; «any two blows» is a plan apart, with its cost and what it loses | plans |
 | M24 «of 0 pairs» | yes: «four of 0 pairs still bring it down», in three plans of the online seller | the triangle and the texts use the same pairs, and a pair that only the plan opens is drawn and said | plans |
-| M25 day of the years with a plan | not tried on version 1 (the reviewer's figures were taken). On core version 2, 180 years that run out with and without the plan carry the true day | redrawn with the day of the core | - |
+| M25 day of the years with a plan | not tried on version 1 (the reviewer's figures were taken). On core version 2, 180 years that run out with and without the plan carry the true day | the ten thousand years living with the plan are drawn from the core, all of them; a test counts them against the figure | plans |
 | M30 second search | yes: `ai_p1` was the warehouse of the supermarket and then the closed premises | the id comes from what the blow is; proposals are tried apart and never touch the result until they are accepted | with AI |
 | M31 words for who cannot see | by arithmetic: 9,978 of 10,000 was read as 100 in the chart and 99 in the figure | one rule for both: never 100 when one ended. While it runs, the years counted are the ones drawn | plans |
 | M32 lessons | yes, with core version 1 | the core writes the lesson from its result; it is hidden when somebody changes a number | - |
@@ -34,17 +36,20 @@ in the copy. «No» says what came out instead. Tests: `tests/units.test.ts` (14
 | R01 cell | yes: B2 for B3 | empty rows keep their place | units, own company |
 
 Found on the way, by the new tests or by looking: a trial of the AI's blows stopped the last part of the result; after a failure half a result stayed as if it were whole; customers given in percent could not be settled by
-correcting the sales; a plan for a company that needs no blow said «It was no»; the message about a wrong figure was wiped at once; the pit of the chart joined separate days; what the build empties was not checked.
+correcting the sales; a plan for a company that needs no blow said «It was no»; the message about a wrong figure was wiped at once; the pit of the chart joined separate days; after choosing a plan, step 2 kept drawing the years with it; what the build empties was not checked.
 
-## 2. The stranger
+The coordinator's look at the photos of version 2, also done: step 2 leaves only what answers «why» and puts the rest one level down; the triangle has the height it needs; when step 4 opens the years come back by themselves, once, in a second and a half;
+the hole is the large figure of step 3 and can be filled with its bridge; when a bridge goes first, step 4 opens with it and the slider waits at zero.
+
+## 2. The stranger (an AI reader)
 
 | Id | Reproduced | What was done |
 |---|---|---|
-| K1 two blows, but 53 with none | seen | «With normal sales it takes 2 blows», and «Weak sales, no blow» first in the list |
+| K1 two blows, but 53 with none | seen | «It takes 2 blows to leave it without cash», with «in a year of normal sales» under it, and «Weak sales, no blow» first in the list |
 | K2 the price leaves out the loan | seen | there is no borrowed reserve now (core); beside the price: each following year, what is kept apart, and what is still owed |
 | K3 «safe, no new credit» on a loan | seen | «gets through any two of these blows, without a new credit line», and that plan borrows nothing |
 | K4 Monday is not the plan | seen | core: the reserve is savings, week by week |
-| K5 paying late ends richer | the lines were as said; the cause was the core's | in the first example now the line with only the late payment ends below the normal year |
+| K5 paying late ends richer | the lines were as said; the cause was the core's | in the office-cleaning example now the line with only the late payment ends below the normal year |
 | H1 «every blow» | seen | «every blow of the list» |
 | H2 a claim of 40 days of sales | seen | cut at a month (core and ai) |
 | H3 alone or together | seen | each proposal says first what it does alone |
@@ -91,7 +96,7 @@ correcting the sales; a plan for a company that needs no blow said «It was no»
 | S21 step 5 on the telephone | seen | space, both ends of the ruler, the counts, one name |
 | S22 words | seen | «blow» is explained on the first screen; the names of the blows are the core's |
 
-## 3. The finance director
+## 3. The finance director (an AI reader)
 
 | Nº | Reproduced | What was done |
 |---|---|---|
@@ -111,18 +116,18 @@ correcting the sales; a plan for a company that needs no blow said «It was no»
 | 37 | seen | what it costs each following year |
 | 38, 39 | - | written in step 5 as something that is left out |
 
-## 4. The auditor
+## 4. The auditor (an AI reader)
 
 | Finding | What was done |
 |---|---|
-| Kill 1: another program | step 5, the report and the evidence page say that an earlier and simpler version was tested, and what was different |
+| Kill 1: another program | the page's own engine was run on the same accounts, once, with the plan sealed before. Step 5, the report and the evidence page speak of it; the first program is told as history |
 | Kill 2: two blows against the panel | K1 |
 | Kill 3: 29,139 bars | 35,914 stretches, named by place, and what the Texas figure is |
-| One average year; bars without a comparison; one case | 0.76 is in the ruler; a dashed mark with months of cash in groups of the same size (79, 14 and 14 failures, recomputed from the clean table); «two» and «more» go together |
-| «Caught» | «One already in trouble, one that looked safe» |
-| Headline chosen afterwards | said, on the page and in the evidence |
+| One average year; bars without a comparison; one case | one average year scores the same, and it is the second line of what it cannot do; a dashed mark with months of cash in groups of the same size; «two» and «more» go together |
+| «Caught» | «One it ranked among the riskiest, one it missed» |
+| Headline chosen afterwards | in the evidence, as history. With the page's own engine the table was in the plan |
 | Sales rivals | the formula of 12 figures is there, and is closer than ours |
-| Two programs agree | «the same cash, every day», and the plans checked on six |
+| Two programs agree | «agree on the cash of every day», and on what the search for plans was compared |
 | Chances from surveys | «most», and the rest are marked |
 | The AI writes sizes and days | said over the list of its proposals |
 | Exam of the reader; notes and cases; subsidiaries; population | on step 5 and on the evidence page, with the files linked |

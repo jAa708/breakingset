@@ -3,6 +3,7 @@ import { $, about, count, el, list, lower, monthBands, MONTHS, money, rounded, s
 import { ofHundred } from './result.js'
 import { linkOf } from './link.js'
 import { roundTop } from './scope.js'
+import { RANKS } from './proof.js'
 import { NAME, LINE } from '../config.js'
 
 const NS = 'http://www.w3.org/2000/svg'
@@ -77,11 +78,12 @@ export async function print(app) {
         add(svg('text', { x: x(set.ran_out) + 7, y: y(0) - 6, 'font-size': 9.5, 'font-weight': 700, fill: RED }, set.blows.length > 1 ? 'together' : library[set.blows[0]].name))
       }, 134),
       p(tidy(set.text), set.only.length > 1 ? ` ${set.only.map(o => `With only «${lower(library[o.blow].name)}» it gets through, ${o.lowest > 1 ? `with ${about(o.lowest)} left on its worst day` : 'with nothing to spare'}`).join('. ')}.` : ''),
+      set.bridge ? p(el('b', {}, 'First, the size of the hole. '), tidy(set.bridge.text)) : null,
       p('Each blow comes strong here: nine of every ten are weaker.', both ? ` Both came, of any size, in ${count(both[0])} of the ${count(counts.n)} simulated years; ${count(both[1])} of those ran out of cash.` : ''),
       el('ul', { class: 'src' }, used.map(b => el('li', {}, `${b.name}: ${b.once_in}, ${tidy(b.bad_case)}. `, b.sources.length ? `Source: ${[...new Set(b.sources.map(s => `${s.publisher}, ${s.year}`))].slice(0, 3).join('; ')}.` : 'An assumption.', b.edited ? ' Changed by hand.' : '')))) : null,
     plan?.items.length ? el('div', {}, el('h2', {}, `A plan to discuss: ${money(plan.price)} the first year${plan.price_next ? `, then ${money(plan.price_next)} a year` : ''}`), p(`With it, it gets through ${plan.of_100} of 100 simulated years instead of ${years.of_100}. ${leftWith(plan, first)}${plan.kept_apart ? ` Besides the price, the owners keep ${about(plan.kept_apart.week)} a week apart until there are ${about(plan.kept_apart.target)}.` : ''}${plan.back_with_debt > 0 ? ` ${count(plan.back_with_debt)} of the ${count(plan.back)} years that come back end owing ${about(plan.owes_after)} on average.` : ''}`),
-      el('table', { class: 'plan' }, plan.items.map(i => { const info = plans.protections.find(x => x.id === i.protection); return el('tr', {}, el('th', {}, i.name, el('small', {}, tidy(i.what))), el('td', {}, info.monday, el('small', {}, `Ask ${lower(info.talk_to)}. ${tidy(info.limit)}`)), el('td', { class: 'n' }, money(i.price))) })), el('p', { class: 'tiny' }, 'A list to discuss with your bank, broker or accountant.')) : el('div', {}, el('h2', {}, 'The plan'), p(tidy(plans.text))),
-    el('div', {}, el('h2', {}, 'How far to trust it'), p('It does not predict bankruptcy and was not checked on small private companies. An earlier and simpler version of this test ranked listed companies that later went bankrupt better than counting months of cash (0.78 against 0.71, where 0.5 is a coin and 1 is perfect); a model trained on past bankruptcies does better (0.82). Most chances and sizes of the blows come from published surveys and statistics, averages of many companies; the rest are assumptions, marked on the page.')),
+      el('table', { class: 'plan' }, plan.items.map(i => { return el('tr', {}, el('th', {}, i.name, el('small', {}, tidy(i.what))), el('td', {}, tidy(i.monday), el('small', {}, `Ask ${lower(i.talk_to)}. ${tidy(i.limit)}`)), el('td', { class: 'n' }, money(i.price))) })), el('p', { class: 'tiny' }, 'A list to discuss with your bank, broker or accountant.')) : el('div', {}, el('h2', {}, 'The plan'), p(tidy(plans.text))),
+    el('div', {}, el('h2', {}, 'How far to trust it'), p(RANKS, ' It does not predict bankruptcy, and it was checked on listed companies, not on small private ones. Most chances and sizes of the blows come from published surveys and statistics, averages of many companies; the rest are assumptions, marked on the page.')),
     await address(app), foot())
 
   $('report').replaceChildren(one, two)

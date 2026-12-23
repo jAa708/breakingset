@@ -1,5 +1,5 @@
 // The large readings. Each figure has its place: words may change around it, the figure does not jump.
-import { $, el } from './format.js'
+import { $, about, days, el } from './format.js'
 
 /** `reading`: { before: [..], n, after: [..], tone } · n null = still working, with `done` 0..1. */
 export function dial({ before = [], n, after = [], note = '', tone = '', done = 0, digits = 0, second = false }) {
@@ -29,17 +29,20 @@ export const ofHundred = (got, of) => (got >= of ? 100 : got <= 0 ? 0 : Math.max
 export const yearsDial = (n, tone = '', before = ['Gets', 'through'], range = null) => ({ before, n, after: ['of 100', 'simulated years'], note: range && range.of_100[0] < range.of_100[1] ? `between ${range.of_100[0]} and ${range.of_100[1]}` : '', tone, digits: 2, second: true })
 
 const LEAVE = n => [n === 1 ? 'blow to leave' : 'blows to leave', 'it without cash']
-/** «With normal sales it takes two blows»: the largest reading, because it is the idea to remember. */
+const NORMAL = 'in a year of normal sales'
+/** «It takes two blows to leave it without cash»: the largest reading, because it is the idea to remember. Its condition goes under it, always. */
 export function blowsDial(needed, { tone = 'bad', now = false, done = 0, note = '' } = {}) {
-  const first = now ? 'With the plan' : 'With normal sales'
-  if (needed === null) return { before: [first, 'it takes'], n: null, after: LEAVE(2), done }
+  const takes = now ? ['With the plan', 'it takes'] : ['It', 'takes']
+  if (needed === null) return { before: takes, n: null, after: LEAVE(2), note: NORMAL, done }
   const over = needed === 4, n = over ? 3 : needed
   if (over && !now) tone = ''                                         // nothing that was tried leaves it without cash
-  return { before: [first, over ? 'it takes more than' : 'it takes'], n, after: LEAVE(n), tone, note }
+  return { before: over ? [now ? 'Now it takes' : 'It takes', 'more than'] : takes, n, after: LEAVE(n), tone, note: note || NORMAL }
 }
-/** Step 3: the set on the screen. `now` = the same set on the same days, with the plan of step 4. */
-export function setDial(now, set) {
+/** Step 3: the hole of the set on the screen, how deep and whether it ends. `now` = the same set on the same days, with the plan of
+ *  step 4; `bridge` = the money that closes it for those days. Red is for the ones that do not recover. */
+export function setDial(now, set, bridge = null) {
   if (now !== set && now.ran_out === null) return { before: ['That same year,', 'with the plan, it'], n: 'gets through', tone: 'good' }
-  const n = set.blows.length
-  return { before: [now !== set ? 'Even with the plan,' : 'In a year of', now !== set ? 'these' : 'normal sales'], n, after: LEAVE(n).map((w, i) => (i ? w : n === 1 ? 'blow leaves' : 'blows leave')), tone: 'bad' }
+  if (bridge) return { before: ['That same year,', 'with a bridge of'], n: about(bridge.amount), after: ['it does not run', 'out of cash'], tone: 'good hole' }
+  const { hole } = now, many = ['', 'One blow', 'Two blows', 'Three blows'][set.blows.length]
+  return { before: [now === set ? many : 'Even with the plan,', now !== set ? 'it is short of' : set.blows.length === 1 ? 'leaves it short of' : 'leave it short of'], n: about(hole.deepest), after: hole.recovers === null ? ['and it does not', 'recover this year'] : [`for ${days(hole.days)},`, 'then it recovers'], tone: hole.recovers === null ? 'bad hole' : 'passing hole' }
 }

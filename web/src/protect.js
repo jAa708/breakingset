@@ -28,36 +28,44 @@ function atStop(app, place, top) {
   const first = firstStep(app.result.plans)
   return first && Math.abs(placeOf(first.money, top) - place) < .014 ? first.money : budgetAt(place, top)
 }
-/** Goes to a budget as a hand would, so that the years are seen to come back. */
-export function goTo(app, plan) {
-  if (narrow()) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' })            // on a phone the figures that change are above
-  const slider = $('slider'), top = +slider.dataset.top, from = +slider.value, to = placeOf(plan.money, top) * 1000, t0 = performance.now(), whole = calm.matches ? 1 : 900
+/** Goes to a plan: the thumb moves as a hand would move it, and the year is lived again across the chart. `alone` = nobody pressed anything. */
+export function goTo(app, plan, alone = false) {
+  if (narrow() && !alone) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' })            // on a phone the figures that change are above
+  const slider = $('slider'), top = +slider.dataset.top, from = +slider.value, to = placeOf(plan.money, top) * 1000, t0 = performance.now(), whole = calm.matches ? 1 : 700
+  app.live(plan)
   const step = now => {
     const t = Math.min(1, Math.max(0, (now - t0) / whole))
-    if (!slider.isConnected) return
+    if (!slider.isConnected || app.plan !== plan) return
     slider.value = from + (to - from) * (1 - (1 - t) ** 3)
-    app.spend(t < 1 ? budgetAt(slider.value / 1000, top) : plan.money)
     if (t < 1) requestAnimationFrame(step)
   }
-  requestAnimationFrame(step)
+  step(t0)
+}
+
+/** What goes before the plans of every year: the gap of the month, which no protection closes, or the bridge of a hole that passes. */
+function before(app) {
+  const { average, blows, plans } = app.result, first = plans?.first_step ?? app.result.first, main = blows?.sets[blows.main], known = plans || app.result.first !== undefined
+  if (average?.repair) return el('div', { class: 'gapFirst' }, el('p', {}, tidy(average.repair.text), ' No protection closes that. What does is in step 3.'), el('button', { class: 'quiet', onclick: () => app.go(3) }, 'See the four remedies'))
+  if (average?.hole && average.bridge) return el('div', { class: 'bridgeFirst' }, el('h2', {}, `First, the hole of a normal year: ${about(average.hole.deepest)} for ${days(average.hole.days)}`), el('p', {}, tidy(average.bridge.text)))
+  // the core says which one goes first: a yearly plan that is dear for this company comes after a hole that closes by itself
+  if (!known || !main?.bridge || first?.first === 'plan') return null
+  return el('div', { class: 'bridgeFirst' }, el('h2', {}, `First, the size of the hole: ${about(main.hole.deepest)} for ${days(main.hole.days)}`), el('p', {}, tidy(first?.bridge_text ?? main.bridge.text).replace(/^Where to start: (\w)/, (_, l) => l.toUpperCase())), el('button', { class: 'plain', id: 'seeBridge', onclick: () => { app.openSet(main); app.go(3); app.fill() } }, 'See it on the chart'))
 }
 
 export function drawProtect(app) {
-  const { plans, average } = app.result, panel = $('p4')
+  const { plans } = app.result, panel = $('p4'), top_ = before(app)
   if (!plans) {
-    panel.replaceChildren(el('h2', { class: 'pending' }, 'Trying plans on the same ten thousand years'), el('div', { class: 'stack', style: { height: '4px' } }, el('i', { id: 'plansBar', style: { flex: '0 0 ' + (app.plansDone ?? 0) * 100 + '%', background: 'var(--back)' } })), el('p', { class: 'small', style: { marginTop: '10px' } }, 'Every plan meets exactly the same bad luck, so the only difference is the plan.'))
+    panel.replaceChildren(...[top_, el('h2', { class: 'pending' }, 'Trying plans on the same ten thousand years'), el('div', { class: 'stack', style: { height: '4px' } }, el('i', { id: 'plansBar', style: { flex: '0 0 ' + (app.plansDone ?? 0) * 100 + '%', background: 'var(--back)' } })), el('p', { class: 'small', style: { marginTop: '10px' } }, 'Every plan meets exactly the same bad luck, so the only difference is the plan.'), app.result.first ? el('div', { class: 'first' }, el('p', { class: 'small' }, tidy(app.result.first.plan_text))) : null].filter(Boolean))
     return
   }
-  // money that is missing every month is not mended by any protection: that comes first
-  const gap = average?.repair ? el('div', { class: 'gapFirst' }, el('p', {}, tidy(average.repair.text), ' No protection closes that. What does is in step 3.'), el('button', { class: 'quiet', onclick: () => app.go(3) }, 'See the four remedies')) : null
   if (plans.slider.length < 2) {
-    panel.replaceChildren(...[el('h2', {}, 'Nothing on this list gets more years through'), gap, el('p', { class: 'lead' }, tidy(plans.text)), refused(plans)].filter(Boolean))
+    panel.replaceChildren(...[top_, el('h2', {}, 'Nothing on this list gets more years through'), el('p', { class: 'lead' }, tidy(plans.text)), refused(plans)].filter(Boolean))
     return
   }
   if (!$('slider')) {
     const top = topOf(plans.plans)
-    panel.replaceChildren(...[gap,
-      el('div', { class: 'budget' }, el('label', { for: 'slider' }, 'Money for protection, first year'), el('output', { id: 'budget', for: 'slider' })),
+    panel.replaceChildren(...[top_,
+      el('div', { class: 'budget' }, el('label', { for: 'slider' }, top_?.className === 'bridgeFirst' ? 'Then, to pay every year' : 'Money for protection, first year'), el('output', { id: 'budget', for: 'slider' })),
       el('div', { class: 'curve' }, svg('svg', { id: 'curve', 'aria-hidden': 'true' }), el('input', { type: 'range', id: 'slider', min: 0, max: 1000, step: 1, 'data-top': top, oninput: e => app.spend(atStop(app, +e.target.value / 1000, top)) })),
       el('div', { id: 'bought' })].filter(Boolean))
     $('slider').value = placeOf(app.budget, top) * 1000
@@ -79,6 +87,7 @@ export function refreshProtect(app) {
   const gain = (value, words, good) => el('p', { class: good ? 'good' : '' }, el('b', {}, value), words), change = (a, b) => (some && a !== b ? `${a} → ${b}` : String(some ? b : a)), kept = plan.kept_apart
   const fill = $('bought')
   fill.plan = plan
+  $('p4').querySelector('.bridgeFirst')?.classList.toggle('brief', some)
   fill.replaceChildren(...[
     app.marked ? el('p', { class: 'marked' }, el('strong', {}, 'This plan is not a step of the slider. '), better(plans, plan)) : null,
     el('div', { class: 'gain' },
@@ -91,15 +100,14 @@ export function refreshProtect(app) {
     some && kept && plan.back_with_debt > 0 ? el('p', { class: 'small', style: { marginTop: '6px' } }, `${count(plan.back_with_debt)} of the ${count(plan.back)} years that come back end owing ${about(plan.owes_after)} on average.`) : null,
     el('h3', {}, some ? 'What to ask about' : 'No protection yet', some ? el('em', {}, plan.ready_in ? `in place in about ${days(plan.ready_in)}` : '') : null),
     !some && first ? el('div', { class: 'first' },
-      el('p', {}, el('b', {}, single ? `${plans.first_step.singles_before} → ${plans.first_step.singles_after}` : `${plans.first_step.pairs_before} → ${plans.first_step.pairs_after}`), single ? ' blows enough on their own' : ' pairs that leave it without cash', `, for ${costs(first)} in the first year`),
-      el('p', { class: 'small' }, tidy(plans.first_step.text)),
-      el('button', { class: 'go', id: 'first', onclick: () => goTo(app, first) }, 'See the first step')) : null,
+      el('p', {}, el('b', {}, single > plans.first_step.singles_after ? `${single} → ${plans.first_step.singles_after}` : `${plans.first_step.pairs_before} → ${plans.first_step.pairs_after}`), single > plans.first_step.singles_after ? ' blows enough on their own' : ' pairs that leave it without cash'),
+      el('p', { class: 'small' }, tidy(plans.first_step.plan_text).replace(/ ?The pairs of blows that leave it without cash go from [\d,]+ to [\d,]+\./, '')),
+      el('button', { class: 'go', id: 'first', onclick: () => goTo(app, first) }, plans.first_step.first === 'bridge' ? 'See the yearly plan' : 'See the first step')) : null,
     some ? el('p', { class: 'small' }, 'A list to discuss with your bank, broker or accountant.') : el('p', { class: 'lead' }, 'Move the money. The same ten thousand years are lived again, with the same bad luck.'),
     some ? el('ul', { class: 'buys' }, plan.items.map(item => bought(plans, item))) : null,
-    !some && plans.for_main ? (first ? el('p', { class: 'small', style: { marginTop: '8px' } }, tidy(plans.for_main.text)) : el('div', { class: 'first' }, el('p', { class: 'small' }, tidy(plans.for_main.text)))) : null,
+    !some && plans.for_main && !(first && first.price === plans.for_main.price) ? (first ? el('p', { class: 'small', style: { marginTop: '8px' } }, tidy(plans.for_main.text)) : el('div', { class: 'first' }, el('p', { class: 'small' }, tidy(plans.for_main.text)))) : null,
     !some && !first ? el('p', { class: 'small', style: { marginTop: '8px' } }, tidy(plans.text)) : null,
     mark && plan !== mark ? el('div', { class: 'markBox' }, el('p', {}, el('strong', {}, 'Gets through any two of these blows'), `, without a new credit line: ${costs(mark)} in the first year. It gets through ${mark.of_100} of 100 years.`), el('button', { class: 'plain', id: 'mark', onclick: () => app.usePlan(mark) }, 'See that plan')) : null,
-    plans.no_pair === null && now.needed > 0 && now.needed < 3 && some ? el('p', { class: 'small', style: { marginTop: '10px' } }, 'We found no plan with which it gets through any two of these blows without a new credit line.') : null,
     some ? el('div', { class: 'act' }, el('button', { class: 'go', id: 'letters', onclick: () => app.letters() }, 'Get the letters'), app.marked ? el('button', { class: 'plain', onclick: () => app.spend(app.budget) }, 'Back to the slider') : null) : null,
     refused(plans)].filter(Boolean))
 }
@@ -112,7 +120,7 @@ function better(plans, plan) {
 function bought(plans, item) {
   const info = plans.protections.find(p => p.id === item.protection), line = (label, text) => (text ? el('span', { class: 'm' }, el('em', {}, label), ' ', tidy(text)) : null)
   return el('li', {}, el('b', {}, item.name), el('span', { class: 'p' }, money(item.price)), el('span', { class: 'm' }, upper(tidy(item.what)).replace(/\.?$/, '.')),
-    line('On Monday:', info?.monday), info?.talk_to ? el('span', { class: 'm' }, `Ask ${lower(info.talk_to).replace(/\.?$/, '.')}`) : null, line('But:', info?.limit), info?.waits ? el('span', { class: 'm' }, tidy(info.waits)) : null, info?.proxy ? el('span', { class: 'm' }, tidy(info.proxy)) : null,
+    line('On Monday:', item.monday), item.talk_to ? el('span', { class: 'm' }, `Ask ${lower(item.talk_to).replace(/\.?$/, '.')}`) : null, line('But:', item.limit), info?.waits ? el('span', { class: 'm' }, tidy(info.waits)) : null, info?.proxy ? el('span', { class: 'm' }, tidy(info.proxy)) : null,
     el('details', { class: 'all from' }, el('summary', {}, 'Where the price comes from'), el('div', { class: 'in' }, ...(info?.sources ?? []).slice(0, 3).map(s => el('p', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener' }, `${s.publisher}, ${s.year}`), ` (${s.geography}). ${tidy(s.says)}`)), info?.assumptions.length ? el('p', {}, 'Assumptions: ', tidy(info.assumptions.join(' '))) : null, info?.limits.length > 1 ? el('p', {}, 'Also: ', tidy(info.limits.slice(1).join(' '))) : null)))
 }
 
@@ -150,7 +158,7 @@ function curve(app, all, plan, mark, first) {
     ...figures(max, x, w).map(([v, anchor]) => svg('text', { x: x(v), y: h - 1, 'text-anchor': anchor }, short(v)))
   ].filter(Boolean)
   // two flags at most, and one word when they stand too close for two
-  const flags = [first && [first, 'first step'], mark && mark !== first && [mark, 'any two blows']].filter(Boolean).map(([p, text]) => ({ at: x(p.money), text }))
+  const flags = [first && [first, app.result.plans.first_step.first === 'bridge' ? 'yearly plan' : 'first step'], mark && mark !== first && [mark, 'any two blows']].filter(Boolean).map(([p, text]) => ({ at: x(p.money), text }))
   const close = flags.length === 2 && Math.abs(flags[0].at - flags[1].at) < 96
   flags.forEach((f, i) => {
     const right = close ? i === (flags[0].at < flags[1].at ? 1 : 0) && f.at < w - 100 : f.at < w * .6, up = close && !right && f.at < 78 ? 0 : 1

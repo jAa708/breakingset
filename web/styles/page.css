@@ -56,6 +56,7 @@ main { display: grid; grid-template-columns: var(--panel) minmax(0, 1fr); grid-t
 #cloud { transition: opacity .35s; -webkit-mask-image: linear-gradient(transparent, #000 15%); mask-image: linear-gradient(transparent, #000 15%); }
 #ink { inset: 0; width: 100%; height: 100%; }
 .again { position: absolute; right: 14px; top: 8px; height: 26px; padding: 0 10px; font-size: 12px; color: var(--ink2); border: 1px solid var(--rule); }
+.again.fill { right: 122px; color: var(--back); border-color: var(--back); }
 .again:hover { color: var(--ink); border-color: var(--ink); }
 footer { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 0 var(--side); font-size: 12px; color: var(--ink2); }
 footer .links { display: flex; gap: 20px; white-space: nowrap; }
@@ -70,6 +71,7 @@ footer .links { display: flex; gap: 20px; white-space: nowrap; }
 .dial .before { text-align: right; }
 .dial.bad .n { color: var(--danger); }
 .dial.good .n { color: var(--back); }
+.dial.passing .n { color: var(--danger-text); }
 .dial.wait { color: var(--ink3); }
 .dial .after { position: relative; } .dial small { position: absolute; left: 0; top: 100%; font: 400 13.5px/1.5 B612, sans-serif; color: var(--ink2); }
 .dial .n.none { width: 62px; min-width: 0; height: 114px; border: 1px solid var(--rule2); position: relative; }
@@ -155,6 +157,10 @@ details.all { margin-top: 6px; }
 .stackNames b { display: block; font: 600 21px/1 Dial, sans-serif; color: var(--ink); }
 .stackNames span { padding-left: 9px; border-left: 4px solid var(--danger); }
 .stackNames span:nth-child(1) { border-color: var(--danger-deep); } .stackNames span:nth-child(2) { border-color: #c04a34; }
+.panel h3.large { font-size: 14px; margin-top: 18px; } .panel h3.large + .small { margin-bottom: 2px; }
+.panel h2 + h3.large { margin-top: 10px; }
+#p2 .stack { height: 26px; } #p2 .stackNames b { font-size: 30px; } #p2 .behind .measure { min-height: 27px; } #p2 .behind .measure i { height: 8px; }
+.more { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--rule2); } .more .all { margin-top: 2px; } .more .in p + .paste { margin-top: 8px; }
 .switch { display: grid; grid-template-columns: 18px 1fr; gap: 9px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 12.5px; color: var(--ink2); cursor: pointer; }
 .switch b { display: block; color: var(--ink); font-size: 13px; } .switch input, .found input[type=checkbox] { appearance: none; width: 16px; height: 16px; margin: 2px 0 0; border: 1px solid var(--ink2); background: var(--well); cursor: pointer; }
 .switch input:checked, .found input[type=checkbox]:checked { background: var(--ink); box-shadow: inset 0 0 0 3px var(--well); }
@@ -167,11 +173,11 @@ details.all { margin-top: 6px; }
 .tri { position: relative; margin: 10px 0 8px; font-size: 12px; }
 .tri .name { position: absolute; display: flex; align-items: center; white-space: nowrap; color: var(--ink2); padding-left: 7px; }
 .tri .name.on { color: var(--ink); font-weight: 700; }
-.tri button { position: absolute; text-align: center; font: 600 15px/1 Dial, sans-serif; border: 1px solid var(--ground); }
+.tri button { position: absolute; text-align: center; font: 600 var(--f, 16px)/1 Dial, sans-serif; border: 1px solid var(--ground); }
 .tri .lit { background: var(--danger); color: var(--well); } .tri .passes { background: var(--danger-deep); color: var(--ink); } .tri .opens { cursor: default; }
 .tri .ok { background: rgba(244, 236, 218, .07); cursor: default; }
 .tri .never { cursor: default; background: linear-gradient(to top right, transparent calc(50% - .6px), var(--rule2) calc(50% - .6px), var(--rule2) calc(50% + .6px), transparent calc(50% + .6px)); }
-.both { min-height: 36px; margin-top: 10px; font-size: 12.5px; line-height: 1.42; color: var(--ink2); } .both b { color: var(--ink); }
+.both { min-height: 36px; margin-top: 8px; font-size: 12.5px; line-height: 1.42; color: var(--ink2); } .both b { color: var(--ink); }
 .tri .saved { background: rgba(63, 216, 207, .2); box-shadow: inset 0 0 0 1px var(--back); }
 .tri .cross { box-shadow: inset 0 0 0 40px rgba(244, 236, 218, .12); }
 .tri .sel { outline: 2px solid var(--ink); z-index: 2; }
@@ -210,6 +216,8 @@ details.all { margin-top: 6px; }
 /* ---------- 4: protection ---------- */
 .budget { display: flex; justify-content: space-between; align-items: flex-end; }
 .budget label { font: 600 27px/1.04 Dial, sans-serif; max-width: 190px; }
+.bridgeFirst { border-left: 3px solid var(--back); padding: 0 0 2px 14px; margin-bottom: 18px; } .bridgeFirst p { font-size: 13px; color: var(--ink2); } .bridgeFirst .plain { margin-top: 9px; }
+.bridgeFirst.brief p, .bridgeFirst.brief .plain { display: none; } .bridgeFirst.brief h2 { font-size: 21px; margin: 0; }
 .gapFirst { border-left: 3px solid var(--danger); padding: 0 0 2px 14px; margin-bottom: 14px; font-size: 13px; }
 .budget output { font: 700 62px/.82 Dial, sans-serif; white-space: nowrap; }
 .curve { position: relative; margin-top: 14px; height: 146px; }
@@ -379,7 +387,7 @@ p.where { margin: 0 0 6px; font-size: 12.5px; color: var(--ink2); }
   .steps button { height: 44px; font-size: 13px; } .steps button b { margin-right: 4px; font-size: 17px; }
   .readout { gap: 10px; padding: 14px 16px 12px; }
   .ask { font-size: 36px; } .ask .who { display: block; font: 700 14px/1.35 B612, sans-serif; margin-bottom: 7px; } .ask br { display: none; } .ask + .dials + .note:empty { display: none; }
-  .dials { flex-direction: column; align-items: flex-start; gap: 24px; width: 100%; }
+  .dials { flex-direction: column; align-items: flex-start; gap: 24px; width: 100%; } .dials:has(.dial:last-child small) { padding-bottom: 14px; } body[data-step="4"] .dials { padding-bottom: 0; }
   .dial { font-size: 24px; gap: 9px; } .dial .before { min-width: 78px; }
   .dial .n { font-size: 82px; } .dial.second .n { font-size: 62px; } .dial .n.words { font-size: 60px; } .dial .n.none { width: 32px; height: 60px; }
   .dial .before { text-align: left; }
@@ -389,7 +397,9 @@ p.where { margin: 0 0 6px; font-size: 12.5px; color: var(--ink2); }
   .go, [data-state=idle] .go { width: 100%; text-align: center; height: 52px; font-size: 15.5px; }
   [data-state=run] .do { display: none; }
   .scope { height: 340px; }
-  .again { top: 30px; right: 58px; background: var(--well); }
+  .again { top: 30px; right: 58px; background: var(--well); } .again.fill { top: 70px; right: 58px; }
+  .dial.hole { flex-wrap: wrap; row-gap: 2px; } .dial.hole .before { flex: 1 0 100%; }
+  .dial.hole .before br { display: none; }
   .panel .go { width: 100%; }
   .panel h2, .budget label { font-size: 29px; }
   .proof { padding: 16px; } body[data-step="5"] .scope { height: 590px; }

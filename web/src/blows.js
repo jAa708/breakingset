@@ -1,5 +1,5 @@
 // Step 3: what leaves it without cash. The triangle of pairs, the year of the chosen set day by day, and where each figure comes from.
-import { $, about, count, days, el, list, lower, money, plural, tidy, upper, word } from './format.js'
+import { $, about, count, days, el, list, lower, money, narrow, plural, rich, tidy, upper, word } from './format.js'
 import { month } from './company.js'
 import { readNumber } from './numbers.js'
 
@@ -66,7 +66,7 @@ function withPlan(app, plan, singles, pairs) {
 }
 function lead(needed, pairs) {
   if (needed === 0) return 'Before asking which blow it can take, its normal year has to end with cash.'
-  return `Each blow comes strong: nine of every ten are weaker. And it comes on its worst day.${pairs.length ? ' Choose a square and watch that year.' : ''}`
+  return `Each blow comes strong, on its worst day.${pairs.length ? ' Choose a square and watch that year.' : ' Nine of every ten are weaker.'}`
 }
 /** No protection mends a company that loses money every month: these do. */
 function repair(average) {
@@ -85,7 +85,7 @@ function oneByOne(app) {
 
 const ends = set => set.hole?.recovers == null              // short and it does not recover: the only strong red of this step
 const chosen = app => app.result.blows.sets[app.set] ?? null
-const waits = s => (ends(s) ? 'then it does not recover this year' : `short for ${days(s.hole.days)}, then it recovers`)
+const waits = s => (ends(s) ? 'it does not recover this year' : `short for ${days(s.hole.days)}, then it recovers`)
 
 function setList(app, sets) {
   const { library } = app.result
@@ -102,14 +102,18 @@ function triangle(app, pairs) {
   const all = [...uses.keys()].sort((a, b) => uses.get(b) - uses.get(a) || a - b), wide = innerWidth >= 1700
   const width = $('p3').clientWidth || 388, ruler = document.createElement('canvas').getContext('2d')
   ruler.font = `700 ${wide ? 13.5 : 12}px B612, sans-serif`
-  const long = all.map(b => ruler.measureText(library[b].name).width + (library[b].proposed_by_ai ? 40 : 9))
+  const long = b => ruler.measureText(library[b].name).width + (library[b].proposed_by_ai ? 40 : 9)
   /** Side of a square with which the first n names fit, each one at the end of its row. */
-  const side = n => Math.min(wide ? 38 : 32, ...long.slice(0, n).map((w, i) => (i ? Math.floor((width - w) / i) : 99)))
+  const side = n => Math.min(wide ? 52 : 46, ...all.slice(0, n).map((b, i) => (i ? Math.floor((width - long(b)) / i) : 99)))
   let n = Math.min(MOST, all.length)
   while (n > 3 && side(n) < 24) n--
-  const cell = Math.max(24, side(n)), rows = all.slice(0, n), here = chosen(app)
-  box.style.height = n * cell + 'px'
-  const names = rows.map((b, i) => el('div', { class: 'name', style: { left: i * cell + 'px', top: i * cell + 'px', height: cell + 'px' } }, library[b].name, library[b].proposed_by_ai ? el('span', { class: 'kind', title: 'Proposed by the AI, judged by the engine' }, 'AI') : null))
+  // a square is as wide as the names allow; when they are many it grows in height, so that the figures can be read
+  // the pair of the chart is always in it, also when there is no room for all
+  const here = chosen(app), must = here?.blows.length === 2 ? here.blows.filter(b => all.indexOf(b) >= n) : []
+  must.forEach((b, i) => { all.splice(all.indexOf(b), 1); all.splice(n - must.length + i, 0, b) })
+  const cell = Math.max(24, side(n)), tall = Math.max(cell, wide ? 38 : narrow() ? 30 : 33), rows = all.slice(0, n)
+  box.style.height = n * tall + 'px'; box.style.setProperty('--f', Math.min(21, Math.max(16, Math.round(cell * .5))) + 'px')
+  const names = rows.map((b, i) => el('div', { class: 'name', style: { left: i * cell + 'px', top: i * tall + 'px', height: tall + 'px' } }, library[b].name, library[b].proposed_by_ai ? el('span', { class: 'kind', title: 'Proposed by the AI, judged by the engine' }, 'AI') : null))
   box.append(...names)
   // the two names of a square, always in the same place: nobody has to climb the stairs to read them
   const reading = el('p', { class: 'both', 'aria-hidden': 'true' })
@@ -122,7 +126,7 @@ function triangle(app, pairs) {
     const says = s ? (held ? 'left it without cash, now it gets through' : `cash ends after ${days(s.lasts)}; ${waits(s)}`) : opens ? 'gets through both today, not with this plan: its price is missing' : never ? 'these two cannot happen together' : 'it gets through both'
     const b = el('button', {
       class: s ? (held ? 'saved' : ends(s) ? 'lit' : 'passes') : opens ? 'lit opens' : never ? 'never' : 'ok', disabled: !s, 'data-i': i, 'data-j': j, 'aria-label': `${what}: ${says}`,
-      style: { left: j * cell + 'px', top: i * cell + 'px', width: cell + 'px', height: cell + 'px' },
+      style: { left: j * cell + 'px', top: i * tall + 'px', width: cell + 'px', height: tall + 'px' },
       onclick: s ? () => app.openSet(s, true) : null
     }, s && !held ? count(s.lasts) : opens ? '!' : '')
     b.told = [what, says]
@@ -208,10 +212,13 @@ function source(app, b) {
 /** «Short of £49,100 at worst, for 53 days. Then it recovers.» */
 const holeWords = hole => hole.recovers === null ? `up to ${about(hole.deepest)} is missing, and it does not recover within the year` : `short of ${about(hole.deepest)} at worst, for ${days(hole.days)}. Then it recovers`
 
-export function tellSet(app, set, now) {
+export function tellSet(app, set, now, bridge) {
   const { library } = app.shown(), names = list(set.blows.map((b, i) => (i ? lower(library[b].name) : library[b].name))), first = el('p', {}, el('strong', {}, upper(names)), '.')
   if (now !== set) return [first, el('p', {}, now.ran_out === null ? (heldBy(app, set) ? `With the plan, on its worst day it has ${about(Math.min(...now.money))} left, in cash and unused credit.` : 'With the plan it gets through on these days, and not on others.') : `With the plan, cash still runs out on ${now.ran_out_date}: ${holeWords(now.hole)}.`)]
-  return [first, el('p', {}, `Cash runs out on ${set.ran_out_date}: ${holeWords(set.hole)}.`)]
+  // on a large screen their names are already on the chart and in the panel
+  const names_ = narrow() ? [first] : []
+  if (bridge) return [...names_, el('p', {}, rich(`From ${bridge.from_date} to ${bridge.to_date}. **Agree it before.**`))]
+  return [...names_, el('p', {}, rich(`**Cash runs out on ${set.ran_out_date}.**${set.hole.recovers === null ? '' : ` There is money again from ${set.hole.recovers_date}.`}`))]
 }
 
 /** Two short lines for the end of a line of the chart. */
@@ -231,7 +238,7 @@ function marksOf(set) {
 export function setAsPlayed(app, set) {
   const { library } = app.shown(), first = set.events[0].day, low = Math.min(...set.money.slice(first))
   return {
-    blows: set.events.map(e => ({ day: e.day, label: library[e.blow].name })), ran_out: set.ran_out ?? null, hole: set.ran_out === null ? null : { ...set.hole, knots: set.story.filter(f => f.cash < 0 && f.day >= set.hole.from).map(f => [f.day, -f.cash]) }, money: set.money, text: tidy(set.text), note: set.ran_out === null ? `Lowest point: ${about(low)}` : '', marks: marksOf(set), names: ['Both', 'together'], lowest_day: set.money.indexOf(low),
+    plan: Boolean(app.now), blows: set.events.map(e => ({ day: e.day, label: library[e.blow].name })), ran_out: set.ran_out ?? null, hole: set.ran_out === null ? null : { ...set.hole, bridge: app.bridged ? set.bridge : null }, money: set.money, text: tidy(set.text), note: set.ran_out === null ? `Lowest point: ${about(low)}` : '', marks: marksOf(set), names: ['Both', 'together'], lowest_day: set.money.indexOf(low),
     only: set.only.length > 1 ? set.only.map(o => ({ money: o.money, names: ['Only:', ...twoLines(library[o.blow].name)] })) : []
   }
 }
@@ -242,5 +249,5 @@ export function aloneAsPlayed(app, a) {
 }
 export function averageAsPlayed(average) {
   const dry = average.money.findIndex(v => v <= 0)
-  return { blows: [], ran_out: average.ran_out, hole: average.hole ? { ...average.hole, knots: [...average.cash].flatMap((v, day) => (v < 0 ? [[day, -v]] : [])) } : null, money: average.money, only: [], text: average.text, note: '', marks: dry >= 0 && dry < average.ran_out - 8 ? [{ day: dry, text: 'Not enough for the next payday' }] : [], names: [], lowest_day: 0 }
+  return { blows: [], ran_out: average.ran_out, hole: average.hole, money: average.money, only: [], text: average.text, note: '', marks: dry >= 0 && dry < average.ran_out - 8 ? [{ day: dry, text: 'Not enough for the next payday' }] : [], names: [], lowest_day: 0 }
 }

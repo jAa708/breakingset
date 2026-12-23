@@ -30,14 +30,18 @@ export class Scope {
     this.shown = null            // the light on screen: the company as it is, or with a plan
     this.before = null
     this.mix = 1
+    this.wipe = 1                // how far a new plan has been lived again across the chart, 0..1
     this.head = 1                // how far the year has been lived, 0..1
     this.falls = new Int32Array(365)
+    this.wide = null             // the scale and the light of the years where the plans fit, when they do not in this one
     this.plan = null
     this.planFalls = null
     this.set = null              // the breaking set, or a single year, that is being played
     this.play = 1
     this.hover = null
-    this.clouds = new Map()      // light of each plan already drawn
+    this.clouds = new Map()      // light of each plan already drawn: only the years that change, at once
+    this.lives = new Map()       // the ten thousand years living with each plan, as the core sent them: another size of the chart draws them again
+    this.wholes = new Map()      // and their light
     this.layout()
   }
 
@@ -67,7 +71,7 @@ export class Scope {
     return true
   }
   x(day) { return this.g.x0 + day / LAST * this.g.W }
-  y(v) { return this.g.zero - Math.max(0, Math.min(1.03, v / this.top)) * this.g.H }
+  y(v) { return this.g.zero - Math.max(0, Math.min(1.03, v / this.scale)) * this.g.H }
   dayAt(clientX) {
     const day = Math.round((clientX - this.host.getBoundingClientRect().left - this.g.x0) / this.g.W * LAST)
     return day >= 0 && day <= LAST ? day : null
@@ -81,8 +85,8 @@ export class Scope {
   }
   /** Forgets the years. The scale is fixed again with the first slice. */
   begin() {
-    this.years = null; this.parts = []; this.cloud = this.shown = this.before = null
-    this.plan = this.planFalls = null; this.clouds.clear()
+    this.plans = null; this.years = null; this.parts = []; this.cloud = this.shown = this.before = null
+    this.plan = this.planFalls = null; this.clouds.clear(); this.wholes.clear(); this.lives.clear(); this.wide = null
     this.falls = new Int32Array(365); this.mix = 1
   }
   add(slice, points, step, total) {
@@ -111,26 +115,63 @@ export class Scope {
   finish(years) { this.years = years; this.parts = [{ money: years.money, ran_out: years.ran_out, count: years.n, points: years.money.length / years.n, step: 4 }] }
 
   redrawCloud() {
-    this.clouds.clear()
+    this.clouds.clear(); this.wholes.clear(); this.wide = null
     if (!this.parts.length) { this.cloud = this.shown = null; return }
     this.cloud = new Cloud(this.g.cw, this.g.ch, this.top)
     for (const p of this.parts) this.cloud.add(p.money, p.ran_out, p.count, p.points, p.step)
-    this.before = null; this.mix = 1
-    this.shown = this.plan?.changed.length ? this.lightOf(this.plan) : this.cloud
+    this.before = null; this.mix = 1; this.shown = this.cloud
+    if (this.plans) this.scalePlans(this.plans)
+  }
+  /** A plan can put more money on the first day than the scale holds. Step 4, and a year lived with a plan, have a scale where they fit:
+   *  it is the same for every plan, so it changes with the step and never with the slider. */
+  scalePlans(plans) {
+    this.plans = plans
+    const open = Math.max(0, ...plans.map(p => { const first = []; for (let k = 0; k < p.changed.length; k += 7) first.push(p.changed_money[k * this.parts[0].points]); return first.sort((a, b) => a - b)[first.length >> 1] ?? 0 })), top = roundTop(open * 1.04)
+    if (top <= this.top) { this.wide = null; return }
+    const cloud = new Cloud(this.g.cw, this.g.ch, top)
+    for (const p of this.parts) cloud.add(p.money, p.ran_out, p.count, p.points, p.step)
+    this.wide = { top, cloud }
+  }
+  get scale() { return this.wide && (this.mode === 'protect' || this.set?.plan) ? this.wide.top : this.top }
+  get base() { return this.wide?.cloud ?? this.cloud }
+  /** What has to be on the screen in this step: the light of the plan belongs to step 4. */
+  arrange() {
+    const want = this.mode === 'protect' ? (this.plan ? this.lightOf(this.plan) : this.base) : this.set?.plan ? this.base : this.cloud
+    if (!this.cloud || want === this.shown) return
+    cancelAnimationFrame(this.fading); this.wipe = 1; this.sweeping = null; this.shown = want; this.before = null; this.mix = 1
   }
   lightOf(plan) {
-    if (!plan || !plan.changed.length) return this.cloud
+    if (!plan || !plan.changed.length) return this.base
+    if (this.wholeOf(plan)) return this.wholes.get(plan)
     let light = this.clouds.get(plan)
     if (!light) {
-      light = this.cloud.withPlan({ money: this.years.money, ran_out: this.years.ran_out, points: this.parts[0].points, step: this.parts[0].step }, plan)
+      light = this.base.withPlan({ money: this.years.money, ran_out: this.years.ran_out, points: this.parts[0].points, step: this.parts[0].step }, plan)
       this.clouds.set(plan, light)
       if (this.clouds.size > 14) this.clouds.delete(this.clouds.keys().next().value)
     }
     return light
   }
+  /** An empty light for the years with a plan; `addWhole` pours them in as they arrive and `showWhole` puts them on the screen. */
+  whole() { const c = new Cloud(this.g.cw, this.g.ch, this.base.top); c.back = new Float32Array(c.W * c.H); return c }
+  wholeOf(plan) {
+    if (this.wholes.has(plan) || !this.lives.has(plan)) return this.wholes.get(plan)
+    const light = this.whole()
+    for (const slice of this.lives.get(plan)) this.addWhole(light, slice)
+    this.wholes.set(plan, light)
+    return light
+  }
+  addWhole(cloud, slice) { cloud.addWith(slice, this.years.ran_out, this.parts[0].points, this.parts[0].step) }
+  showWhole(plan, cloud, slices) {
+    this.wholes.set(plan, cloud); this.lives.set(plan, slices)
+    if (plan !== this.plan) return
+    if (this.wipe < 1) { this.shown = cloud; return }
+    this.before = this.shown; this.shown = cloud
+    this.fade()
+  }
   /** Another plan: the years that come back appear softly. */
-  setPlan(plan) {
+  setPlan(plan, sweep = false) {
     if (plan === this.plan) return
+    this.wipe = 1; this.sweeping = null
     const next = this.lightOf(plan)
     this.before = this.shown; this.shown = next; this.plan = plan && plan.items.length ? plan : null
     this.planFalls = null
@@ -142,6 +183,28 @@ export class Scope {
         if (now >= 0) this.planFalls[now]++
       })
     }
+    if (sweep && !calm.matches) this.wipe = 0; else this.fade()
+  }
+  /** The year is lived again with the plan, from left to right: what was red on the way comes back. `tell` on every frame. */
+  sweep(ms, tell) {
+    const mine = this.sweeping = {}, t0 = performance.now()
+    return new Promise(end => {
+      const step = now => {
+        if (this.sweeping !== mine) { end(false); return }
+        this.wipe = Math.min(1, Math.max(0, (now - t0) / ms)); this.draw(); tell()
+        this.wipe < 1 ? requestAnimationFrame(step) : end(true)
+      }
+      requestAnimationFrame(step)
+    })
+  }
+  /** The days on which the years run out, as the chart shows them: with the plan up to where it has been lived again. */
+  get ends() {
+    if (!this.planFalls || this.mode !== 'protect') return this.falls
+    if (this.wipe >= 1) return this.planFalls
+    const edge = Math.floor(this.wipe * LAST)
+    return this.falls.map((n, day) => (day <= edge ? this.planFalls[day] : n))
+  }
+  fade() {
     cancelAnimationFrame(this.fading)
     if (calm.matches) { this.mix = 1; this.draw(); return }
     this.mix = .45
@@ -168,12 +231,18 @@ export class Scope {
   // ---- drawing -----------------------------------------------------------------------------------------------
 
   draw() {
+    this.arrange()
     this.cloudCanvas.style.opacity = this.mode === 'proof' ? 0 : this.mode === 'blows' || this.set ? .16 : 1
     this.paintCloud()
     this.drawInk()
   }
   paintCloud(x0 = 0, x1 = this.g.cw) {
     if (!this.shown) { this.cx.clearRect(0, 0, this.g.cw, this.g.ch); return }
+    if (this.wipe < 1 && this.before) {
+      const edge = Math.floor(this.wipe * this.g.cw)
+      paint(this.image, this.shown, this.shown, 1, 0, edge, 1, COLOURS); paint(this.image, this.before, this.before, 1, edge, this.g.cw, 1, COLOURS)
+      this.cx.putImageData(this.image, 0, 0); return
+    }
     paint(this.image, this.shown, this.before ?? this.shown, this.mix, x0, x1, this.head, COLOURS)
     this.cx.putImageData(this.image, 0, 0, x0, 0, x1 - x0, this.g.ch)
   }
@@ -221,8 +290,8 @@ export class Scope {
     if (this.set) this.drawSet()
     else if (this.shown) {
       this.drawFalls()
-      if (this.head < 1) {
-        const x = this.g.x0 + this.head * this.g.W
+      if (this.head < 1 || this.wipe < 1) {
+        const x = this.g.x0 + Math.min(this.head, this.wipe) * this.g.W
         this.line(x, this.g.y0 - 6, x, this.g.zero + this.g.under, css(ink, .85), 1.2)
       }
     } else if (this.average) this.drawAverage()
@@ -234,9 +303,9 @@ export class Scope {
   drawScales() {
     const { x0, x1, y0, zero, under, small } = this.g
     this.text((small ? 'Cash and credit left, less the bills building up' : 'Money left: cash and unused credit, less the bills of the month as they build up') + unitNote(), small ? 10 : x0, small ? 15 : 24, { size: small ? 11 : 12.5 })
-    const lead = this.top / 10 ** Math.floor(Math.log10(this.top)), parts = lead === 1 || lead === 5 ? 5 : lead === 1.5 || lead === 3 || lead === 6 ? 3 : 4
+    const lead = this.scale / 10 ** Math.floor(Math.log10(this.scale)), parts = lead === 1 || lead === 5 ? 5 : lead === 1.5 || lead === 3 || lead === 6 ? 3 : 4
     for (let k = 0; k <= parts * 4; k++) {
-      const v = this.top * k / parts / 4, y = Math.round(this.y(v)) + .5, big = k % 4 === 0
+      const v = this.scale * k / parts / 4, y = Math.round(this.y(v)) + .5, big = k % 4 === 0
       this.line(x0 - (big ? 9 : 5), y, x0 - 1, y, css(ink, big ? .7 : .35))
       if (big && k) this.line(x0, y, x1, y, css(ink, .13))
       if (big) this.text(k ? short(v) : short(0), x0 - (small ? 10 : 14), y + 4, { align: 'right', size: small ? 10.5 : 12 })
@@ -272,7 +341,7 @@ export class Scope {
   drawFalls() {
     const { x0, zero, under, small, W } = this.g, c = this.ix, until = Math.floor(this.head * LAST), width = Math.max(1.6, W / 365 * 1.9)
     const top = Math.max(1, ...this.falls), unit = under / top
-    const now = this.planFalls && this.mode === 'protect' ? this.planFalls : this.falls
+    const now = this.ends
     if (now !== this.falls) {
       c.fillStyle = css(danger, .28)
       for (let t = 0; t < 365; t++) if (this.falls[t]) c.fillRect(this.x(t) - width / 2, zero + 1, width, this.falls[t] * unit)
@@ -299,7 +368,7 @@ export class Scope {
     if (small && !this.shown) return                         // an empty tube says nothing on a phone
     const gx = x1 + (small ? 10 : 24), gw = small ? 8 : 12, y = v => zero - v / 100 * H
     const was = !this.shown ? null : this.stillGoing(this.head < 1 ? Math.floor(this.head * LAST) : LAST)
-    const now = was !== null && this.planFalls && this.mode === 'protect' ? this.stillGoing(LAST, this.planFalls) : was, reading = now
+    const now = was !== null && this.head >= 1 ? this.stillGoing(LAST, this.ends) : was, reading = now
     for (let i = 0; i <= 100; i += small ? 5 : 2) {
       const big = i % 20 === 0, at = Math.round(y(i)) + .5
       this.line(gx + gw + 3, at, gx + gw + (big ? 11 : 7), at, css(ink, big ? .75 : .35))
@@ -314,13 +383,13 @@ export class Scope {
     c.fillStyle = css(danger, .85); c.fillRect(gx, y0, gw, Math.max(0, y(now) - y0 - 1.5))
     const colour = now > was ? css(back) : css(ink), at = y(now)
     c.fillStyle = colour; c.beginPath(); c.moveTo(gx + gw + 2, at); c.lineTo(gx + gw + 13, at - 6); c.lineTo(gx + gw + 13, at + 6); c.fill()
-    this.text(String(this.head >= 1 && this.said != null ? (this.mode === 'protect' || !this.planFalls ? this.said : ofHundred(now, 100)) : ofHundred(now, 100)), gx + gw + (small ? 15 : 18), at + (small ? 7 : 10), { font: 'Dial', bold: true, size: small ? 20 : 30, colour })
+    this.text(String(this.head >= 1 && this.wipe >= 1 && this.said != null ? (this.mode === 'protect' || !this.planFalls ? this.said : ofHundred(now, 100)) : ofHundred(now, 100)), gx + gw + (small ? 15 : 18), at + (small ? 7 : 10), { font: 'Dial', bold: true, size: small ? 20 : 30, colour })
   }
 
   /** One year with its blows: the breaking set with what each blow does alone, or a single year of the ten thousand. */
   drawSet() {
     const { y0, zero, small, x1 } = this.g, s = this.set, day = Math.floor(this.play * LAST), done = this.play >= 1
-    const safe = s.ran_out === null, colour = safe ? css(back) : css(danger), size = small ? 11 : 13
+    const safe = s.ran_out === null, colour = safe || s.hole?.bridge ? css(back) : css(danger), size = small ? 11 : 13
     const styles = [[2, 4], [9, 5], [16, 4, 2, 4]]
     s.only.forEach((o, i) => this.trace(o.money, day, css(ink, .92), 1.6, styles[i]))
     if (s.hole) this.drawHole(s, day)
@@ -340,45 +409,33 @@ export class Scope {
     const x = this.x(end), y = !safe && day >= s.ran_out ? zero : this.y(s.money[end])
     if (!small) this.drawMarks(s, day)
     this.dot(x, y, colour)
-    if (!safe && day >= s.ran_out) this.label((small ? 'Out of cash: ' : 'Runs out of cash, ') + date(s.ran_out), x, s.hole ? zero - (small ? 8 : 10) : zero + (small ? 20 : 26), { colour, size: small ? 11 : 14, align: x > (this.g.x0 + x1) / 2 ? 'right' : 'left' })
+    if (!safe && day >= s.ran_out && !s.hole?.bridge) this.label((small ? 'Out of cash: ' : 'Runs out of cash, ') + date(s.ran_out), x, s.hole ? zero - (small ? 8 : 10) : zero + (small ? 20 : 26), { colour, size: small ? 11 : 14, align: x > (this.g.x0 + x1) / 2 ? 'right' : 'left' })
     if (safe && done && s.note) this.label(s.note, this.x(s.lowest_day), this.y(s.money[s.lowest_day]) + (small ? 22 : 28), { colour, size, align: 'center' })
     if (done && s.only.length) this.drawNames(s, styles)
   }
-  /** What is missing, under the zero line and on the same scale: the days without cash and no others, how deep, and whether it ends.
-   *  The core gives the amount on the days that matter; between two of them the edge is a straight line. */
-  drawHole({ hole, money: left }, day) {
+  /** What is missing, under the zero line and on the same scale: how deep on each day, how long, and whether it ends. */
+  drawHole({ hole }, day) {
     if (day < hole.from) return
-    const { zero, under, small, H, x1 } = this.g, c = this.ix, over = hole.recovers === null, stop = hole.recovers ?? LAST + 1, room = under + (small ? 0 : 6)
-    const known = [...hole.knots, [hole.deepest_day, hole.deepest]].sort((a, b) => a[0] - b[0])
-    /** Between two known amounts of the same stretch, a straight line. A stretch with none is only marked: how deep it was is not known here. */
-    const depths = (from, to) => {
-      const knots = known.filter(k => k[0] >= from && k[0] <= to)
-      if (!knots.length) return () => 5
-      return t => {
-        const after = knots.findIndex(k => k[0] >= t), [q, w] = knots[after] ?? knots.at(-1), [p, v] = knots[after - 1] ?? [q, w]
-        return Math.min(room, (after < 0 || q === p ? w : v + (w - v) * (t - p) / (q - p)) / this.top * H)
-      }
-    }
-    c.fillStyle = css(danger, over ? .62 : .34); c.strokeStyle = css(danger); c.lineWidth = 1.2
-    for (let t = hole.from; t < stop && t <= day; t++) {
-      if (left[t] > 0) continue
+    const { zero, under, small, H, x1 } = this.g, c = this.ix, over = hole.recovers === null, room = under + (small ? 0 : 6), { missing } = hole
+    const deep = t => Math.min(room, Math.max(3, missing[t] / this.scale * H))
+    const paint_ = hole.bridge ? back : danger
+    c.fillStyle = css(paint_, hole.bridge ? .45 : over ? .62 : .34); c.strokeStyle = css(paint_); c.lineWidth = 1.2
+    for (let t = hole.from; t <= day && t <= LAST; t++) {
+      if (!(missing[t] > 0)) continue
       const from = t
-      while (t + 1 < stop && t + 1 <= day && left[t + 1] <= 0) t++
-      let end = t
-      while (end + 1 < stop && left[end + 1] <= 0) end++
-      const deep = depths(from, end)
+      while (t < Math.min(day, LAST) && missing[t + 1] > 0) t++
       c.beginPath(); c.moveTo(this.x(from), zero)
       for (let d = from; d <= t; d++) c.lineTo(this.x(d), zero + deep(d))
       c.lineTo(this.x(t), zero); c.fill(); c.stroke()
     }
     if (day < hole.deepest_day) return
-    const right = this.x(hole.deepest_day) > (this.g.x0 + x1) / 2, words = small ? `${about(hole.deepest)} missing` : `${about(hole.deepest)} missing${over ? ', and it does not recover' : `: ${plural(hole.days, 'day')} short, then it recovers`}`
+    const right = this.x(hole.deepest_day) > (this.g.x0 + x1) / 2, words = hole.bridge ? `${about(hole.bridge.amount)}, ${small ? '' : 'from '}${hole.bridge.from_date} to ${hole.bridge.to_date}` : small ? `${about(hole.deepest)} missing` : `${about(hole.deepest)} missing${over ? ', and it does not recover' : `: ${plural(hole.days, 'day')} short, then it recovers`}`
     this.label(words, this.x(hole.deepest_day), zero + room - (small ? 3 : 8), { size: small ? 11 : 12.5, align: right ? 'right' : 'left', gap: 10 })
   }
   /** Three colours, three words. */
   drawLegend() {
     const { x1, y0, small } = this.g, plan = this.mode === 'protect' && this.planFalls
-    const words = (plan ? [['got through without it', 'without it', ink], ['saved by the plan', 'saved', back], ['still runs out', 'runs out', danger]] : [['a year that gets through', 'gets through', ink], ['its last weeks, when it runs out', 'runs out', danger]]).map(([long, brief, c]) => [small ? brief : long, css(c)])
+    const words = (plan ? [[this.wholes.has(this.plan) ? 'gets through either way' : 'got through without it', 'either way', ink], ['saved by the plan', 'saved', back], ['still runs out', 'runs out', danger]] : [['a year that gets through', 'gets through', ink], ['its last weeks, when it runs out', 'runs out', danger]]).map(([long, brief, c]) => [small ? brief : long, css(c)])
     const c = this.ix, size = small ? 10.5 : 12, gap = small ? 9 : 16
     c.font = `400 ${size}px B612, sans-serif`
     let x = x1 - 8 - words.reduce((a, [w]) => a + c.measureText(w).width + 14 + gap, -gap), y = y0 + (small ? 9 : 12)
@@ -387,7 +444,7 @@ export class Scope {
   }
   /** On the way down: when costs are cut, when the credit starts to be used and when it ends. */
   drawMarks(s, day) {
-    const { x0, x1, y0, zero } = this.g, c = this.ix, taken = [], lines = [s.money, ...s.only.map(o => o.money)]
+    const { x0, x1, y0, zero } = this.g, c = this.ix, end = this.x(s.ran_out ?? 0), taken = s.hole && !s.hole.bridge ? [end > (x0 + x1) / 2 ? [end - 190, zero - 28, end, zero] : [end, zero - 28, end + 190, zero]] : [], lines = [s.money, ...s.only.map(o => o.money)]
     for (const m of s.marks ?? []) {
       if (day < m.day || (s.ran_out !== null && m.day >= s.ran_out)) continue
       const x = this.x(m.day), y = this.y(s.money[m.day])
@@ -438,7 +495,7 @@ export class Scope {
     } else if (this.shown && this.head >= 1) {
       const falls = this.planFalls && this.mode === 'protect' ? this.planFalls : this.falls
       this.line(x, y0, x, zero + under, css(ink, .8))
-      this.label(`${date(day)}: ${ofHundred(this.stillGoing(day, falls), 100)} of 100 still paying`, x, y0 + 14, { align })
+      this.label(`${date(day)}: ${ofHundred(this.stillGoing(day, falls), 100)} of 100 still paying`, x, y0 + 38, { align })
     } else if (this.average && !this.shown) {
       const end = this.average.ran_out ?? LAST
       this.line(x, y0, x, zero, css(ink, .8))

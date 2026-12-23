@@ -8,6 +8,7 @@ other/. Fails if the console shows a single error.
 """
 import io
 import json
+import os
 import pathlib
 import re
 import sys
@@ -17,11 +18,10 @@ import zipfile
 import mock
 from browser import SIZES, page
 
-URL = 'http://127.0.0.1:8131/somefolder/'
+URL = os.environ.get('PAGE', 'http://127.0.0.1:8131/somefolder/')
 SHOTS = pathlib.Path(__file__).resolve().parent.parent / 'shots'
 for folder in ('', 'other', *[s for s in SIZES if s != '1440']): (SHOTS / folder).mkdir(parents=True, exist_ok=True)
 DONE = "app.state==='done' && app.result.plans && app.result.why && app.result.blows && app.result.range && app.result.counts"
-TRANSPORT = 1                                               # its place among the examples: it has steps, pairs and a first step
 
 
 def check(ok, what):
@@ -39,7 +39,8 @@ def to_last(t):
 
 
 def example(t, k):
-    t.evaluate('i=>app.choose(app.core.examples[i])', k); t.wait_for_timeout(400)
+    """By its place, or by its name when the test needs that one: their order may change."""
+    t.evaluate("k=>app.choose(typeof k==='number'?app.core.examples[k]:app.core.examples.find(e=>e.id===k))", k); t.wait_for_timeout(400)
 
 
 def no_overflow(t, where):
@@ -49,8 +50,11 @@ def no_overflow(t, where):
     check(not cut, f'{where}: cut or outside the screen: {cut}')
 
 
+def said(t, where='#dials'): return re.sub(r'\s+', ' ', t.inner_text(where)).strip()
+
+
 def route(size):
-    """1 to 5, as somebody who arrives for the first time."""
+    """1 to 5 with the first example, as somebody who arrives for the first time and presses the large button."""
     with page(size, URL) as t:
         k = [0]
 
@@ -59,20 +63,35 @@ def route(size):
             no_overflow(t, f'{size} {name}')
             t.screenshot(path=str(SHOTS / ('' if size == '1440' else size) / f'{k[0]:02d}_{name}.png'))
         t.wait_for_timeout(1300); shot('the_company')
-        t.click('#go'); t.wait_for_timeout(2300); shot('the_years_running'); finish(t); t.wait_for_timeout(500); shot('the_result')
+        t.click('#go'); t.wait_for_timeout(2300); shot('the_years_running'); finish(t); t.mouse.move(3, 3); t.wait_for_timeout(500); shot('the_result')
         ms = t.evaluate('app.ms')
         check(ms['first'] < 1000, f'first curve in {ms["first"]} ms'); check(ms['whole'] < 8000, f'whole result in {ms["whole"]} ms')
-        needs = t.evaluate('app.result.blows.needed'); check(needs == 2, 'the first example takes two blows'); said = re.sub(r'\s+', ' ', t.inner_text('#dials')); check('With normal sales it takes 2 blows to leave it without cash' in said and 'simulated years' in said, said)
-        check(t.inner_text('#p2 .measure span >> nth=0') == 'Weak sales, no blow', 'what the blows do not explain is the first line of the list')
-        t.click('#go'); t.wait_for_timeout(1300); shot('two_blows_playing'); t.wait_for_timeout(3000); shot('two_blows'); check(re.search(r'(short of|up to) .\d', t.inner_text('#note')), 'how deep the hole is: ' + t.inner_text('#note'))
-        t.click('#go'); t.wait_for_timeout(400); shot('no_protection'); before = t.evaluate('app.result.years.got_through')
-        step = t.evaluate('app.result.plans.first_step'); t.click('#first'); t.wait_for_timeout(1500); shot('first_step')
-        check(t.evaluate('app.result.plans.plans.indexOf(app.plan)') == step['plan'], 'the first stop is the one of the core'); check(t.evaluate('app.plan.pairs_left.length') == step['pairs_after'] < step['pairs_before'], 'it closes pairs')
-        to_last(t); t.wait_for_timeout(700); shot('the_whole_slider'); check(t.evaluate('app.plan.got_through') > before, 'the plan brings years back'); check('discuss with your bank' in t.inner_text('#bought'), 'a list to discuss, not an order')
-        t.click('#t3'); t.wait_for_timeout(4300); shot('same_year_with_the_plan'); check(t.inner_text('#go') == 'Back to the plan', 'the way back')
+        check(t.evaluate('app.result.blows.needed') == 2 and 'It takes 2 blows to leave it without cash in a year of normal sales' in said(t) and 'simulated years' in said(t), said(t))
+        check(t.inner_text('#p2 .measure span >> nth=0') == 'Weak sales, no blow', 'what the blows do not explain is the first line of the list'); check(t.locator('#p2 details[open]').count() == 0, 'the rest is one level down')
+        t.click('#go'); t.mouse.move(3, 3); t.wait_for_timeout(1300); shot('two_blows_playing'); t.wait_for_timeout(3000); shot('two_blows'); recovers = t.evaluate('app.shown().set.hole.recovers')
+        check(re.search(r'Two blows leave it short of .[\d,]+ ' + ('and it does not recover this year' if recovers is None else r'for \d+ days, then it recovers'), said(t)), 'the hole is the headline: ' + said(t))
+        check(t.locator('.tri .sel').count() == 1, 'the pair of the chart is in the triangle')
+        check(size in ('phone', 'tablet') or t.evaluate("(()=>{const n=document.getElementById('note').getBoundingClientRect(),r=document.querySelector('.readout').getBoundingClientRect();return n.top>=r.top&&n.bottom<=r.bottom+1})()"), 'the note stays in its place')
+        # the years come back by themselves, once, in less than two seconds, and the slider is ready
+        before, step = t.evaluate('app.result.years.of_100'), t.evaluate('app.result.plans.first_step'); t.wait_for_function('app.scope.lives.has(app.result.plans.plans[app.result.plans.first_step.plan])', timeout=20000)
+        t.evaluate("()=>{window.t0=performance.now();const w=setInterval(()=>{if(app.plan&&app.scope.wipe===1){window.took=performance.now()-window.t0;clearInterval(w)}},10)}"); t.click('#go'); t.mouse.move(3, 3); t.wait_for_timeout(650); shot('the_years_come_back')
+        t.wait_for_function('window.took', timeout=10000); took = t.evaluate('window.took'); check(took < 2600, f'the years take {took:.0f} ms to come back, with a photo in the middle'); t.wait_for_timeout(400); shot('first_step')
+        check(t.evaluate('app.result.plans.plans.indexOf(app.plan)') == step['plan'] and t.evaluate('app.plan.pairs_left.length') == step['pairs_after'] < step['pairs_before'], 'it stops at the first step of the core'); check(t.evaluate('app.plan.of_100') > before and f"{t.evaluate('app.plan.of_100')} of 100" in said(t), said(t))
+        t.evaluate("()=>{app.go(2);app.go(4)}"); t.wait_for_timeout(300); check(t.evaluate('app.scope.wipe') == 1, 'only once')
+        to_last(t); t.wait_for_timeout(900); shot('the_whole_slider'); check('discuss with your bank' in t.inner_text('#bought'), 'a list to discuss, not an order')
+        t.click('#t3'); t.mouse.move(3, 3); t.wait_for_timeout(4300); shot('same_year_with_the_plan'); check(t.inner_text('#go') == 'Back to the plan', 'the way back')
         t.click('#t5'); t.wait_for_timeout(500); shot('how_right_is_it')
         check(not t.problems, t.problems)
-        return ms
+        return {**ms, 'years_back': round(took)}
+
+
+def bridge():
+    """A hole that passes: its size is the headline, a bridge fills it, and step 4 opens with that and not with a yearly plan."""
+    with page('1440', URL) as t:
+        example(t, 'cleaning'); t.click('#go'); finish(t); t.click('#t3'); t.mouse.move(3, 3); t.wait_for_timeout(4300); check('leave it short of £56,300 for 25 days, then it recovers' in said(t), said(t)); missing = t.evaluate('(()=>{const h=app.shown().set.hole;return [Math.max(...h.missing),h.deepest,[...h.missing].filter(v=>v>0).length,h.days]})()'); check(abs(missing[0] - missing[1]) < 1 and missing[2] == missing[3], f'drawn and told: {missing}')
+        t.screenshot(path=str(SHOTS / 'other' / 'a_hole_that_passes.png')); t.click('#fill'); t.mouse.move(3, 3); t.wait_for_timeout(4200); check('with a bridge of £62,000 it does not run out of cash' in said(t) and t.is_hidden('#fill'), said(t)); t.screenshot(path=str(SHOTS / 'other' / 'the_hole_filled.png'))
+        t.click('#go'); t.wait_for_timeout(2500); check('First, the size of the hole' in t.inner_text('#p4 h2 >> nth=0') and t.evaluate('app.plan') is None and t.evaluate("document.getElementById('slider').value") == '0', 'the bridge is the answer and the slider waits at zero'); t.screenshot(path=str(SHOTS / 'other' / 'the_bridge_first.png'))
+        t.click('#seeBridge'); t.wait_for_timeout(4200); check(t.evaluate('app.step') == 3 and 'bridge of £62,000' in said(t), 'and it can be seen'); check(not t.problems, t.problems)
 
 
 def slider():
@@ -129,19 +148,19 @@ def switches():
     """The same question goes to every calculation: the history, the crisis, the customer that is replaced, the set to open first."""
     with page('1440', URL) as t:
         t.evaluate("()=>{const w=Worker.prototype.postMessage;window.sent=[];Worker.prototype.postMessage=function(m,...r){if(m.op==='run')window.sent.push(m);return w.call(this,m,...r)}}")
-        example(t, TRANSPORT); t.click('#go'); finish(t); base = t.evaluate('app.result.years.got_through'); t.click('#t2'); t.wait_for_timeout(200)
-        t.check('#crisis'); t.wait_for_timeout(200); finish(t); check(t.evaluate('app.result.years.got_through') < base and t.evaluate('app.result.settings.crisis_per_year') > 0, 'a year like 2020 can be let in'); t.screenshot(path=str(SHOTS / 'other' / 'crisis.png')); t.uncheck('#crisis'); t.wait_for_timeout(200); finish(t)
+        example(t, 'transport'); t.click('#go'); finish(t); base = t.evaluate('app.result.years.got_through'); t.click('#t2'); t.wait_for_timeout(200); t.click('#whatIf summary')
+        t.check('#crisis'); t.wait_for_timeout(200); finish(t); check(t.evaluate('app.result.years.got_through') < base and t.evaluate('app.result.settings.crisis_per_year') > 0, 'a year like 2020 can be let in'); t.screenshot(path=str(SHOTS / 'other' / 'crisis.png')); t.uncheck('#crisis'); t.wait_for_timeout(200); finish(t); t.evaluate("document.getElementById('whatIf').open=true")
         check(t.evaluate('app.result.years.got_through') == base, 'and taken out: the same luck gives the same years'); t.check('#regain'); t.wait_for_timeout(200); finish(t); check(t.evaluate('app.result.years.got_through') > base, 'a customer that is half replaced')
         got = []
         for name, months in (('calm', [100] * 24), ('wild', [100, 30, 160, 90, 20, 180, 60, 140, 10, 200, 120, 90, 40, 170, 30, 100, 150, 20, 190, 60, 110, 10, 130, 170])):
             t.evaluate('v=>{window.sent.length=0;app.useHistory({month:12,values:v})}', months); t.wait_for_timeout(300); finish(t); got.append(t.evaluate('app.result.years.got_through'))
             check(t.evaluate("sent.length>=3&&sent.every(m=>m.options.history&&m.options.regain)"), 'the history goes to every calculation'); check(t.evaluate("app.result.settings.sales_from") == 'history', 'and it is used')
         check(got[1] < got[0] - 300, f'wild sales are not calm sales: {got}'); check('its own' in t.inner_text('#p2').lower(), 'the panel says whose sales they are')
-        t.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin='http://127.0.0.1:8131'); t.click('#copy'); t.wait_for_timeout(300); link = t.evaluate('navigator.clipboard.readText()'); t.goto('about:blank'); t.goto(link); t.wait_for_function('window.app&&app.ready'); t.click('#go'); finish(t)
+        t.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=URL.split('/somefolder')[0]); t.click('#copy'); t.wait_for_timeout(300); link = t.evaluate('navigator.clipboard.readText()'); t.goto('about:blank'); t.goto(link); t.wait_for_function('window.app&&app.ready'); t.click('#go'); finish(t)
         check(t.evaluate('app.result.years.got_through') == got[1], 'whoever opens the link gets the same years'); check(not t.problems, t.problems)
     with page('1440', URL) as t:
         t.evaluate("()=>{const w=Worker.prototype.postMessage;window.sent=[];Worker.prototype.postMessage=function(m,...r){if(m.op==='run')window.sent.push(m);return w.call(this,m,...r)}}")
-        t.click('#go'); finish(t); focus = t.evaluate('app.about.focus'); check(not focus or t.evaluate('sent.every(m=>m.options.focus)'), 'the example says which set to open'); check(not focus or t.evaluate('app.keysOf(app.result.library,app.result.blows.sets[app.set])') == '+'.join(sorted(focus)), 'and it is the one that opens')
+        example(t, 'cleaning'); t.click('#go'); finish(t); focus = t.evaluate('app.about.focus'); check(not focus or t.evaluate('sent.every(m=>m.options.focus)'), 'the example says which set to open'); check(not focus or t.evaluate('app.keysOf(app.result.library,app.result.blows.sets[app.set])') == '+'.join(sorted(focus)), 'and it is the one that opens')
 
 
 def plans():
@@ -152,6 +171,9 @@ def plans():
             fall = t.evaluate("()=>{app.go(4);const s=document.getElementById('slider');if(!s)return 0;let most=-1,worst=0;for(let v=0;v<=1000;v+=8){s.value=v;s.dispatchEvent(new Event('input'));const g=(app.plan??app.result.plans.plans[0]).got_through;worst=Math.max(worst,most-g);most=Math.max(most,g)}return worst}"); check(fall == 0, f'example {i}: more money, {fall} years fewer')
             odd = t.evaluate("()=>{const out=[],P=app.result.plans;for(const p of P.plans.slice(1)){app.usePlan(p);app.go(3);const h=document.querySelector('#p3 h2').innerText,red=document.querySelectorAll('.tri .lit,.tri .passes').length;if(/of (0|no)\\b|It was no\\b/.test(h))out.push(h);if(!p.singles_left.length&&p.pairs_left.length<red)out.push(p.pairs_left.length+' pairs told, '+red+' drawn')}app.go(4);return out}"); check(not odd, f'example {i}: {odd}')
             said = t.evaluate("()=>{app.usePlan(app.result.plans.plans[0]);app.go(2);return [app.scope.describe().match(/(\\d+) of 100/)?.[1],String(app.result.years.of_100)]}"); check(said[0] == said[1], f'example {i}: the chart says {said[0]} and the reading {said[1]}')
+            if t.evaluate('app.result.plans.slider.length') > 1:      # the ten thousand years live with the plan, and they are the ones of the figure
+                t.evaluate('()=>{app.go(4);app.spend(app.result.plans.plans[app.result.plans.slider.at(-1)].money)}'); t.wait_for_function('app.scope.wholes.has(app.plan)', timeout=30000); all_ = t.evaluate('[app.scope.shown.lines,app.scope.shown.lines-app.scope.shown.ended,app.plan.got_through,app.scope.shown.returned,app.plan.back]'); check(all_[0] == 10000 and all_[1] == all_[2] and all_[3] == all_[4], f'example {i}: drawn and counted: {all_}')
+                t.evaluate('()=>app.go(2)'); t.wait_for_timeout(100); check(t.evaluate('app.scope.shown===app.scope.cloud'), 'step 2 is the company as it is'); t.evaluate('()=>app.go(4)')
             if t.evaluate('app.result.plans.no_pair') and t.evaluate('app.result.plans.no_pair') > 0:
                 t.evaluate("()=>app.go(4)"); t.wait_for_timeout(200)
                 if t.locator('#mark').count(): t.click('#mark'); t.wait_for_timeout(400); check(t.evaluate('app.plan.pairs_left.length+app.plan.singles_left.length') == 0 and 'not a step of the slider' in t.inner_text('#bought'), 'the mark is shown apart'); t.screenshot(path=str(SHOTS / 'other' / 'any_two_blows.png'))
@@ -169,7 +191,7 @@ def own_company():
         t.fill('#f_name', HOSTILE); t.fill('#f_sales', '42.000'); t.fill('#f_cash', '21k'); t.fill('#f_share', '50'); t.fill('#f_inputs', '0'); t.fill('#f_rent', '0'); t.fill('#f_pays', '-30'); t.select_option('#f_currency', 'COP'); t.click('details.all summary'); t.fill('#f_line_limit', '9000'); t.fill('#f_line_drawn', '4000'); t.fill('#f_taxes_owed', '1.500'); t.click('#buildForm'); t.wait_for_selector('#question .q', timeout=60000)
         check(abs(t.evaluate('app.company.revenue_per_day') * 30.4375 - 42000) < 1, '42.000 is forty two thousand'); check(t.evaluate('app.company.cash') == 21000, '21k'); check(t.evaluate('app.company.suppliers.reduce((a,s)=>a+s.cost_rate,0)') == 0 and t.evaluate('app.company.rent_month') == 0, 'a zero that somebody wrote is a zero'); check(t.evaluate('[app.company.line.limit,app.company.line.drawn,app.context.taxes_owed,app.company.customers[0].pays_in_days]') == [9000, 4000, 1500, -30], t.evaluate('[app.company.line,app.context,app.company.customers]')); check(t.evaluate('window.hurt') is None, 'a name is never read as HTML')
         t.screenshot(path=str(SHOTS / 'other' / 'my_company.png')); t.fill('#answer', 'none'); t.click('#sendAnswer'); t.wait_for_timeout(600)
-        t.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin='http://127.0.0.1:8131'); t.click('#copy'); t.wait_for_timeout(400); link = t.evaluate('navigator.clipboard.readText()')
+        t.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=URL.split('/somefolder')[0]); t.click('#copy'); t.wait_for_timeout(400); link = t.evaluate('navigator.clipboard.readText()')
         check('#c=' in link and '42000' not in link, 'the company goes after the # sign'); t.goto('about:blank'); t.goto(link); t.wait_for_function('window.app&&app.ready'); check(t.evaluate('app.company.cash') == 21000 and t.evaluate('app.company.currency') == 'COP', 'the link brings it back')
         t.click('#go'); finish(t); check(t.evaluate('app.result.years.n') == 10000, 'runs')
         for bad in ('#c=garbage', '#c=' + 'A' * 50000, '#x', '#c='): t.goto('about:blank'); t.goto(URL + bad); t.wait_for_function('window.app&&app.ready'); check(t.evaluate('app.example===app.core.examples[0].id'), f'a broken link opens the first example: {bad[:12]}'); check(bad == '#x' or 'not the one of the link' in t.inner_text('#under'), 'and says so')
@@ -211,7 +233,7 @@ def with_ai():
             check(t.evaluate('app.blocked().length') == 0 and not t.is_disabled('#go'), t.inner_text('#question')); check(abs(t.evaluate('app.company.customers.reduce((a,c)=>a+c.share,0)') - 1) < 1e-9, 'the shares add up'); mock.Handler.draft = mock.DRAFT
 
             # the adversary: names stay here, and nothing counts until it is accepted
-            example(t, TRANSPORT); t.click('#go'); finish(t); years = t.evaluate('app.result.years.got_through'); needs = t.evaluate('app.result.blows.needed'); t.click('#t3'); t.wait_for_timeout(300); mock.Handler.seen.clear(); t.click('#seek'); again = "document.querySelector('#adversary').innerText.includes('Look again')"
+            example(t, 'transport'); t.click('#go'); finish(t); years = t.evaluate('app.result.years.got_through'); needs = t.evaluate('app.result.blows.needed'); t.click('#t3'); t.wait_for_timeout(300); mock.Handler.seen.clear(); t.click('#seek'); again = "document.querySelector('#adversary').innerText.includes('Look again')"
             t.wait_for_function(again, timeout=60000); t.wait_for_timeout(1500); names = t.evaluate('[app.company.name,...app.company.customers.map(c=>c.name),...app.company.suppliers.map(s=>s.name)]'); check(not [n for n in names if n in everything()], 'no name travels')
             check(t.evaluate('app.result.blows.needed') == needs and t.evaluate('app.result.years.got_through') == years, 'the blows of the AI change nothing by themselves'); check(t.evaluate('app.result.library.every(b=>!b.proposed_by_ai)'), 'nor the list')
             first = t.evaluate('app.options.extra_blows.map(b=>[b.id,b.sentence])'); check(first, 'some leave it without cash'); t.click('.tries .broke .quiet >> nth=0'); t.wait_for_timeout(300); finish(t); taken = t.evaluate('app.options.accepted'); check(len(taken) == 1 and t.evaluate('app.result.years.got_through') < years, 'once accepted, it counts')
@@ -228,6 +250,14 @@ def with_ai():
         mock.Handler.mode = 'good'; mock.Handler.draft = mock.DRAFT; server.shutdown()
 
 
+def broken_blow():
+    """A proposal that the core cannot run is left out, and the others stay."""
+    with page('1440', URL) as t:
+        example(t, 'transport'); t.click('#go'); finish(t); t.click('#t3'); t.wait_for_timeout(300)
+        t.evaluate("()=>{const b=(id,type,size,more)=>({id,name:id,sentence:id,type,target:null,per_year:.1,size:{median:size/2,bad:size,max:size},duration:{median:90,bad:300},...more});app.addFound([b('bad','supplier_fails',1),b('good','demand_fall',.3)])}")
+        t.wait_for_function('app.result.proposed', timeout=30000); check(t.evaluate('app.options.extra_blows.map(b=>b.id)') == ['good'] and t.evaluate('app.result.proposed.sets.length') > 0, 'the good one stays'); check(not t.problems, t.problems)
+
+
 def without_network():
     """After the first visit everything works with the cable out, even if the page is loaded again."""
     with page('1440', URL) as t:
@@ -241,14 +271,15 @@ def report():
     import pymupdf
     with page('1440', URL) as t:
         t.evaluate('()=>{window.print=()=>{window.printed=(window.printed??0)+1}}')      # in braces: Playwright calls any function that an expression returns
-        for i in range(6):
-            if i: t.evaluate('i=>app.choose(app.core.examples[i])', i); t.wait_for_timeout(300)
+        for i, name in enumerate(('transport', 'cleaning', 'restaurant', 'bookshop', 'seller', 'laboratory')):
+            example(t, name)
             t.click('#go'); check(t.is_disabled('#print'), 'no report before the whole result'); finish(t); t.click('#print'); t.wait_for_function(f'window.printed==={i + 1}', timeout=15000); t.emulate_media(media='print')
             cut = t.evaluate("[...document.querySelectorAll('#report section')].map(s=>s.scrollHeight-s.offsetHeight)"); check(max(cut) <= 1, f'example {i}: text cut in the report, px: {cut}')
             over = t.evaluate("[...document.querySelectorAll('#report section')].map(s=>s.querySelector('footer').getBoundingClientRect().top-Math.max(...[...s.children].filter(e=>e.tagName!=='FOOTER').map(e=>e.getBoundingClientRect().bottom)))"); check(min(over) >= 0, f'example {i}: the text reaches the foot: {over}')
             out = SHOTS / 'other' / 'report.pdf'; t.pdf(path=str(out), prefer_css_page_size=True, print_background=True); pdf = pymupdf.open(out); words = re.sub(r'\s+', ' ', ' '.join(p.get_text() for p in pdf))
             check(len(pdf) == 2, f'example {i}: {len(pdf)} pages. It begins: {words[:200]}')
             if t.evaluate('app.result.blows.needed') == 0: check('No single blow' not in words and 'any two blows' not in words and 'accountant this week' in words, 'a company that needs no blow is told so')
+            check(('First, the size of the hole' in words) == t.evaluate('Boolean(app.result.blows.sets[app.result.blows.main]?.bridge)'), f'example {i}: the bridge')
             for piece in ('not financial advice', 'invented', 'does not predict bankruptcy'): check(piece in words, f'example {i}: {piece}')
             if i == 0:
                 check('it takes two blows' in words and '2026' in words, 'the headline and the date'); check('Pairs of blows' in words or 'gets through any two' in words, 'what the plan leaves')
@@ -285,7 +316,7 @@ def words():
             t.evaluate('i=>app.choose(app.core.examples[i])', i); t.wait_for_timeout(300); t.click('#go'); finish(t)
             for k in range(1, 6):
                 t.click(f'#t{k}'); t.wait_for_timeout(120); t.evaluate("document.querySelectorAll('#panel details').forEach(d=>{d.open=true})"); said = never.findall(t.evaluate("[...document.body.querySelectorAll('*')].filter(e=>!e.closest('.blow .in')&&!e.children.length&&e.checkVisibility()).map(e=>e.textContent).join(' ')")); check(not said, f'example {i}, step {k}: {said}'); check('NaN' not in t.inner_text('body') and 'undefined' not in t.inner_text('body') and 'Infinity' not in t.inner_text('body'), f'example {i}, step {k}: a hole in the text')
-        t.click('#t5'); proof = t.inner_text('#p5'); check(all(x in proof for x in ('simpler version', '35,914', '92.5%', 'does not predict bankruptcy')) and '29,139' not in proof, 'step 5 says what was tested')
+        t.click('#t5'); proof = t.inner_text('#p5'); figures = json.loads((SHOTS.parent.parent / 'evidence/real-engine/for_page.json').read_text(encoding='utf8')); bars = [f"{round(b['share'] * 100, 1):g}%" for b in figures['blows']['bars']]; check(all(x in proof for x in (*bars, '95.5%', '35,914', '92.5%', '3,000 of 3,000', 'does not predict bankruptcy')) and 'simpler version' not in proof, f'step 5 has the figures of the evidence: {bars}'); chart = t.get_attribute('#proof svg', 'aria-label'); check(all(f"{b['shown']:.2f}" in chart for b in figures['ruler']['bars'] if b['id'] in ('b', 'altman', 'months_of_cash', 'regression')), chart)
         check('not financial advice' in t.inner_text('footer'), 'the limits are always at the foot'); check(not t.problems, t.problems)
 
 
@@ -297,10 +328,12 @@ def without_sales():
 
 def evidence():
     with page('1440', None) as t:
-        t.goto(URL + 'evidence.html'); check(t.locator('details').count() > 20, 'blows and protections with their sources'); t.wait_for_timeout(300); t.screenshot(path=str(SHOTS / 'other' / 'evidence.png')); check(not t.problems, t.problems)
+        t.goto(URL + 'evidence.html'); check(t.locator('details').count() > 20, 'blows and protections with their sources'); heads = t.evaluate("[...document.querySelectorAll('section')].map(s=>s.id)"); check(heads.index('engine-test') < heads.index('first'), 'the page\'s own engine first, the first program as history')
+        for link in set(t.evaluate("[...document.querySelectorAll('a[href^=\"evidence/\"]')].map(a=>a.href)")): check(t.request.get(link).ok, link)
+        t.wait_for_timeout(300); t.screenshot(path=str(SHOTS / 'other' / 'evidence.png')); check(not t.problems, t.problems)
 
 
-TESTS = {**{f'route {s}': (lambda s=s: route(s)) for s in SIZES}, 'slider': slider, 'numbers': numbers, 'switches': switches, 'plans': plans, 'own company': own_company, 'without sales': without_sales, 'with AI': with_ai, 'without network': without_network, 'report': report, 'access': access, 'words': words, 'evidence': evidence}
+TESTS = {**{f'route {s}': (lambda s=s: route(s)) for s in SIZES}, 'bridge': bridge, 'slider': slider, 'numbers': numbers, 'switches': switches, 'plans': plans, 'own company': own_company, 'without sales': without_sales, 'with AI': with_ai, 'broken blow': broken_blow, 'without network': without_network, 'report': report, 'access': access, 'words': words, 'evidence': evidence}
 if __name__ == '__main__':
     wanted, failed = ' '.join(sys.argv[1:]), 0
     for name, test in TESTS.items():

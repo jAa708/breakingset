@@ -7,6 +7,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as own from './config.js'
 import { evidencePage, FILES_OF_EVIDENCE } from './evidence.ts'
+import { figures } from './figures.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 /** The addresses can also come from outside, for a trial: HOSTED_AI=http://127.0.0.1:8141/ OUT=<folder> node web/build.ts */
@@ -62,12 +63,14 @@ mkdirSync(out, { recursive: true })
 for (const name of ['engine', 'core', 'ai']) if (existsSync(at(name, 'src'))) modules(join(name, 'src'), name)
 data('data')
 cpSync(at('web/src'), join(out, 'app'), { recursive: true })
+const F = figures(root)
+writeFileSync(join(out, 'app/figures.js'), `// made by web/figures.ts from evidence/\nexport default ${JSON.stringify(F, null, 1)}\n`)
 cpSync(at('web/styles'), join(out, 'styles'), { recursive: true })
 cpSync(at('web/fonts'), join(out, 'fonts'), { recursive: true })
 writeFileSync(join(out, 'config.js'), Object.entries(config).map(([k, v]) => `export const ${k} = ${JSON.stringify(v)}\n`).join(''))
 cpSync(at('web/icon.svg'), join(out, 'icon.svg'))
 writeFileSync(join(out, 'index.html'), fill(readFileSync(at('web/index.html'), 'utf8')))
-writeFileSync(join(out, 'evidence.html'), fill(evidencePage(root)))
+writeFileSync(join(out, 'evidence.html'), fill(evidencePage(root, F)))
 // the working notes and the cases behind the evidence page, as they are
 mkdirSync(join(out, 'evidence'), { recursive: true })
 for (const [from, to] of FILES_OF_EVIDENCE) if (existsSync(at(from))) cpSync(at(from), join(out, 'evidence', to))

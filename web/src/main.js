@@ -6,7 +6,7 @@ import { drawCompany, originWords, refreshCompany } from './company.js'
 import { drawResult, yearAsSet } from './result.js'
 import { aloneAsPlayed, averageAsPlayed, drawBlows, keysOf, lightStory, setAsPlayed, tellSet } from './blows.js'
 import { drawAdversary } from './adversary.js'
-import { drawProtect, planFor, refreshProtect } from './protect.js'
+import { drawProtect, goTo, planFor, refreshProtect } from './protect.js'
 import { PROOF_DIAL, PROOF_NOTE, drawProof, drawProofChart } from './proof.js'
 import * as dials from './dials.js'
 import { LinkProblem, companyFromLink, linkOf } from './link.js'
@@ -14,7 +14,7 @@ import { LinkProblem, companyFromLink, linkOf } from './link.js'
 const SWEEP = 4600                                           // milliseconds that the year takes to be lived on the chart
 const PLAY = 3600
 
-const nothing = () => ({ result: {}, set: null, alone: null, single: null, plan: null, marked: false, budget: 0, now: null, rough: null, plansDone: 0 })
+const nothing = () => ({ bridged: false, result: {}, set: null, alone: null, single: null, plan: null, marked: false, touched: false, budget: 0, now: null, rough: null, plansDone: 0 })
 const app = {
   core: new Core(), scope: null,
   example: null, about: null, company: null, context: {}, origins: null, history: undefined, own: null,
@@ -177,6 +177,8 @@ async function fresh(sweep) {
         case 'range': result.range = p.range; time('range'); panels(2); words(); break
         case 'blows': result.blows = p.blows; time('blows'); app.set = p.blows.main; app.alone = app.set === null ? weakest(p.blows) : null; panels(3); words(); break
         case 'counts': result.counts = p.counts; panels(3); break
+        case 'remedy': result.remedy = p.for_main; break
+        case 'first-step': result.first = p.first_step; panels(4); break
         case 'plans-working': app.plansDone = p.done / p.total; if ($('plansBar')) $('plansBar').style.flexBasis = app.plansDone * 100 + '%'; break
         case 'plans': result.plans = p.plans; time('plans'); panels(4); words(); prepare(turn); break
         case 'why': result.why = p.why; time('why'); panels(2); break
@@ -209,7 +211,11 @@ function fail(error) {
 /** Nobody is dragging yet: the light of every plan is drawn in advance, so that the slider answers at once. */
 async function prepare(turn) {
   while (app.state !== 'done' && turn === app.turn) await pause(120)
-  for (const plan of app.result.plans?.plans ?? []) {
+  if (turn !== app.turn || !app.scope.cloud || !app.result.plans) return
+  app.scope.scalePlans(app.result.plans.plans)
+  if (app.step === 4) app.scope.draw()
+  fillYears(); firstLook()
+  for (const plan of app.result.plans.plans) {
     if (turn !== app.turn || !app.scope.cloud) return
     app.scope.lightOf(plan)
     await pause(12)
@@ -226,17 +232,27 @@ app.addFound = blows => {
   if (app.result.why && app.result.plans) app.tryProposed()                                  // else the run that is going does it at its end
 }
 app.tryProposed = async () => {
-  const turn = app.turn, company = app.company, found = await app.core.proposed(app.question(), app.options.extra_blows)
-  if (!found || turn !== app.turn || company !== app.company) return
+  const turn = app.turn, company = app.company, still = () => turn === app.turn && company === app.company, all = app.options.extra_blows
+  let found = null, blows = all
+  try { found = await app.core.proposed(app.question(), blows) }
+  catch {                                                  // one that the core cannot run does not take the others with it: it is found and left out
+    const good = []
+    for (const b of all) if (still() && await app.core.proposed(app.question(), [b]).then(Boolean, () => false)) good.push(b)
+    if (!still()) return
+    app.options = { ...app.options, extra_blows: blows = good }; app.keep()
+    found = good.length ? await app.core.proposed(app.question(), good).catch(() => null) : null
+    if (app.step === 3) drawAdversary(app)
+  }
+  if (!found || !still()) return
   app.result.proposed = { library: found.library, sets: found.blows.sets.filter(s => s.blows.some(b => found.library[b].proposed_by_ai && !app.options.accepted?.includes(found.library[b].id))) }
   panels(3)
 }
-app.acceptBlow = id => { const now = app.options.accepted ?? []; app.change({ accepted: now.includes(id) ? now.filter(x => x !== id) : [...now, id] }) }
+app.acceptBlows = ids => { const now = app.options.accepted ?? [], all = ids.every(id => now.includes(id)); app.change({ accepted: all ? now.filter(x => !ids.includes(x)) : [...new Set([...now, ...ids])] }) }
 
 // ---- choices inside a step ----------------------------------------------------------------------------------------------
 
 app.openSet = (set, byHand) => {
-  app.set = null; app.alone = null; app.now = null; app.proposedSet = null
+  app.set = null; app.alone = null; app.now = null; app.proposedSet = null; app.bridged = false
   if (app.result.blows.sets.includes(set)) app.set = app.result.blows.sets.indexOf(set); else app.proposedSet = set
   drawBlows(app); playSet(); words()
   if (byHand && narrow()) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' })
@@ -244,7 +260,17 @@ app.openSet = (set, byHand) => {
 app.openAlone = a => { app.alone = a; app.set = null; app.proposedSet = null; app.now = null; drawBlows(app); playSet(); words() }
 /** The set on the screen and the library in which its blows are positions. */
 app.shown = () => (app.proposedSet ? { set: app.proposedSet, library: app.result.proposed.library } : { set: app.result.blows?.sets[app.set] ?? null, library: app.result.library })
+/** The hole of the year on the screen, filled with the money it needs and only for the days it needs it. */
+app.fill = () => {
+  const { set } = app.shown()
+  if (!set?.bridge) return
+  if (app.step !== 3) go(3)
+  app.bridged = true; app.now = null
+  words(); play(setAsPlayed(app, set), Math.max(0, set.hole.from / 365 - .04))
+}
+$('fill').onclick = () => app.fill()
 async function playSet() {
+  app.bridged = false
   const { set } = app.shown(), { blows, average } = app.result
   if (!set) {
     if (blows?.needed === 0 && average?.ran_out != null) play(averageAsPlayed(average), 0)
@@ -267,28 +293,65 @@ app.lookAt = k => {
   play(yearAsSet(app, k), 0)
 }
 let playing = 0
-const stop = () => { playing++; $('again').hidden = true }
+const stop = () => { playing++; $('again').hidden = $('fill').hidden = true }
+/** At the end of a year: play it again, and close its hole if there is a way. */
+const after = () => { $('again').hidden = false; $('fill').hidden = !(app.step === 3 && !app.bridged && !app.now && app.shown().set?.bridge) }
 function play(shape, from) {
   const mine = ++playing, { scope } = app
-  scope.set = shape; $('again').hidden = true
+  scope.set = shape; $('again').hidden = $('fill').hidden = true
   const at = t => { scope.play = t; scope.draw(); lightStory(t * 364) }
-  if (calm.matches) { at(1); return }
-  animate(PLAY * (1 - from), t => { if (mine !== playing) return false; at(from + (1 - from) * t) }, 'linear').then(ok => { if (ok && mine === playing) $('again').hidden = false })
+  if (calm.matches) { at(1); after(); return }
+  animate(PLAY * (1 - from), t => { if (mine !== playing) return false; at(from + (1 - from) * t) }, 'linear').then(ok => { if (ok && mine === playing) after() })
 }
 $('again').onclick = () => { const s = app.scope.set; if (s) play(s, Math.max(0, (s.blows[0]?.day ?? 0) / 365 - .07)) }
 
 /** The slider: the plan that gets most years through with this much money. */
 app.spend = budget => {
   const t0 = performance.now(), { plans } = app.result.plans
-  app.budget = budget; app.marked = false
+  app.budget = budget; app.marked = false; app.touched = true
   use(plans[planFor(app.result.plans, budget)])
   app.ms.slider = Math.max(app.ms.slider ?? 0, performance.now() - t0)
 }
 /** A plan chosen for another reason than the years: it is shown apart, and the slider stays where it was. */
 app.usePlan = plan => { app.marked = true; use(plan) }
-function use(plan) {
-  if (plan !== (app.plan ?? app.result.plans.plans[0])) { app.plan = plan; app.now = null; app.scope.said = plan.of_100; app.scope.setPlan(plan); words(); app.scope.drawInk() }
+function use(plan, sweep = false) {
+  if (plan !== (app.plan ?? app.result.plans.plans[0])) {
+    app.plan = plan; app.now = null; app.scope.said = plan.of_100; app.scope.setPlan(plan, sweep)
+    if (sweep && !calm.matches) app.scope.sweep(1500, words); else { words(); app.scope.drawInk() }
+  }
   refreshProtect(app)
+  fillYears()
+}
+/** Goes to a step of the slider and the year is lived again with it. */
+app.live = plan => { app.budget = plan.money; app.marked = false; use(plan, true) }
+
+/** The first time that step 4 opens, the years come back by themselves. When a bridge goes first the slider waits at zero: the bridge is the answer. */
+async function firstLook() {
+  const { plans } = app.result, turn = app.turn
+  if (app.looked === turn || app.step !== 4 || !plans?.first_step || plans.first_step.first === 'bridge' || app.plan || calm.matches) return
+  app.looked = turn
+  const plan = plans.plans[plans.first_step.plan], t0 = performance.now()
+  while (!app.scope.lives.has(plan) && performance.now() - t0 < 1600) await pause(40)
+  if (turn === app.turn && app.step === 4 && !app.plan && !app.touched) goTo(app, plan, true)
+}
+/** The ten thousand years living with each plan, prepared while nobody waits: first the one on the screen, then the first step, then the rest of the slider. */
+async function fillYears() {
+  const turn = app.turn, { scope } = app
+  if (app.filling === turn) return
+  app.filling = turn
+  try {
+    while (turn === app.turn && app.state === 'done' && scope.cloud && app.result.plans) {
+      const { plans, slider, first_step } = app.result.plans, size = scope.g.cw, high = scope.g.ch, light = scope.whole()
+      const all = [app.plan, first_step && plans[first_step.plan], ...slider.map(i => plans[i])].filter(p => p?.items.length), redraw = all.find(p => scope.lives.has(p) && !scope.wholes.has(p)), plan = redraw ?? all.find(p => !scope.lives.has(p))
+      if (!plan) break
+      if (redraw) { scope.wholeOf(plan); if (plan === app.plan) scope.draw(); await pause(16); continue }
+      const slices = []
+      const whole = await app.core.yearsWith(app.question(), plan, chunk => { slices.push(chunk); if (scope.cloud && scope.g.cw === size && scope.g.ch === high) scope.addWhole(light, chunk) })
+      if (!whole || turn !== app.turn) break
+      if (scope.g.cw === size && scope.g.ch === high && light.lines === app.result.years?.n) scope.showWhole(plan, light, slices); else scope.lives.set(plan, slices)
+    }
+  } catch (error) { console.warn(error) }
+  if (app.filling === turn) app.filling = null
 }
 
 // ---- the five steps ---------------------------------------------------------------------------------------------------------
@@ -324,6 +387,7 @@ function go(step, quiet) {
   if (quiet) return
   if (narrow() && before !== step) scrollTo(0, 0)
   fit(); panels(); words(); app.scope.draw()
+  if (step === 4) firstLook()
 }
 app.go = go
 function pointer() {
@@ -366,10 +430,10 @@ function words() {
     lines = [el('p', {}, el('strong', {}, date(day))), el('p', {}, `${count(gone)} of ${count(lived)} simulated years have run out of cash.`)]
   } else if (app.step === 3 && app.shown().set) {
     const { set } = app.shown(), now = app.now ?? set
-    dials.show(dials.setDial(now, set)); lines = tellSet(app, set, now)
+    const bridge = app.bridged ? set.bridge : null; dials.show(dials.setDial(now, set, bridge)); lines = tellSet(app, set, now, bridge)
   } else {
     const plan = app.step === 4 && app.plan?.items.length ? app.plan : null
-    const n = plan ? plan.of_100 : years?.of_100 ?? app.rough ?? null
+    const { scope } = app, n = scope.wipe < 1 && app.step === 4 ? dials.ofHundred(scope.lived - scope.ends.reduce((a, x) => a + x, 0), scope.lived) : plan ? plan.of_100 : years?.of_100 ?? app.rough ?? null
     const first = dials.yearsDial(n, plan ? 'good' : '', undefined, !plan && app.step !== 4 ? range : null)
     if (takes === 0 && !plan && average?.ran_out != null) dials.show({ before: ['If nothing', 'changes, by'], n: shortDay(average.ran_out_date), after: ['cash', 'runs out'], tone: 'bad' }, first)
     else dials.show(first, plan ? dials.blowsDial(plan.needed, { now: true, note: fewer(plan), tone: plan.needed > takes ? 'good' : plan.needed === 4 ? '' : 'bad' }) : dials.blowsDial(takes))
@@ -379,6 +443,7 @@ function words() {
   }
   note.replaceChildren(...lines)
   if (note.clientWidth < 150 && !narrow()) note.replaceChildren()      // no room beside two wide readings
+  while (!narrow() && note.lastElementChild && note.scrollHeight > document.querySelector('.readout').clientHeight - 14) note.lastElementChild.remove()      // nor over the edges
   $('under').textContent = small
   $('under').classList.toggle('problem', Boolean(app.notice || (blocked && app.state === 'idle')) && app.step !== 5)
   const button = $('go'), idle = app.state === 'idle'
@@ -451,7 +516,7 @@ let settling = 0
 function fit() { if (app.scope.layout()) app.scope.draw() }
 addEventListener('resize', () => {
   clearTimeout(settling)
-  settling = setTimeout(() => { fit(); pointer(); if (app.step === 3) drawBlows(app); if (app.step === 4) refreshProtect(app); if (app.step === 5) drawProofChart(); app.scope.draw() }, 60)
+  settling = setTimeout(() => { fit(); pointer(); if (app.step === 3) drawBlows(app); if (app.step === 4) refreshProtect(app); if (app.step === 5) drawProofChart(); app.scope.draw(); fillYears() }, 60)
 })
 
 // ---- start -------------------------------------------------------------------------------------------------------------------------

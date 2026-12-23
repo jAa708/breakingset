@@ -62,14 +62,15 @@ export class Core {
     await Promise.all([
       part('years', ['average', 'years', 'range'], ['start', 'average', 'years-chunk', 'years', 'range']),
       part('blows', ['blows', 'why'], ['blows', 'counts', 'why']),
-      part('plans', ['plans'], ['plans-working', 'plans'])
+      part('plans', ['plans'], ['remedy', 'first-step', 'plans-working', 'plans'])
     ])
   }
 
   /** The blows that the AI proposed, tried apart: they never touch what was found without them. */
   async proposed(question, extra_blows) {
+    // what breaks the company does not depend on the random years, so a few are enough
     const out = {}
-    await this.lines.blows.ask({ op: 'run', ...ask(question, { parts: ['blows'], extra_blows }) }, p => { if (p.kind === 'start') out.library = p.library; if (p.kind === 'blows') out.blows = p.blows }).catch(quietly)
+    await this.lines.blows.ask({ op: 'run', ...ask(question, { parts: ['blows'], extra_blows, years: 200 }) }, p => { if (p.kind === 'start') out.library = p.library; if (p.kind === 'blows') out.blows = p.blows }).catch(quietly)
     return out.blows ? out : null
   }
 
@@ -77,6 +78,12 @@ export class Core {
   oneSet(question, events, plan) {
     return this.lines.blows.ask({ op: 'set', ...ask(question), events: events.map(({ blow, day }) => ({ blow, day })), plan: plan?.items.map(({ protection, level }) => ({ protection, level })) })
       .then(set => ({ ...set, ran_out: set.ran_out >= 0 ? set.ran_out : null }))
+  }
+
+  /** The ten thousand years living with a plan, slice by slice. Only the last plan asked for goes on. */
+  yearsWith(question, plan, tell) {
+    const turn = this.turn
+    return this.lines.years.ask({ op: 'plan-years', ...ask(question), plan: plan.items.map(({ protection, level }) => ({ protection, level })) }, p => { if (turn === this.turn && p.kind === 'years-chunk') tell(p.chunk) }).then(() => turn === this.turn, e => { if (!e.cancelled) throw e; return false })
   }
 
   /** While a number is being dragged: the average year and a few hundred years. */
@@ -99,7 +106,6 @@ const ask = ({ company, context, options }, more = {}) => ({ company, context, o
 
 /** The facts that a letter may use, made by the core from the result on screen. */
 export async function factsOf(app, plan) {
-  const filled = app.run.filled.filter(f => f.field.startsWith('context.')).map(f => [f.field.slice(8), f.value])          // the core sends back the company whole; of the context, only what it filled in
-  const r = { ...app.result, company: app.run.company, context: { ...Object.fromEntries(filled), ...app.context } }
+  const r = { ...app.result, company: app.run.company, context: app.run.context }
   return (await import('../core/facts.js')).facts(r, plan)
 }
