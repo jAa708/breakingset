@@ -16,6 +16,7 @@ export const PROTECTIONS = FILE.protections as unknown as Entry[]
 
 export interface Level {
   name: string; what: string; price: number; price_next: number; ready_in: number
+  monday: string; talk_to: string; limit: string       // of this level: a discount and invoice finance are asked of different people
   kept: KeptApart | null                               // own savings: not a price, but money that cannot be used
   money: number                                        // what it takes in the first year: price + what is kept apart. Plans are compared by this
   amount: number | null                                // money it puts within reach: the reserve, or the credit line in all
@@ -52,7 +53,7 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
       const l = e.levels[i], first = price(o.first ?? once + yearly), next = price(o.next ?? yearly)
       // What is charged is what is shown: the rounded price. When the cost already runs through the books (interest, dearer staff) nothing is added.
       const charge = o.charge ?? true, day0 = charge ? Math.min(first, price(once)) : 0
-      levels.push({ name: o.name ?? l.name, what: o.what ?? l.what, price: first, price_next: next, ready_in: e.ready_in, amount: o.amount ?? null, kept: o.kept ?? null, money: first + (o.kept?.first_year ?? 0), bank: e.id === 'credit_line', apply(s) { apply(s); if (charge) { s.one_off += day0; s.yearly += first - day0 } } })
+      levels.push({ monday: l.monday ?? e.monday, talk_to: l.talk_to ?? e.talk_to, limit: l.limit ?? e.limits[0] ?? '', name: o.name ?? l.name, what: o.what ?? l.what, price: first, price_next: next, ready_in: e.ready_in, amount: o.amount ?? null, kept: o.kept ?? null, money: first + (o.kept?.first_year ?? 0), bank: e.id === 'credit_line', apply(s) { apply(s); if (charge) { s.one_off += day0; s.yearly += first - day0 } } })
     }
     switch (e.id) {
       case 'cash_reserve': {

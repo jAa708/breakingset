@@ -6,7 +6,7 @@ Joins the engine (`engine/src`, specification 1.3) with the real data (`data/`) 
 ```ts
 import { runStressTest, loadSales, facts, sensitivity } from './core/src/index.ts'
 const sales = loadSales(await (await fetch('data/sales/library.json')).text())        // 1.6 MB, once
-const result = await runStressTest(company, context, { sales }, p => { /* p.kind: start, average, years-chunk, years, range, blows, counts, plans-working, plans, why */ })
+const result = await runStressTest(company, context, { sales }, p => { /* p.kind: start, average, years-chunk, years, range, blows, counts, remedy, plans-working, first-step, plans, why */ })
 ```
 
 | part | what it holds | when |
@@ -16,7 +16,7 @@ const result = await runStressTest(company, context, { sales }, p => { /* p.kind
 | `blows` | 0, 1, 2, 3 or more blows needed; the triangle; each breaking set with its story, its hole and its bridge | third |
 | `counts` | in how many of those years each blow, and each pair, came; and how many of them ran out | with `blows` |
 | `range` | the same count with the low and with the high chances of the library | after |
-| `plans` | the steps of the slider, two marks, the first step, the remedy of the story, each protection on its own | fourth |
+| `plans` | the steps of the slider, two marks, the first step, the remedy of the story, each protection on its own. `remedy` and `first-step` (with its plan, counted on every year) come before, one after the other | fourth |
 | `why` | of the years that ran out, what was behind | last |
 
 ## What the page has to know
@@ -32,6 +32,10 @@ const result = await runStressTest(company, context, { sales }, p => { /* p.kind
 - `plan.money` = `price` (what is gone) + what is kept apart in the first year. Say `kept_apart.text` next to the price, never inside it. `back_with_debt` and `owes_after`: years that come back owing the bank.
 - `got_through` is what the simulation gives. `credited` leaves out the few years saved by a protection that has nothing to do with them; the search chooses with it.
 - `changed` holds every year that ends otherwise than without the plan, also when cash runs out on another day.
+- `first_step.first` says what goes first: `plan`, or `bridge` when the plan takes more than a tenth of the profit and the story recovers by itself. Then show `bridge_text`, and `plan_text` after it, with the slider at zero. In the message `first-step`, `first_step.plan` is -1 and the plan comes beside it; `plans` brings the same one with its position.
+- **All the years with a plan**: job `{ op: 'plan-years', company, context, options, plan }`, progress `years-chunk` and `years`, same seed and layout. A worker does one job at a time.
+- `hole.missing[t]`: what is missing on day t. `money` is 0 on those days.
+- What to do on Monday, whom to ask and the first warning are in each item of a plan (`monday`, `talk_to`, `limit`): they belong to the level that is bought. The ones of `protections` speak of all its levels.
 - `first_step` can be null: then the place to start is `for_main`, the remedy of the story, which may carry a `bridge` for what it leaves open. The first remedy of a hole that passes is `set.bridge`.
 - `blows.how` says which sizes, days and sets were tried. It goes beside the result: other days could give other results.
 - For the form, `data/sectors.json` has in `outside` what to ask with its typical value and source: tax by country, wages on top of the pay (to turn what people are paid into what they cost), usual payment terms, days of notice. By sector: `equipment` and `stock_days`.
@@ -61,4 +65,4 @@ const r = runPlain(company, context, { sales, years: 300, seed: 1 })
 ## Checks
 
 From the root: `node --test core/tests/*.test.ts` · `node core/tools/cross_export.ts f.json` and `python -X utf8 core/tests/cross_check.py f.json` (against the Python engine) · `node core/tools/sanity.ts` (writes [SANITY.md](SANITY.md)) ·
-`node --single-threaded core/tools/speed.ts` · `node core/tools/try.ts data/examples/cleaning.json` (a result as text). What the engine lacks: [ENGINE_REQUESTS.md](ENGINE_REQUESTS.md). The blind review of version 1, one by one: [REVIEW.md](REVIEW.md).
+`node --single-threaded core/tools/speed.ts` · `node core/tools/try.ts data/examples/transport.json` (a result as text). What the engine lacks: [ENGINE_REQUESTS.md](ENGINE_REQUESTS.md). The blind review of version 1, one by one: [REVIEW.md](REVIEW.md).

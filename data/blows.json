@@ -55,6 +55,7 @@
     "choose": [],
     "basis": "Turned round from how long relationships last. UK SMEs: 51% of largest contracts were six years old or more (64% of those who knew the age), which gives 11% and 7% a year if the chance is the same every year; US listed suppliers: 7.58 years on average, 13% a year. Typical is the mean of the three. Low is 1 in 17 years (closest relationships, US). High: 34.71% of reported links in US listed firms last a single year."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 0,
@@ -165,6 +166,7 @@
     "choose": [],
     "basis": "Share of companies of England and Wales that enter insolvency in a year: now, and in 2008-09 (high)."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 1,
@@ -238,6 +240,7 @@
     "choose": [],
     "basis": "Share of large UK payers that in a year became 15 days or more slower: all years (typical), the best one since 2019 (2024, low) and the worst (2020, high)."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 22,
@@ -341,6 +344,7 @@
     ],
     "basis": "Share of firm-years in which sales fell 10% or more against the year before, Polish companies 2000-2013: largest quarter by assets, all, smallest quarter. Cross-check: 31% of UK SME employers sold less in 2025 (any fall)."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 0.2232,
@@ -464,6 +468,7 @@
     ],
     "basis": "Low: at least one of five key suppliers becomes insolvent (UK rate). Typical is an ASSUMPTION: 2.4% of UK businesses could not get what they needed in any month, read as spells of about three months. High: 41% of US small employers reported supply chain problems in 2023, most of them short of a stop."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 0,
@@ -598,6 +603,7 @@
     ],
     "basis": "Share of years with a rise of 25% or more from one December to the next (electricity: second half against second half). Low: business electricity in Europe. Typical: 68 commodity series of the World Bank. High: its ten energy series, several of them versions of the same crude oil."
    },
+   "passed_on": 0.473,
    "wait_days": 0,
    "size": {
     "median": 0.11976,
@@ -716,6 +722,7 @@
     ],
     "basis": "Share of UK businesses targeted with ransomware in 12 months: 1% in 2025/26, 3% in each of the two years before (typical is the mean of the three), 7% of large businesses. Cross-check: 3.43% of EU enterprises with 10 or more people lost their systems to an attack in 2023."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 0.876,
@@ -824,6 +831,7 @@
     "choose": [],
     "basis": "Low: death rate at ages 45-54 (381.2 per 100,000 a year). High: a key employee who leaves at the rate of any US worker, 21% a year. Typical is an ASSUMPTION between both, for illness, a departure or a death among one or two key people."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 0.235,
@@ -967,6 +975,7 @@
     "choose": [],
     "basis": "Low: UK banks closed 2.7% of small business accounts in a year. Typical: 7% of euro area firms for which loans matter met obstacles. High: 60% of US small employers asked for finance and 22% of them got nothing. No source counts cut lines directly."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 0.5,
@@ -1084,6 +1093,7 @@
     ],
     "basis": "Share of country-years in which the central bank rate ended the year at least 1 point higher: rich economies, all 41, the others."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 0.02,
@@ -1196,6 +1206,7 @@
     ],
     "basis": "Low: fires alone in business premises of England. Typical and high: share of US small firms with losses from a natural disaster in 12 months (7% in 2019, 14% in 2021) x the 63% of them that had to close."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 0,
@@ -1328,6 +1339,7 @@
     "choose": [],
     "basis": "Typical: 10.5% of US companies get a claim from their staff in a year. Low and high, from the UK survey that gives the sizes: 13% to 33% of small firms had a problem about staff, tax, premises or rules (the four kinds overlap), and 45% of the problems had a cost."
    },
+   "passed_on": 0,
    "wait_days": 300,
    "size": {
     "median": 1235,
@@ -1435,6 +1447,7 @@
     "choose": [],
     "basis": "No source gives a yearly rate for sellers. Typical borrows the 2.7% of small business bank accounts that UK banks closed in 2023. High: 46% of EU firms on platforms had problems and 11% of those were suspensions, over the whole relationship and not per year. Low is an assumption."
    },
+   "passed_on": 0,
    "wait_days": 0,
    "size": {
     "median": 0,
@@ -1536,6 +1549,7 @@
     ],
     "basis": "Share of country-years in which the hourly labour cost of business rose 7% or more: Western Europe, all 28 countries, Central and Eastern Europe with Turkey. In 2021-2025 it was 46% for all."
    },
+   "passed_on": 0.511,
    "wait_days": 0,
    "size": {
     "median": 0.05037,
@@ -1646,6 +1660,7 @@
     ],
     "basis": "Share of years in which a currency lost 10% or more against the dollar, December to December: ten advanced currencies, all 168, the floating ones of the rest."
    },
+   "passed_on": 0.473,
    "wait_days": 0,
    "size": {
     "median": 0.09934,

@@ -13,6 +13,7 @@
 // Added after the blind review (REVIEW.md):
 //   Plans.slider: the steps, by position in `plans`; the marks (no_single, no_pair) are apart. BlowsNeeded.pairs_out, Plan.pairs_left and pairs_new: one
 //   count of pairs, the cells of the triangle that end without cash. BlowsNeeded.how: what was tried. Plan.credited. Level `estimated`.
+//   Progress `remedy` and `first-step`: they come before `plans`. FirstStep.first: 'bridge' or 'plan'. Job `plan-years`. Hole.missing. PlanItem.monday, .talk_to, .limit.
 //   average.hole and .bridge: a company that earns money over the year but runs short before its season. first_step can be null; for_main.bridge.
 
 import type { Company, EventType } from '../../engine/src/types.ts'
@@ -79,14 +80,16 @@ export interface SalesLibrary { readonly kind: 'paths'; readonly n: number; read
 // result (the same object that comes back at the end), except `years-chunk`, which repeats a slice so that the drawing can start.
 
 export type Progress =
-  | { kind: 'start'; settings: Settings; company: Company; filled: Filled[]; library: BlowInfo[]; left_out: LeftOut[] }
+  | { kind: 'start'; settings: Settings; company: Company; context: Context; filled: Filled[]; library: BlowInfo[]; left_out: LeftOut[] }
   | { kind: 'average'; average: AverageYear }                                   // under 300 ms
   | { kind: 'years-chunk'; chunk: YearsChunk }                                   // every 500 years or so
-  | { kind: 'years'; years: RandomYears }
+  | { kind: 'years'; years: RandomYears }                                        // of `run`, or of `plan-years`: the same years living with a plan
   | { kind: 'range'; range: Range }                                              // A12: right after the years
   | { kind: 'blows'; blows: BlowsNeeded }
   | { kind: 'counts'; counts: Counts }                                           // A4: after `blows`, in the same worker
+  | { kind: 'remedy'; for_main: Plans['for_main'] }                              // plans.for_main, as soon as the search of plans starts
   | { kind: 'plans-working'; done: number; total: number }                      // 0..1 = done / total, only for a bar
+  | { kind: 'first-step'; first_step: FirstStep | null; plan: Plan | null }      // plans.first_step and its plan, counted on every year, before the rest of the slider. The same that `plans` brings later
   | { kind: 'plans'; plans: Plans }
   | { kind: 'why'; why: Why }
 
@@ -287,6 +290,7 @@ export interface Hole {
   recovers: number | null      // first day from which it has money until the end of the year; null: it does not recover
   recovers_date: string | null
   ends_with: number            // cash minus debt on the last day of the year
+  missing: Float32Array        // 365. What is missing each day, a positive number; 0 when there is money
   text: string                 // «Short of €25,000 for 22 days, then it recovers.» or «It does not recover within the year: up to €210,000 is missing.»
 }
 export interface Bridge { amount: number; days: number; from_date: string; to_date: string; text: string }   // «A bridge of €26,000 from 31 March to 25 April…»
@@ -306,7 +310,11 @@ export interface Plans {
   text: string
 }
 /** The last plan of the slider whose every step closes pairs for less than the «no two blows» plan pays for each one. */
-export interface FirstStep { plan: number; pairs_before: number; pairs_after: number;     // cells of the triangle that end without cash
+/** Where to start. `first`: what goes first. A yearly plan that takes more than a tenth of the profit goes second when the story recovers by itself: then
+ *  `bridge` is the place to start, with `bridge_text`, and the plan comes after, with `plan_text`. `text` = both, in order.
+ *  `plan`: its position in plans.plans; -1 in the message `first-step`, that brings the plan itself. */
+export interface FirstStep { first: 'bridge' | 'plan'; bridge: Bridge | null; bridge_text: string | null; plan_text: string;
+  plan: number; pairs_before: number; pairs_after: number;     // cells of the triangle that end without cash
   singles_before: number; singles_after: number; text: string }
 export interface Plan {
   items: PlanItem[]
@@ -332,7 +340,8 @@ export interface Plan {
 }
 /** A7. «€600 a week that the owners do not take, until there are €66,000: full in 110 weeks.» */
 export interface KeptApart { week: number; target: number; days_of_bills: number; weeks: number; first_year: number; text: string }
-export interface PlanItem { protection: string; level: number; name: string; price: number; price_next: number; what: string; amount: number | null }   // amount: money it puts within reach (reserve, credit line)
+export interface PlanItem { protection: string; level: number; name: string; price: number; price_next: number; what: string; monday: string; talk_to: string; limit: string; amount: number | null }   // monday, talk_to and limit are those of this level: use them and not the ones of the protection
+                                 // amount: money it puts within reach (reserve, credit line)
 
 export interface ProtectionInfo {
   id: string; name: string; plain: string
@@ -375,11 +384,12 @@ export type Job =
   | { id: number; op: 'run'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'> }
   | { id: number; op: 'set'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'>; events: { blow: number; day: number }[]; plan?: { protection: string; level: number }[] }
   | { id: number; op: 'year'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'>; year: number; plan?: { protection: string; level: number }[] }
+  | { id: number; op: 'plan-years'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'>; plan: { protection: string; level: number }[] }   // progress `years-chunk` and `years`, as in `run`, with the plan in place: same seed, same layout. The result is only how many get through
   | { id: number; op: 'sensitivity'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'>; field: string; values: number[] }
   | { id: number; op: 'cancel' }
 export type Reply =
   | { id: number; type: 'loaded' }
   | { id: number; type: 'progress'; progress: Progress }
-  | { id: number; type: 'result'; result: StressResult | BreakingSet | ExampleYear | Sensitivity }   // for `run`: the parts already sent are not repeated
+  | { id: number; type: 'result'; result: StressResult | BreakingSet | ExampleYear | Sensitivity | { got_through: number; of_100: number; n: number } }   // for `run`: the parts already sent are not repeated
   | { id: number; type: 'cancelled' }
   | { id: number; type: 'error'; message: string }

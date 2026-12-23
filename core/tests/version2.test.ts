@@ -1,8 +1,8 @@
 // Version 2: one test for each point of CHANGES_V2 (A1 to A16), and one for each finding of the blind review that is core's (REVIEW.md).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import type { Company, Context, StressResult } from '../src/types.ts'
-import { accountsOf, complete, facts, oneSet, runNow, runPlain, survival } from '../src/index.ts'
+import type { Company, Context, Plan, Plans, Progress, StressResult } from '../src/types.ts'
+import { accountsOf, complete, facts, oneSet, planYears, runNow, runPlain, survival } from '../src/index.ts'
 import { averageYear, countsOf, open, randomYears } from '../src/run.ts'
 import { createDraw, throwLuck, type Played, bad } from '../src/draw.ts'
 import { prepare } from '../src/model.ts'
@@ -151,7 +151,7 @@ test('A12 and A13. the large figure carries its range, weak sales go first, and 
 })
 
 test('A14. each example answers «does this profit match these accounts?»', () => {
-  assert.notEqual(example('cleaning').context.country, 'ES'); assert.equal(EXAMPLES[0].file, 'cleaning.json')
+  assert.equal(EXAMPLES[0].file, 'transport.json'); assert.notEqual(EXAMPLES[0].context.country, 'ES')
   for (const [e, r] of all()) { const a = r.average!.accounts, share = a.profit / a.sales; if (e.file === 'bookshop.json') { assert.ok(share < 0); continue } assert.ok(share > 0.02 && share < 0.16, `${e.file} ${share}`); assert.ok(a.left > 0 && a.tax > 0 && a.equipment > 0 && a.owner > 0); assert.ok(a.wages / Math.max(1, e.context.people! - 1) > 0) }
   const c = example('cleaning').company; assert.ok(c.customers.some((k) => k.payroll_share! > 0.2)); const s = example('seller').company; assert.ok(s.suppliers.some((k) => k.stock_days! >= 90 && k.paid_in_days === 0))
 })
@@ -260,4 +260,50 @@ test('R02 and R04. a threshold is printed on the side that breaks; the median da
 
 test('the facts name the hole, the bridge, the range and the profit', () => {
   const f = Object.fromEntries(facts(result('cleaning')).map((v) => [v.id, v.value])); assert.match(f.HOLE, /^£/); assert.equal(f.HOLE_DAYS, '25'); assert.match(f.BRIDGE, /^£/); assert.match(f.RANGE, /between/); assert.match(f.PROFIT, /^£/); assert.match(facts(result('bookshop')).find((v) => v.id === 'GAP')!.value, /^\$/)
+})
+
+// ------------------------------------------------------------------------------------------------ the last list
+
+test('the first step and the remedy come before the rest, and are the same that the plans bring', () => {
+  for (const [e, r] of all()) {
+    const order: string[] = []; let early: Extract<Progress, { kind: 'first-step' }> | null = null, remedy: Plans['for_main'] | undefined
+    runNow(e.company, e.context, { sales, years: YEARS, focus: e.about.focus ?? undefined, parts: ['plans'] }, (p) => { if (p.kind === 'start') assert.deepEqual(p.context, r.context); if (order.at(-1) !== p.kind) order.push(p.kind); if (p.kind === 'first-step') early = structuredClone(p); if (p.kind === 'remedy') remedy = p.for_main })
+    assert.ok(order.indexOf('remedy') < order.indexOf('first-step') && order.indexOf('first-step') < order.indexOf('plans'))
+    const f = r.plans!.first_step, got = early! as { first_step: Plans['first_step']; plan: Plan | null }; assert.deepEqual(remedy, r.plans!.for_main)
+    if (!f) { assert.equal(got.first_step, null); assert.equal(got.plan, null); continue }
+    const { on_frontier: _, ...mine } = got.plan!, { on_frontier: __, ...last } = r.plans!.plans[f.plan]; assert.deepEqual(mine, last, e.file); assert.equal(got.first_step!.plan, -1); assert.deepEqual({ ...got.first_step!, plan: f.plan }, f); assert.ok(r.plans!.slider.includes(f.plan))
+  }
+})
+
+test('a first step that takes more than a tenth of the profit goes after the bridge, when the story recovers by itself', () => {
+  let bridges = 0, plans = 0
+  for (const [e, r] of all()) {
+    const f = r.plans!.first_step; if (!f) continue
+    const p = r.plans!.plans[f.plan], main = r.blows!.sets[r.blows!.main!], dear = p.price > 0.1 * r.average!.accounts.profit
+    assert.equal(f.first, dear && main.bridge ? 'bridge' : 'plan', e.file)
+    if (f.first === 'bridge') { bridges++; assert.deepEqual(f.bridge, main.bridge); assert.match(f.bridge_text!, new RegExp(`^Where to start: agree a bridge of .+ before you need it, for ${main.bridge!.days} days`)); assert.match(f.plan_text, /^The yearly plan comes after: .*% of what it earns before tax/); assert.equal(f.text, f.bridge_text + ' ' + f.plan_text) }
+    else { plans++; assert.equal(f.bridge, null); assert.equal(f.text, f.plan_text); assert.match(f.text, /^Where to start: /) }
+  }
+  assert.ok(bridges >= 1 && plans >= 1); assert.equal(result('cleaning').plans!.first_step!.first, 'bridge'); assert.equal(result('transport').plans!.first_step!.first, 'plan')
+})
+
+test('the years with a plan are the same 10,000, living with it', () => {
+  for (const name of ['transport', 'cleaning']) {
+    const e = example(name), r = result(name), p = r.plans!.plans[r.plans!.slider.at(-1)!], y = planYears(e.company, e.context, { sales, years: YEARS }, p.items), P = y.bands.days.length
+    assert.equal(y.got_through, p.got_through); assert.equal(y.money.length, r.years!.money.length); y.ran_out.forEach((d, i) => assert.equal(d < 0 ? 1 : 0, p.through[i], `${name} year ${i}`))
+    p.changed.forEach((i, j) => { assert.equal(y.ran_out[i], p.changed_ran_out[j]); for (let k = 0; k < P; k++) assert.equal(y.money[i * P + k], p.changed_money[j * P + k]) })
+    const none = planYears(e.company, e.context, { sales, years: 400 }, []), plain = runNow(e.company, e.context, { sales, years: 400, parts: ['years'] }).years!; assert.deepEqual(none.money, plain.money); assert.deepEqual(none.ran_out, plain.ran_out)
+  }
+})
+
+test('the hole says what is missing each day, and the story what is lost at the sales that are left', () => {
+  for (const [e, r] of all()) for (const s of r.blows!.sets.slice(0, 8)) {
+    const m = s.hole.missing; assert.equal(m.length, 365); assert.ok(near(Math.max(...m), s.hole.deepest, 1e-6)); assert.equal(m.filter((v) => v > 0).length, s.hole.days); assert.ok(m[s.hole.from] > 0); for (let t = 0; t < 365; t++) if (m[t] > 0) assert.equal(s.money[t], 0, `${e.file} ${t}`)
+  }
+  const r = result('transport'), main = r.blows!.sets[r.blows!.main!], fuel = main.story.find((f) => f.kind === 'blow' && /fuel/.test(f.text))!, c = r.company, size = main.events.find((v) => r.library[v.blow].type === 'input_price')!.size, fall = main.events.find((v) => r.library[v.blow].type === 'demand_fall')!.size
+  assert.ok(near(fuel.amount!, c.revenue_per_day * 30.4375 * c.suppliers[0].cost_rate * size * (1 - fall))); assert.match(fuel.text, /gets 48% dearer .* After putting 47% of that rise into its own prices, the company pays 26% more: €[\d,]+ a month, at the sales it has left/); assert.ok(near(size / (1 - 0.473), 0.484, 0.01))
+})
+
+test('what to do on Monday belongs to the level that is bought', () => {
+  const p = result('cleaning').plans!.plans.flatMap((q) => q.items).find((t) => t.protection === 'faster_collection' && t.level === 1)!; assert.doesNotMatch(p.monday + p.limit + p.talk_to, /finance company|recourse/); assert.match(p.monday, /2% off/); for (const [, r] of all()) for (const q of r.plans!.plans) for (const t of q.items) assert.ok(t.monday && t.talk_to && t.limit, t.protection)
 })

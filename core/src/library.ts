@@ -15,7 +15,7 @@ interface Entry {
   duration: { median: number; bad: number }
   share: { typical: number; bad: number; context: 'systems_share' | 'key_person_share' | 'premises_share'; by_size?: Record<string, number[]>; by_sector?: Record<string, number> } | null
   links: { id: string; s: number; kind: string; in_years: boolean }[]
-  confidence: BlowInfo['confidence']; assumptions: string[]; sources: BlowInfo['sources']; same_measure: string; wait_days: number
+  confidence: BlowInfo['confidence']; assumptions: string[]; sources: BlowInfo['sources']; same_measure: string; wait_days: number; passed_on: number
 }
 export const LIBRARY = BLOWS.blows as unknown as Entry[]
 export const CRISIS = BLOWS.crisis as unknown as { per_year: number; links: Record<string, number> }
@@ -39,6 +39,7 @@ export interface Row {
   dial: Dial
   holds?: string                                       // channel_closed: customer whose payments the platform keeps meanwhile
   wait: number                                         // lawsuit: days from arriving to being paid
+  passed: number                                       // part of a rise in its costs that the company puts into its own prices; `size` is what is left after it
   imported: boolean                                    // input_price: this supplier is one of those paid in another currency
   regain: number; regain_days: number                  // customer_lost: part of its sales that somebody else takes, and when
 }
@@ -93,7 +94,7 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
     if (good(edit.days_median)) d.median = edit.days_median
     d.median = Math.max(1, d.median); d.bad = Math.max(d.bad, d.median)
     const { dial, unit } = DIAL[e.type]
-    const row: Row = { index: rows.length, id: e.id, key: k, type: e.type, target: who?.id ?? null, r: edit.off ? 0 : chanceToRate(chance), size: s, duration: d, share: q.share, bad_share: q.bad_share, in_years: e.in_years, off: edit.off === true, links: [], dial, wait: e.wait_days, imported: e.type === 'input_price' && abroad.has(who?.id ?? ''), regain: e.type === 'customer_lost' ? Math.min(1, Math.max(0, o.regain?.part ?? 0)) : 0, regain_days: Math.max(1, Math.round(o.regain?.days ?? 365)), ...extra }
+    const row: Row = { index: rows.length, id: e.id, key: k, type: e.type, target: who?.id ?? null, r: edit.off ? 0 : chanceToRate(chance), size: s, duration: d, share: q.share, bad_share: q.bad_share, in_years: e.in_years, off: edit.off === true, links: [], dial, wait: e.wait_days, passed: 0, imported: e.type === 'input_price' && abroad.has(who?.id ?? ''), regain: e.type === 'customer_lost' ? Math.min(1, Math.max(0, o.regain?.part ?? 0)) : 0, regain_days: Math.max(1, Math.round(o.regain?.days ?? 365)), ...extra }
     rows.push(row)
     const agree = (t: string) => t.replace(/\{who\} (\w+s)\b/g, (_, v) => `{who} ${verb(who?.name ?? '', v)}`), fillIn = (t: string) => upper(agree(t).replaceAll('{who}', inside(who?.name ?? '')))
     infos.push({
@@ -177,6 +178,8 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
     push({ id: b.id, type: b.type, name: b.name, sentence: b.sentence, confidence: { per_year: 'assumption', size: 'assumption', duration: 'assumption' }, assumptions: ['Size and days proposed by the AI, inside the range of the library. Its chance is that of the published blow it resembles.'], sources: [], in_years: true, ai: true, same_measure: 'Its chance is that of the published blow it resembles; its size and days are of the AI, inside the range of the library.', wait_days: b.type === 'lawsuit' ? LIBRARY.find((e) => e.engine === 'lawsuit')!.wait_days : 0 },
       who, b.per_year, { size: cut.size, duration: cut.duration, share: b.share ?? 0, bad_share: b.share ?? 0, stops: (b.share ?? 0) > 0 })
   }
+
+  for (const b of rows) b.passed = LIBRARY.find((e) => e.id === b.id)?.passed_on ?? 0
 
   // Links go from entry to entry. Between customers they stay with the same customer.
   const ofCustomer = (r: Row) => r.type === 'customer_lost' || r.type === 'customer_late'

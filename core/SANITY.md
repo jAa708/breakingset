@@ -54,11 +54,11 @@ Years that get through, six examples.
 
 | Company | Half the cash | As it is | Cash x 1.5 | Cash x 2 | Suppliers wait 15 days more | The same, without the cash of those days | Largest customer weighs half |
 |---|---|---|---|---|---|---|---|
-| Office cleaning | 93.6% | 95.0% | 95.4% | 96.0% | 94.9% | 95.0% | 95.0% |
 | Refrigerated transport | 91.4% | 94.0% | 95.8% | 96.4% | 96.1% | 94.7% | 95.1% |
+| Office cleaning | 93.6% | 95.0% | 95.4% | 96.0% | 94.9% | 95.0% | 95.0% |
 | Restaurant | 95.6% | 97.2% | 98.1% | 98.8% | 97.7% | 96.2% | 97.2% |
-| Bookshop | 1.1% | 10.7% | 27.6% | 47.3% | 30.1% | 14.4% | 11.4% |
 | Lamp importer | 91.0% | 99.0% | 99.6% | 99.7% | 99.4% | 99.2% | 99.0% |
+| Bookshop | 1.1% | 10.7% | 27.6% | 47.3% | 30.1% | 14.4% | 11.4% |
 | Water laboratory | 99.0% | 99.6% | 99.9% | 100.0% | 99.6% | 99.6% | 99.6% |
 
 - Cash always helps.
@@ -71,11 +71,11 @@ Years that get through.
 
 | Company | As shown | Only measured links | No links | Low chances | High chances | Common crisis one year in 19 | A year like 2020 | Sales of the sector -5% | Simple formula for sales | Five other seeds, 10,000 years |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Office cleaning | 95.0% | 95.1% | 96.2% | 95.3% | 92.7% | 94.3% | 87.6% | 92.8% | 99.6% | 95.1% to 95.4% |
 | Refrigerated transport | 94.0% | 94.6% | 95.1% | 95.6% | 86.8% | 93.7% | 88.2% | 93.2% | 98.9% | 94.2% to 94.7% |
+| Office cleaning | 95.0% | 95.1% | 96.2% | 95.3% | 92.7% | 94.3% | 87.6% | 92.8% | 99.6% | 95.1% to 95.4% |
 | Restaurant | 97.2% | 97.2% | 97.2% | 99.0% | 93.1% | 93.8% | 37.1% | 96.5% | 98.7% | 96.8% to 97.2% |
-| Bookshop | 10.7% | 10.9% | 10.9% | 13.7% | 5.1% | 10.8% | 13.5% | 4.4% | 7.2% | 10.0% to 10.5% |
 | Lamp importer | 99.0% | 99.3% | 99.3% | 99.5% | 98.5% | 99.0% | 98.7% | 99.1% | 99.1% | 99.0% to 99.1% |
+| Bookshop | 10.7% | 10.9% | 10.9% | 13.7% | 5.1% | 10.8% | 13.5% | 4.4% | 7.2% | 10.0% to 10.5% |
 | Water laboratory | 99.6% | 99.6% | 99.6% | 99.6% | 99.6% | 99.6% | 99.4% | 99.6% | 100.0% | 99.5% to 99.6% |
 
 - **Links between blows weigh little**: 1.2 points at most. Leaving out the ones that are assumptions moves the result by 0.7 points at most.
@@ -130,18 +130,18 @@ The reviewer is an AI that read version 1 without knowing the project, asked to 
 
 All the advice that the six examples give, as the page prints it. It was read line by line with those two questions.
 
-**Office cleaning.** Of 100 years it gets through 95, between 93 and 96. With normal sales it takes two blows to leave it without cash.
-
-- Story: The hospital group pays 47 days late and the bank cancels the credit line: cash runs out on 1 March, 59 days after the first blow. Short of £56,300 at worst, for 25 days. Then it recovers, from 2 June. The two came in 111 of 10,000 years, of any size; 14 of those ran out.
-- First remedy: A bridge of £62,000 from 1 March to 2 June: 93 days. Agree it before, with the bank, with a large supplier or with the customer that owes you.
-- Remedy of the story: The least money we found with which this year never goes without cash: getting paid sooner. £27,000 in the first year.
-- First step: Where to start: getting paid sooner. £27,000 in the first year. The pairs of blows that leave it without cash go from 7 to 1.
-
 **Refrigerated transport.** Of 100 years it gets through 94, between 87 and 96. With normal sales it takes two blows to leave it without cash.
 
 - Story: Sales fall 34% and the fuel company gets 26% dearer: cash runs out on 29 July, 209 days after the first blow. It does not recover within the year: up to €81,200 is missing. The two came in 466 of 10,000 years, of any size; 122 of those ran out.
 - Remedy of the story: The least money we found with which this year never goes without cash: more days to pay suppliers and fixed prices. €24,600 in the first year.
 - First step: Where to start: a credit line of €206,000 in all and a trained second person. €2,400 in the first year. The pairs of blows that leave it without cash go from 25 to 5. Many banks would offer less, most ask the owners to sign for it, and they can cut it. 218 of the 221 years that come back end owing the bank, €153,000 on average.
+
+**Office cleaning.** Of 100 years it gets through 95, between 93 and 96. With normal sales it takes two blows to leave it without cash.
+
+- Story: The hospital group pays 47 days late and the bank cancels the credit line: cash runs out on 1 March, 59 days after the first blow. Short of £56,300 at worst, for 25 days. Then it recovers, from 2 June. The two came in 111 of 10,000 years, of any size; 14 of those ran out.
+- First remedy: A bridge of £62,000 from 1 March to 2 June: 93 days. Agree it before, with the bank, with a large supplier or with the customer that owes you.
+- Remedy of the story: The least money we found with which this year never goes without cash: getting paid sooner. £27,000 in the first year.
+- First step: Where to start: agree a bridge of £62,000 before you need it, for 93 days, from 1 March to 2 June. In this year the hole closes by itself after that. Ask what it costs to have it agreed. The yearly plan comes after: getting paid sooner. £27,000 in the first year, 32% of what it earns before tax in a normal year. The pairs of blows that leave it without cash go from 7 to 1.
 
 **Restaurant.** Of 100 years it gets through 97, between 93 and 99. With normal sales, one blow is enough to leave it without cash.
 
@@ -150,6 +150,13 @@ All the advice that the six examples give, as the page prints it. It was read li
 - Remedy of the story: Nothing of the list closes this hole on its own. Insurance for the days closed makes it smaller: from $785,000 to $279,000. $37,000 in the first year. The rest needs a bridge of $310,000 from 30 April to 4 July.
 - First step: Where to start: more days to pay suppliers, insurance for the days closed and a trained second person. $26,300 in the first year. Today one blow is enough to leave it without cash; with this, one still is. The pairs of blows that leave it without cash go from 24 to 18.
 
+**Lamp importer.** Of 100 years it gets through 99, between 98 and 99. With normal sales, one blow is enough to leave it without cash.
+
+- Story: The currency falls and all it buys costs 30% more: cash runs out on 27 September, 89 days after it starts. Short of PLN 18,500 at worst, for 15 days. Then it recovers, from 30 October. The blow came in 1,928 of 10,000 years, of any size; 79 of those ran out.
+- First remedy: A bridge of PLN 21,000 from 27 September to 30 October: 33 days. Agree it before, with the bank, with a large supplier or with the customer that owes you. It counts on cutting costs on 17 October all the same.
+- Remedy of the story: The least money we found with which this year never goes without cash: more days to pay suppliers. PLN 7,700 in the first year.
+- First step: Where to start: more days to pay suppliers. PLN 7,700 in the first year. Today one blow is enough to leave it without cash; with this, none is. The pairs of blows that leave it without cash go from 20 to 12.
+
 **Bookshop.** Of 100 years it gets through 10, between 5 and 13. With normal sales it runs out of cash without any blow.
 
 - Story: If nothing changes, cash runs out on 17 September.
@@ -157,13 +164,6 @@ All the advice that the six examples give, as the page prints it. It was read li
 - Putting in $7,600 a month, $91,200 in a year. It buys a year and does not close the gap.
 - Prices 11% higher, if you sell the same.
 - The rent $7,600 a month lower: 93% of the $8,200 you pay. Too much for one cost alone: spread it.
-
-**Lamp importer.** Of 100 years it gets through 99, between 98 and 99. With normal sales, one blow is enough to leave it without cash.
-
-- Story: The currency falls and all it buys costs 30% more: cash runs out on 27 September, 89 days after it starts. Short of PLN 18,500 at worst, for 15 days. Then it recovers, from 30 October. The blow came in 1,928 of 10,000 years, of any size; 79 of those ran out.
-- First remedy: A bridge of PLN 21,000 from 27 September to 30 October: 33 days. Agree it before, with the bank, with a large supplier or with the customer that owes you. It counts on cutting costs on 17 October all the same.
-- Remedy of the story: The least money we found with which this year never goes without cash: more days to pay suppliers. PLN 7,700 in the first year.
-- First step: Where to start: more days to pay suppliers. PLN 7,700 in the first year. Today one blow is enough to leave it without cash; with this, none is. The pairs of blows that leave it without cash go from 20 to 12.
 
 **Water laboratory.** Of 100 years it gets through 99, also with the low and with the high chances. With normal sales, we found no set of up to three blows that leaves it without cash.
 
@@ -176,15 +176,17 @@ All the advice that the six examples give, as the page prints it. It was read li
 - *Pay the soap supplier a month later to close a hole of £58,000.* It «worked» because the hole went from eleven days to nine. The remedy of a story now has to leave not one day without money.
 - *Ask the bank for a larger line in the story in which the bank cancels the line.* That first step is not offered there.
 - *A cleaning contractor or a haulier that is told to buy liability insurance.* They have it. The examples say so.
+- *Start by paying £27,000 a year for a hole of 25 days.* When the first step takes more than a tenth of the profit and the story recovers by itself, the bridge goes first.
+- *Fuel «€14,700 dearer a month» for a haulier that has lost a third of its trips.* The story counts the fuel of the trips that are left.
 - *A reserve of €359,000 borrowed and left in an account.* Reserves are savings, week by week.
 - *The currency and the factory both dearer, on the same boxes.* What is imported gets dearer once.
 
 **What a person of the trade could still object to**
 
-- Discounts are dear: 2% for paying in ten days costs the cleaning company £27,000 a year, 32% of its profit. It is the published usual one; a smaller one agreed with the hospital alone would be cheaper.
+- Discounts are dear: 2% for paying in ten days costs the cleaning company £27,000 a year, 32% of its profit. It is the published usual one; a smaller one agreed with the hospital alone would be cheaper. That is why its first step is the bridge, and the discount comes after.
 - When the bank cancels a line it often turns it into a loan. Here it is claimed after 60 days, all of it above the new limit. It is the harsh version and the blow says so.
 - The bad case of the hospital is measured on large UK payers, averages over all their suppliers. For one supplier the delay can be longer.
-- The haulier has no clause on fuel. Many have, and some countries order it. Its example says so.
+- The haulier has no clause on fuel: it puts almost half of a rise into its prices from the first day. Many have the clause, some customers refuse it, and some countries order it by law. Its story and its example say so.
 - A dismissal costs one month of pay (in many countries more), on one day.
 
 ## What this cannot check
@@ -193,4 +195,4 @@ All the advice that the six examples give, as the page prints it. It was read li
 - The year is 365 days. Taxes are paid in twelve parts, not when each country wants them. Sales tax only counts as what is owed on the first day.
 - Pairs start on six days of the year and 0, 30, 60 or 90 days apart. Other days could break a company that gets through these.
 - The typical figures are averages of US tax returns and EU turnover: they are not a real company, and firms that close or do not file are missing from them.
-- Speed: the slowest of these 30 companies took 3.6 s with 2,000 years, on a busy computer.
+- Speed: the slowest of these 30 companies took 4.8 s with 2,000 years, on a busy computer.

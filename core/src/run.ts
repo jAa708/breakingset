@@ -80,8 +80,8 @@ export function averageYear(k: Case): AverageYear {
 /** Whether the sales of a year were a tenth under normal, or worse, as a whole. */
 const fellIn = (sales: Float64Array) => { let s = 0; for (const v of sales) s += v; return s / sales.length <= 0.9 ? 1 : 0 }
 
-export function* randomYears(k: Case, luck: Luck, chunk?: (c: YearsChunk) => void): Steps<{ years: RandomYears; base: Base }> {
-  const n = k.settings.years, r = prepare(k.state), after = prepare(k.state, { keep: true }), draw = createDraw(k.rows, luck), sales = new Float64Array(12)
+export function* randomYears(k: Case, luck: Luck, chunk?: (c: YearsChunk) => void, state = k.state): Steps<{ years: RandomYears; base: Base }> {
+  const n = k.settings.years, r = prepare(state), after = prepare(state, { keep: true }), draw = createDraw(state.rows, luck), sales = new Float64Array(12)
   const all = new Float32Array(n * POINTS), ran_out = new Int16Array(n).fill(-1), recovers = new Uint8Array(n), room = new Float32Array(n), cut = new Uint8Array(n), fire = new Float32Array(n), fell = new Uint8Array(n), events: Base['events'] = new Array(n)
   const quiet = new Map<number, number>(), examples: ExampleYear[] = [], hist: number[] = []
   let got = 0, sent = 0, passing = 0
@@ -167,7 +167,7 @@ export function playSet(k: Case, state: State, events: Played[], came = 0, came_
   const bridge = hole && passes ? bridgeOf(c, hole, sim.reacted) : null
   return {
     blows: events.map((e) => e.row), events: events.map((e) => shown(c, e)), ran_out: broke ?? -1, ran_out_date: broke === null ? '' : dateOf(c.start_day, broke), lasts: broke === null ? -1 : broke - events[0].day, came, came_of,
-    hole: hole ?? { from: -1, from_date: '', days: 0, deepest: 0, deepest_day: -1, recovers: null, recovers_date: null, ends_with: sim.cash[H - 1] - sim.drawn[H - 1], text: 'It is never without money.' }, bridge,
+    hole: hole ?? { from: -1, from_date: '', days: 0, deepest: 0, deepest_day: -1, recovers: null, recovers_date: null, ends_with: sim.cash[H - 1] - sim.drawn[H - 1], missing: new Float32Array(H), text: 'It is never without money.' }, bridge,
     proposed_by_ai: names.some(Boolean), story: tell(r, k.context, events, sim, m, names, hole, back), money: m,
     only: events.length < 2 ? [] : events.map((e, i) => { const o = daily(prepare(state), [e], state.flat), [low, day] = lowest(o.money), when = o.sim.reacted; return { blow: e.row, money: o.money, lowest: low, lowest_day: day, text: `Only this: ${phrase(state, k.context, e, names[i])}. Lowest point, ${money(low)} on ${dateOf(c.start_day, day)}.${when !== null ? ` Costs are cut on ${dateOf(c.start_day, when)}${o.back !== null ? `, and go back to normal on ${dateOf(c.start_day, o.back - 29)}` : ''}.` : ''}` } }),
     text: sentence(r, k.context, events, broke, names) + (hole ? ' ' + hole.text : ''),
@@ -232,7 +232,7 @@ function from(b: Row, v: number | null, c: Company, breaks: (v: number) => boole
 // ------------------------------------------------------------------------------------------------- plans
 
 const mainOf = (b: BlowsNeeded): BreakingSet | null => b.main === null ? null : b.sets[b.main]
-const itemOf = (w: Workshop, i: number, v: number): PlanItem => { const o = w.offers[i], l = o.levels[v - 1]; return { protection: o.entry.id, level: v, name: o.entry.name, price: l.price, price_next: l.price_next, what: l.what, amount: l.amount } }
+const itemOf = (w: Workshop, i: number, v: number): PlanItem => { const o = w.offers[i], l = o.levels[v - 1]; return { protection: o.entry.id, level: v, name: o.entry.name, price: l.price, price_next: l.price_next, what: l.what, amount: l.amount, monday: l.monday, talk_to: l.talk_to, limit: l.limit } }
 const keptOf = (w: Workshop, choice: Choice): KeptApart | null => { for (let i = 0; i < choice.length; i++) if (choice[i]) { const k = w.offers[i].levels[choice[i] - 1].kept; if (k) return k } return null }
 const SHORT: Record<string, string> = {
   cash_reserve: 'your own reserve', credit_line: 'a credit line', customer_cap: 'less weight of the largest customer', second_supplier: 'a second supplier', supplier_terms: 'more days to pay suppliers', faster_collection: 'getting paid sooner', credit_insurance: 'credit insurance',
@@ -247,20 +247,23 @@ const wordsOf = (c: Company): Words => {
   }
 }
 
-export function* planning(k: Case, luck: Luck, base: Base, years: RandomYears, found: Search, main: BreakingSet | null, tick: (done: number, total: number) => void): Steps<Plans> {
+export function* planning(k: Case, luck: Luck, base: Base, years: RandomYears, found: Search, main: BreakingSet | null, tick: (done: number, total: number) => void, sent: (p: Progress) => void = () => {}): Steps<Plans> {
   const { offers, cannot } = offersFor(k.company, k.context, accountsOf(k.company, k.context), k.options.ready_within), say = wordsOf(k.company)
   const w = new Workshop(k.state, offers, luck, k.paths, base), zero = new Uint8Array(offers.length), TOTAL = 100, alone = new Map<string, number>(), counted = new Map<string, Tally>()
   // A plan on the years that ran out (on 1,500 of them, evenly spread, when there are more): enough to choose with. What is published is counted on all.
   const every = Array.from(base.ran_out.keys()).filter((p) => base.ran_out[p] >= 0), out_ = every.length <= 1500 ? every : Array.from({ length: 1500 }, (_, i) => every[Math.floor((i + 0.5) * every.length / 1500)]), weight = every.length / Math.max(1, out_.length)
   const quick = function* (c: Choice): Steps<{ choice: Choice; money: number; score: number }> { let v = 0; if (c.some((x) => x)) yield* tryYears(w, w.build(c), out_, (_i, p, _r, _e, sim) => { if (sim.broke === null && w.relevant(c, w.idsOf(base.events[p])).some((x) => x)) v++ }); return { choice: c, money: w.price(c), score: years.got_through + v * weight } }
   const count = function* (c: Choice): Steps<Tally> { const key = c.join(), old = counted.get(key); if (old) return old; const t = yield* tally(w, c, years); counted.set(key, t); return t }
+  // 0. the remedy of the story: it does not need any of the rest
+  const for_main = forMain(k, w, main, say)
+  sent({ kind: 'remedy', for_main }); yield
   // 1. the frontier on a sample, then its plans and the ones close to them on every year
   const g = frontier(w, undefined, alone)
   let n = g.next()
   while (!n.done) { tick(Math.min(40, 40 * n.value / 15000), TOTAL); yield; n = g.next() }
   // First, every year that ran out with each of them; then, whole, the ones that are left.
   const list: { choice: Choice; money: number; score: number }[] = []
-  for (const x of [...n.value.best, ...n.value.close]) { list.push(yield* quick(x.choice)); tick(40 + 10 * list.length / (n.value.best.length + n.value.close.length), TOTAL); yield }
+  for (const x of [...n.value.best, ...n.value.close]) { list.push(yield* quick(x.choice)); tick(40 + 5 * list.length / (n.value.best.length + n.value.close.length), TOTAL); yield }
   const step = Math.max(2, 0.0015 * base.n), line = [yield* quick(zero)]      // under fifteen years of every ten thousand, a plan is not worth another step
   for (const t of list.sort((a, b) => a.money - b.money || b.score - a.score)) {
     const last = line[line.length - 1]
@@ -277,23 +280,31 @@ export function* planning(k: Case, luck: Luck, base: Base, years: RandomYears, f
     // Neither mark counts on the bank: three in four credit lines of small firms last a year or less, and the lender keeps the last word.
     const u_ = unbroken(w, size, known.filter((s) => s.length <= size), (i) => !offers[i].levels[0].bank)
     let s = u_.next()
-    while (!s.done) { tick(50 + (size - 1) * 15 + Math.min(14, s.value / 1200), TOTAL); yield; s = u_.next() }
+    while (!s.done) { tick(45 + (size - 1) * 10 + Math.min(9, s.value / 2000), TOTAL); yield; s = u_.next() }
     marks.push(s.value?.choice ?? null)
   }
-  // 3. the triangle again with every plan that is shown, whole
-  const keys = new Map<string, Choice>(), plans: (Plan & { key: string })[] = [], before = new Set(pairsOut(found, k.rows).map(([a, b]) => pairKey(a, b)))
-  for (const c of [...chosen.map((x) => x.choice), ...marks]) if (c) keys.set(c.join(), c)
-  let done = 0
-  for (const [key, choice] of keys) { plans.push(yield* full(w, yield* count(choice), key, found, before)); tick(80 + 20 * ++done / keys.size, TOTAL); yield }
-  plans.sort((a, b) => a.money - b.money || a.got_through - b.got_through)
-  const steps_ = new Set(chosen.map((x) => x.choice.join()))
-  let most = -1
-  for (const p of plans) { p.on_frontier = steps_.has(p.key) && p.got_through > most; if (p.on_frontier) most = p.got_through }
+  // 3. the triangle again with every plan that is shown, whole. It is all that the first step needs, so that one goes out before the rest is counted.
+  const before = new Set(pairsOut(found, k.rows).map(([a, b]) => pairKey(a, b))), seen = new Map<string, Triangle>(), steps_ = chosen.map((x) => x.choice), all_ = [...new Map([...steps_, ...marks].filter((c): c is Choice => c !== null).map((c) => [c.join(), c])).values()]
+  for (const c of all_) { seen.set(c.join(), yield* triangle(w, c, found, before)); tick(65 + 15 * seen.size / all_.length, TOTAL); yield }
+  const shape = (c: Choice) => seen.get(c.join())!, a_ = averageYear(k), gap = shape(zero).needed === 0 && a_.repair !== null
   // A mark is only a mark when the whole search of that plan says the same.
-  const where = (c: Choice | null, size: number) => { const i = c ? plans.findIndex((p) => p.key === c.join()) : -1; return i >= 0 && plans[i].needed > size ? i : null }
+  const holds = marks.map((c, i) => c && shape(c).needed > i + 1 ? c : null), start_ = gap ? null : firstStep(k, w, steps_, shape, holds[1], main)
+  const early = start_ ? assemble(w, yield* count(start_), shape(start_)) : null
+  const first_step = early ? sayFirst(k, early, shape(zero), main, a_.accounts.profit, say) : null
+  sent({ kind: 'first-step', first_step, plan: early }); yield
+  // 4. every plan on every year
+  const plans: (Plan & { key: string })[] = []
+  for (const c of all_) { plans.push({ key: c.join(), ...assemble(w, yield* count(c), shape(c)) }); tick(80 + 20 * plans.length / all_.length, TOTAL); yield }
+  plans.sort((a, b) => a.money - b.money || a.got_through - b.got_through)
+  // The steps of the slider: more money, more years. The first step stays when it can.
+  const on: (Plan & { key: string })[] = [], kept = start_?.join()
+  for (const p of plans) if (steps_.some((c) => c.join() === p.key)) { while (p.key === kept && on.length > 1 && on[on.length - 1].got_through >= p.got_through) on.pop(); if (!on.length || p.got_through > on[on.length - 1].got_through) on.push(p) }
+  for (const p of on) p.on_frontier = true
+  const where = (c: Choice | null) => { const i = c ? plans.findIndex((p) => p.key === c.join()) : -1; return i < 0 ? null : i }
+  if (first_step) first_step.plan = where(start_)!
   const slider = plans.flatMap((p, i) => p.on_frontier ? [i] : []), back_at = new Int8Array(base.n).fill(-1)
   for (const i of slider.slice().reverse()) for (let p = 0; p < base.n; p++) if (plans[i].through[p]) back_at[p] = i
-  // 4. each protection on its own
+  // 5. each protection on its own
   const protections: ProtectionInfo[] = [], enough = base.n * 0.0005
   for (const e of PROTECTIONS) {
     const i = offers.findIndex((o) => o.entry === e), o = offers[i], no = cannot.find((c) => c.id === e.id), used = plans.some((p) => p.items.some((t) => t.protection === e.id))
@@ -309,15 +320,15 @@ export function* planning(k: Case, luck: Luck, base: Base, years: RandomYears, f
     })
     yield
   }
-  const no_single = where(marks[0], 1), no_pair = where(marks[1], 2), top = plans[slider[slider.length - 1]], zero_ = plans[slider[0]], fewest = plans.reduce((a, b) => b.pairs_left.length < a.pairs_left.length ? b : a)
-  const gap = zero_.needed === 0 && averageYear(k).repair !== null, text = [
+  const no_single = where(holds[0]), no_pair = where(holds[1]), top = plans[slider[slider.length - 1]], zero_ = plans[slider[0]], fewest = plans.reduce((a, b) => b.pairs_left.length < a.pairs_left.length ? b : a)
+  const text = [
     gap ? `Nothing of this list closes the gap of the month${slider.length > 1 ? `: with ${say.cost(top)}, it gets through ${top.of_100} of 100 years instead of ${zero_.of_100}. It buys time` : ''}.`
       : slider.length > 1 && top.of_100 === zero_.of_100 ? `It already gets through ${top.of_100} of 100 years: no plan of the list changes that number.`
       : slider.length > 1 ? `With ${say.cost(top)}, it gets through ${top.of_100} of 100 years instead of ${zero_.of_100}.${owing(top, say)}` : 'No protection of the list gets more years through, once its price is paid.',
     gap ? '' : no_pair !== null && no_pair === slider[0] ? 'As it is today it gets through any two of these blows, in every pair we tried.' : no_pair !== null ? `The least money we found with which it gets through any two of these blows, without a new credit line: ${say.names(plans[no_pair].items)}. ${upper(say.cost(plans[no_pair]))}.`
       : `We did not find a plan that gets it through any two of these blows without a new credit line.${fewest.pairs_left.length < zero_.pairs_left.length ? ` The closest leaves ${fewest.pairs_left.length} of the ${zero_.pairs_left.length} pairs that end without cash today.` : ''}`,
   ].filter(Boolean).join(' ')
-  return { plans: plans.map(({ key: _, ...p }) => p), slider, no_single, no_pair, first_step: gap ? null : firstStep(k, plans, slider, no_pair, main, w, say), for_main: forMain(k, w, main, say), back_at, protections, text }
+  return { plans: plans.map(({ key: _, ...p }) => p), slider, no_single, no_pair, first_step, for_main, back_at, protections, text }
 }
 const owing = (p: Plan, say: Words) => p.back_with_debt ? ` ${p.back_with_debt.toLocaleString('en-US')} of the ${p.back.toLocaleString('en-US')} years that come back end owing the bank, ${say.money(p.owes_after)} on average.` : ''
 
@@ -325,29 +336,35 @@ const owing = (p: Plan, say: Words) => p.back_with_debt ? ` ${p.back_with_debt.t
 const withPlan_ = (w: Workshop, c: Choice, set: BreakingSet) => { const s = w.build(c), r = prepare(s); return daily(r, set.events.map((e) => played(s.rows, e.blow, e.day)), s.flat) }
 
 /** Where to start: the knee of the curve. Going up the slider, a step is worth taking while each pair of the triangle it closes costs less than the
- *  average pair of the whole solution. Then, if a plan of the slider gets through the story on the screen, the first step has to be one that does. */
-function firstStep(k: Case, plans: Plan[], slider: number[], no_pair: number | null, main: BreakingSet | null, w: Workshop, say: Words): Plans['first_step'] {
-  const zero = plans[slider[0]], steps_ = slider.map((i) => plans[i])
+ *  average pair of the whole solution. Then, if a step gets through the story on the screen, the first one has to be one that does. */
+function firstStep(k: Case, w: Workshop, steps_: Choice[], shape: (c: Choice) => Triangle, no_pair: Choice | null, main: BreakingSet | null): Choice | null {
+  const zero = shape(steps_[0]), left = (c: Choice) => shape(c).pairs_left.length
   if (zero.needed > 2) return null
-  const whole = no_pair !== null ? plans[no_pair] : steps_[steps_.length - 1], closed = zero.pairs_left.length - whole.pairs_left.length
+  const whole = no_pair ?? steps_[steps_.length - 1], closed = zero.pairs_left.length - left(whole)
   if (closed <= 0) return null
-  const each = Math.max(1, whole.money) / closed
+  const each = Math.max(1, w.price(whole)) / closed
   let at = 0
-  steps_.forEach((p, i) => { const less = steps_[at].pairs_left.length - p.pairs_left.length; if (i && less > 0 && (p.money - steps_[at].money) / less <= each) at = i })
+  steps_.forEach((c, i) => { const less = left(steps_[at]) - left(c); if (i && less > 0 && (w.price(c) - w.price(steps_[at])) / less <= each) at = i })
   // Who sees the bank cancel the line in the story is not told to start by asking the bank.
-  const cancelled = main?.blows.some((b) => k.rows[b].type === 'credit_cut') ?? false, leans = (p: Plan) => p.items.some((t) => t.protection === 'credit_line')
-  const choiceOf = (p: Plan) => { const c = new Uint8Array(w.offers.length); for (const t of p.items) c[w.offers.findIndex((o) => o.entry.id === t.protection)] = t.level; return c }
-  if (main) { const next = steps_.findIndex((p, i) => i > 0 && i >= at && !(cancelled && leans(p)) && withPlan_(w, choiceOf(p), main).sim.broke === null); if (next > 0) at = next }
+  const cancelled = main?.blows.some((b) => k.rows[b].type === 'credit_cut') ?? false, leans = (c: Choice) => c.some((v, i) => v > 0 && w.offers[i].levels[v - 1].bank)
+  if (main) { const next = steps_.findIndex((c, i) => i > 0 && i >= at && !(cancelled && leans(c)) && withPlan_(w, c, main).sim.broke === null); if (next > 0) at = next }
   // a step that closes little is not a place to start: the remedy of the story (for_main) is
-  if (!at || (zero.pairs_left.length - steps_[at].pairs_left.length < zero.pairs_left.length / 4 && steps_[at].singles_left.length >= zero.singles_left.length && steps_[at].needed <= zero.needed)) return null
-  const p = steps_[at], line = p.items.some((t) => t.protection === 'credit_line'), is = (v: number) => v === 1 ? 'is' : 'are', before = zero.singles_left.length, after = p.singles_left.length
-  const text = [
-    `Where to start: ${say.names(p.items)}. ${upper(say.cost(p))}.`,
+  const now = shape(steps_[at])
+  if (!at || (zero.pairs_left.length - now.pairs_left.length < zero.pairs_left.length / 4 && now.singles_left.length >= zero.singles_left.length && now.needed <= zero.needed)) return null
+  return steps_[at]
+}
+/** The first step in words. A yearly plan that takes more than a tenth of the profit goes second when the story recovers by itself: a bridge costs less
+ *  than a plan paid every year for a hole of weeks. */
+function sayFirst(k: Case, p: Plan, zero: Triangle, main: BreakingSet | null, profit: number, say: Words): NonNullable<Plans['first_step']> {
+  const line = p.items.some((t) => t.protection === 'credit_line'), is = (v: number) => v === 1 ? 'is' : 'are', before = zero.singles_left.length, after = p.singles_left.length, bridge = p.price > 0.1 * profit ? main?.bridge ?? null : null, part = profit > 0 ? p.price / profit : 0
+  const plan = [
+    `${bridge ? 'The yearly plan comes after' : 'Where to start'}: ${say.names(p.items)}. ${upper(say.cost(p))}${bridge && part > 0 ? `, ${percent(part)} of what it earns before tax in a normal year` : ''}.`,
     zero.needed === 0 ? `Today it runs out of cash without any blow; with this, ${p.needed === 0 ? 'it still does' : 'it does not'}.` : before ? `Today ${word(before)} blow${before === 1 ? '' : 's'} ${is(before)} enough to leave it without cash; with this, ${after ? `${word(after)} still ${is(after)}` : 'none is'}.` : '',
     `The pairs of blows that leave it without cash go from ${zero.pairs_left.length} to ${p.pairs_left.length}.`,
     line ? `Many banks would offer less, most ask the owners to sign for it, and they can cut it.${owing(p, say)}` : '',
   ].filter(Boolean).join(' ')
-  return { plan: slider[at], pairs_before: zero.pairs_left.length, pairs_after: p.pairs_left.length, singles_before: before, singles_after: after, text }
+  const bridge_text = bridge ? `Where to start: agree a bridge of ${say.money(bridge.amount)} before you need it, for ${bridge.days} days, from ${bridge.from_date} to ${bridge.to_date}. In this year the hole closes by itself after that. Ask what it costs to have it agreed.` : null
+  return { plan: -1, first: bridge ? 'bridge' : 'plan', bridge, bridge_text, plan_text: plan, pairs_before: zero.pairs_left.length, pairs_after: p.pairs_left.length, singles_before: before, singles_after: after, text: [bridge_text, plan].filter(Boolean).join(' ') }
 }
 
 /** The cheapest plan of one or two protections with which the year of the set on the screen never goes without money, not one day. It does not count on the bank either. */
@@ -409,14 +426,18 @@ function* tally(w: Workshop, choice: Choice, years: RandomYears): Steps<Tally> {
   rows.forEach((m, i) => arrays.set(m, i * POINTS))
   return { choice, money: w.price(choice), got_through: got, credited, back, lost, back_with_debt: debt, owes_after: debt ? owes / debt : 0, through, changed: Int32Array.from(changed), changed_money: arrays, changed_ran_out: Int16Array.from(when) }
 }
-/** The plan as the page shows it: its counts and its triangle, searched whole. */
-function* full(w: Workshop, t: Tally, key: string, found: Search, before: Set<number>): Steps<Plan & { key: string }> {
-  const { choice, ...counts } = t, state = w.build(choice), nothing = choice.every((v) => !v), items = [...choice].flatMap((v, i) => v ? [itemOf(w, i, v)] : [])
-  const s = nothing ? found : yield* pause(search(prepare(state, { fixedSales: true }), state.rows, { first: true, triples: true, skipThree: skipOver(state) }))
+/** What still breaks it with a plan in place, searched whole. */
+interface Triangle { needed: Plan['needed']; singles_left: number[]; pairs_left: [number, number][]; pairs_new: [number, number][] }
+function* triangle(w: Workshop, choice: Choice, found: Search, before: Set<number>): Steps<Triangle> {
+  const state = w.build(choice), s = choice.every((v) => !v) ? found : yield* pause(search(prepare(state, { fixedSales: true }), state.rows, { first: true, triples: true, skipThree: skipOver(state) }))
   const singles = s.base.broke !== null ? [] : s.alone.filter((a) => a?.broke != null).map((a) => a!.row), pairs = pairsOut(s, state.rows)
+  return { needed: s.base.broke !== null ? 0 : singles.length ? 1 : s.pairs.length ? 2 : s.triples.length ? 3 : 4, singles_left: singles, pairs_left: pairs, pairs_new: pairs.filter(([a, b]) => !before.has(pairKey(a, b))) }
+}
+/** The plan as the page shows it. */
+function assemble(w: Workshop, t: Tally, shape: Triangle): Plan {
+  const { choice, ...counts } = t
   return {
-    key, items, ...counts, price: w.cost(choice), price_next: w.next(choice), kept_apart: keptOf(w, choice), on_frontier: false, of_100: hundred(t.got_through, w.years.n),
-    needed: s.base.broke !== null ? 0 : singles.length ? 1 : s.pairs.length ? 2 : s.triples.length ? 3 : 4, singles_left: singles, pairs_left: pairs, pairs_new: pairs.filter(([a, b]) => !before.has(pairKey(a, b))),
+    items: [...choice].flatMap((v, i) => v ? [itemOf(w, i, v)] : []), ...counts, price: w.cost(choice), price_next: w.next(choice), kept_apart: keptOf(w, choice), on_frontier: false, of_100: hundred(t.got_through, w.years.n), ...shape,
     ready_in: [...choice].reduce((d, v, i) => v ? Math.max(d, w.offers[i].levels[v - 1].ready_in) : d, 0),
   }
 }
@@ -461,7 +482,7 @@ export function* steps(company: Company, context: Context, options: Options, tel
   const timed = function* <T>(part: Part, g: Steps<T>): Steps<T> { const t = performance.now(); const v = yield* g; ms[part] = performance.now() - t; return v }
   const k = open(company, context, options), { cannot } = offersFor(k.company, k.context, accountsOf(k.company, k.context), options.ready_within)
   const left_out = [...k.left_out, ...cannot.map((c) => ({ what: 'protection' as const, id: c.id, name: PROTECTIONS.find((p) => p.id === c.id)!.name, reason: c.reason }))]
-  tell_({ kind: 'start', settings: k.settings, company: k.company, filled: k.filled, library: k.infos, left_out })
+  tell_({ kind: 'start', settings: k.settings, company: k.company, context: k.context, filled: k.filled, library: k.infos, left_out })
   const result: StressResult = { company: k.company, context: k.context, filled: k.filled, settings: k.settings, library: k.infos, left_out, ms }
   if (parts.includes('average')) { const t = performance.now(); result.average = averageYear(k); ms.average = performance.now() - t; tell_({ kind: 'average', average: result.average }); yield }
   let luck: Luck | undefined, base: Base | undefined, found: Search | undefined, years: RandomYears | undefined
@@ -479,7 +500,7 @@ export function* steps(company: Company, context: Context, options: Options, tel
     result.counts = countsOf(k, base!); tell_({ kind: 'counts', counts: result.counts }); yield
   }
   if (parts.includes('range')) { result.range = yield* timed('range', rangeOf(k, luck!, years!.got_through)); tell_({ kind: 'range', range: result.range }); yield }
-  if (parts.includes('plans')) { result.plans = yield* timed('plans', planning(k, luck!, base!, years!, found!, mainOf(result.blows!), (done, total) => tell_({ kind: 'plans-working', done, total }))); tell_({ kind: 'plans', plans: result.plans }); yield }
+  if (parts.includes('plans')) { result.plans = yield* timed('plans', planning(k, luck!, base!, years!, found!, mainOf(result.blows!), (done, total) => tell_({ kind: 'plans-working', done, total }), tell_)); tell_({ kind: 'plans', plans: result.plans }); yield }
   if (parts.includes('why')) { result.why = yield* timed('why', whyRanOut(k, base!)); tell_({ kind: 'why', why: result.why }) }
   ms.total = performance.now() - t0
   return result
@@ -487,18 +508,28 @@ export function* steps(company: Company, context: Context, options: Options, tel
 
 const next = (): Promise<void> => new Promise((done) => { if (typeof MessageChannel === 'undefined') { setTimeout(done, 0); return } const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); done() }; c.port2.postMessage(0) })
 
+/** The same random years living with a plan: same luck, same layout as `years`. */
+export function* yearsWithPlan(company: Company, context: Context, options: Options, plan: { protection: string; level: number }[], tell_: (p: Progress) => void = () => {}): Steps<RandomYears> {
+  const k = open(company, context, options), luck = throwLuck(k.rows, k.settings.seed, k.settings.years); yield
+  const { years } = yield* randomYears(k, luck, (chunk) => tell_({ kind: 'years-chunk', chunk }), withPlan(k, plan))
+  tell_({ kind: 'years', years })
+  return years
+}
 /** Runs in slices of about 16 ms, so that a worker can hear «cancel» and a page can breathe. */
-export async function runStressTest(company: Company, context: Context = {}, options: Options = {}, onProgress: (p: Progress) => void = () => {}): Promise<StressResult> {
-  const g = steps(company, context, options, onProgress)
+export async function inSlices<T>(g: Steps<T>, cancelled?: () => boolean): Promise<T> {
   for (;;) {
     const until = performance.now() + 16
     do { const n = g.next(); if (n.done) return n.value } while (performance.now() < until)
     await next()
-    if (options.cancelled?.()) throw new CancelledError()
+    if (cancelled?.()) throw new CancelledError()
   }
+}
+export async function runStressTest(company: Company, context: Context = {}, options: Options = {}, onProgress: (p: Progress) => void = () => {}): Promise<StressResult> {
+  return inSlices(steps(company, context, options, onProgress), options.cancelled)
 }
 const finish = <T>(g: Steps<T>): T => { let n = g.next(); while (!n.done) n = g.next(); return n.value }
 /** The same in one go, for tests, scripts and quick recalculations. */
+export function planYears(company: Company, context: Context, options: Options, plan: { protection: string; level: number }[]): RandomYears { return finish(yearsWithPlan(company, context, options, plan)) }
 export function runNow(company: Company, context: Context = {}, options: Options = {}, onProgress: (p: Progress) => void = () => {}): StressResult { return finish(steps(company, context, options, onProgress)) }
 
 // ------------------------------------------------------------------------------------- single questions

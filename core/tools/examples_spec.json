@@ -1,5 +1,101 @@
 [
  {
+  "file": "transport",
+  "name": "Ballintubber Chilled Haulage",
+  "sector": "transport",
+  "currency": "EUR",
+  "place": "Cork, Ireland",
+  "people": 18,
+  "sales_year": 2600000,
+  "start": 0,
+  "shares": {
+   "payroll": 0.23,
+   "inputs": 0.37,
+   "other": 0.24
+  },
+  "cash_days": 16,
+  "customers": [
+   {
+    "id": "supermarket",
+    "name": "The supermarket",
+    "share": 0.3,
+    "pays_in_days": 60,
+    "crowd": false
+   },
+   {
+    "id": "cooperative",
+    "name": "The fruit cooperative",
+    "share": 0.14,
+    "pays_in_days": 30,
+    "crowd": false
+   },
+   {
+    "id": "others",
+    "name": "Forty small customers",
+    "share": 0.56,
+    "pays_in_days": 25,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "fuel",
+    "name": "The fuel company",
+    "part": 0.72,
+    "paid_in_days": 15,
+    "stops_share": 0,
+    "buffer_days": 0,
+    "replace_days": 5
+   },
+   {
+    "id": "workshop",
+    "name": "The truck workshop",
+    "part": 0.28,
+    "paid_in_days": 30,
+    "stops_share": 0.3,
+    "buffer_days": 10,
+    "replace_days": 30
+   }
+  ],
+  "loans": [
+   {
+    "id": "trucks",
+    "payment_month": 6500,
+    "months_left": 34,
+    "balance": 205000
+   }
+  ],
+  "line": {
+   "limit": 30000,
+   "drawn": 0,
+   "rate_year": 0.085
+  },
+  "context": {
+   "systems_share": 0.35,
+   "key_person_share": 0.12,
+   "premises_share": 0.3,
+   "buys": {
+    "fuel": "diesel",
+    "workshop": "repairs and spare parts for trucks"
+   },
+   "in_place": [
+    "liability_insurance"
+   ]
+  },
+  "tab": "Refrigerated transport",
+  "line_under": "18 people, 10 trucks, one large supermarket",
+  "lesson": "Sales fall by a third and fuel gets dearer in the same year. Either one alone leaves it standing. Together they leave it short from July, and the hole keeps growing: a bridge does not mend that. It has to agree fixed prices and more days to pay, or a credit line, before it happens.",
+  "shows": "Falls with two blows and does not recover within the year.",
+  "chosen": [
+   "Sixteen days of cash, against 27 of the typical one.",
+   "Fuel is most of what it buys. It has no fuel clause: it puts almost half of a rise into its prices, what US firms expect to do (Federal Reserve Bank of Atlanta, 2025). Irish hauliers have complained of customers that refuse a surcharge (Irish Examiner, 2005); other hauliers have the clause, and some countries order it by law.",
+   "One customer with 30% of sales that pays in 60 days.",
+   "It renews its trucks: what it spends on them in a year is what they wear out.",
+   "One truck loan, a small credit line and liability insurance."
+  ],
+  "country": "IE"
+ },
+ {
   "file": "cleaning",
   "name": "Larkfield Office Cleaning",
   "sector": "professional services",
@@ -108,102 +204,6 @@
   ]
  },
  {
-  "file": "transport",
-  "name": "Ballintubber Chilled Haulage",
-  "sector": "transport",
-  "currency": "EUR",
-  "place": "Cork, Ireland",
-  "people": 18,
-  "sales_year": 2600000,
-  "start": 0,
-  "shares": {
-   "payroll": 0.23,
-   "inputs": 0.37,
-   "other": 0.24
-  },
-  "cash_days": 16,
-  "customers": [
-   {
-    "id": "supermarket",
-    "name": "The supermarket",
-    "share": 0.3,
-    "pays_in_days": 60,
-    "crowd": false
-   },
-   {
-    "id": "cooperative",
-    "name": "The fruit cooperative",
-    "share": 0.14,
-    "pays_in_days": 30,
-    "crowd": false
-   },
-   {
-    "id": "others",
-    "name": "Forty small customers",
-    "share": 0.56,
-    "pays_in_days": 25,
-    "crowd": true
-   }
-  ],
-  "suppliers": [
-   {
-    "id": "fuel",
-    "name": "The fuel company",
-    "part": 0.72,
-    "paid_in_days": 15,
-    "stops_share": 0,
-    "buffer_days": 0,
-    "replace_days": 5
-   },
-   {
-    "id": "workshop",
-    "name": "The truck workshop",
-    "part": 0.28,
-    "paid_in_days": 30,
-    "stops_share": 0.3,
-    "buffer_days": 10,
-    "replace_days": 30
-   }
-  ],
-  "loans": [
-   {
-    "id": "trucks",
-    "payment_month": 6500,
-    "months_left": 34,
-    "balance": 205000
-   }
-  ],
-  "line": {
-   "limit": 30000,
-   "drawn": 0,
-   "rate_year": 0.085
-  },
-  "context": {
-   "systems_share": 0.35,
-   "key_person_share": 0.12,
-   "premises_share": 0.3,
-   "buys": {
-    "fuel": "diesel",
-    "workshop": "repairs and spare parts for trucks"
-   },
-   "in_place": [
-    "liability_insurance"
-   ]
-  },
-  "tab": "Refrigerated transport",
-  "line_under": "18 people, 10 trucks, one large supermarket",
-  "lesson": "Sales fall by a third and fuel gets dearer in the same year. Either one alone leaves it standing. Together they leave it short from July, and the hole keeps growing: a bridge does not mend that. It has to agree fixed or indexed prices and have more days to pay, before it happens.",
-  "shows": "Falls with two blows and does not recover within the year.",
-  "chosen": [
-   "Sixteen days of cash, against 27 of the typical one.",
-   "Fuel is most of what it buys, and its contracts do not pass the price of fuel on to the customer. Many do, and some countries order it by law.",
-   "One customer with 30% of sales that pays in 60 days.",
-   "It renews its trucks: what it spends on them in a year is what they wear out.",
-   "One truck loan, a small credit line and liability insurance."
-  ],
-  "country": "IE"
- },
- {
   "file": "restaurant",
   "name": "Fonda Catorce Mesas",
   "sector": "food",
@@ -259,90 +259,6 @@
    "premises_stop"
   ],
   "country": "MX"
- },
- {
-  "file": "bookshop",
-  "name": "Page Quarante Books",
-  "sector": "retail",
-  "currency": "CAD",
-  "place": "Montréal, Canada",
-  "people": 4,
-  "sales_year": 820000,
-  "start": 20,
-  "shares": {
-   "inputs": 0.62,
-   "payroll": 0.145,
-   "owner": 0.03,
-   "rent": 0.12,
-   "other": 0.13
-  },
-  "cash_days": 17,
-  "customers": [
-   {
-    "id": "readers",
-    "name": "The readers",
-    "share": 0.88,
-    "pays_in_days": 1,
-    "crowd": true
-   },
-   {
-    "id": "library",
-    "name": "The city library",
-    "share": 0.12,
-    "pays_in_days": 45,
-    "crowd": false
-   }
-  ],
-  "suppliers": [
-   {
-    "id": "distributor",
-    "name": "The book distributor",
-    "part": 0.8,
-    "stops_share": 0.7,
-    "replace_days": 45,
-    "paid_in_days": 30
-   },
-   {
-    "id": "others",
-    "name": "The stationery supplier",
-    "part": 0.2,
-    "stops_share": 0.05,
-    "replace_days": 15,
-    "paid_in_days": 30
-   }
-  ],
-  "loans": [
-   {
-    "id": "refit",
-    "payment_month": 3900,
-    "months_left": 41,
-    "balance": 142000
-   }
-  ],
-  "context": {
-   "systems_share": 0.3,
-   "key_person_share": 0.25,
-   "premises_share": 0.9,
-   "buys": {
-    "distributor": "books",
-    "others": "stationery and gifts"
-   }
-  },
-  "tab": "Bookshop",
-  "line_under": "4 people and a loan for the refit",
-  "lesson": "Nothing has to go wrong. Every month more goes out than comes in, and the loan for the refit is half of it. No insurance and no reserve closes that gap. Prices, a longer loan, a lower rent or the owners' money do, and it is a matter for its accountant this week.",
-  "shows": "Runs out of cash with no blow at all.",
-  "chosen": [
-   "Rent, payroll and other costs above the typical shares of a shop, inputs below: a small shop in a good street that sells books, not food.",
-   "It cannot cut payroll: with fewer people it cannot open.",
-   "A loan of 3,900 a month."
-  ],
-  "can_cut": {
-   "payroll": 0,
-   "other": 0.1,
-   "lag_days": 30
-  },
-  "country": "CA"
  },
  {
   "file": "seller",
@@ -448,6 +364,90 @@
    "drawn": 0,
    "rate_year": 0.095
   }
+ },
+ {
+  "file": "bookshop",
+  "name": "Page Quarante Books",
+  "sector": "retail",
+  "currency": "CAD",
+  "place": "Montréal, Canada",
+  "people": 4,
+  "sales_year": 820000,
+  "start": 20,
+  "shares": {
+   "inputs": 0.62,
+   "payroll": 0.145,
+   "owner": 0.03,
+   "rent": 0.12,
+   "other": 0.13
+  },
+  "cash_days": 17,
+  "customers": [
+   {
+    "id": "readers",
+    "name": "The readers",
+    "share": 0.88,
+    "pays_in_days": 1,
+    "crowd": true
+   },
+   {
+    "id": "library",
+    "name": "The city library",
+    "share": 0.12,
+    "pays_in_days": 45,
+    "crowd": false
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "distributor",
+    "name": "The book distributor",
+    "part": 0.8,
+    "stops_share": 0.7,
+    "replace_days": 45,
+    "paid_in_days": 30
+   },
+   {
+    "id": "others",
+    "name": "The stationery supplier",
+    "part": 0.2,
+    "stops_share": 0.05,
+    "replace_days": 15,
+    "paid_in_days": 30
+   }
+  ],
+  "loans": [
+   {
+    "id": "refit",
+    "payment_month": 3900,
+    "months_left": 41,
+    "balance": 142000
+   }
+  ],
+  "context": {
+   "systems_share": 0.3,
+   "key_person_share": 0.25,
+   "premises_share": 0.9,
+   "buys": {
+    "distributor": "books",
+    "others": "stationery and gifts"
+   }
+  },
+  "tab": "Bookshop",
+  "line_under": "4 people and a loan for the refit",
+  "lesson": "Nothing has to go wrong. Every month more goes out than comes in, and the loan for the refit is half of it. No insurance and no reserve closes that gap. Prices, a longer loan, a lower rent or the owners' money do, and it is a matter for its accountant this week.",
+  "shows": "Runs out of cash with no blow at all.",
+  "chosen": [
+   "Rent, payroll and other costs above the typical shares of a shop, inputs below: a small shop in a good street that sells books, not food.",
+   "It cannot cut payroll: with fewer people it cannot open.",
+   "A loan of 3,900 a month."
+  ],
+  "can_cut": {
+   "payroll": 0,
+   "other": 0.1,
+   "lag_days": 30
+  },
+  "country": "CA"
  },
  {
   "file": "laboratory",

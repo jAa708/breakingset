@@ -29,7 +29,7 @@ def entry(bid, engine, same, **k):
     e = {"id": bid, "engine": engine, "name": k.pop("name", s["name"]), "short": k.pop("short"), "sentence": k.pop("sentence", s["plain"]), "hits": s["hits"]}
     e["aims_at"] = k.pop("aims_at"); e["applies"] = k.pop("applies"); e["in_years"] = k.pop("in_years", True)
     e["per_year"] = k.pop("per_year"); e["per_year"]["basis"] = k.pop("rate_basis", s["per_year_basis"])
-    e["wait_days"] = k.pop("wait_days", 0); e["size"] = k.pop("size"); e["duration"] = k.pop("duration"); e["share"] = k.pop("share", None)
+    e["passed_on"] = k.pop("passed_on", 0); e["wait_days"] = k.pop("wait_days", 0); e["size"] = k.pop("size"); e["duration"] = k.pop("duration"); e["share"] = k.pop("share", None)
     e["links"] = [{"id": t["id"], "s": t["strength"], "kind": t["kind"], "source": t["source"], "in_years": True} for t in k.pop("links", s["travels_with"])]
     e["same_measure"] = same; e["confidence"] = k.pop("confidence"); e["conversions"] = k.pop("conversions"); e["assumptions"] = k.pop("assumptions")
     e["sources"] = [source(x) for x in s["sources"] if k.get("only") is None or any(w in x["publisher"] for w in k["only"])] + k.pop("more_sources", [])
@@ -87,7 +87,7 @@ B.append(entry("input_price", "input_price", SAME["input_price"], short="{who} d
     aims_at="each supplier that weighs 5 % of sales or more", applies="has a supplier that weighs 5 % of its sales or more",
     per_year={**c["per_year"], "per": "each supplier", "choose": [{"sector": GOODS, "use": "typical", "why": "goods and materials follow the commodity series"}, {"sector": OFFICE + ["health services", "education", "tourism"], "use": "low", "why": "mostly services and energy under contract"}]},
     size={"median": r4(c["size"]["median"] * f), "bad": r4(c["size"]["bad_1_in_10"] * f), "max": r4(c["size"]["max"] * f), "unit": "price rise"}, duration=dict(c["duration_days"]),
-    confidence={"per_year": "measured", "size": "assumption", "duration": "measured"}, more_sources=[PASS_ON],
+    passed_on=0.473, confidence={"per_year": "measured", "size": "assumption", "duration": "measured"}, more_sources=[PASS_ON],
     conversions=[f"size = world price rise x {INVOICE} (part that reaches the invoice, assumption) x {KEPT:.3f} (part not passed on to customers: firms expect to pass on 47.3 % of a 25 % rise). Middle case 45 % becomes {c['size']['median']*f:.0%}, bad case 97 % becomes {c['size']['bad_1_in_10']*f:.0%}",
                  "durations of 1,110 and 3,650 days: longer than the year, so it lasts until the end"],
     assumptions=["Half of a rise in world prices reaches your invoice.", "You pass part of it on from the first day, as US firms expect to."]))
@@ -148,14 +148,14 @@ c = src["staff_cost_jump"]; k = 1 - 0.511
 B.append(entry("staff_cost_jump", "staff_cost", SAME["staff_cost_jump"], short="Staff cost jumps", aims_at="the company", applies="always",
     per_year={**c["per_year"], "per": "the company", "choose": [{"region": ["advanced"], "use": "low", "why": "Western Europe"}, {"region": ["emerging"], "use": "typical", "why": "all 28 countries. The high figure belongs to years of high inflation, when selling prices rise too and the engine does not raise them"}]},
     size={"median": r4(c["size"]["median"] * k), "bad": r4(c["size"]["bad_1_in_10"] * k), "max": r4(c["size"]["max"] * k), "unit": "cost rise"}, duration=dict(c["duration_days"]),
-    confidence={"per_year": "measured", "size": "assumption", "duration": "measured"}, more_sources=[PASS_ON],
+    passed_on=0.511, confidence={"per_year": "measured", "size": "assumption", "duration": "measured"}, more_sources=[PASS_ON],
     conversions=[f"size x {k:.3f}: firms expect to pass on 51.1 % of a 10 % cost rise. 10.3 % becomes {c['size']['median']*k:.1%}, 20.4 % becomes {c['size']['bad_1_in_10']*k:.1%}", "lasts until the end of the year"],
     assumptions=["Staff cost is passed on like any other cost."]))
 c = src["currency_move"]; up = lambda x: x / (1 - x)
 B.append(entry("currency_move", "currency", SAME["currency_move"], short="Currency falls", sentence="Your money buys less abroad and what you import gets dearer.", aims_at="the company", applies="buys in another currency",
     per_year={**c["per_year"], "per": "the company", "choose": [{"region": ["advanced"], "use": "low", "why": "ten advanced currencies"}, {"region": ["emerging"], "use": "high", "why": "floating currencies of the rest"}]},
     size={"median": r4(up(c["size"]["median"]) * KEPT), "bad": r4(up(c["size"]["bad_1_in_10"]) * KEPT), "max": r4(up(0.9) * KEPT), "unit": "price rise", "times": "imports_share"}, duration=dict(c["duration_days"]),
-    confidence={"per_year": "measured", "size": "measured", "duration": "measured"}, more_sources=[PASS_ON],
+    passed_on=0.473, confidence={"per_year": "measured", "size": "measured", "duration": "measured"}, more_sources=[PASS_ON],
     conversions=[f"a loss of value x makes foreign prices rise x / (1 - x): 16 % becomes {up(c['size']['median']):.0%}, 42 % becomes {up(c['size']['bad_1_in_10']):.0%}; then x {KEPT:.3f}, the part not passed on; then x the share of purchases paid abroad", "the largest loss is cut at 90 %"],
     assumptions=["Only applied when you say you buy abroad. Exporters gain with this blow and that is not simulated."]))
 

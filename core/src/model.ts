@@ -217,11 +217,12 @@ export function holeOf(c: Company, sim: Simulation): Hole {
   let from = 0
   while (from < sim.broke! && !(sim.cash[from] < -1e-9)) from++                // a few days short before the ten in a row are part of the hole too
   const money = moneyIn(c.currency), date = (d: number) => dateOf(c.start_day, d), last = H - 1, ends_with = sim.cash[last] - sim.drawn[last]
+  const missing = new Float32Array(H)
   let deepest = 0, deepest_day = from, days = 0
-  for (let t = from; t < H; t++) if (sim.cash[t] < -1e-9) { days++; if (-sim.cash[t] > deepest) { deepest = -sim.cash[t]; deepest_day = t } }
+  for (let t = from; t < H; t++) if (sim.cash[t] < -1e-9) { days++; missing[t] = -sim.cash[t]; if (-sim.cash[t] > deepest) { deepest = -sim.cash[t]; deepest_day = t } }
   const recovers = sim.recovered ?? null, passes = recovers !== null && recovers < H
   return {
-    from, from_date: date(from), days, deepest, deepest_day, recovers: passes ? recovers : null, recovers_date: passes ? date(recovers) : null, ends_with,
+    from, from_date: date(from), days, deepest, deepest_day, recovers: passes ? recovers : null, recovers_date: passes ? date(recovers) : null, ends_with, missing,
     text: passes ? `Short of ${money(deepest)} at worst, for ${days} days. Then it recovers, from ${date(recovers)}.` : `It does not recover within the year: up to ${money(deepest)} is missing.`,
   }
 }

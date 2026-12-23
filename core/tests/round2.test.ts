@@ -34,7 +34,7 @@ test('1. amounts carry their currency, percentages have no space, names read wel
 
 test('2 and 6. the examples have their new names, and a line each that says what they teach', () => {
   const readme = readFileSync(new URL('../../data/examples/README.md', import.meta.url), 'utf8')
-  assert.deepEqual(json('data/examples/index.json').examples.map((e: any) => e.name), ['Larkfield Office Cleaning', 'Ballintubber Chilled Haulage', 'Fonda Catorce Mesas', 'Page Quarante Books', 'Lampa i Spółka', 'Kahawai Water Labs'])
+  assert.deepEqual(json('data/examples/index.json').examples.map((e: any) => e.name), ['Ballintubber Chilled Haulage', 'Larkfield Office Cleaning', 'Fonda Catorce Mesas', 'Lampa i Spółka', 'Page Quarante Books', 'Kahawai Water Labs'])
   for (const e of EXAMPLES) { const line = readme.split('\n').find((l) => l.includes(`\`${e.file}\``))!; assert.ok(line.includes(e.company.name) && line.includes(e.about.shows), e.file) }
 })
 

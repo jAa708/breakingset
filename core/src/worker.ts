@@ -2,7 +2,7 @@
 
 import type { Job, Options, Progress, Reply } from './types.ts'
 import { CancelledError } from './types.ts'
-import { oneSet, oneYear, runStressTest, sensitivity } from './run.ts'
+import { inSlices, oneSet, oneYear, runStressTest, sensitivity, yearsWithPlan } from './run.ts'
 import { loadSales } from './sales.ts'
 
 interface Port { onmessage: ((m: { data: Job }) => void) | null; postMessage(message: unknown, transfer?: ArrayBuffer[]): void }
@@ -35,6 +35,14 @@ export function attach(port: Port): void {
           if (turn !== mine) return
           running = null
           send({ id, type: 'result', result: Object.fromEntries(Object.entries(r).filter(([k]) => !again.has(k))) as typeof r }, true)
+          break
+        }
+        case 'plan-years': {
+          running = id
+          const y = await inSlices(yearsWithPlan(job.company, job.context, options, job.plan, (p) => { if (turn === mine) send({ id, type: 'progress', progress: p }, p.kind !== 'years-chunk') }), () => turn !== mine)
+          if (turn !== mine) return
+          running = null
+          send({ id, type: 'result', result: { got_through: y.got_through, of_100: y.of_100, n: y.n } })
           break
         }
         case 'set': send({ id, type: 'result', result: oneSet(job.company, job.context, options, job.events, job.plan) }); break

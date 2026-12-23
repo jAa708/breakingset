@@ -553,17 +553,26 @@
     {
      "name": "2% discount for paying in 10 days",
      "what": "2% off for invoices paid in 10 days; half of them take it",
-     "kind": "discount"
+     "kind": "discount",
+     "monday": "Print a line on every new invoice: 2% off if it is paid within 10 days.",
+     "talk_to": "Your three slowest customers",
+     "limit": "It is a cost every year, whether or not anything goes wrong."
     },
     {
      "name": "Invoice finance",
      "what": "A finance company advances 85% of each invoice of your large customers",
-     "kind": "finance"
+     "kind": "finance",
+     "monday": "Ask one invoice finance company for a quote, with the list of your unpaid invoices.",
+     "talk_to": "An invoice finance company, or your bank",
+     "limit": "With recourse, an unpaid invoice comes back to you: it fixes time, not default."
     },
     {
      "name": "Invoice finance without recourse",
      "what": "The same, and it keeps the loss if the customer goes bust",
-     "kind": "finance_no_recourse"
+     "kind": "finance_no_recourse",
+     "monday": "Ask one invoice finance company for a quote without recourse, with the list of your unpaid invoices.",
+     "talk_to": "An invoice finance company, or your bank",
+     "limit": "Customers who take more than 90 days may not be accepted."
     }
    ],
    "confidence": "high",

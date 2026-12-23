@@ -2,20 +2,20 @@
  "note": "Six invented companies, in the order of the tabs. The first one is on the first screen.",
  "examples": [
   {
-   "file": "cleaning.json",
-   "name": "Larkfield Office Cleaning",
-   "tab": "Office cleaning",
-   "line": "95 people, and a hospital group that takes 60 days to pay",
-   "place": "Reading, United Kingdom",
-   "people": 95
-  },
-  {
    "file": "transport.json",
    "name": "Ballintubber Chilled Haulage",
    "tab": "Refrigerated transport",
    "line": "18 people, 10 trucks, one large supermarket",
    "place": "Cork, Ireland",
    "people": 18
+  },
+  {
+   "file": "cleaning.json",
+   "name": "Larkfield Office Cleaning",
+   "tab": "Office cleaning",
+   "line": "95 people, and a hospital group that takes 60 days to pay",
+   "place": "Reading, United Kingdom",
+   "people": 95
   },
   {
    "file": "restaurant.json",
@@ -26,20 +26,20 @@
    "people": 14
   },
   {
-   "file": "bookshop.json",
-   "name": "Page Quarante Books",
-   "tab": "Bookshop",
-   "line": "4 people and a loan for the refit",
-   "place": "Montréal, Canada",
-   "people": 4
-  },
-  {
    "file": "seller.json",
    "name": "Lampa i Spółka",
    "tab": "Lamp importer",
    "line": "8 people, lamps from Asia, seven of every ten sales through one marketplace",
    "place": "Łódź, Poland",
    "people": 8
+  },
+  {
+   "file": "bookshop.json",
+   "name": "Page Quarante Books",
+   "tab": "Bookshop",
+   "line": "4 people and a loan for the refit",
+   "place": "Montréal, Canada",
+   "people": 4
   },
   {
    "file": "laboratory.json",

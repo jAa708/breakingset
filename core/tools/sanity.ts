@@ -96,7 +96,8 @@ if (!kept) writeFileSync(KEPT, JSON.stringify({ a, cells, b, c, wins: [...wins],
 const holds = (ok: boolean, what: string) => { if (!ok) throw new Error('No longer true, write it again: ' + what) }
 const win = (id: string) => wins.get(id)!, cost = (id: string) => win(id).price.length ? pct(median(win(id).price), 2) : '-'
 const mean = (k: 'small' | 'medium' | 'large') => avg(a.map((r) => r[k])), one = a.filter((r) => r.needed === 1).length, most = (k: (r: any) => number) => Math.max(...c.map(k))
-holds(!f.installer.borrows && /already uses/.test(f.installer.line), 'the installer is not told to borrow'); holds(f.hers.short === 51962, 'the hand calculation'); holds(f.steady.pairs <= 2, 'one pair with its own sales')
+const clean = g.find((r) => r.n === 'Office cleaning')!
+holds(clean.start > 0.1 * clean.profit && /agree a bridge/.test(clean.first), 'the bridge goes first for the cleaning company'); holds(!f.installer.borrows && /already uses/.test(f.installer.line), 'the installer is not told to borrow'); holds(f.hers.short === 51962, 'the hand calculation'); holds(f.steady.pairs <= 2, 'one pair with its own sales')
 holds(g.every((r) => !r.first || r.start < Math.max(0.5 * r.profit, 0) || r.profit < 0), 'no first step costs half of the profit')
 
 // ---- the document ---------------------------------------------------------------------------------------------------------------
@@ -160,13 +161,15 @@ say('', '**What made us laugh, and was changed before this version**', '',
   '- *Pay the soap supplier a month later to close a hole of £58,000.* It «worked» because the hole went from eleven days to nine. The remedy of a story now has to leave not one day without money.',
   '- *Ask the bank for a larger line in the story in which the bank cancels the line.* That first step is not offered there.',
   '- *A cleaning contractor or a haulier that is told to buy liability insurance.* They have it. The examples say so.',
+  '- *Start by paying £27,000 a year for a hole of 25 days.* When the first step takes more than a tenth of the profit and the story recovers by itself, the bridge goes first.',
+  '- *Fuel «€14,700 dearer a month» for a haulier that has lost a third of its trips.* The story counts the fuel of the trips that are left.',
   '- *A reserve of €359,000 borrowed and left in an account.* Reserves are savings, week by week.',
   '- *The currency and the factory both dearer, on the same boxes.* What is imported gets dearer once.', '',
   '**What a person of the trade could still object to**', '',
-  `- Discounts are dear: 2% for paying in ten days costs the cleaning company ${moneyIn('GBP')(g[0].start)} a year, ${pct(g[0].start / g[0].profit, 0)} of its profit. It is the published usual one; a smaller one agreed with the hospital alone would be cheaper.`,
+  `- Discounts are dear: 2% for paying in ten days costs the cleaning company ${moneyIn('GBP')(clean.start)} a year, ${pct(clean.start / clean.profit, 0)} of its profit. It is the published usual one; a smaller one agreed with the hospital alone would be cheaper. That is why its first step is the bridge, and the discount comes after.`,
   '- When the bank cancels a line it often turns it into a loan. Here it is claimed after 60 days, all of it above the new limit. It is the harsh version and the blow says so.',
   '- The bad case of the hospital is measured on large UK payers, averages over all their suppliers. For one supplier the delay can be longer.',
-  '- The haulier has no clause on fuel. Many have, and some countries order it. Its example says so.',
+  '- The haulier has no clause on fuel: it puts almost half of a rise into its prices from the first day. Many have the clause, some customers refuse it, and some countries order it by law. Its story and its example say so.',
   '- A dismissal costs one month of pay (in many countries more), on one day.', '',
   '## What this cannot check', '',
   '- The simulated share is not a probability of closing (CLAIMS.md): in the test with listed companies, where the simulation said 98%, 4.8% went bankrupt.',

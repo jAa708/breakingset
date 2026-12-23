@@ -42,7 +42,19 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
   }
   const month = rev * MONTH, unused = c.line.limit - c.line.drawn
   at(0, 'start', `It starts with ${money(c.cash)} in cash${unused > 0 ? ` and ${money(unused)} of unused credit` : ''}.`, c.cash)
+  /** Part of the sales that the other blows leave on a day. */
+  const left_ = (day: number, others: readonly Played[]) => others.reduce((f, o) => {
+    if (day < o.day) return f
+    if (o.type === 'customer_lost') return f * (1 - c.customers.find((a) => a.id === o.target)!.share / total(c))
+    if (o.type === 'demand_fall') return day < o.day + o.duration ? f * Math.max(0, 1 - o.size) : f
+    if (o.type === 'cyberattack' || o.type === 'key_person' || o.type === 'premises_stop' || o.type === 'channel_closed') return day < o.day + o.duration ? f * (1 - o.share) : f
+    if (o.type === 'supplier_fails') { const s_ = c.suppliers.find((a) => a.id === o.target)!; return day >= o.day + s_.buffer_days && day < o.day + Math.max(o.duration, s_.replace_days) ? f * (1 - s_.stops_share) : f }
+    return f
+  }, 1)
   events.forEach((e, i) => {
+    // sales are lost one blow after another; what is bought is dearer on the sales that all of them leave
+    const sold = left_(e.day, events.slice(0, i)), bought = left_(e.day, events.filter((o) => o !== e)), passed = s.rows[e.row]?.passed ?? 0, at_left = bought < 0.995 ? ', at the sales it has left' : ''
+    const dear = (what: string, amount: number) => passed > 0 ? `${what} ${percent(e.size / (1 - passed))} dearer ${lasts}. After putting ${percent(passed)} of that rise into its own prices, the company pays ${percent(e.size)} more: ${money(amount)} a month${at_left}.` : `${what} ${percent(e.size)} dearer ${lasts}: ${money(amount)} more a month${at_left}.`
     const name = nameOf(c, x, e.target), who = upper(name), does = (v: string) => verb(name, v), d = e.day, until = Math.min(H, d + e.duration)
     const customer = c.customers.find((a) => a.id === e.target), supplier = c.suppliers.find((a) => a.id === e.target)
     const lasts = until >= H ? 'for the rest of the year' : `until ${dateOf(c.start_day, until)}`
@@ -50,7 +62,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     const blow = (text: string, amount: number | null) => at(d, 'blow', own + text, amount, e.row)
     switch (e.type) {
       case 'customer_lost': {
-        const m = month * customer!.share / total(c), o = r.owes(customer!.id, d, events.filter((a) => a !== e), s.flat), lost = Math.min(1, e.size)
+        const m = month * sold * customer!.share / total(c), o = r.owes(customer!.id, d, events.filter((a) => a !== e), s.flat), lost = Math.min(1, e.size)
         blow(`${who} ${lost >= 0.995 ? does('goes') + ' bust' : does('stops') + ' buying'}: ${money(m)} of sales a month are gone${e.regain ? `. Somebody else takes ${percent(e.regain)} of them after ${e.regain_days} days` : ', and nobody takes its place in twelve months'}.`, m)
         const goes = (customer!.payroll_share ?? 0) * c.payroll_month, stops = d + (c.can_cut.notice_days ?? 60)
         if (goes > 0) at(stops, 'wages-stop', `The wages that went with ${inside(name)} stop: ${money(goes)} a month less.`, goes, e.row)
@@ -67,19 +79,19 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
         if (d + k < (sim.broke ?? H)) at(d + k, 'invoices-late', `The first late invoices of ${inside(customer!.name)} arrive.`, null, e.row)
         break
       }
-      case 'demand_fall': blow(`Sales fall ${percent(e.size)} ${lasts}: ${money(month * e.size)} less a month.`, month * e.size); break
+      case 'demand_fall': blow(`Sales fall ${percent(e.size)} ${lasts}: ${money(month * sold * e.size)} less a month.`, month * sold * e.size); break
       case 'supplier_fails': {
         const stop = Math.min(H, d + Math.max(e.duration, supplier!.replace_days)), from = d + supplier!.buffer_days
         blow(`${who} ${does('stops')} delivering. Stock lasts ${supplier!.buffer_days} days.`, null)
-        if (from < stop && from < (sim.broke ?? H)) at(from, 'sales', `Stock runs out: ${percent(supplier!.stops_share)} of sales stop until ${dateOf(c.start_day, stop)}, ${money(month * supplier!.stops_share)} a month.`, month * supplier!.stops_share, e.row)
+        if (from < stop && from < (sim.broke ?? H)) at(from, 'sales', `Stock runs out: ${percent(supplier!.stops_share)} of sales stop until ${dateOf(c.start_day, stop)}, ${money(month * sold * supplier!.stops_share)} a month.`, month * sold * supplier!.stops_share, e.row)
         break
       }
-      case 'input_price': { const m = month * supplier!.cost_rate * e.size; blow(`${who} ${does('gets')} ${percent(e.size)} dearer ${lasts}, after passing part of it on: ${money(m)} more a month.`, m); break }
-      case 'currency': { const m = month * c.suppliers.reduce((a, k) => a + k.cost_rate, 0) * e.size; blow(`The currency falls: purchases cost ${percent(e.size)} more ${lasts}, ${money(m)} a month.`, m); break }
+      case 'input_price': { const m = month * bought * supplier!.cost_rate * e.size; blow(dear(`${who} ${does('gets')}`, m), m); break }
+      case 'currency': { const m = month * bought * c.suppliers.reduce((a, k) => a + k.cost_rate, 0) * e.size; blow(`The currency falls. ${passed > 0 ? `After putting ${percent(passed)} of the rise into its own prices, all it buys costs the company` : 'All it buys costs'} ${percent(e.size)} more ${lasts}: ${money(m)} a month${at_left}.`, m); break }
       case 'cyberattack': blow(`A cyberattack stops ${percent(e.share)} of sales ${lasts}. Recovery costs ${money(e.size * rev)}.`, e.size * rev); break
-      case 'key_person': blow(`The key person leaves: ${percent(e.share)} of sales go too ${lasts}, ${money(month * e.share)} a month. Replacing them costs ${money(e.size * rev)}.`, month * e.share); break
+      case 'key_person': blow(`The key person leaves: ${percent(e.share)} of sales go too ${lasts}, ${money(month * sold * e.share)} a month. Replacing them costs ${money(e.size * rev)}.`, month * sold * e.share); break
       case 'premises_stop': {
-        blow(`The premises close ${lasts}: ${percent(e.share)} of sales stop, ${money(month * e.share)} a month.`, month * e.share)
+        blow(`The premises close ${lasts}: ${percent(e.share)} of sales stop, ${money(month * sold * e.share)} a month.`, month * sold * e.share)
         if (c.insurance.interruption_cover > 0 && e.duration > c.insurance.interruption_wait_days) { const day = d + c.insurance.interruption_wait_days + INSURANCE_WAIT; if (sim.broke !== null && day > sim.broke) at(day, 'insurance', `The insurer would start to pay today, ${day - sim.broke} days after cash ran out.`, null, e.row); else at(day, 'insurance', 'The insurer starts to pay the income lost.', null, e.row) }
         break
       }
@@ -93,10 +105,10 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
       case 'lawsuit': { const w = s.rows[e.row]?.wait ?? 300; blow(`A claim or a fine arrives: ${money(e.size * rev)}, to be paid in about ${w} days.`, e.size * rev); at(d + w, 'payday', `The claim is paid: ${money(e.size * rev)}.`, e.size * rev, e.row); break }
       case 'channel_closed': {
         const held = s.rows[e.row]?.holds, o = held ? r.owes(held, d, events.filter((a) => a !== e), s.flat) : 0
-        blow(`${who} ${does('closes')} the account ${lasts}: ${percent(e.share)} of sales stop, ${money(month * e.share)} a month.${o > 0 ? ` It holds the ${money(o)} it owes.` : ''}`, month * e.share)
+        blow(`${who} ${does('closes')} the account ${lasts}: ${percent(e.share)} of sales stop, ${money(month * sold * e.share)} a month.${o > 0 ? ` It holds the ${money(o)} it owes.` : ''}`, month * e.share)
         break
       }
-      case 'staff_cost': { const m = c.payroll_month * e.size; blow(`Staff gets ${percent(e.size)} dearer ${lasts}, after passing part of it on: ${money(m)} more a month.`, m); break }
+      case 'staff_cost': { const m = c.payroll_month * e.size; blow(dear('Staff gets', m).replace(', at the sales it has left', ''), m); break }
     }
   })
   const first = (f: (t: number) => boolean) => { for (let t = 0; t <= (sim.broke ?? H - 1); t++) if (f(t)) return t; return -1 }

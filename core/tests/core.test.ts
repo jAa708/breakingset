@@ -217,7 +217,7 @@ test('hard inputs: they stop with a clear error or they run', () => {
 test('a run tells its parts in order and can be cancelled', async () => {
   const e = example('transport'), kinds: string[] = []
   await runStressTest(e.company, e.context, { sales, years: 1200 }, (p: Progress) => { if (kinds.at(-1) !== p.kind) kinds.push(p.kind) })
-  assert.deepEqual(kinds, ['start', 'average', 'years-chunk', 'years', 'blows', 'counts', 'range', 'plans-working', 'plans', 'why'])
+  assert.deepEqual(kinds, ['start', 'average', 'years-chunk', 'years', 'blows', 'counts', 'range', 'remedy', 'plans-working', 'first-step', 'plans-working', 'plans', 'why'])
   let stop = false
   setTimeout(() => { stop = true }, 60)
   await assert.rejects(runStressTest(e.company, e.context, { sales, cancelled: () => stop }), CancelledError)
@@ -233,6 +233,8 @@ test('the worker answers its jobs, one at a time, and hands the arrays over', as
   await until(() => replies.some((r) => r.id === 3 && (r.type === 'result' || r.type === 'error')))
   assert.ok(replies.some((r) => r.id === 2 && r.type === 'cancelled') && !replies.some((r) => r.id === 2 && r.type === 'result'))
   const parts = replies.filter((r) => r.id === 3 && r.type === 'progress').map((r) => r.progress.kind); for (const k of ['start', 'average', 'years', 'blows', 'plans', 'why']) assert.ok(parts.includes(k), k)
+  port1.postMessage({ id: 8, op: 'plan-years', company: e.company, context: e.context, options: { years: 600 }, plan: [{ protection: 'supplier_terms', level: 1 }] }); await until(() => replies.some((r) => r.id === 8 && (r.type === 'result' || r.type === 'error')))
+  const lived = replies.filter((r) => r.id === 8), chunks = lived.filter((r) => r.type === 'progress' && r.progress.kind === 'years-chunk'), whole = lived.find((r) => r.type === 'progress' && r.progress.kind === 'years').progress.years; assert.equal(chunks.reduce((s, r) => s + r.progress.chunk.count, 0), 600); assert.equal(lived.at(-1).result.got_through, whole.got_through); assert.equal(whole.money.length, 600 * POINTS)
   const last = replies.find((r) => r.id === 3 && r.type === 'result').result; assert.ok(last.library && last.ms.total > 0 && !last.years)
   port1.postMessage({ id: 4, op: 'set', company: e.company, context: e.context, options: {}, events: [{ blow: 1, day: 0 }] }); port1.postMessage({ id: 5, op: 'year', company: e.company, context: e.context, options: {}, year: 3 }); port1.postMessage({ id: 6, op: 'sensitivity', company: e.company, context: e.context, options: {}, field: 'cash', values: [1, 1e6] }); port1.postMessage({ id: 7, op: 'year', company: { ...e.company, cash: -5 }, context: {}, options: {}, year: 1 })
   await until(() => [4, 5, 6, 7].every((i) => replies.some((r) => r.id === i)))
