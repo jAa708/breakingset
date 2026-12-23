@@ -6,8 +6,14 @@ with the whole line cut (size 1).
 --compare FILE: a list of
   { company, events, sales_path (or salesPath), H?, opts: {H?, grace_days?, keep_going?},
     result: { broke, reacted, min_cash, min_cash_day, min_room, min_room_day, sales_total, cash: [H], drawn: [H],
-              short_days, deepest, recovered (these three only with keep_going) } }
-  Each case is run again with the line-by-line simulate.py.
+              limit: [H], payroll_cut, short_days, deepest, recovered (these three only with keep_going) } }
+  Each case is run again with the line-by-line simulate.py. A function does not fit in a file: `payroll_cut_by_day`: [H]
+  next to `opts` is the function t -> list[t] of opts.payroll_cut_on, and result.payroll_cut_asked the days on which it was
+  called. Such a case is run twice here: with that function, and with a fixed can_cut.payroll equal to the payroll_cut of
+  the other (13.2). Both have to give its accounts.
+
+--bad-inputs FILE, --good-inputs FILE: a list of { name, company, events?, sales_path?, H?, opts?, context? }. All of the
+  first have to be refused with InputError, and all of the second accepted. Infinity is written 1e999.
 
 --compare-stress FILE: a list of
   { company, context, library, opts: {seed, paths, H?, grace_days?},
@@ -37,12 +43,12 @@ with the whole line cut (size 1).
 import json
 import math
 
-from .blows import build_blows
+from .blows import build_blows, check_channels
 from .fast import Fast
 from .protect import Evaluator, exact, from_data, protect
 from .reverse import reverse
-from .simulate import simulate
-from .stress import stress
+from .simulate import InputError, simulate
+from .stress import ones, stress
 from .why import why
 
 TOLERANCE = 1e-6
@@ -96,11 +102,13 @@ def path_of(case):
 
 # ---------------------------------------------------------------- one company, one future
 
-SERIES = ("cash", "drawn")
+SERIES = ("cash", "drawn", "limit")
 AMOUNTS = ("min_cash", "min_room", "sales_total", "deepest")
 AFTER = ("short_days", "deepest", "recovered")               # only with keep_going
 LOWEST_DAY = {"min_cash_day": "cash", "min_room_day": "room"}
-FIELDS = SERIES + AMOUNTS + ("broke", "reacted", "short_days", "recovered") + tuple(LOWEST_DAY)
+EQUAL = ("broke", "reacted", "payroll_cut", "short_days", "recovered") + tuple(LOWEST_DAY)
+FIELDS = SERIES + AMOUNTS + EQUAL
+ASKED = "payroll_cut_asked"                                  # only with payroll_cut_by_day
 
 
 def whole_cuts(case):
@@ -115,10 +123,29 @@ def whole_cuts(case):
 
 def compare_case(case):
     """(differences, largest relative one, fields not in the file, lowest days that are a tie)."""
-    theirs = case["result"]
+    theirs, company, table = case["result"], case["company"], case.get("payroll_cut_by_day")
     H, opts = options(case)
-    ours = simulate(case["company"], case["events"], path_of(case), H, opts)
-    floor = float(case["company"]["revenue_per_day"]) or 1.0
+    floor = float(company["revenue_per_day"]) or 1.0
+
+    def with_cut(company, **more):
+        return differences(theirs, simulate(company, case["events"], path_of(case), H, dict(opts, **more)), H, floor)
+
+    if table is None:
+        return with_cut(company)
+    asked = []
+    found, largest, absent, ties = with_cut(company, payroll_cut_on=lambda t: asked.append(t) or table[t])
+    if ASKED not in theirs:
+        absent.append(ASKED)
+    elif theirs[ASKED] != asked:
+        found.append((ASKED, None, theirs[ASKED], asked, math.inf))
+    if theirs.get("payroll_cut") is not None:                # 13.2: the same accounts with the cut of the other, fixed
+        fixed = dict(company, can_cut=dict(company["can_cut"], payroll=theirs["payroll_cut"]))
+        more, top, _, _ = with_cut(fixed)
+        found, largest = found + more, max(largest, top)
+    return found, largest, absent, ties
+
+
+def differences(theirs, ours, H, floor):
     found, largest, ties = [], 0.0, 0
     absent = [f for f in FIELDS if f not in theirs and (f not in AFTER or f in ours)]
     skip = absent + [f for f in AFTER if f not in ours]
@@ -136,7 +163,7 @@ def compare_case(case):
             largest = max(largest, d)
             if d > TOLERANCE:
                 found.append((field, None, theirs[field], ours[field], d))
-    for field in ("broke", "reacted", "short_days", "recovered") + tuple(LOWEST_DAY):
+    for field in EQUAL:
         if field in skip or theirs[field] == ours[field]:
             continue
         if field in LOWEST_DAY and theirs[field] is not None and 0 <= theirs[field] <= ours["last_day"]:
@@ -162,6 +189,7 @@ def active_events(case, day):
         if e["day"] <= day < e["day"] + max(duration, 1):
             out.append(f"{e['type']}({e.get('target')}, day {e['day']}, size {e.get('size')}, "
                        f"duration {e.get('duration')}, share {e.get('share')}"
+                       + (f", blow_index {e['blow_index']}" if e.get("blow_index") is not None else "")
                        + (f", regain {e['regain']} after {e.get('regain_days')}" if e.get("regain") else "") + ")")
     return "; ".join(out) or "none"
 
@@ -190,7 +218,7 @@ def compare(path, say=print, old_cuts=False):
     if largest_case is not None:
         say(f"largest relative difference: {largest:.3e}  (case {largest_case})")
     say(f"cases that differ by more than {TOLERANCE:g}: {len(different)}"
-        + ("  by field: " + ", ".join(f"{k} {fields[k]}" for k in FIELDS if k in fields) if fields else ""))
+        + ("  by field: " + ", ".join(f"{k} {fields[k]}" for k in FIELDS + (ASKED,) if k in fields) if fields else ""))
     if absent:
         say("not compared, missing in the file: " + ", ".join(f"{k} ({n} cases)" for k, n in absent.items()))
     if ties:
@@ -207,6 +235,41 @@ def compare(path, say=print, old_cuts=False):
         for i, text in errors[:5]:
             say(f"  case {i}: {text}")
     return 1 if different or errors or not cases else 0
+
+
+# ---------------------------------------------------------------- what is not a company
+
+def refusal(case):
+    """Why this engine refuses an input, or None if it accepts it. Any other exception is a mistake of this program."""
+    try:
+        H, opts = options(case)
+        table = case.get("payroll_cut_by_day")
+        if table is not None:
+            opts["payroll_cut_on"] = lambda t: table[t]
+        path = path_of(case)
+        simulate(case["company"], case.get("events") or [], ones(H) if path is None else path, H, opts)
+        if "context" in case:
+            check_channels(case.get("events") or [], case["context"])
+    except InputError as error:
+        return str(error)
+    return None
+
+
+def compare_inputs(path, refused, say=print):
+    """`refused`: whether all the inputs of the file have to be refused, or all accepted."""
+    cases, wrong = load(path), []
+    for i, case in enumerate(cases):
+        try:
+            why = refusal(case)
+        except Exception as error:
+            wrong.append(f"{i} {case.get('name')}: {type(error).__name__}: {error}")
+            continue
+        if (why is not None) != refused:
+            wrong.append(f"{i} {case.get('name')}: " + ("accepted" if refused else f"refused: {why}"))
+    say(f"inputs that have to be {'refused' if refused else 'accepted'}: {len(cases)}  wrong here: {len(wrong)}")
+    for text in wrong:
+        say("  " + text)
+    return 1 if wrong or not cases else 0
 
 
 # ---------------------------------------------------------------- many paths, why and reverse
@@ -241,7 +304,7 @@ class Report:
 
 def blow_id(item, blows):
     """Index of a blow: the one given, or the first with that type and target."""
-    given = pick(item, "blow", "index")
+    given = pick(item, "blow", "blow_index", "index")
     if isinstance(given, int):
         return given
     who = (item.get("type"), item.get("target"))

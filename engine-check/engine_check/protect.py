@@ -115,8 +115,8 @@ class Evaluator:
         if [b["index"] for b in blows] != [b["index"] for b in self.blows]:
             raise InputError("a protection never removes a blow: set its rate to 0")
         opts = dict(self.opts or {})                         # P1 and section 9: paid, but out of fixed_day and opening_room
-        opts["protection_month"] = (opts.get("protection_month") or 0.0) + self.yearly(plan) / 12
-        opts["one_off_day_0"] = (opts.get("one_off_day_0") or 0.0) + self.one_off(plan)
+        opts["protection_yearly"] = (opts.get("protection_yearly") or 0.0) + self.yearly(plan)
+        opts["protection_one_off"] = (opts.get("protection_one_off") or 0.0) + self.one_off(plan)
         return company, opts, blows
 
     def _events(self, blows):

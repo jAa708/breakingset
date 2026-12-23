@@ -373,7 +373,7 @@ class Additions(Hand):
 
     def test_equal_covers_are_the_old_rule(self):
         # 3,100 in test_simulate, test_one_starts_before_the_other_ends. A hair of difference goes by the new way.
-        for cyber in (1, 1 + 1e-12):
+        for cyber in (1, 1 - 1e-12):                         # a cover above 1 is an error since version 1.4 (13.5)
             c = base()
             c["insurance"].update(interruption_cover=1, cyber_interruption_cover=cyber, interruption_wait_days=3)
             r = self.both(c, event("cyberattack", 100, duration=10, share=0.6), event("cyberattack", 105, duration=10, share=0.5))
@@ -401,10 +401,12 @@ class Additions(Hand):
     def test_no_size_is_the_whole_line(self):
         whole = self.both(idle(line=self.LINE), event("credit_cut", 10, size=1))
         missing = event("credit_cut", 10)
-        del missing["size"]
-        for e in (missing, dict(missing, size=None)):
-            self.assertEqual(self.both(idle(line=self.LINE), e)["broke"], whole["broke"])
+        self.assertNotIn("size", missing)
+        self.assertEqual(self.both(idle(line=self.LINE), missing)["broke"], whole["broke"])
         self.assertEqual(whole["broke"], 70)
+        # Written as null it is 0, a cut that takes nothing, since version 1.4 (13.7).
+        nothing = self.both(idle(line=self.LINE), dict(missing, size=None))
+        self.assertEqual(nothing["cash"], self.both(idle(line=self.LINE))["cash"])
 
     def test_two_cuts(self):
         # Half on day 10 (10,000 remain) and half of that on day 40 (5,000 remain, 10,000 drawn: the limit stays at 10,000).

@@ -1,8 +1,8 @@
-"""Sections 1 to 3 of ENGINE_SPEC.md v1.3.1: one company, one future.
+"""Sections 1 to 3 of ENGINE_SPEC.md v1.4: one company, one future.
 
 Reference path: plain Python, in the order of the text, no tricks. The numbers in the comments
-(1. to 10.) are the steps of section 3. Codes such as S4 are the decisions of section 8; 10.1 to 10.7 are the points of
-section 10, whose defaults leave every number as it was.
+(1. to 10.) are the steps of section 3. Codes such as S4 are the decisions of section 8; 10.1 to 10.7 and 13.1 to 13.7 are
+the points of sections 10 and 13, whose defaults leave every number as it was.
 fast.py gives the same numbers sooner; this file is the one to read next to the text.
 """
 import math
@@ -14,9 +14,13 @@ CUSTOMER_TYPES = ("customer_lost", "customer_late")
 STOPS = ("cyberattack", "key_person", "premises_stop", "channel_closed")       # sales x (1 - share)
 ONE_OFF = ("cyberattack", "key_person", "premises_stop", "lawsuit")            # size x revenue_per_day on `day`
 INTERRUPTIONS = ("premises_stop", "cyberattack")                               # what interruption cover pays for
+PART = ("demand_fall", "credit_cut", "customer_lost")                          # their size is a part, 0..1 (13.5)
+MOST_MONEY = 1e15                                                              # 13.5: no amount is larger
+MOST_KEEPS = 12                                                                # 13.1: one for each payday of a year
 EVENT_TYPES = ("customer_lost", "customer_late", "demand_fall", "supplier_fails", "input_price",
                "cyberattack", "key_person", "credit_cut", "rates_up", "premises_stop", "lawsuit",
                "channel_closed", "staff_cost", "currency")
+EVENT_NAMES = ("type", "target", "day", "size", "duration", "share")           # always written (13.7)
 
 
 class InputError(ValueError):
@@ -32,22 +36,35 @@ def round_half_up(x):
 
 def _number(value, where):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise InputError(f"{where}: not a number ({value!r})")
-    if not math.isfinite(value) or value < 0:
+        raise InputError(f"{where}: missing or not a number ({value!r})")
+    try:
+        number = float(value)
+    except OverflowError:                                    # an integer longer than any double
+        number = math.inf
+    if not math.isfinite(number) or number < 0:
         raise InputError(f"{where}: negative or not finite ({value!r})")
-    return float(value)
+    return number
 
 
-def _days(value, where):
+def _money(value, where):
+    number = _number(value, where)
+    if number > MOST_MONEY:
+        raise InputError(f"{where}: more than {MOST_MONEY:g} ({value!r})")
+    return number
+
+
+def _days(value, where, most=math.inf):
     number = _number(value, where)
     if number != math.floor(number):
         raise InputError(f"{where}: days and months are integers ({value!r})")
+    if number > most:
+        raise InputError(f"{where}: goes from 0 to {most} ({value!r})")
     return int(number)
 
 
 def _share(value, where):
     number = _number(value, where)
-    if number > 1:
+    if number > 1:                                           # 13.5: exactly, only a sum has room for rounding
         raise InputError(f"{where}: goes from 0 to 1 ({value!r})")
     return number
 
@@ -65,83 +82,109 @@ def _optional(raw, key, default):
     return default if value is None else value
 
 
-def _unique(items, where):
-    ids = [item["id"] for item in items]
-    if len(set(ids)) != len(ids):
-        raise InputError(f"{where}: repeated id")
+def _object(value, where):
+    if not isinstance(value, dict):
+        raise InputError(f"{where}: missing or not an object ({value!r})")
+    return value
+
+
+def _list(value, where):
+    if not isinstance(value, (list, tuple)):
+        raise InputError(f"{where}: missing or not a list ({value!r})")
+    return value
+
+
+def check_ids(items, where):
+    """13.5: text, not empty, not repeated in its list."""
+    seen = set()
+    for item in _list(items, where):
+        name = _object(item, where).get("id")
+        if not isinstance(name, str) or not name:
+            raise InputError(f"{where}: an id is text that is not empty ({name!r})")
+        if name in seen:
+            raise InputError(f"{where}: repeated id {name!r}")
+        seen.add(name)
+    return items
 
 
 def check_company(raw):
-    """Returns a clean copy with normalised shares. Raises InputError."""
-    if len(raw["season"]) != 12:
+    """Returns a clean copy with normalised shares. Raises InputError. A field with no default that is missing or null is
+    an error of its check."""
+    season = _list(_object(raw, "company").get("season"), "season")
+    if len(season) != 12:
         raise InputError("season: 12 numbers are needed")
     company = {
         "name": raw.get("name", ""),
-        "start_day": _days(raw["start_day"], "start_day"),
-        "revenue_per_day": _number(raw["revenue_per_day"], "revenue_per_day"),
-        "season": [_number(s, "season") for s in raw["season"]],
-        "cash": _number(raw["cash"], "cash"),
-        "other_variable_rate": _number(raw["other_variable_rate"], "other_variable_rate"),
+        "start_day": _days(raw.get("start_day"), "start_day", 364),
+        "revenue_per_day": _money(raw.get("revenue_per_day"), "revenue_per_day"),
+        "season": [_number(s, "season") for s in season],
+        "cash": _money(raw.get("cash"), "cash"),
+        "other_variable_rate": _number(raw.get("other_variable_rate"), "other_variable_rate"),
     }
     for key in ("payroll_month", "rent_month", "other_fixed_month", "owner_month"):
-        company[key] = _number(raw[key], key)
-    company["tax_month"] = _number(_optional(raw, "tax_month", 0), "tax_month")
+        company[key] = _money(raw.get(key), key)
+    company["tax_month"] = _money(_optional(raw, "tax_month", 0), "tax_month")
     company["grow_costs"] = _share(_optional(raw, "grow_costs", 0), "grow_costs")
-    company["scheduled"] = [(_days(x["day"], "scheduled day"), _number(x["amount"], "scheduled amount"))
-                            for x in _optional(raw, "scheduled", [])]
+    company["scheduled"] = [(_days(_object(x, "scheduled").get("day"), "scheduled day"),
+                             _money(x.get("amount"), "scheduled amount"))
+                            for x in _list(_optional(raw, "scheduled", []), "scheduled")]
+    company["owner_keeps"] = [_money(x, "owner_keeps") for x in _list(_optional(raw, "owner_keeps", []), "owner_keeps")]
+    if len(company["owner_keeps"]) > MOST_KEEPS:
+        raise InputError(f"owner_keeps: at most {MOST_KEEPS} amounts")
+    if any(x > company["owner_month"] for x in company["owner_keeps"]):
+        raise InputError("owner_keeps: no amount may be larger than owner_month")
     company["season_mean"] = sum_of(company["season"]) / 12
-    if company["season_mean"] <= 0:
-        raise InputError("season: its mean must be above 0")
+    if not 0 < company["season_mean"] < math.inf:
+        raise InputError("season: its mean must be above 0, and finite")
 
     company["customers"] = [{
         "id": c["id"], "name": c.get("name", c["id"]), "crowd": bool(c.get("crowd", False)),
-        "share": _number(c["share"], f"customer {c['id']} share"),
-        "pays_in_days": _terms(c["pays_in_days"], f"customer {c['id']} pays_in_days"),
+        "share": _number(c.get("share"), f"customer {c['id']} share"),               # a weight: not limited to 1 (13.5)
+        "pays_in_days": _terms(c.get("pays_in_days"), f"customer {c['id']} pays_in_days"),
         "payroll_share": _share(_optional(c, "payroll_share", 0), f"customer {c['id']} payroll_share"),
-    } for c in raw["customers"]]
+    } for c in check_ids(raw.get("customers"), "customers")]
     if sum_of([c["payroll_share"] for c in company["customers"]]) > 1 + 1e-9:      # 0.3 + 0.6 + 0.1 may pass 1 by rounding
         raise InputError("customers: the payroll shares add up to more than 1")
-    _unique(company["customers"], "customers")
     share_sum = sum_of([c["share"] for c in company["customers"]])
-    if share_sum <= 0:
-        raise InputError("customers: the shares must add up to more than 0")
+    if not 0 < share_sum < math.inf:
+        raise InputError("customers: the shares must add up to more than 0, and finite")
     for c in company["customers"]:
         c["share"] = c["share"] / share_sum
 
     company["suppliers"] = [{
         "id": s["id"], "name": s.get("name", s["id"]),
-        "cost_rate": _number(s["cost_rate"], f"supplier {s['id']} cost_rate"),
-        "paid_in_days": _days(s["paid_in_days"], f"supplier {s['id']} paid_in_days"),
-        "stops_share": _number(s["stops_share"], f"supplier {s['id']} stops_share"),
-        "buffer_days": _days(s["buffer_days"], f"supplier {s['id']} buffer_days"),
-        "replace_days": _days(s["replace_days"], f"supplier {s['id']} replace_days"),
-        "stock_days": _days(_optional(s, "stock_days", 0), f"supplier {s['id']} stock_days"),
-    } for s in raw["suppliers"]]
-    _unique(company["suppliers"], "suppliers")
-    if any(s["stock_days"] > 365 for s in company["suppliers"]):
-        raise InputError("suppliers: stock_days goes from 0 to 365")
+        "cost_rate": _number(s.get("cost_rate"), f"supplier {s['id']} cost_rate"),
+        "paid_in_days": _days(s.get("paid_in_days"), f"supplier {s['id']} paid_in_days"),
+        "stops_share": _share(s.get("stops_share"), f"supplier {s['id']} stops_share"),
+        "buffer_days": _days(s.get("buffer_days"), f"supplier {s['id']} buffer_days"),
+        "replace_days": _days(s.get("replace_days"), f"supplier {s['id']} replace_days"),
+        "stock_days": _days(_optional(s, "stock_days", 0), f"supplier {s['id']} stock_days", 365),
+    } for s in check_ids(raw.get("suppliers"), "suppliers")]
 
     company["loans"] = [{
-        "id": l["id"], "balance": _number(l["balance"], "loan balance"),
-        "payment_month": _number(l["payment_month"], "loan payment_month"),
-        "months_left": _days(l["months_left"], "loan months_left"),
-    } for l in raw["loans"]]
-    company["line"] = {k: _number(raw["line"][k], f"line {k}") for k in ("limit", "drawn", "rate_year")}
+        "id": l["id"], "balance": _money(l.get("balance"), f"loan {l['id']} balance"),
+        "payment_month": _money(l.get("payment_month"), f"loan {l['id']} payment_month"),
+        "months_left": _days(l.get("months_left"), f"loan {l['id']} months_left"),
+    } for l in check_ids(raw.get("loans"), "loans")]
+    line = _object(raw.get("line"), "line")
+    company["line"] = {"limit": _money(line.get("limit"), "line limit"), "drawn": _money(line.get("drawn"), "line drawn"),
+                       "rate_year": _number(line.get("rate_year"), "line rate_year")}
+    cut = _object(raw.get("can_cut"), "can_cut")
     company["can_cut"] = {
-        "payroll": _number(raw["can_cut"]["payroll"], "can_cut payroll"),
-        "other": _number(raw["can_cut"]["other"], "can_cut other"),
-        "lag_days": _days(raw["can_cut"]["lag_days"], "can_cut lag_days"),
-        "notice_days": _days(_optional(raw["can_cut"], "notice_days", 60), "can_cut notice_days"),
+        "payroll": _share(cut.get("payroll"), "can_cut payroll"),
+        "other": _share(cut.get("other"), "can_cut other"),
+        "lag_days": _days(cut.get("lag_days"), "can_cut lag_days"),
+        "notice_days": _days(_optional(cut, "notice_days", 60), "can_cut notice_days"),
     }
-    ins = raw["insurance"]
+    ins = _object(raw.get("insurance"), "insurance")
     company["insurance"] = {
-        "credit_cover": _number(ins["credit_cover"], "credit_cover"),
-        "interruption_cover": _number(ins["interruption_cover"], "interruption_cover"),
-        "interruption_wait_days": _days(ins["interruption_wait_days"], "interruption_wait_days"),
-        "cyber_cover": _number(ins["cyber_cover"], "cyber_cover"),
+        "credit_cover": _share(ins.get("credit_cover"), "credit_cover"),
+        "interruption_cover": _share(ins.get("interruption_cover"), "interruption_cover"),
+        "interruption_wait_days": _days(ins.get("interruption_wait_days"), "interruption_wait_days"),
+        "cyber_cover": _share(ins.get("cyber_cover"), "cyber_cover"),
         "credit_wait_days": _days(_optional(ins, "credit_wait_days", 90), "credit_wait_days"),
-        "cyber_interruption_cover": _number(_optional(ins, "cyber_interruption_cover", ins["interruption_cover"]),
-                                            "cyber_interruption_cover"),
+        "cyber_interruption_cover": _share(_optional(ins, "cyber_interruption_cover", ins.get("interruption_cover")),
+                                           "cyber_interruption_cover"),
     }
     return company
 
@@ -166,29 +209,34 @@ def season(company, t):
 # ---------------------------------------------------------------- section 2: the events
 
 def check_events(raw_events, company, H):
-    """Clean copies with `until`, the first day on which the event is no longer active."""
+    """Clean copies with `until`, the first day on which the event is no longer active, in the order of 13.4. An event of
+    day H or later does nothing, but it is checked like the others (13.6)."""
     customer_ids = {c["id"] for c in company["customers"]}
     suppliers = {s["id"]: s for s in company["suppliers"]}
     events = []
-    for raw in raw_events:
-        kind = raw["type"]
+    indexed = False
+    for place, raw in enumerate(_list(raw_events, "events")):
+        kind = _object(raw, "event").get("type")
         if kind not in EVENT_TYPES:
             raise InputError(f"event of unknown type {kind!r}")
+        for name in EVENT_NAMES:                          # a forgotten size must not pass as 0; one written null is 0
+            if name not in raw and (kind, name) != ("credit_cut", "size"):
+                raise InputError(f"{kind}: {name} is missing")
         e = {
             "type": kind,
             "target": raw.get("target"),
-            "day": _days(raw["day"], f"{kind} day"),
-            # Missing = 0, except the part of the line that a credit cut takes: all of it.
-            "size": _number(_optional(raw, "size", 1.0 if kind == "credit_cut" else 0.0), f"{kind} size"),
-            "duration": _days(raw.get("duration") or 0, f"{kind} duration"),
-            "share": _number(raw.get("share") or 0.0, f"{kind} share"),
+            "day": _days(raw.get("day"), f"{kind} day"),
+            # Only a credit cut may come with no size: it takes the whole line.
+            "size": (_share if kind in PART else _number)(_optional(raw, "size", 0.0) if "size" in raw else 1.0, f"{kind} size"),
+            "duration": _days(_optional(raw, "duration", 0), f"{kind} duration"),
+            "share": _share(_optional(raw, "share", 0.0), f"{kind} share"),
+            "place": place,
+            "blow_index": _days(_optional(raw, "blow_index", place), f"{kind} blow_index"),
         }
-        if kind in CUSTOMER_TYPES and e["target"] not in customer_ids:
-            raise InputError(f"{kind}: unknown customer {e['target']!r}")
-        if kind == "supplier_fails" and e["target"] not in suppliers:
-            raise InputError(f"{kind}: unknown supplier {e['target']!r}")
-        if kind == "input_price" and e["target"] is not None and e["target"] not in suppliers:
-            raise InputError(f"{kind}: unknown supplier {e['target']!r}")
+        indexed = indexed or raw.get("blow_index") is not None
+        if kind in ONE_OFF:
+            _money(e["size"] * company["revenue_per_day"], f"{kind} charge")
+        check_target(kind, e["target"], customer_ids, suppliers)
 
         e["until"] = e["day"] + e["duration"]
         if kind == "customer_lost":                       # until the end, duration ignored
@@ -202,29 +250,70 @@ def check_events(raw_events, company, H):
             e["stops_share"] = supplier["stops_share"]
         if e["day"] < H:                                  # day >= H does nothing
             events.append(e)
-    return events
+    return in_order(events) if indexed else events
+
+
+def check_target(kind, target, customer_ids, supplier_ids):
+    """S3: an unknown target is an error, and so is one in a blow that takes none. The channels are only in the context, so
+    here any id of a channel is good."""
+    if target is not None and (not isinstance(target, str) or not target):
+        raise InputError(f"{kind}: a target is an id ({target!r})")
+    if kind in CUSTOMER_TYPES:
+        good = target in customer_ids
+    elif kind == "supplier_fails":
+        good = target in supplier_ids
+    elif kind == "input_price":
+        good = target is None or target in supplier_ids
+    elif kind == "channel_closed":
+        good = target is not None
+    else:
+        good = target is None
+    if not good:
+        raise InputError(f"{kind}: unknown target {target!r}")
+
+
+def in_order(events):
+    """13.4: by day, then by blow_index, then by place in the list. From here on every loop goes through them in this order.
+    With no index given the place decides, and each day already comes that way: the list is left alone, because taking the
+    same products in another order would move the last bit of what v1.3.2 gave."""
+    return sorted(events, key=lambda e: (e["day"], e["blow_index"], e["place"]))
 
 
 def check_options(opts):
-    """grace_days (default 10), keep_going (10.7), and what protections cost (P1 and section 9): one_off_day_0, and
-    protection_month with each monthly payment. An unknown name is an error."""
+    """grace_days (default 10), keep_going (10.7), payroll_cut_on (13.2), and what protections cost (P1 and section 9):
+    protection_one_off, and a twelfth of protection_yearly with each monthly payment. An unknown name is an error."""
     opts = opts or {}
-    unknown = set(opts) - {"grace_days", "H", "keep_going", "one_off_day_0", "protection_month"}
+    unknown = set(opts) - {"grace_days", "H", "keep_going", "payroll_cut_on", "protection_one_off", "protection_yearly"}
     if unknown:
         raise InputError(f"unknown options {sorted(unknown)}")
     out = {
         "grace_days": _days(_optional(opts, "grace_days", 10), "grace_days"),
         "keep_going": bool(_optional(opts, "keep_going", False)),
-        "one_off_day_0": _number(_optional(opts, "one_off_day_0", 0.0), "one_off_day_0"),
-        "protection_month": _number(_optional(opts, "protection_month", 0.0), "protection_month"),
+        "payroll_cut_on": opts.get("payroll_cut_on"),
+        "protection_one_off": _money(_optional(opts, "protection_one_off", 0.0), "protection_one_off"),
+        "protection_yearly": _money(_optional(opts, "protection_yearly", 0.0), "protection_yearly"),
     }
+    if out["payroll_cut_on"] is not None and not callable(out["payroll_cut_on"]):
+        raise InputError("payroll_cut_on: a function of the day is needed")
     if out["grace_days"] < 1:
         raise InputError("grace_days: at least 1")
     return out
 
 
+def payroll_cut_of(options, company, t):
+    """13.2: the part of the wages that is cut. Asked once, on the day the cuts start."""
+    decide = options["payroll_cut_on"]
+    return company["can_cut"]["payroll"] if decide is None else _share(decide(t), "payroll_cut_on")
+
+
+def owner_takes(company, t):
+    """13.1: what the owners take on the payday of day t while management has not reacted."""
+    keeps, payday = company["owner_keeps"], (t + 1) // 30 - 1
+    return max(0.0, company["owner_month"] - (keeps[payday] if payday < len(keeps) else 0.0))
+
+
 def losses_until(events, customer_id, t):
-    """Losses of that customer up to day t, the latest one last (the later in the list if two fall on the same day)."""
+    """Losses of that customer up to day t, the latest one last (13.4 decides between two of the same day)."""
     return sorted((e for e in events if e["type"] == "customer_lost" and e["target"] == customer_id and e["day"] <= t),
                   key=lambda e: e["day"])
 
@@ -306,8 +395,8 @@ def simulate(company, events, sales_path, H=365, opts=None):
     opening_receivables = sum_of([v for book in receivables.values() for v in book.values()])
 
     opening_payables = sum_of(list(outflow.values()))
-    if options["one_off_day_0"]:
-        add(one_off, 0, options["one_off_day_0"])
+    if options["protection_one_off"]:
+        add(one_off, 0, options["protection_one_off"])
     for day, amount in co["scheduled"]:                   # 10.6
         if day < H:
             add(one_off, day, amount)
@@ -318,10 +407,12 @@ def simulate(company, events, sales_path, H=365, opts=None):
     opening_room = opening_cash + limit - drawn
     months_left = [loan["months_left"] for loan in co["loans"]]
     reacts_on = None                # day on which management reacts, once decided
+    payroll_cut = None              # part of the wages that it cuts, known on that day (13.2)
     short = 0
     broke = None
     cash_by_day = [NAN] * H
     drawn_by_day = [NAN] * H
+    limit_by_day = [NAN] * H
     room_by_day = [NAN] * H
     sales_total = 0.0
     ledger = {"collected": 0.0, "insurance": 0.0, "suppliers": 0.0, "other_variable": 0.0, "monthly": 0.0,
@@ -332,9 +423,11 @@ def simulate(company, events, sales_path, H=365, opts=None):
     for t in range(H):
         drawn_at_start = drawn
         reacted = reacts_on is not None and t >= reacts_on
+        if t == reacts_on:
+            payroll_cut = payroll_cut_of(options, co, t)
         active = [e for e in events if e["day"] <= t < e["until"]]
 
-        # 1. Events that start today.
+        # 1. Events that start today, one after another (13.4).
         for e in events:
             if e["day"] != t:
                 continue
@@ -374,7 +467,7 @@ def simulate(company, events, sales_path, H=365, opts=None):
                 level *= not_under_zero(1 - e["size"])
         ops = 1.0
         ops_without_insured_stops = 1.0      # ops if the insured stops past their wait had not happened
-        insured_stops = []                   # (first day, place in the list, type, factor) of those past their wait
+        insured_stops = []                   # (first day, place in the order of 13.4, type, factor) of those past their wait
         for e in active:
             if e["type"] in STOPS:
                 factor = not_under_zero(1 - e["share"])
@@ -461,11 +554,11 @@ def simulate(company, events, sales_path, H=365, opts=None):
                 wages_gone += c["payroll_share"] * wages_gone_with(events, c["id"], t, co["can_cut"]["notice_days"])
             payroll *= not_under_zero(1 - wages_gone)
             if reacted:
-                payroll *= not_under_zero(1 - co["can_cut"]["payroll"])
+                payroll *= not_under_zero(1 - payroll_cut)
                 other_fixed *= not_under_zero(1 - co["can_cut"]["other"])
             monthly += payroll + co["rent_month"] + other_fixed
-            monthly += 0.0 if reacted else co["owner_month"] + co["tax_month"]
-            monthly += options["protection_month"]
+            monthly += 0.0 if reacted else owner_takes(co, t) + co["tax_month"]
+            monthly += options["protection_yearly"] / 12
             for i, loan in enumerate(co["loans"]):
                 if months_left[i] > 0:
                     monthly += loan["payment_month"]
@@ -474,7 +567,7 @@ def simulate(company, events, sales_path, H=365, opts=None):
 
         # 6. Cash of the day.
         if reacts_on == t:                                # one month of what was cut (step 9)
-            add(one_off, t, co["payroll_month"] * co["can_cut"]["payroll"])
+            add(one_off, t, co["payroll_month"] * payroll_cut)
         collected = sum_of([book.pop(t, 0.0) for book in receivables.values()]) + in_advance
         suppliers_today = outflow.pop(t, 0.0)
         one_off_today = one_off.pop(t, 0.0)
@@ -508,7 +601,7 @@ def simulate(company, events, sales_path, H=365, opts=None):
             cash -= repay
             ledger["repaid"] += repay
 
-        # 9. Management reacts once.
+        # 9. Management reacts once. Base values: what the owners keep does not move the threshold (13.6).
         fixed_day = (co["payroll_month"] + co["rent_month"] + co["other_fixed_month"]
                      + co["owner_month"] + co["tax_month"]) / DAYS_PER_MONTH
         react_below = min(30 * fixed_day, 0.5 * opening_room)
@@ -518,6 +611,7 @@ def simulate(company, events, sales_path, H=365, opts=None):
         # 10. Trouble.
         cash_by_day[t] = cash
         drawn_by_day[t] = drawn
+        limit_by_day[t] = limit
         room_by_day[t] = cash + limit - drawn
         if cash < -1e-9:
             short += 1
@@ -541,10 +635,12 @@ def simulate(company, events, sales_path, H=365, opts=None):
         "min_room_day": min_room_day,
         "cash": cash_by_day,
         "drawn": drawn_by_day,
+        "limit": limit_by_day,                               # 13.3
         "room": room_by_day,
         "sales_total": sales_total,
         # S13: a day of reaction that the simulation never reaches is not a reaction.
         "reacted": reacts_on if reacts_on is not None and reacts_on <= last_day else None,
+        "payroll_cut": payroll_cut,
         "last_day": last_day,
         "ledger": ledger,
     }

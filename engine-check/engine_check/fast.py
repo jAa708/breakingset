@@ -9,7 +9,8 @@ import math
 import numpy as np
 
 from .simulate import (DAYS_PER_MONTH, INTERRUPTIONS, NAN, ONE_OFF, STOPS, InputError, after_the_break, check_company,
-                       check_events, check_options, not_under_zero, round_half_up, season, sum_of, wages_gone_with)
+                       check_events, check_options, not_under_zero, owner_takes, payroll_cut_of, round_half_up, season,
+                       sum_of, wages_gone_with)
 
 
 class Fast:
@@ -46,10 +47,11 @@ class Fast:
         fixed_day = (co["payroll_month"] + co["rent_month"] + co["other_fixed_month"]
                      + co["owner_month"] + co["tax_month"]) / DAYS_PER_MONTH
         self.once = np.zeros(H)                              # payments of known date
-        self.once[0] += self.options["one_off_day_0"]
+        self.once[0] += self.options["protection_one_off"]
         for day, amount in co["scheduled"]:
             if day < H:
                 self.once[day] += amount
+        self.owner = {t: owner_takes(co, t) for t in self.pay_days}                  # 13.1
         self.wages_move = any(c["payroll_share"] > 0 for c in co["customers"])
         line = co["line"]
         self.react_below = min(30 * fixed_day, 0.5 * (co["cash"] + line["limit"] - line["drawn"]))
@@ -104,7 +106,7 @@ class Fast:
         level = path[self.month_of]                          # the demand without the season
         demand = self.normal_day * level
         ops, ops_without = np.ones(H), np.ones(H)
-        insured_stops = []                                   # (first day, place in the list, type, from, until, factor)
+        insured_stops = []                                   # (first day, place in the order of 13.4, type, from, until, factor)
         by_customer = {}
         extra_in = np.zeros(H + 91 + insurance["credit_wait_days"])     # insurance received less one-off costs
         extra_in[:H] -= self.once
@@ -199,18 +201,19 @@ class Fast:
         H, co = self.H, self.co
         opening, line = co["cash"], co["line"]
         cash, limit, drawn = opening, line["limit"], line["drawn"]
-        keep_payroll = not_under_zero(1 - co["can_cut"]["payroll"])
+        payroll_cut = None                                   # known on the day the cuts start (13.2)
         keep_other = not_under_zero(1 - co["can_cut"]["other"])
         lag = max(1, co["can_cut"]["lag_days"])
-        severance = co["payroll_month"] * co["can_cut"]["payroll"]
         react_below, grace_days = self.react_below, self.options["grace_days"]
-        protection, keep_going = self.options["protection_month"], self.options["keep_going"]
+        protection, keep_going = self.options["protection_yearly"] / 12, self.options["keep_going"]
         reacts_on, short, broke, last_day = None, 0, None, H - 1
         min_cash = min_room = math.inf
         min_cash_day = min_room_day = None
-        cash_series, drawn_series = [NAN] * H, [NAN] * H
+        cash_series, drawn_series, limit_series = [NAN] * H, [NAN] * H, [NAN] * H
         for t in range(H):
             at_start = drawn
+            if t == reacts_on:
+                payroll_cut = payroll_cut_of(self.options, co, t)
             for part in cuts.get(t, ()):
                 remains = limit * part
                 limit = max(remains, at_start)
@@ -228,12 +231,12 @@ class Fast:
                 if self.wages_move:
                     payroll *= self._payroll_kept(events, t)
                 if reacts_on is not None and t >= reacts_on:
-                    cash -= payroll * keep_payroll + co["other_fixed_month"] * growth[t] * keep_other
+                    cash -= payroll * not_under_zero(1 - payroll_cut) + co["other_fixed_month"] * growth[t] * keep_other
                 else:
-                    cash -= payroll + co["other_fixed_month"] * growth[t] + co["owner_month"] + co["tax_month"]
+                    cash -= payroll + co["other_fixed_month"] * growth[t] + self.owner[t] + co["tax_month"]
                 cash -= co["rent_month"] + self.loans[t // 30] + at_start * rate / 12 + protection
             if t == reacts_on:
-                cash -= severance
+                cash -= co["payroll_month"] * payroll_cut
             for remains in dues.get(t, ()):
                 above = drawn - remains if drawn > remains else 0.0
                 cash -= above
@@ -257,6 +260,7 @@ class Fast:
                 min_room, min_room_day = room, t
             cash_series[t] = cash
             drawn_series[t] = drawn
+            limit_series[t] = limit
             if cash < -1e-9:
                 short += 1
                 if short >= grace_days and broke is None:
@@ -269,9 +273,10 @@ class Fast:
         out = {
             "broke": broke, "min_cash": min_cash, "min_cash_day": min_cash_day,
             "min_room": min_room, "min_room_day": min_room_day,
-            "cash": cash_series, "drawn": drawn_series,
+            "cash": cash_series, "drawn": drawn_series, "limit": limit_series,
             "sales_total": float(sales[:last_day + 1].sum()),
             "reacted": reacts_on if reacts_on is not None and reacts_on <= last_day else None,
+            "payroll_cut": payroll_cut,
             "last_day": last_day,
         }
         if keep_going:

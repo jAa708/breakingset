@@ -382,8 +382,8 @@ class Edges(Close):
         self.assertEqual(run(c)["reacted"], 59 + 15)
         # Under it, not on it: of 2,000 in cash, a cost of 1,000 on day 0 leaves exactly the half; 1,001 leaves less.
         c = base(revenue_per_day=0, cash=2000, can_cut={"payroll": 0, "other": 0, "lag_days": 5})
-        self.assertIsNone(run(c, H=29, opts={"one_off_day_0": 1000})["reacted"])
-        self.assertEqual(run(c, H=29, opts={"one_off_day_0": 1001})["reacted"], 5)
+        self.assertIsNone(run(c, H=29, opts={"protection_one_off": 1000})["reacted"])
+        self.assertEqual(run(c, H=29, opts={"protection_one_off": 1001})["reacted"], 5)
 
     def test_room(self):
         # The line cut of the test above: 15,000 until day 9, 5,000 from day 10 (the limit falls to what is drawn),
@@ -400,7 +400,7 @@ class Edges(Close):
 
     def test_one_off_cost_of_day_0(self):
         # P1: paid on day 0 like any other one-off cost; the opening cash is still 100,000.
-        r = run(base(), opts={"one_off_day_0": 3000})
+        r = run(base(), opts={"protection_one_off": 3000})
         self.close(r["cash"][0], 97500)
         self.closing(r, 135500)
 
@@ -425,9 +425,12 @@ class Edges(Close):
         self.closing(run(c, event("supplier_fails", 100, "S1", duration=20)), 138500 - 1800)
 
     def test_factor_never_under_0(self):
-        # Shares above 1 stop everything, no negative sales: 10 days x 1,000 x 0.5.
-        self.closing(run(base(), event("premises_stop", 100, duration=10, share=1.7)), 133500)
-        self.closing(run(base(), event("demand_fall", 100, size=3, duration=10)), 133500)
+        # Everything stops, no negative sales: 10 days x 1,000 x 0.5. Above 1 it is an error since version 1.4 (13.5).
+        self.closing(run(base(), event("premises_stop", 100, duration=10, share=1)), 133500)
+        self.closing(run(base(), event("demand_fall", 100, size=1, duration=10)), 133500)
+        for bad in (event("premises_stop", 100, duration=10, share=1.7), event("demand_fall", 100, size=3, duration=10)):
+            with self.assertRaises(InputError):
+                run(base(), bad)
 
     def test_bad_input_is_an_error(self):
         for change in ({"cash": -1}, {"revenue_per_day": float("nan")}, {"payroll_month": float("inf")},

@@ -14,7 +14,8 @@ A bare list of blows is accepted too.
 import math
 
 from .rng import u, z
-from .simulate import DAYS_PER_MONTH, InputError, check_company, round_half_up
+from .simulate import (DAYS_PER_MONTH, InputError, _list, _object, _optional, _share, check_company, check_ids,
+                       round_half_up)
 
 # company_context (B2). An unknown name is an error; a missing one takes the typical value of the library.
 CONTEXT_SHARE = {"cyberattack": "systems_share", "key_person": "key_person_share", "premises_stop": "premises_share"}
@@ -40,11 +41,24 @@ def _travels(raw):
 
 
 def check_context(context):
-    context = context or {}
+    """B2 and 13.5: names, shares from 0 to 1, ids of the channels. None is a context with nothing in it."""
+    context = _object({} if context is None else context, "company_context")
     unknown = set(context) - {CONTEXT_CHANNELS, *CONTEXT_SHARE.values()}
     if unknown:
         raise InputError(f"company_context: unknown names {sorted(unknown)}")
+    for name in CONTEXT_SHARE.values():
+        _share(_optional(context, name, 0.0), f"company_context {name}")
+    for channel in check_ids(_list(_optional(context, CONTEXT_CHANNELS, []), "channels"), "channels"):
+        _share(channel.get("share"), f"channel {channel['id']} share")
     return context
+
+
+def check_channels(events, context):
+    """13.7: a closed channel has to be one of the context."""
+    known = {channel["id"] for channel in check_context(context).get(CONTEXT_CHANNELS) or []}
+    for e in events:
+        if e["type"] == "channel_closed" and e["target"] not in known:
+            raise InputError(f"channel_closed: unknown channel {e['target']!r}")
 
 
 def build_blows(company, context, library):
@@ -135,8 +149,9 @@ def first_day(uniform, rate):
 
 
 def event_of(blow, day, size, duration):
-    return {"type": blow["type"], "target": blow["target"], "day": day, "size": size,
-            "duration": duration, "share": blow["share"], "index": blow["index"], **blow.get("regain", {})}
+    """13.4: the event takes the index of its blow, so that a search may try the blows in any order."""
+    return {"type": blow["type"], "target": blow["target"], "day": day, "size": size, "duration": duration,
+            "share": blow["share"], "index": blow["index"], "blow_index": blow["index"], **blow.get("regain", {})}
 
 
 def path_events(blows, seed, path, H=365):

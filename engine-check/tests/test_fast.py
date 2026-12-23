@@ -34,7 +34,7 @@ class SameNumbers(unittest.TestCase):
             company, events, path = random_case(seed, hard=seed % 2 == 1)
             rng = random.Random(seed + 10 ** 6)
             H = rng.choice([365, 365, 365, 200, 61, 30])
-            opts = {"grace_days": rng.choice([10, 10, 1, 5, 30]), "one_off_day_0": rng.choice([0, 0, 700.5])}
+            opts = {"grace_days": rng.choice([10, 10, 1, 5, 30]), "protection_one_off": rng.choice([0, 0, 700.5])}
             if rng.random() < 0.1:
                 company["line"]["drawn"] = company["line"]["limit"] * 1.5        # S9
             r = self.same(company, events, path, H, opts, seed)

@@ -1,0 +1,489 @@
+[
+ {
+  "name": "seed 413, case 5: customer_late(c0)",
+  "target": "c0",
+  "start": 0,
+  "limit": 178.5,
+  "company": {
+   "name": "random",
+   "sector": "",
+   "currency": "X",
+   "start_day": 330,
+   "revenue_per_day": 11480.093097268813,
+   "season": [
+    1.7853473229094587,
+    1.2539772959784277,
+    0.7987445419512982,
+    0.8535530417704955,
+    0.9485478572878965,
+    0.5470935609980845,
+    1.414734212960832,
+    1.309737434388551,
+    0.9441019651718447,
+    0.6572267615264074,
+    1.3382199957656324,
+    1.7156041405273195
+   ],
+   "cash": 292277.03922743036,
+   "customers": [
+    {
+     "id": "c0",
+     "name": "c0",
+     "share": 0.3010566827415718,
+     "crowd": false,
+     "pays_in_days": 30,
+     "payroll_share": 0.6032008666637159
+    },
+    {
+     "id": "c1",
+     "name": "c1",
+     "share": 0.7570406940761926,
+     "crowd": false,
+     "pays_in_days": -1,
+     "payroll_share": 0.16677938107053833
+    }
+   ],
+   "suppliers": [
+    {
+     "id": "s0",
+     "name": "s0",
+     "cost_rate": 0.07713872536720773,
+     "paid_in_days": 30,
+     "stops_share": 1,
+     "buffer_days": 17,
+     "replace_days": 36,
+     "stock_days": 0
+    },
+    {
+     "id": "s1",
+     "name": "s1",
+     "cost_rate": 0.22017752623408612,
+     "paid_in_days": 90,
+     "stops_share": 1,
+     "buffer_days": 6,
+     "replace_days": 14,
+     "stock_days": 365
+    },
+    {
+     "id": "s2",
+     "name": "s2",
+     "cost_rate": 0.14710688069162528,
+     "paid_in_days": 60,
+     "stops_share": 1,
+     "buffer_days": 9,
+     "replace_days": 65,
+     "stock_days": 365
+    }
+   ],
+   "other_variable_rate": 0.09183810460301685,
+   "payroll_month": 71805.71243522917,
+   "rent_month": 7940.5119515508095,
+   "other_fixed_month": 19338.330078196468,
+   "owner_month": 17059.452323354006,
+   "loans": [
+    {
+     "id": "l0",
+     "balance": 1,
+     "payment_month": 9960.320815369745,
+     "months_left": 13
+    }
+   ],
+   "line": {
+    "limit": 209655.20018887168,
+    "drawn": 47329.522761186105,
+    "rate_year": 0.23179903247764552
+   },
+   "can_cut": {
+    "payroll": 0.2849881351308816,
+    "other": 0.39580561281413756,
+    "lag_days": 24,
+    "notice_days": 30
+   },
+   "insurance": {
+    "credit_cover": 0,
+    "interruption_cover": 0.6,
+    "interruption_wait_days": 1,
+    "cyber_cover": 0.5,
+    "credit_wait_days": 90,
+    "cyber_interruption_cover": 0.9
+   },
+   "grow_costs": 0,
+   "tax_month": 14018.510981411964,
+   "scheduled": [
+    {
+     "day": 114,
+     "amount": 66232.45626319552
+    },
+    {
+     "day": 331,
+     "amount": 22380.435041664256
+    }
+   ],
+   "owner_keeps": [
+    17059.452323354006,
+    8529.726161677003,
+    8529.726161677003
+   ]
+  },
+  "context": {},
+  "library": [
+   {
+    "type": "customer_late",
+    "r": 1.363984520578148,
+    "size": {
+     "median": 25,
+     "bad": 70,
+     "max": 180
+    },
+    "duration": {
+     "median": 60,
+     "bad": 180
+    },
+    "share": 0,
+    "travels_with": {
+     "customer_lost": 0.2
+    }
+   }
+  ],
+  "opts": {
+   "H": 365,
+   "grace_days": 3,
+   "keep_going": true,
+   "paths": 2,
+   "seed": 1
+  }
+ },
+ {
+  "name": "seed 411, case 1: customer_late(c2)",
+  "target": "c2",
+  "start": 0,
+  "limit": 26.5,
+  "company": {
+   "name": "random",
+   "sector": "",
+   "currency": "X",
+   "start_day": 172,
+   "revenue_per_day": 2749.5927570029708,
+   "season": [
+    0.3442499716484358,
+    1.0528273675726199,
+    0.9986999316234522,
+    1.9078941029226195,
+    0.9886382355408536,
+    0.6302122984655171,
+    0.4731421276045801,
+    1.8081160254666242,
+    1.7974715256424736,
+    0.9256162522891214,
+    1.8185503302116408,
+    0.9865201358328939
+   ],
+   "cash": 60774.998780427224,
+   "customers": [
+    {
+     "id": "c0",
+     "name": "c0",
+     "share": 0.8989809957914128,
+     "crowd": false,
+     "pays_in_days": 120,
+     "payroll_share": 0.4266517133476325
+    },
+    {
+     "id": "c1",
+     "name": "c1",
+     "share": 0.6693249747605547,
+     "crowd": false,
+     "pays_in_days": 90,
+     "payroll_share": 0.3499881302685001
+    },
+    {
+     "id": "c2",
+     "name": "c2",
+     "share": 0.6802646845357038,
+     "crowd": false,
+     "pays_in_days": 400,
+     "payroll_share": 0
+    },
+    {
+     "id": "c3",
+     "name": "c3",
+     "share": 0.9471212743182266,
+     "crowd": false,
+     "pays_in_days": 45,
+     "payroll_share": 0.12048647140658206
+    }
+   ],
+   "suppliers": [
+    {
+     "id": "s0",
+     "name": "s0",
+     "cost_rate": 0.24659259104191633,
+     "paid_in_days": 0,
+     "stops_share": 1,
+     "buffer_days": 5,
+     "replace_days": 92,
+     "stock_days": 1
+    },
+    {
+     "id": "s1",
+     "name": "s1",
+     "cost_rate": 0.1670742087293401,
+     "paid_in_days": 30,
+     "stops_share": 0.7,
+     "buffer_days": 15,
+     "replace_days": 70,
+     "stock_days": 1
+    },
+    {
+     "id": "s2",
+     "name": "s2",
+     "cost_rate": 0.16259121821619169,
+     "paid_in_days": 60,
+     "stops_share": 0.7,
+     "buffer_days": 22,
+     "replace_days": 66,
+     "stock_days": 0
+    }
+   ],
+   "other_variable_rate": 0.1889869163065061,
+   "payroll_month": 20012.102828523897,
+   "rent_month": 4676.901952810001,
+   "other_fixed_month": 2131.1546077772286,
+   "owner_month": 1113.8904411847773,
+   "loans": [
+    {
+     "id": "l0",
+     "balance": 1,
+     "payment_month": 1656.5682701829176,
+     "months_left": 1
+    }
+   ],
+   "line": {
+    "limit": 50214.43772476675,
+    "drawn": 16891.25629445656,
+    "rate_year": 0.08382592059524924
+   },
+   "can_cut": {
+    "payroll": 0.3185085756760952,
+    "other": 0.34495395333537976,
+    "lag_days": 44,
+    "notice_days": 0
+   },
+   "insurance": {
+    "credit_cover": 0.8,
+    "interruption_cover": 1,
+    "interruption_wait_days": 3,
+    "cyber_cover": 0,
+    "credit_wait_days": 90,
+    "cyber_interruption_cover": 0.9
+   },
+   "grow_costs": 0.30430387524400393,
+   "tax_month": 0,
+   "scheduled": [
+    {
+     "day": 300,
+     "amount": 2331.7856756452843
+    },
+    {
+     "day": 280,
+     "amount": 5495.359512496785
+    }
+   ],
+   "owner_keeps": [
+    556.9452205923886,
+    1113.8904411847773,
+    1113.8904411847773,
+    0.0,
+    1113.8904411847773,
+    556.9452205923886,
+    556.9452205923886,
+    1113.8904411847773,
+    0.0,
+    1113.8904411847773
+   ]
+  },
+  "context": {},
+  "library": [
+   {
+    "type": "customer_late",
+    "r": 0.8176147150933346,
+    "size": {
+     "median": 25,
+     "bad": 70,
+     "max": 180
+    },
+    "duration": {
+     "median": 60,
+     "bad": 180
+    },
+    "share": 0,
+    "travels_with": {
+     "customer_lost": 0.2
+    }
+   }
+  ],
+  "opts": {
+   "H": 365,
+   "grace_days": 10,
+   "keep_going": false,
+   "paths": 2,
+   "seed": 1
+  }
+ },
+ {
+  "name": "ts_stress_22, case 0: demand_fall(None), whose largest size only breaks it on another start",
+  "type": "demand_fall",
+  "target": null,
+  "start": 0,
+  "limit": 0.6595867574214936,
+  "company": {
+   "name": "Example 0",
+   "sector": "Synthetic",
+   "currency": "USD",
+   "start_day": 255,
+   "revenue_per_day": 1882,
+   "season": [
+    0.6,
+    1.6,
+    0.4,
+    1.6,
+    1.1,
+    0.4,
+    0.8,
+    1.6,
+    0.8,
+    0.9,
+    1.6,
+    1.2
+   ],
+   "cash": 59907,
+   "customers": [
+    {
+     "id": "c0",
+     "name": "Example account",
+     "share": 0.6815678840561304,
+     "pays_in_days": 57,
+     "crowd": false,
+     "payroll_share": 0.40821221838705246
+    },
+    {
+     "id": "c1",
+     "name": "Example subscribers",
+     "share": 0.31843211594386955,
+     "pays_in_days": -63,
+     "crowd": false,
+     "payroll_share": 0.19656796144554392
+    }
+   ],
+   "suppliers": [
+    {
+     "id": "s0",
+     "name": "Example supplier 0",
+     "cost_rate": 0.10057732277782634,
+     "paid_in_days": 51,
+     "stops_share": 0.7388386968174018,
+     "buffer_days": 1,
+     "replace_days": 22,
+     "stock_days": 103
+    },
+    {
+     "id": "s1",
+     "name": "Example supplier 1",
+     "cost_rate": 0.1232544404338114,
+     "paid_in_days": 19,
+     "stops_share": 0.8064532410469837,
+     "buffer_days": 12,
+     "replace_days": 21,
+     "stock_days": 15
+    }
+   ],
+   "other_variable_rate": 0.09,
+   "payroll_month": 21970,
+   "rent_month": 2823,
+   "other_fixed_month": 1882,
+   "owner_month": 665,
+   "loans": [
+    {
+     "id": "l0",
+     "balance": 28367,
+     "payment_month": 430,
+     "months_left": 4
+    }
+   ],
+   "line": {
+    "limit": 11872,
+    "drawn": 16255,
+    "rate_year": 0.05
+   },
+   "can_cut": {
+    "payroll": 0.03,
+    "other": 0.51,
+    "lag_days": 12,
+    "notice_days": 8
+   },
+   "insurance": {
+    "credit_cover": 0.32681673852493986,
+    "interruption_cover": 0,
+    "interruption_wait_days": 3,
+    "cyber_cover": 0,
+    "credit_wait_days": 87,
+    "cyber_interruption_cover": 0.5820432634325698
+   },
+   "grow_costs": 0.12879571119556205,
+   "tax_month": 2084,
+   "scheduled": [
+    {
+     "day": 87,
+     "amount": 4991
+    },
+    {
+     "day": 87,
+     "amount": 2144
+    },
+    {
+     "day": 217,
+     "amount": 4456
+    },
+    {
+     "day": 25,
+     "amount": 1907
+    },
+    {
+     "day": 205,
+     "amount": 1097
+    },
+    {
+     "day": 269,
+     "amount": 2012
+    }
+   ]
+  },
+  "context": {},
+  "library": [
+   {
+    "type": "demand_fall",
+    "r": 0.2388575313903857,
+    "size": {
+     "median": 0.15,
+     "bad": 0.33,
+     "max": 0.75
+    },
+    "duration": {
+     "median": 60,
+     "bad": 140
+    },
+    "share": 0,
+    "travels_with": {
+     "customer_late": 0.12
+    }
+   }
+  ],
+  "opts": {
+   "H": 365,
+   "grace_days": 8,
+   "keep_going": true,
+   "paths": 2,
+   "seed": 1
+  }
+ }
+]

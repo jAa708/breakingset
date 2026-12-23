@@ -305,7 +305,7 @@ class Protect(unittest.TestCase):
     def test_cost_is_paid(self):
         ev = Evaluator(bakery(), CONTEXT, LIBRARY, shop(), paths=1)
         company, opts, _ = ev.changed((1, 0, 0, 1, 0))
-        self.assertEqual((company["rent_month"], opts["protection_month"], opts["one_off_day_0"]), (7000, 4500 / 12, 1000))
+        self.assertEqual((company["rent_month"], opts["protection_yearly"], opts["protection_one_off"]), (7000, 4500, 1000))
         self.assertEqual(company["cash"], 120000)
         self.assertEqual((ev.yearly((1, 0, 0, 1, 0)), ev.cost((1, 0, 0, 1, 0))), (4500, 5500))
         self.assertEqual(ev.company, bakery())               # the original is not touched
@@ -315,11 +315,11 @@ class Protect(unittest.TestCase):
         # the room is 12,050). A cost of 100 on day 0 and 100 a month leave 11,900 on day 29 and the threshold where it was.
         c = base(revenue_per_day=0, cash=24100, can_cut={"payroll": 0, "other": 0, "lag_days": 0})
         self.assertIsNone(run(c, H=30)["reacted"])
-        r = run(c, H=59, opts={"one_off_day_0": 100, "protection_month": 100})
+        r = run(c, H=59, opts={"protection_one_off": 100, "protection_yearly": 1200})
         self.assertAlmostEqual(r["cash"][0], 24000)
         self.assertAlmostEqual(r["cash"][29], 11900)
         self.assertIsNone(r["reacted"])                      # 11,900 > 11,827.5; with the 100 inside it would be 11,926
-        r = run(c, H=59, opts={"one_off_day_0": 100, "protection_month": 200})
+        r = run(c, H=59, opts={"protection_one_off": 100, "protection_yearly": 2400})
         self.assertEqual(r["reacted"], 30)
 
     def test_what_adds_nothing_is_not_taken(self):

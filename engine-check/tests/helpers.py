@@ -41,8 +41,11 @@ def idle(**changes):
 
 
 def event(kind, day, target=None, size=None, duration=1, share=0.0):
-    """No size = 0, and the whole line in a credit cut."""
-    return {"type": kind, "target": target, "day": day, "size": size, "duration": duration, "share": share}
+    """No size = null, which is 0. In a credit cut the size is left out, which is the whole line (13.7)."""
+    out = {"type": kind, "target": target, "day": day, "size": size, "duration": duration, "share": share}
+    if kind == "credit_cut" and size is None:
+        del out["size"]
+    return out
 
 
 def run(company, *events, path=None, H=365, opts=None):
@@ -140,6 +143,8 @@ def random_events(rng, company, how_many=8, H=365):
             target = rng.choice(company["suppliers"])["id"]
         if kind == "input_price" and company["suppliers"] and rng.random() < 0.7:
             target = rng.choice(company["suppliers"])["id"]
+        if kind == "channel_closed":
+            target = "web"
         events.append(event(kind, rng.randint(0, H + 5), target, rng.uniform(*sizes[kind]), rng.randint(1, 200),
                             rng.random()))
     return events
@@ -167,7 +172,49 @@ def add_extras(rng, company, events):
         if e["type"] == "customer_lost" and rng.random() < 0.7:
             e["regain"], e["regain_days"] = rng.random(), rng.choice([0, 20, 90, 365])
     return {"grace_days": rng.choice([3, 10, 20]), "keep_going": rng.random() < 0.5,
-            "one_off_day_0": some(month * 0.05), "protection_month": some(month * 0.01)}
+            "protection_one_off": some(month * 0.05), "protection_yearly": some(month * 0.12)}
+
+
+def add_v14(rng, company, events, H=365, everything=False):
+    """Section 13, some in each case or all of it. Returns the events, in another order, the cut of the wages by day (or
+    None), and what was put in."""
+    month, put = company["revenue_per_day"] * 30.4375, []
+
+    def some(name):
+        if everything or rng.random() < 0.3:
+            put.append(name)
+            return True
+
+    events, owner = list(events), company["owner_month"]
+    if some("owner_keeps"):
+        company["owner_keeps"] = [rng.choice([0, owner, owner * rng.random()]) for _ in range(rng.randint(1, 12))]
+    if some("two credit cuts"):
+        company["line"]["drawn"] = company["line"]["limit"] * rng.choice([0, 0.5, 1]) * rng.random()
+        first = rng.randint(0, 250)
+        for day in (first, first + rng.choice([0, 0, 10, 59, 60, 61, 100])):
+            events.append(event("credit_cut", day, size=rng.choice([1, rng.random(), rng.random(), rng.random()])))
+    if some("same day"):
+        day, who = rng.randint(0, 250), rng.choice(company["customers"])["id"]
+        company["insurance"].update(interruption_cover=rng.choice([0, 0.6, 1]), cyber_interruption_cover=rng.choice([0, 0.3, 0.9]))
+        lost = lambda: dict(event("customer_lost", day, who, rng.random()), regain=rng.random(),
+                            regain_days=rng.choice([0, 20, 90]))
+        late = lambda: event("customer_late", day, who, rng.uniform(0, 90), rng.randint(1, 200))
+        stop = lambda kind: event(kind, day, None, rng.uniform(0, 40), rng.randint(5, 200), rng.random())
+        groups = [[lost(), lost()], [lost(), late()], [stop("premises_stop"), stop("cyberattack")],
+                  [event("credit_cut", day, size=rng.random()), event("credit_cut", day, size=rng.random())]]
+        for group in rng.sample(groups, rng.randint(1, 4)):
+            events += group
+        places = rng.sample(range(200), len(events))
+        for e, index in zip(events, places):
+            e["blow_index"] = index
+        kind = rng.random()
+        if kind < 0.1:                                       # two halves of a blow: the same index
+            events[-1]["blow_index"] = events[-2]["blow_index"]
+        elif kind < 0.2:                                     # one that does not say it: its place in the list
+            del events[rng.randrange(len(events))]["blow_index"]
+        rng.shuffle(events)
+    table = [rng.random() for _ in range(H)] if some("payroll_cut_on") else None
+    return events, table, put
 
 
 def random_case(seed, hard=False, extras=False):
