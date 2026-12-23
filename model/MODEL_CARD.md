@@ -30,7 +30,7 @@ JSON (`measure/length.mjs`).
 | Graph for the browser | `onnx-community/Qwen3-0.6B-ONNX-OPT`, revision 4799e65559, with the trained weights put in its place |
 | Runs with | transformers.js 4.3.2 (Apache-2.0) and ONNX Runtime Web (MIT), both served from our own folder |
 | Data | `data/RECIPE.md`. All companies are invented. Helped by Gemma 4 E4B and Qwen4 35B (both Apache-2.0) for the sentences, never for the figures |
-| Measures | `RESULTS.md` |
+| Measures | Sealed exam of 60 businesses, run once: 79.7 % of the facts right [74.4, 84.6], 4.2 % of what it writes wrong and 9.7 % not said by the owner. Without the sector: 80.3 %, 1.9 % and 10.8 %. The rest, in `RESULTS.md` |
 
 ## Needs
 A browser with WebGPU and half precision (`shader-f16`), and about 2 GB of free memory. The integrated graphics of an ordinary laptop are enough. The worker says which of these is missing; the page then offers the form.

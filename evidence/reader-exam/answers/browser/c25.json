@@ -1,0 +1,30 @@
+{
+ "customers": [
+  {
+   "name": "Horta do Brejume",
+   "amount": {
+    "v": 34,
+    "unit": "percent",
+    "quote": "A cooperativa Horta do Brejume responde por 34% do faturamento e paga em dois meses"
+   },
+   "pays_in": {
+    "v": 2,
+    "unit": "months",
+    "quote": "A cooperativa Horta do Brejume responde por 34% do faturamento e paga em dois meses"
+   }
+  },
+  {
+   "name": "Cascalho Nuviante",
+   "amount": {
+    "v": 29000,
+    "unit": "month",
+    "quote": "fica em 29 mil mensais"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "construction"
+}

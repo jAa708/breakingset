@@ -2,10 +2,22 @@
 
 For the author of `web/`. A working example of everything below: `model/demo/index.html` (`node model/measure/site.mjs --files FILES`, then http://127.0.0.1:8942/).
 
+## Where to offer it: after the form, as a helper
+The sealed exam decided it (`EXAM_PLAN.md`, second row): 80 right and 2 wrong of every 100 without the sector, and 11 of every 100 lines do not match what the owner said. So it is not the first way in and not «Read on this computer» in large letters: the form goes first, and this fills in part of it.
+Show `SAY.exam` and `SAY.examMore` beside the offer and again above what it filled in. What it fills in is not accepted until the person has seen it: each line with its quote, and one click to take it out.
+
+## What to ask about what it filled in
+From the mistakes of the exam (`RESULTS.md`), in this order. The sentences are in `src/texts.js`.
+1. **Total sales, always**, filled in or empty (`SAY.sales`): missing or wrong in 13 of 55. Do not run the stress test with a figure of sales that the person has not confirmed.
+2. **The sector, always**, with nothing chosen (`SAY.sector`).
+3. **Each loan** (`SAY.loan`): a rent, a fee or a customer can land there.
+4. **Each customer and supplier with an amount** (`SAY.who`), at least by making it easy to move one to the other list. Let the names be edited: they often carry a word too many.
+5. What `ai.read()` already gives: `conflicts` and `mentioned`.
+
 ## Three things that will bite
 1. **The heavy files must not enter the service worker.** `keeper()` in `web/build.ts` lists every file of `dist/` and its worker asks for all of them on the first visit. If the 309 MB are inside `dist/`, each visitor downloads them without asking.
    Leave the folder out of `FILES`, and let the `fetch` handler ignore it too. The reader keeps its own store (`reader-files …` in Cache Storage), which your `activate` does not touch because the name starts in another way.
-2. **Ask for the sector, with nothing chosen beforehand.** In the browser this model is right in 5 of 12 of the development cases; the sectors were all its wrong fields there. Take `draft.sector` out before using it. Do the same whatever `build-company` would do with it.
+2. **Ask for the sector, with nothing chosen beforehand.** It was right in 5 of 12 development cases and 44 of 60 in the exam, where 15 of its 25 wrong fields were sectors. Take `draft.sector` out before using it. Do the same whatever `build-company` would do with it.
 3. **Chrome on Windows gives the integrated graphics card, also on a laptop with a powerful one**, and the page cannot change it. The times to have in mind are those of the integrated card.
 
 ## What to copy
@@ -51,11 +63,11 @@ Only the reader job may use this door. It was trained for that alone: do not giv
 ## What the person sees
 All the sentences are in `src/texts.js` (`SAY` and `WHY`); change the words there. `BYTES` in `src/manifest.js` is the size to announce.
 
-1. Before anything: the offer with its size, never a download on its own. If `kept.complete`, no size: it is already there. If `kept.bytes` is not zero, «Go on with the download (… left)».
+1. After the form: the offer with its size, never a download on its own. If `kept.complete`, no size: it is already there. If `kept.bytes` is not zero, «Go on with the download (… left)».
 2. A bar with MB, and a way to pause. The person can go on using the page; closing it keeps every file that was complete.
 3. «Preparing the graphics card…», without a percentage.
 4. While it reads, the time that has passed. After about 40 s, `SAY.slow` with a way to stop and the form beside it.
-5. The result as any other reading of `ai.read()`: `conflicts` first (this model often gives both figures instead of choosing), then `mentioned`, then the form with each quote. **Say that it can be wrong**, with the figures of the exam (`EXAM_PLAN.md` says which sentence, by result).
+5. The result as any other reading of `ai.read()`: `conflicts` first (this model often gives both figures instead of choosing), then `mentioned`, then the form with each quote. **Say that it can be wrong**: `SAY.exam` and `SAY.examMore`.
 6. Somewhere quiet, «Delete the files from this computer».
 
 `noAI` stays as it is: when the reader cannot run, the way out is the form, which needs no model.

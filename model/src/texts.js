@@ -1,9 +1,13 @@
 // The sentences that the page shows about the reader, by code. {size} and {left} are filled by the page.
 export const SAY = {
-  offer: 'Read on this computer', offerSize: 'A small model runs on your own graphics card. It is downloaded once ({size}) and your browser keeps it. Your words are not sent anywhere.',
+  offer: 'Let a small model fill in part of it, on this computer', offerSize: 'A small model runs on your own graphics card. It is downloaded once ({size}) and your browser keeps it. Your words are not sent anywhere.',
   goOn: 'Go on with the download ({left} left)', downloading: 'Downloading: {loaded} of {size}', paused: 'Paused. What arrived is kept.', preparing: 'Preparing the graphics card…', ready: 'Ready. From here on, reading makes no request to any site.',
   notKept: 'This browser did not keep the files, so next time they are downloaded again.', reading: 'Reading on this computer…', restarted: 'The graphics card had to start again. Reading…', slow: 'This computer needs more time. You can wait, stop and use what has been read, or fill in the form.',
-  forget: 'Delete the files from this computer', sector: 'What does your business do? The small model often gets this wrong, so please choose it.',
+  // the words of the plan of the exam for its result (model/EXAM_PLAN.md, second row); the figures come from evidence/reader-exam/browser.json, «without the sector»
+  exam: 'It fills in part of the form and makes mistakes (80 right and 2 wrong of every 100 in our exam, without counting your trade, which it asks you). Check every line before going on.',
+  examMore: 'In the same exam, 11 of every 100 lines that it wrote do not match what the owner said: about half have the right figure under a name cut in another way, the rest put it in the wrong place.',
+  forget: 'Delete the files from this computer', sales: 'Is this the total of everything you sell? The small model sometimes misses it or takes another figure for it.', loan: 'Is this a loan that you pay back?',
+  who: 'Does this company buy from you, or do you buy from it?', sector: 'What does your business do? The small model often gets this wrong, so please choose it.',
 };
 // why it cannot run here, and the way out: the form always works and needs no model
 const FORM = ' The form does the same job without any model.';

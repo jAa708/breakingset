@@ -1,0 +1,38 @@
+{
+ "customers": [
+  {
+   "name": "Bracken Quay Kitchens",
+   "amount": {
+    "v": 144000,
+    "unit": "year",
+    "quote": "144000"
+   },
+   "pays_in": {
+    "v": 42,
+    "unit": "days",
+    "quote": "Bracken Quay Kitchens actually pays in six weeks"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "farming",
+ "currency": "NZD",
+ "payroll": {
+  "v": 18000,
+  "unit": "month",
+  "quote": "We spend about 18,000 a month on payroll"
+ },
+ "rent": {
+  "v": 1350,
+  "unit": "month",
+  "quote": "1,350 NZD a month is the signed rent after we took the second tunnel"
+ },
+ "sales": {
+  "v": 624000,
+  "unit": "year",
+  "quote": "624000"
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "customers": [
+  {
+   "name": "Hiraun Service Yard",
+   "amount": {
+    "v": 15,
+    "unit": "percent",
+    "quote": "Hiraun Service Yard se bikri ka pandrah percent aata hai"
+   },
+   "pays_in": {
+    "v": 20,
+    "unit": "days",
+    "quote": "payment woh bees din mein bhejte hain"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "repairs",
+ "currency": "INR",
+ "cash": {
+  "v": 450000,
+  "unit": "money",
+  "quote": "aaj cash available saade chaar lakh hai"
+ }
+}

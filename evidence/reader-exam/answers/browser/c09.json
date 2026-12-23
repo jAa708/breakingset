@@ -1,0 +1,45 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [
+  {
+   "name": "Shelving",
+   "payment": {
+    "v": 1080000,
+    "unit": "month",
+    "quote": "1.08 million JMD"
+   }
+  }
+ ],
+ "channels": [
+  {
+   "name": "Counter sales",
+   "share": {
+    "v": 40,
+    "unit": "percent",
+    "quote": "Counter sales are forty per cent of turnover here"
+   }
+  }
+ ],
+ "existing_protections": [],
+ "sector": "tourism",
+ "currency": "JMD",
+ "worst_months": [
+  7
+ ],
+ "premises_share": {
+  "v": 60,
+  "unit": "percent",
+  "quote": "so we lose about sixty per cent of sales without the shop"
+ },
+ "other_fixed": {
+  "v": 36000,
+  "unit": "month",
+  "quote": "We spend thirty-six thousand a month on the alarm monitoring and bookkeeping combined"
+ },
+ "sales": {
+  "v": 68000000,
+  "unit": "year",
+  "quote": "The sales number to put down is 68 million a year"
+ }
+}

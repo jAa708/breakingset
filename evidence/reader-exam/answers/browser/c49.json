@@ -1,0 +1,40 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Raalgir Supply",
+   "what": "Beej saf karne wali machine",
+   "amount": {
+    "v": 80000,
+    "unit": "month",
+    "quote": "unko 80 hazaar har mahine dete hain"
+   },
+   "replace_in": {
+    "v": 3,
+    "unit": "months",
+    "quote": "Agar supply band ho to doosri jaali set karne mein teen mahine lagenge"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "farming",
+ "currency": "INR",
+ "best_months": [
+  4
+ ],
+ "worst_months": [
+  8
+ ],
+ "payroll": {
+  "v": 650000,
+  "unit": "month",
+  "quote": "Har mahine salaries 6.5 lakh padti hain"
+ },
+ "sales": {
+  "v": 24000000,
+  "unit": "year",
+  "quote": "Pichhle saal ki total bikri 2.4 crore"
+ }
+}

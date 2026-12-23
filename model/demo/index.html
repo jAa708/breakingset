@@ -8,15 +8,16 @@
 </style>
 <h1>Reads your words on this computer</h1><p>A small model that runs on your own graphics card. The text below is not sent anywhere.</p>
 <p><button id="get" disabled>Read on this computer</button> <button id="pause" class="light" hidden>Pause the download</button> <button id="forget" class="light" hidden>Delete the files from this computer</button></p>
+<p id="exam"></p>
 <p id="state" role="status">Checking the graphics card…</p><progress id="bar" max="1" value="0" hidden></progress>
 <div class="two"><div><label for="words">What the owner says</label><textarea id="words">We are Tinder & Loaf, a small bakery in Orrindale, nine people with my cousin. The oven door still squeaks. We sell about 62,000 a month, all in CAD. The Marrow Street Hotel is a third of our sales and pays after 45 days. Flour comes from Pellwick Mill, 7,400 a month, and they give us three weeks. Wages are 21k a month, the rent was 3,900 a month, sorry, that was last year, it is 4,200 a month now. There is a loan for the oven, 1,150 a month and 26 months to go. In the bank we have 38,000 today. December is our best month.</textarea>
 <label for="table">Table (optional, pasted from a sheet)</label><textarea id="table"></textarea><p><button id="go" disabled>Read</button> <button id="stop" class="light" disabled>Stop</button> <button id="free" class="light" disabled>Free the memory</button></p></div>
 <div><table id="out" aria-live="polite"></table><p id="notes"></p></div></div>
 <script type="module">
-import { Reader } from '/src/reader.js'; import { BYTES } from '/src/manifest.js'; import { WHY } from '/src/texts.js';
+import { Reader } from '/src/reader.js'; import { BYTES } from '/src/manifest.js'; import { SAY, WHY } from '/src/texts.js';
 const $ = id => document.getElementById(id), MB = n => `${Math.round(n / 1e6)} MB`, w = new Reader({ files: new URL('/files/', location.href).href }); let kept = { bytes: 0, total: BYTES };
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-const state = s => { $('state').textContent = s; }; window.log = []; window.w = w;
+const state = s => { $('state').textContent = s; }; window.log = []; $('exam').textContent = `${SAY.exam} ${SAY.examMore}`; window.w = w;
 const row = (k, v, q) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td><td>${q || ''}</td></tr>`, fmt = n => `${n.v.toLocaleString('en')} ${n.unit}`;
 function show(m) {
   const d = m.draft, R = []; const num = (k, n, path) => { if (!n) return; const e = m.origin[path]?.exact || '', i = n.quote.toLowerCase().indexOf(e.toLowerCase()); R.push(row(k, fmt(n), i < 0 ? esc(n.quote) : esc(n.quote.slice(0, i)) + '<mark>' + esc(n.quote.slice(i, i + e.length)) + '</mark>' + esc(n.quote.slice(i + e.length)))); };

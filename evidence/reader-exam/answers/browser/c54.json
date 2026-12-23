@@ -1,0 +1,75 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [
+  {
+   "name": "Prüfverbund Fennklang",
+   "payment": {
+    "v": 120000,
+    "unit": "quarter",
+    "quote": "Für den Prüfverbund Fennklang sind es hundertzwanzigtausend je Quartal"
+   }
+  },
+  {
+   "name": "Messwagen",
+   "payment": {
+    "v": 2400,
+    "unit": "month",
+    "quote": "Aus dem Kredit für den Messwagen gehen 2.400 im Monat raus"
+   },
+   "months_left": {
+    "v": 19,
+    "unit": "months",
+    "quote": "Die Restlaufzeit beträgt neunzehn Monate"
+   },
+   "balance": {
+    "v": 43200,
+    "unit": "money",
+    "quote": "und der offene Saldo steht bei 43.200"
+   }
+  }
+ ],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "education",
+ "currency": "EUR",
+ "best_months": [
+  3
+ ],
+ "worst_months": [
+  7,
+  8
+ ],
+ "line": {
+  "limit": {
+   "v": 70000,
+   "unit": "money",
+   "quote": "Die Kreditlinie liegt bei siebzigtausend"
+  },
+  "drawn": {
+   "v": 12000,
+   "unit": "money",
+   "quote": "davon sind 12.000 gezogen"
+  },
+  "rate": {
+   "v": 6.2,
+   "unit": "percent",
+   "quote": "der Jahreszins der Linie beträgt 6,2 Prozent"
+  }
+ },
+ "payroll": {
+  "v": 84000,
+  "unit": "month",
+  "quote": "Die Gehälter kosten 84.000 monatlich"
+ },
+ "owner": {
+  "v": 5000,
+  "unit": "month",
+  "quote": "Ich entnehme 5.000 pro Monat"
+ },
+ "sales": {
+  "v": 1800000,
+  "unit": "year",
+  "quote": "Unser Umsatz liegt bei 1,8 Millionen im Jahr"
+ }
+}

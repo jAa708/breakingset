@@ -1,0 +1,46 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Roca Sietepuntas",
+   "what": "concreto",
+   "amount": {
+    "v": 210000,
+    "unit": "month",
+    "quote": "Roca Sietepuntas cobra 210 mil al mes por el concreto y le pagamos a treinta días"
+   },
+   "paid_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "Roca Sietepuntas cobra 210 mil al mes por el concreto y le pagamos a treinta días"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "construction",
+ "currency": "MXN",
+ "line": {
+  "limit": {
+   "v": 800000,
+   "unit": "money",
+   "quote": "El banco nos dejó una línea de crédito con tope de 800 mil y ahorita tengo dispuestos 290 mil"
+  },
+  "drawn": {
+   "v": 290000,
+   "unit": "money",
+   "quote": "El banco nos dejó una línea de crédito con tope de 800 mil y ahorita tengo dispuestos 290 mil"
+  },
+  "rate": {
+   "v": 17,
+   "unit": "percent",
+   "quote": "con tasa del 17 % anual"
+  }
+ },
+ "sales": {
+  "v": 1700000,
+  "unit": "month",
+  "quote": "Facturamos 1,7 millones de MXN al mes"
+ }
+}

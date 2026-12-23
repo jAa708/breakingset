@@ -1,0 +1,19 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "construction",
+ "currency": "ZAR",
+ "rent": {
+  "v": 31000,
+  "unit": "month",
+  "quote": "31k per month"
+ },
+ "sales": {
+  "v": 690000,
+  "unit": "month",
+  "quote": "690k per month"
+ }
+}

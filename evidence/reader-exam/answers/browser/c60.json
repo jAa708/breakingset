@@ -1,0 +1,36 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "repairs",
+ "currency": "GBP",
+ "line": {
+  "limit": {
+   "v": 8840,
+   "unit": "money",
+   "quote": "It definitely says 8,840 drawn and seven per cent annual interest"
+  },
+  "rate": {
+   "v": 7,
+   "unit": "percent",
+   "quote": "It definitely says 8,840 drawn and seven per cent annual interest"
+  }
+ },
+ "payroll": {
+  "v": 18300,
+  "unit": "month",
+  "quote": "Staff wages are 18,300 a month"
+ },
+ "rent": {
+  "v": 1600,
+  "unit": "month",
+  "quote": "The workshop rent is 1,600 a month"
+ },
+ "sales": {
+  "v": 400000,
+  "unit": "year",
+  "quote": "Sales run four hundred thousand a year"
+ }
+}

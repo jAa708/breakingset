@@ -1,0 +1,40 @@
+{
+ "customers": [
+  {
+   "name": "Floraria Jasmurim",
+   "amount": {
+    "v": 20,
+    "unit": "percent",
+    "quote": "A Floraria Jasmurim leva vinte por cento das vendas e paga em vinte e oito dias"
+   },
+   "pays_in": {
+    "v": 28,
+    "unit": "days",
+    "quote": "A Floraria Jasmurim leva vinte por cento das vendas e paga em vinte e oito dias"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "farming",
+ "currency": "BRL",
+ "best_months": [
+  9,
+  10
+ ],
+ "worst_months": [
+  1
+ ],
+ "rent": {
+  "v": 4800,
+  "unit": "month",
+  "quote": "Pago 4.800 por mês pelo arrendamento das estufas"
+ },
+ "sales": {
+  "v": 23000,
+  "unit": "month",
+  "quote": "A folha fica em 23 mil por mês"
+ }
+}

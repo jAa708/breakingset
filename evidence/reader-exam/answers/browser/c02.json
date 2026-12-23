@@ -1,0 +1,37 @@
+{
+ "customers": [
+  {
+   "name": "Vitrina Tambor",
+   "amount": {
+    "v": 4000000,
+    "unit": "month",
+    "quote": "Sí sé que a la gente de Vitrina Tambor le facturamos cuatro millones al mes"
+   },
+   "pays_in": {
+    "v": 15,
+    "unit": "days",
+    "quote": "esos pagan a los quince días porque pasan por aquí a recoger el sobre"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "food",
+ "currency": "COP",
+ "best_months": [
+  1,
+  12
+ ],
+ "payroll": {
+  "v": 18650000,
+  "unit": "month",
+  "quote": "18.650.000"
+ },
+ "rent": {
+  "v": 2300000,
+  "unit": "month",
+  "quote": "2.300.000"
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [
+  {
+   "name": "online shop",
+   "share": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "The online shop is the other 25 percent"
+   }
+  },
+  {
+   "name": "order server",
+   "share": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "we would lose a quarter of sales because the people who use the website can't buy there any more"
+   }
+  }
+ ],
+ "existing_protections": [],
+ "sector": "manufacturing",
+ "currency": "AUD",
+ "payroll": {
+  "v": 349000,
+  "unit": "month",
+  "quote": "The usual wages bill is 349k a month"
+ },
+ "cash": {
+  "v": 64000,
+  "unit": "money",
+  "quote": "We have 64,000 in cash at the bank"
+ },
+ "sales": {
+  "v": 3200000,
+  "unit": "quarter",
+  "quote": "we sell 3.2 million each quarter"
+ }
+}

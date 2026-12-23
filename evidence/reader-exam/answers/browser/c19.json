@@ -1,0 +1,73 @@
+{
+ "customers": [
+  {
+   "name": "Kufenhaus Nebelgrat",
+   "amount": {
+    "v": 420000,
+    "unit": "year",
+    "quote": "Unser Großkunde Kufenhaus Nebelgrat bringt 420.000 im Jahr"
+   },
+   "pays_in": {
+    "v": 42,
+    "unit": "days",
+    "quote": "also 42 Tage"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [
+  {
+   "name": "Fräserin",
+   "payment": {
+    "v": 6200,
+    "unit": "month",
+    "quote": "die Rate ist 6.200 im Monat"
+   },
+   "months_left": {
+    "v": 22,
+    "unit": "months",
+    "quote": "noch für zweiundzwanzig Monate"
+   }
+  }
+ ],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "manufacturing",
+ "currency": "CHF",
+ "best_months": [
+  9,
+  10
+ ],
+ "worst_months": [
+  1,
+  2
+ ],
+ "key_person": {
+  "role": "Fräserin",
+  "share": {
+   "v": 65,
+   "unit": "percent",
+   "quote": "An ihr hängen 65 Prozent vom Umsatz"
+  },
+  "replace_in": {
+   "v": 4,
+   "unit": "months",
+   "quote": "und eine geeignete Vertretung hätte ich frühestens in vier Monaten"
+  }
+ },
+ "payroll": {
+  "v": 71500,
+  "unit": "month",
+  "quote": "Die Lohnsumme beträgt 71.500 pro Monat"
+ },
+ "cash": {
+  "v": 83400,
+  "unit": "money",
+  "quote": "Was sofort verfügbar ist auf dem Konto sind 83.400"
+ },
+ "sales": {
+  "v": 1620000,
+  "unit": "year",
+  "quote": "es sind 1,62 Millionen pro Jahr"
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "customers": [
+  {
+   "name": "Thornpipe Estates",
+   "amount": {
+    "v": 20,
+    "unit": "percent",
+    "quote": "Thornpipe Estates accounts for one fifth of sales"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "construction",
+ "currency": "NZD",
+ "payroll": {
+  "v": 264000,
+  "unit": "month",
+  "quote": "Wages run 264,000 a month"
+ },
+ "sales": {
+  "v": 125000,
+  "unit": "week",
+  "quote": "We turn over roughly 125,000 NZD a week"
+ }
+}

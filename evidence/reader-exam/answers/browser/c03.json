@@ -1,0 +1,49 @@
+{
+ "customers": [
+  {
+   "name": "Mercearia Gomo Torto",
+   "amount": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "A Mercearia Gomo Torto fica com um quarto das vendas e paga em dez dias"
+   },
+   "pays_in": {
+    "v": 10,
+    "unit": "days",
+    "quote": "A Mercearia Gomo Torto fica com um quarto das vendas e paga em dez dias"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "food",
+ "currency": "BRL",
+ "best_months": [
+  6
+ ],
+ "worst_months": [
+  2
+ ],
+ "premises_share": {
+  "v": 80,
+  "unit": "percent",
+  "quote": "sem ela para oitenta por cento da venda"
+ },
+ "rent": {
+  "v": 1100,
+  "unit": "month",
+  "quote": "Nossa sala custa mil e cem por mês de aluguel"
+ },
+ "cash": {
+  "v": 3000,
+  "unit": "money",
+  "quote": "Temos três mil no caixa agora"
+ },
+ "sales": {
+  "v": 12000,
+  "unit": "month",
+  "quote": "A gente vende doze mil por mês"
+ }
+}

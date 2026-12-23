@@ -1,0 +1,61 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Waspthread Fuels",
+   "what": "diesel",
+   "amount": {
+    "v": 755000,
+    "unit": "quarter",
+    "quote": "755,000 per quarter at 15 days"
+   },
+   "paid_in": {
+    "v": 15,
+    "unit": "days",
+    "quote": "755,000 per quarter at 15 days"
+   },
+   "replace_in": {
+    "v": 2,
+    "unit": "months",
+    "quote": "and replacing them would take two months"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "transport",
+ "currency": "USD",
+ "line": {
+  "limit": {
+   "v": 900000,
+   "unit": "money",
+   "quote": "Our revolving line is capped at 900k"
+  },
+  "drawn": {
+   "v": 318000,
+   "unit": "money",
+   "quote": "drawn down by 318k"
+  },
+  "rate": {
+   "v": 8,
+   "unit": "percent",
+   "quote": "with interest at eight percent"
+  }
+ },
+ "payroll": {
+  "v": 950000,
+  "unit": "month",
+  "quote": "Gross sales are 2.1 million USD per month and the payroll runs at 950k a month"
+ },
+ "rent": {
+  "v": 48000,
+  "unit": "month",
+  "quote": "We lease the main yard for 48 grand a month"
+ },
+ "sales": {
+  "v": 2100000,
+  "unit": "month",
+  "quote": "Gross sales are 2.1 million USD per month and the payroll runs at 950k a month"
+ }
+}

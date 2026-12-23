@@ -18,6 +18,8 @@ bankruptcy within 12 months (in six, a main subsidiary did). Test years 2022, 20
 7. The AI never writes a result: the engine does (tests in `ai/tests/`). The adversary proposes sizes and days, inside the range of the library, and the page says so.
 8. «On a sealed exam of 60 invented businesses in six languages, our reader got 92.5 % of the facts right and 1.3 % wrong; the same model asked directly, 80.6 % and 11.5 %. It noticed 15 of 15 contradictions; the model alone, 8.» Facts
    present without being said: 4.0 % against 14.9 %. Never the practice figure (125 of 125).
+8b. The small reader that runs inside the browser (0.6B, trained by us, 309 MB, only downloaded if the person asks): «On the same sealed exam, run once: 79.7 % of the facts right, 4.2 % wrong, 9.7 % of what it wrote was not said by the owner; 11 of 15 contradictions. Nothing of what you
+   write leaves the computer.» So it is a helper after the form, and the page asks for the trade and for the total sales. About 9 seconds for 90 words on the integrated graphics of one laptop. Never «as good as the large model»; never the figures of our own test texts (91.8 %, 89.6 %) in the page, the form or the video.
 9. One bankruptcy that it ranked in its riskiest tenth (Tattooed Chef) and one it missed (InVivo Therapeutics), together.
 
 ## We may not say

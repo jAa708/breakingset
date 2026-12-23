@@ -1,0 +1,78 @@
+{
+ "customers": [
+  {
+   "name": "Ferncourt Nursery Estate",
+   "amount": {
+    "v": 860000,
+    "unit": "quarter",
+    "quote": "Ferncourt Nursery Estate does 860k a quarter with us and pays in sixty days"
+   },
+   "pays_in": {
+    "v": 60,
+    "unit": "days",
+    "quote": "Ferncourt Nursery Estate does 860k a quarter with us and pays in sixty days"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Seki Talus Copper",
+   "what": "copper clamps",
+   "amount": {
+    "v": 365000,
+    "unit": "month",
+    "quote": "365,000 a month"
+   },
+   "paid_in": {
+    "v": 14,
+    "unit": "days",
+    "quote": "I pay them in 14 days"
+   },
+   "replace_in": {
+    "v": 42,
+    "unit": "days",
+    "quote": "Give me six weeks"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "construction",
+ "currency": "KES",
+ "best_months": [
+  8,
+  9
+ ],
+ "worst_months": [
+  4,
+  5
+ ],
+ "premises_share": {
+  "v": 0,
+  "unit": "percent",
+  "quote": "so the share of sales that stops without the yard is zero percent"
+ },
+ "owner": {
+  "v": 80000,
+  "unit": "month",
+  "quote": "I draw 80k a month for myself"
+ },
+ "sales": {
+  "v": 27000000,
+  "unit": "year",
+  "quote": "27 million a year in revenue"
+ },
+ "small_customers": {
+  "amount": {
+   "v": 55,
+   "unit": "percent",
+   "quote": "Independent households all together are about 55 percent of sales and pay within ten days on average"
+  },
+  "pays_in": {
+   "v": 10,
+   "unit": "days",
+   "quote": "Independent households all together are about 55 percent of sales and pay within ten days on average"
+  }
+ }
+}

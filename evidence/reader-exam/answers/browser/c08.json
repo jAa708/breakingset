@@ -1,0 +1,37 @@
+{
+ "customers": [
+  {
+   "name": "Kostümwerkstatt Mondschlaufe",
+   "amount": {
+    "v": 3000,
+    "unit": "month",
+    "quote": "Die Kostümwerkstatt Mondschlaufe bestellt für dreitausend im Monat und zahlt gewöhnlich nach dreißig Tagen"
+   },
+   "pays_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "Die Kostümwerkstatt Mondschlaufe bestellt für dreitausend im Monat und zahlt gewöhnlich nach dreißig Tagen"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "retail",
+ "payroll": {
+  "v": 24500,
+  "unit": "month",
+  "quote": "24.500"
+ },
+ "rent": {
+  "v": 3150,
+  "unit": "month",
+  "quote": "3150"
+ },
+ "cash": {
+  "v": 1050000,
+  "unit": "money",
+  "quote": "1.050.000"
+ }
+}

@@ -1,0 +1,50 @@
+{
+ "customers": [
+  {
+   "name": "Dockle Seed Rooms",
+   "amount": {
+    "v": 920000,
+    "unit": "year",
+    "quote": "920000"
+   },
+   "pays_in": {
+    "v": 60,
+    "unit": "days",
+    "quote": "They pay at sixty days"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "farming",
+ "currency": "DKK",
+ "premises_share": {
+  "v": 40,
+  "unit": "percent",
+  "quote": "forty per cent of our sales stop"
+ },
+ "payroll": {
+  "v": 240000,
+  "unit": "quarter",
+  "quote": "The 240,000 per quarter for wages is the amount we budget and actually pay"
+ },
+ "owner": {
+  "v": 15000,
+  "unit": "month",
+  "quote": "I take 15,000 a month myself"
+ },
+ "sales": {
+  "v": 3800000,
+  "unit": "year",
+  "quote": "3800000"
+ },
+ "small_customers": {
+  "amount": {
+   "v": 380000,
+   "unit": "year",
+   "quote": "380000"
+  }
+ }
+}

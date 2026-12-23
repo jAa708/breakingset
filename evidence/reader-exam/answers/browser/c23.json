@@ -1,0 +1,42 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Eibenwinkel Gips",
+   "what": "Platten",
+   "amount": {
+    "v": 8400,
+    "unit": "month",
+    "quote": "8.400 pro Monat"
+   },
+   "paid_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "30 Tage"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "construction",
+ "currency": "EUR",
+ "best_months": [
+  6
+ ],
+ "rent": {
+  "v": 1900,
+  "unit": "month",
+  "quote": "1.900 pro Monat"
+ },
+ "cash": {
+  "v": 27300,
+  "unit": "money",
+  "quote": "27.300 EUR"
+ },
+ "sales": {
+  "v": 74000,
+  "unit": "month",
+  "quote": "74.000 pro Monat"
+ }
+}

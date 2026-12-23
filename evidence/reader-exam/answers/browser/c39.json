@@ -1,0 +1,39 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [
+  {
+   "payment": {
+    "v": 9,
+    "unit": "month",
+    "quote": "Il y a un prêt pour la presse et il reste neuf mensualités de 420"
+   },
+   "months_left": {
+    "v": 420,
+    "unit": "months",
+    "quote": "Il y a un prêt pour la presse et il reste neuf mensualités de 420"
+   }
+  }
+ ],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "retail",
+ "currency": "CHF",
+ "payroll": {
+  "v": 13000,
+  "unit": "month",
+  "quote": "On fait à peu près treize mille par mois en inscriptions"
+ },
+ "rent": {
+  "v": 2100,
+  "unit": "month",
+  "quote": "je peux te confirmer que le loyer est de deux mille cent par mois"
+ },
+ "small_customers": {
+  "pays_in": {
+   "v": 28,
+   "unit": "days",
+   "quote": "On demande aux petits clients de payer quatre semaines après la facture"
+  }
+ }
+}

@@ -1,0 +1,50 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [
+  {
+   "name": "employer bookings",
+   "share": {
+    "v": 28,
+    "unit": "percent",
+    "quote": "and employer bookings bring in 28% of sales"
+   }
+  }
+ ],
+ "existing_protections": [],
+ "sector": "education",
+ "currency": "QAR",
+ "best_months": [
+  2,
+  10
+ ],
+ "worst_months": [
+  7
+ ],
+ "systems_share": {
+  "v": 30,
+  "unit": "percent",
+  "quote": "we lose three tenths of our revenue"
+ },
+ "premises_share": {
+  "v": 80,
+  "unit": "percent",
+  "quote": "Four fifths of sales stop without the space"
+ },
+ "rent": {
+  "v": 7500,
+  "unit": "month",
+  "quote": "It's 7.5k each month"
+ },
+ "other_fixed": {
+  "v": 2200,
+  "unit": "month",
+  "quote": "The other overheads that repeat every month are 2,200"
+ },
+ "sales": {
+  "v": 500000,
+  "unit": "year",
+  "quote": "Sales for a year run around half a million"
+ }
+}

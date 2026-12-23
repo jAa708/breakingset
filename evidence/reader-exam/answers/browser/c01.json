@@ -1,0 +1,49 @@
+{
+ "customers": [
+  {
+   "name": "Knurlcap Ferry Kiosk",
+   "amount": {
+    "v": 6000,
+    "unit": "month",
+    "quote": "Knurlcap Ferry Kiosk buys six thousand a month and pays at twenty-one days"
+   },
+   "pays_in": {
+    "v": 21,
+    "unit": "days",
+    "quote": "Knurlcap Ferry Kiosk buys six thousand a month and pays at twenty-one days"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Turnstitch Mill",
+   "what": "rye flour",
+   "amount": {
+    "v": 800,
+    "unit": "week",
+    "quote": "We spend 800 a week with them and settle in thirty days"
+   },
+   "paid_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "We spend 800 a week with them and settle in thirty days"
+   },
+   "only_source": true
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "food",
+ "currency": "CAD",
+ "owner": {
+  "v": 3000,
+  "unit": "month",
+  "quote": "I take three grand a month myself"
+ },
+ "sales": {
+  "v": 42000,
+  "unit": "month",
+  "quote": "Ours is 42k a month"
+ }
+}

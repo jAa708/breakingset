@@ -2,6 +2,27 @@
 
 The tables are written by `measure/report.py` from the answer files. The text below them is written by hand.
 
+## The sealed exam: the figure that counts
+
+60 invented businesses by an author who did not see this reader, read once in Chrome through the whole path of the page, by a plan written before (`EXAM_PLAN.md`). No case was read twice.
+
+| | Right [95 %] | Wrong | Not said by the owner | Contradictions noticed |
+|---|---|---|---|---|
+| **Whole form** | **513 of 644 · 79.7 %** [74.4, 84.6] | 25 of 596 · 4.2 % | 58 of 596 · 9.7 % | 11 of 15 |
+| Without the sector, which the page asks | 469 of 584 · 80.3 % [75.0, 85.3] | 10 of 537 · 1.9 % | 58 of 537 · 10.8 % | 11 of 15 |
+
+It is lower than everything measured before (89.6 % on the 12 development cases, 91.8 % on the 200 kept aside), as the plan said it would be: those texts helped to build the reader or came from our own generator. **Do not quote the figures below as how
+good the reader is.** By the plan, this result means that the page offers it after the form, as a helper. Beside the 35B model with the same checks (92.5 % right, 1.3 % wrong, 4.0 % not said): `../evidence/reader-exam/RESULTS.md`.
+
+### What kind of mistakes they were (looked at after the result was written; `measure/mistakes.py`)
+- **Total sales** are missing or wrong in 13 of the 55 cases that give them; in 4 the figure went to another field (cash, wages, fixed costs, a loan). It is the figure on which everything else depends: always ask to confirm it.
+- **Names**: 32 of the 58 fields «not said» are the right fact with the name cut in another way («The Agave Hook Association» for «Agave Hook Association»), and the same 12 entries count again as missing. The figure is right.
+- **What is a loan**: a rent, a maintenance fee, a customer and the sales themselves were each taken once for a loan. Twice a supplier was put among the customers.
+- **Sector**: right in 44 of 60. **«It is the only supplier»**: left out 6 times. **Contradictions**: in 4 of 15 it gave a figure, or none, instead of asking.
+- German was the weakest language (67 % right) and Spanish the best (87 %), with only six cases in each language other than English and Spanish.
+
+## Measured while it was built
+
 <!-- tables -->
 ### The 200 kept aside
 
@@ -118,8 +139,8 @@ Against the small model alone it is better in 2 cases, worse in none and the sam
 
 ## How to read these tables
 
-- **Which figure to quote.** The 200 kept aside share with the training set the program that draws the facts, so they are the easier test. The 12 development cases of the exam have another author and
-  are the better guess of what a stranger will see, but they are few and the interval is wide. The sealed exam was not opened: it is the one that decides.
+- **None of these tables is the figure to quote**: that one is the sealed exam, above. The 200 kept aside share with the training set the program that draws the facts, so they are the easier test. The 12 development cases of the exam have another author and
+  were the better guess of what a stranger would see, but they are few and the work was guided by them.
 - **What the second round of training did.** It was made to fix two faults seen in the development cases: the sector when the trade is only hinted at, and corrections said in unusual ways. On a separate
   validation set of 120 texts from our own generator it helped; on the development cases neither of the two improved, and the total moved less than its interval. The second version was
   kept because the validation set had been chosen beforehand to decide. The development cases guided the work, so they are no longer a clean test.
@@ -132,7 +153,7 @@ Against the small model alone it is better in 2 cases, worse in none and the sam
 - «Wrong» and «invented» also count right readings with another name: «el préstamo de la remodelación» where the key says «remodelación» costs three fields as missing and three as invented.
 - `chrome_base` was measured on 40 of the 200 (every fifth), because the untrained model often writes until it is stopped.
 
-## What it gets wrong
+## What it got wrong while it was built
 - **Sector**, when the owner does not name the trade: in the browser it was right in 5 of the 12 development cases (7 before the export to 4 bits). The page asks for it, with nothing chosen beforehand.
 - **Who is who**: a customer taken for a supplier, or the other way round, when the sentence is unusual («we are tied to…», «owes us…»). The figure and the quote are right, the place is not.
 - **Hindi and Hinglish** are clearly weaker than the other languages, with several times the inventions of English.
