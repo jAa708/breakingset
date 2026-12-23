@@ -1,0 +1,123 @@
+# Engine specification, v1
+
+Two programs are written from this text by two different authors who do not see each other's code: `engine/` (TypeScript, runs in
+the browser) and `engine-check/` (Python). They must agree on every cash balance to 1e-6 relative. If a rule here is ambiguous, stop and
+write the ambiguity in `QUESTIONS.md` with the reading you took; do not guess in silence.
+
+All money is in the company's own currency. Days are integers from 0 to H-1. Default H = 365. All arithmetic is IEEE double.
+
+## 1. Company
+
+```ts
+interface Company {
+  name: string; sector: string; currency: string;
+  start_day: number;              // 0..364, day of the year on which the simulation starts
+  revenue_per_day: number;        // average over a year
+  season: number[];               // 12 multipliers, mean 1 (the engine divides by their mean)
+  cash: number;                   // today
+  customers: { id: string; name: string; share: number; pays_in_days: number; crowd: boolean }[]; // shares add up to 1; crowd = many small ones
+  suppliers: { id: string; name: string; cost_rate: number; paid_in_days: number; stops_share: number; buffer_days: number; replace_days: number }[];
+                                  // cost_rate = cost as a share of sales; stops_share = share of sales that stops without it
+  other_variable_rate: number;    // cost as a share of sales, paid the same day
+  payroll_month: number; rent_month: number; other_fixed_month: number; owner_month: number;
+  loans: { id: string; balance: number; payment_month: number; months_left: number }[];
+  line: { limit: number; drawn: number; rate_year: number };
+  can_cut: { payroll: number; other: number; lag_days: number };   // share that management can cut and how long it takes
+  insurance: { credit_cover: number; interruption_cover: number; interruption_wait_days: number; cyber_cover: number };  // covers 0..1
+}
+```
+
+Shares are normalised by the engine (divided by their sum). Negative or non finite inputs are an error, thrown before the simulation.
+
+`month(t) = floor(((start_day + t) mod 365) / 30.4375)`, capped at 11. `season_t = season[month(t)] / mean(season)`.
+
+## 2. Events
+
+An event is one blow with everything decided: `{ type, target, day, size, duration, share }`. `target` is a customer, supplier or channel id or `null`.
+It is active on day t when `day <= t < day + duration`. Types and effects:
+
+| type | effect while active |
+|---|---|
+| `customer_lost` | the target's sales are 0 from `day` until the end (duration is ignored). A part `size` of what it still owes on that day (receivables due on `day` or later that were sold before `day`) is never paid |
+| `customer_late` | what is sold to the target, and what it owes on `day`, arrives `round(size)` days later. Only sales made while active are delayed; everything owed on `day` is moved once |
+| `demand_fall` | sales of all customers are multiplied by `1 - size` |
+| `supplier_fails` | from `day + buffer_days` of the target and until `day + max(duration, replace_days)`, all sales are multiplied by `1 - stops_share`; from `day` and until the same end, its cost rate is multiplied by 1.15 |
+| `input_price` | the cost rate of the target (or of all suppliers when `target` is null) is multiplied by `1 + size` |
+| `cyberattack` | sales multiplied by `1 - share`; on `day` a one-off cost `size * revenue_per_day` is paid |
+| `key_person` | sales multiplied by `1 - share`; on `day` a one-off cost `size * revenue_per_day` |
+| `credit_cut` | from `day` the line's limit becomes what is drawn at the start of that day; on `day + 60` the drawn balance is due and the limit becomes 0 |
+| `rates_up` | the yearly rate of the line grows by `size` (0.03 = three points) |
+| `premises_stop` | sales multiplied by `1 - share`; on `day` a one-off cost `size * revenue_per_day` |
+| `lawsuit` | on `day` a one-off cost `size * revenue_per_day` |
+| `channel_closed` | sales multiplied by `1 - share` |
+| `staff_cost` | payroll multiplied by `1 + size` |
+| `currency` | the cost rate of all suppliers multiplied by `1 + size` |
+
+Several active effects of the same kind multiply. Factors never go under 0. An event with `day >= H` does nothing.
+
+## 3. One company, one future: `simulate(company, events, salesPath, H, opts)`
+
+`salesPath` is an array of monthly multipliers (length >= ceil(H / 30.4375)); on day t the multiplier is `salesPath[floor(t / 30.4375)]`.
+
+**Before day 0** the books are those of a normal month:
+- for each customer, for k = 0 .. pays_in_days - 1: `inflow[k] += revenue_per_day * share * season_(k - pays_in_days)` (season of the day the sale was made; the day of the year wraps);
+- for each supplier, for k = 0 .. paid_in_days - 1: `outflow[k] += revenue_per_day * cost_rate * season_(k - paid_in_days)`.
+Receivables are kept by customer and by due day, so that `customer_lost` and `customer_late` can touch them.
+
+**Each day t, in this order:**
+1. Events that start today: move or erase receivables (`customer_lost`, `customer_late`), register one-off costs, credit rules.
+2. `demand = salesPath * season_t * product(1 - size of active demand_fall)`; `ops = product(1 - share)` of the active stops, supplier stops included.
+3. For each customer still buying: `sale = revenue_per_day * share * demand * ops`. It is due on `t + pays_in_days + extra days of an active customer_late`. A sale due after H - 1 is dropped from cash but counts as sales.
+4. Suppliers: `cost = total sales today * cost_rate * its multipliers`, due on `t + paid_in_days`. Other variable costs: `total sales today * other_variable_rate`, paid today.
+5. If `(t + 1) mod 30 = 0`, monthly payments: payroll x its multipliers x (1 - cut), rent, other fixed x (1 - cut), owner (0 once management reacts), each loan's payment while `months_left` > 0 (then one month less; the balance is not used), and the interest of the line: `drawn_at_start_of_day * (rate_year + sum of active rates_up) / 12`.
+6. `cash += collected today - suppliers due today - other variable - monthly - one-off costs + insurance received today`.
+7. Credit due from `credit_cut`: on `day + 60`, `cash -= drawn; drawn = 0; limit = 0`.
+8. Line: if `cash < 0`, draw `min(-cash, limit - drawn)`. Else if `drawn > 0` and `cash > opening cash`, repay `min(drawn, cash - opening cash)`. (opening cash = `company.cash`)
+9. Management reacts once: let `fixed_day = (payroll_month + rent_month + other_fixed_month + owner_month) / 30.4375` (base values, without multipliers). If it has not reacted and `cash + limit - drawn < 30 * fixed_day`, it reacts on day `t + lag_days` (at least t + 1): from that day on the cuts of `can_cut` apply and the owner takes nothing, and that same day a one-off cost of `payroll_month * can_cut.payroll` is paid (one month of what was cut).
+10. Trouble: if `cash < -1e-9` then `short += 1`, else `short = 0`. When `short` reaches `grace_days` (default 10), the company broke on day `t - grace_days + 1`: stop. The cash of the remaining days is not defined (`NaN`).
+
+**Insurance** (only if its cover > 0): credit: 90 days after a `customer_lost`, receive `credit_cover * erased receivables`. Interruption: for each day with `ops < 1` caused by `premises_stop` or `cyberattack`, after `interruption_wait_days` from the start of that event, receive 45 days later `interruption_cover * lost sales * (1 - other_variable_rate - sum of cost rates)`, where lost sales are those the two kinds of event took away that day. Cyber: 45 days after a `cyberattack`, `cyber_cover * its one-off cost`.
+
+Returns `{ broke: number | null, min_cash, min_cash_day, cash: Float64Array(H), drawn: Float64Array(H), sales_total, reacted: number | null }`.
+
+## 4. Randomness without order
+
+No generator with state. A uniform number is a pure function of who asks for it, so that two what-ifs meet exactly the same bad luck:
+
+```
+mix(h):  h ^= h >>> 16;  h = imul(h, 0x85ebca6b);  h ^= h >>> 13;  h = imul(h, 0xc2b2ae35);  h ^= h >>> 16;  return h >>> 0
+u(seed, path, stream, k):
+  h = mix(seed ^ 0x9e3779b9)
+  h = mix(imul(h ^ path,   0x9e3779b1))
+  h = mix(imul(h ^ stream, 0x85ebca77))
+  h = mix(imul(h ^ k,      0xc2b2ae3d))
+  return (h + 0.5) / 4294967296
+```
+(`imul` = 32-bit multiplication; every operand taken as unsigned 32-bit.) `z(u)` = inverse normal by Acklam's rational approximation with one step of Halley refinement off (publish the coefficients in the code; both programs use the standard ones).
+
+## 5. Blows of a company
+
+`library` = `data/blows.json`. For each entry and each target it applies to, one blow with: yearly rate `r`, size `(median, bad, max)`, duration `(median, bad)`, `share` rule, `travels_with`.
+- `customer_lost` and `customer_late`: one per customer that is not a crowd and has share >= 0.05.
+- `supplier_fails`, `input_price`: one per supplier with cost_rate >= 0.05 or stops_share >= 0.1. The rest: one per company. `channel_closed`: one per channel given in `company_context.channels` with share >= 0.1.
+- `share` for `cyberattack`, `key_person`, `premises_stop` comes from `company_context` (share of sales that depends on systems, on the key person, on the premises), with the library's typical value when missing.
+- `quantile(median, bad, max, z) = min(max, median * exp(z * ln(bad / median) / 1.2815515655446004))`; `bad` is the case one in ten. Durations are rounded and at least 1.
+
+**Path p:** for blow b (index in the list): `T_b = floor(-ln(1 - u(seed,p,1,b)) / r_b * 365)`; happens if `T_b < H`. Size with `u(seed,p,2,b)`, duration with `u(seed,p,3,b)`.
+Blows that travel together: process the blows that happen in order of `(T, index)`, each once; when `a` is processed, for every pair `(a, b, s)` in the library with `b` not yet processed and `T_b > T_a`: if `u(seed,p,4, a*64 + b) < s` then `T_b = min(T_b, T_a + 1 + floor(90 * u(seed,p,5, a*64 + b)))`. Re-sort those not processed. (A pair given by type applies to every target of that type; for customers only to the same target.)
+
+**Sales path:** `salesPath[m]` from the sales model of `data/sales_model.json`; until it exists, `exp(s_m)` with `s_0 = sd * z(u(seed,p,6,0)) * 0.6`, `s_m = 0.75 * s_(m-1) + sd * z(u(seed,p,6,m)) * 0.66`, minus `sd^2 / 2`, with `sd = 0.10`.
+
+## 6. Results
+
+- `stress(company, context, {paths: 10000, seed: 1})`: share that broke by day (survival curve), bands of cash at 5, 25, 50, 75 and 95 % by day among all paths (a broken path counts as 0 from the day it broke), median day of breaking among those that broke, 60 example paths, share of paths with each number of blows.
+- `why(company, ...)`: for every path that broke (at most 600, the first ones), remove events one by one, latest first, and keep the removal if it still breaks; what remains is a smallest cause. Return the share that needs 0 (sales alone), 1, 2 and 3 or more blows, and the causes ranked.
+- `reverse(company, context)`: no randomness; salesPath all ones. Every blow at its bad size and bad duration. `alone`: each blow at start days 0, 30, 60, .., 330 -> the worst start and the day it breaks, or survives with the lowest cash. `limit`: the smallest size that breaks it at its worst start (bisection, 24 steps, up to `max`; null if none). `pairs`: every pair that survives alone, second blow 0, 30, 60 or 90 days after the first and in both orders, first at start days 0, 60, .., 300. `triples`: only among the 12 blows with the lowest cash alone, none of whose pairs breaks. Every lethal set is minimal by construction. Its chance per year: product of the single chances `1 - exp(-r)` corrected by `travels_with`: for the pair (a, b): `pa*pb + pa*s_ab*(1-pb) + pb*s_ba*(1-pa)` capped at `min(pa, pb)`.
+- `protect(company, context, protections, {paths: 2000, target?, budget?})`: a protection level is a function that changes the company, the context or the blows and has a yearly cost. Same luck for every plan (section 4). Returns the frontier cost - survival: for increasing budgets the best plan found by greedy addition plus swaps and removals until nothing improves. `exact(...)` enumerates all plans when there are at most 4096, and exists to check the search.
+
+## 7. Tests that must exist in both programs
+1. Money is conserved: opening cash + everything collected - everything paid + drawn - repaid = closing cash.
+2. No events, no season, same terms: closing cash equals the hand calculation in `tests/hand.md`.
+3. One test per blow with the effect worked out by hand.
+4. A protection never lowers survival when it is free. More cash never makes it break earlier.
+5. `u` : the first 20 values for seed 1 are written in `tests/uniform.json` by the TypeScript program and read by the Python one.
