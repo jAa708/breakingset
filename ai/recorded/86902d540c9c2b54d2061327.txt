@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "story": "Mühle Eschenried cannot deliver flour for {{DURATION}} after a breakdown in their milling equipment",
+    "type": "supplier_fails",
+    "target": "Mühle Eschenried",
+    "size": 0,
+    "duration_days": 45,
+    "like": "supplier_fails",
+    "why_plausible": "Small mills rely on aging equipment that can break down without warning"
+  },
+  {
+    "story": "The webshop platform suffers an outage for {{DURATION}} and orders cannot be processed",
+    "type": "channel_closed",
+    "target": null,
+    "size": 0,
+    "duration_days": 21,
+    "like": "platform_closed",
+    "why_plausible": "Webshop platforms occasionally experience technical failures that block order processing"
+  },
+  {
+    "story": "A key employee who manages the webshop and supplier relationships leaves for {{DURATION}}",
+    "type": "key_person",
+    "target": null,
+    "size": 18,
+    "duration_days": 180,
+    "like": "key_person",
+    "why_plausible": "In small food businesses a single person often holds critical knowledge across multiple functions"
+  },
+  {
+    "story": "Flour prices rise by {{SIZE}} after a poor grain harvest in the region",
+    "type": "input_price",
+    "target": "Mühle Eschenried",
+    "size": 0.2,
+    "duration_days": 365,
+    "like": "input_price",
+    "why_plausible": "Regional grain harvests vary year to year and directly affect mill pricing"
+  },
+  {
+    "story": "The production premises become unusable for {{DURATION}} after damage to the building",
+    "type": "premises_stop",
+    "target": null,
+    "size": 0,
+    "duration_days": 30,
+    "like": "premises_stop",
+    "why_plausible": "Older food-production buildings can suffer water or structural damage requiring urgent repairs"
+  }
+]
+```

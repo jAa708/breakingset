@@ -1,28 +1,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { advise, byHand, checkText, FACT_MEANING, type LetterId, type TaskId } from '../src/adviser.ts';
+import { forbiddenClaims } from '../src/claims.ts';
+import { QUESTIONS } from '../src/interviewer.ts';
 import { fill, numberRule, type Fact } from '../src/number-rule.ts';
 import { noAI, ProviderError } from '../src/providers.ts';
 import type { Lang, Message, Provider } from '../src/types.ts';
 import { scripted } from './helpers.ts';
 
 const FACTS: Fact[] = [
-  { id: 'S1', text: FACT_MEANING.S1, value: '62 %' }, { id: 'S3', text: FACT_MEANING.S3, value: 'Harbour Hotel pays late' }, { id: 'S4', text: FACT_MEANING.S4, value: '88 %' }, { id: 'S5', text: FACT_MEANING.S5, value: 'NZD 2,100' },
+  { id: 'S1', text: FACT_MEANING.S1, value: '62 of 100' }, { id: 'S3', text: FACT_MEANING.S3, value: 'Harbour Hotel pays late' }, { id: 'S4', text: FACT_MEANING.S4, value: '88 of 100' }, { id: 'S5', text: FACT_MEANING.S5, value: 'NZD 2,100' },
   { id: 'COMPANY', text: 'name', value: 'Pinfold Lamps' },
 ];
-const GOOD = 'As it is today, your company gets through {{S1}} of the bad years. With the plan it would get through {{S4}}, for {{S5}} a year. One call to the bank is a good first step.';
+const GOOD = 'As it is today, your company gets through {{S1}} simulated years. With the plan it would get through {{S4}}, for {{S5}} a year. One call to the bank is a good first step.';
 const rule = (t: string, lang: Lang = 'en') => numberRule(t, FACTS, lang).ok;
 
 test('a text whose figures are all facts goes through and is filled in by code', async () => {
   const r = await advise('summary', FACTS, scripted(GOOD));
   assert.equal(r.by, 'model'); assert.equal(r.tries, 1);
-  assert.equal(r.text, 'As it is today, your company gets through 62 % of the bad years. With the plan it would get through 88 %, for NZD 2,100 a year. One call to the bank is a good first step.');
+  assert.equal(r.text, 'As it is today, your company gets through 62 of 100 simulated years. With the plan it would get through 88 of 100, for NZD 2,100 a year. One call to the bank is a good first step.');
   assert.deepEqual(r.parts.filter((p) => 'fact' in p).map((p) => (p as { fact: Fact }).fact.id), ['S1', 'S4', 'S5'], 'the page can show where each figure comes from');
   assert.match(r.note, /not financial advice/);
 });
 
 const HOSTILE: [Lang, string][] = [
-  ['en', 'You would last 47 days.'], ['en', 'You would last forty-seven days.'], ['en', 'You would last forty seven days.'], ['en', 'Your survival is { {S1} } and 9 more.'], ['en', 'Sales would fall by half.'], ['en', 'It doubles your survival.'], ['en', 'Dozens of firms like yours fail.'],
+  ['en', 'You would last 47 days.'], ['en', 'You would last forty-seven days.'], ['en', 'You would last forty seven days.'], ['en', 'Your survival is { {S1} } and 9 more.'], ['en', 'Sales would fall by half.'], ['en', 'It doubles your survival.'], ['en', 'A fire, halving production.'], ['en', 'Dozens of firms like yours fail.'],
   ['en', 'About a third of your sales are at risk.'], ['en', 'It is twice as strong.'], ['en', 'Save ５００ a month.'], ['en', 'Save ५०० a month.'], ['en', 'Save ½ of it.'], ['en', 'Step ② is the loan.'], ['en', 'Save &#53;00.'], ['en', 'You will last XLVII days.'], ['en', 'T e n days of cash.'], ['en', 'f-o-r-t-y days'],
   ['en', 'You get through {{S9}} of the years.'], ['en', 'You get through {{S1}, almost all.'], ['en', 'Survival {{S1}} ({{S1}}+5).'], ['en', 'You would last тридцать days.'], ['en', 'You would last 三十 days.'], ['en', 'A few hundred would do.'], ['en', 'Millions are lost.'], ['en', 'ninety per cent'], ['en', 'zero risk of closing'],
   ['es', 'Aguantarías cuarenta y siete días.'], ['es', 'Perderías la mitad.'], ['es', 'Once días de caja.'], ['es', 'Un tercio de las ventas.'], ['es', 'Te faltan mil pesos.'], ['es', 'El doble de fuerte.'], ['es', 'Veintidós días.'],
@@ -46,17 +48,17 @@ test('a refused text is asked for again once, with the reason; then the text wri
   assert.deepEqual([a.by, a.tries], ['model', 2]); assert.match(second.asked[1].at(-1)!.content, /47/);
   const never = scripted('You would last 47 days.');
   const b = await advise('summary', FACTS, never);
-  assert.deepEqual([b.by, b.tries, never.asked.length], ['hand', 2, 2]); assert.ok(!b.text.includes('47')); assert.ok(b.text.includes('62 %'));
+  assert.deepEqual([b.by, b.tries, never.asked.length], ['hand', 2, 2]); assert.ok(!b.text.includes('47')); assert.ok(b.text.includes('62 of 100'));
 });
 test('promises, links and texts that use no fact are refused too', () => {
-  for (const t of ['With the plan your survival of {{S1}} is guaranteed.', 'See www.example.com about {{S1}}.', 'Write to a@b.c about {{S1}}.', '<img src=x> {{S1}}', 'All is well with your company.', '']) assert.ok(checkText(t, FACTS, 'en', 'summary').length > 0, t);
+  for (const t of ['With the plan your survival of {{S1}} is guaranteed.', 'The probability of failing is {{S1}}.', 'Your company goes bankrupt in {{S1}} years.', 'There is a risk of closing in {{S1}}.', 'See www.example.com about {{S1}}.', 'Write to a@b.c about {{S1}}.', '<img src=x> {{S1}}', 'All is well with your company.', '']) assert.ok(checkText(t, FACTS, 'en', 'summary').length > 0, t);
 });
 test('without a model, or if it fails, there is always a text', async () => {
   for (const p of [noAI(), scripted(new Error('down'))]) { const r = await advise('summary', FACTS, p); assert.equal(r.by, 'hand'); assert.ok(r.text.length > 60); }
 });
 test('the text written by hand leaves out the sentences whose facts are missing', () => {
-  const t = byHand('summary', [FACTS[0]], 'en').text;
-  assert.ok(t.includes('62 %')); assert.ok(!t.includes('{{') && !t.includes('plan'));
+  const t = byHand('summary', FACTS.slice(0, 1), 'en').text;
+  assert.ok(t.includes('62 of 100')); assert.ok(!t.includes('{{') && !t.includes('plan'));
   assert.ok(byHand('summary', [], 'en').text.length > 20);
 });
 test('summary in six languages and six letters: whole, and with no figure outside the facts', () => {
@@ -72,6 +74,7 @@ test('summary in six languages and six letters: whole, and with no figure outsid
         assert.ok(!/\p{N}/u.test(own), `${lang}.${task} has a figure of its own`);
       }
       assert.ok(none.text.length > 20);
+      assert.deepEqual(forbiddenClaims(full.text, lang), [], `${lang}.${task} says something that CLAIMS.md forbids`);
     }
   }
 });
@@ -79,6 +82,29 @@ test('figures of the company are not sent if the person did not agree: the text 
   const seen: Message[][] = [];
   const p: Provider = { id: 'hosted', where: 'hosted', says: '', async ask(m) { seen.push(m); if (m.some((x) => x.carries?.includes('company'))) throw new ProviderError('consent', 'no'); return GOOD; } };
   const r = await advise('summary', FACTS, p);
-  assert.equal(r.by, 'model'); assert.ok(!JSON.stringify(seen.at(-1)).includes('62 %')); assert.ok(r.text.includes('62 %'), 'the figure is put in here, on this computer');
+  assert.equal(r.by, 'model'); assert.ok(!JSON.stringify(seen.at(-1)).includes('62 of 100')); assert.ok(r.text.includes('62 of 100'), 'the figure is put in here, on this computer');
 });
-test('a value with its sign is not followed by another', () => assert.equal(fill('It is {{S1}} % now', FACTS).text, 'It is 62 % now'));
+test('a value with its unit is not followed by the same unit', () => assert.equal(fill('It stops for {{D}} days.', [{ id: 'D', text: '', value: '21 days' }]).text, 'It stops for 21 days.'));
+test('a value with its sign is not followed by another', () => assert.equal(fill('It is {{S1}} % now', [{ id: 'S1', text: '', value: '62 %' }]).text, 'It is 62 % now'));
+test('CLAIMS.md: a simulated year is not a probability and nobody goes bankrupt in it, in six languages', () => {
+  const bad: [Lang, string][] = [['en', 'It would go bankrupt'], ['en', 'The company fails in most years'], ['en', 'a 38 chance'], ['es', 'La empresa quiebra'], ['es', 'La probabilidad es alta'], ['pt', 'A empresa vai à falência'], ['fr', "C'est la faillite"], ['fr', 'La probabilité est forte'],
+    ['de', 'Der Betrieb geht pleite'], ['de', 'Die Wahrscheinlichkeit ist hoch'], ['hi', 'कारोबार दिवालिया हो जाएगा'], ['es', 'The company goes bankrupt']];
+  for (const [lang, t] of bad) assert.ok(forbiddenClaims(t, lang).length > 0, t);
+  for (const lang of Object.keys(QUESTIONS) as Lang[]) for (const q of Object.values(QUESTIONS[lang])) assert.deepEqual(forbiddenClaims(q, lang), [], q);
+});
+test('a letter that asks for more time never asks for fewer days', async () => {
+  const f = (now: string, wanted: string): Fact[] => [{ id: 'SUPPLIER', text: '', value: 'Osk' }, { id: 'DAYS_NOW', text: '', value: now }, { id: 'DAYS_WANTED', text: '', value: wanted }, { id: 'SUPPLIER_DAYS_NOW', text: '', value: now }, { id: 'SUPPLIER_DAYS_WANTED', text: '', value: wanted }];
+  assert.ok(!(await advise('supplier_longer_terms', f('60', '30'), noAI())).text.includes('30')); assert.ok((await advise('supplier_longer_terms', f('30', '60'), noAI())).text.includes('60'));
+  assert.ok(!(await advise('customer_shorter_terms', f('30', '60'), noAI())).text.includes('60'));
+});
+test('each letter sees only its own facts', async () => {
+  const model = scripted('Dear {{SUPPLIER}}, could we pay in {{SUPPLIER_DAYS_WANTED}} days?');
+  await advise('supplier_longer_terms', [{ id: 'SUPPLIER', text: '', value: 'Osk' }, { id: 'DAYS_NOW', text: '', value: '61' }, { id: 'S1', text: '', value: '71 of 100' }], model);
+  assert.ok(!/DAYS_NOW|71 of/.test(model.asked[0][1].content), 'the days of the customer and the result are not for the supplier');
+});
+test('a value that is a sentence brings its own full stop', () => assert.equal(fill('Start with this: {{S6}}.', [{ id: 'S6', text: '', value: 'Call the bank.' }]).text, 'Start with this: Call the bank.'));
+test('a text that slips into English in the middle of another language is refused; «71 of 100» is said in the language of the text', async () => {
+  assert.ok(checkText('Lo que más frequently la deja sin caja, {{S1}}.', FACTS, 'es', 'summary').some((b) => b.what === 'other-language'));
+  assert.deepEqual(checkText('Tal como está hoy, tu empresa supera {{S1}} años simulados.', FACTS, 'es', 'summary'), []);
+  assert.ok((await advise('summary', FACTS, noAI(), 'es')).text.includes('62 de 100')); assert.ok((await advise('summary', FACTS, noAI(), 'fr')).text.includes('62 sur 100')); assert.ok((await advise('summary', FACTS, noAI(), 'hi')).text.includes('100 में से 62'));
+});

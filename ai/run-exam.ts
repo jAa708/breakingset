@@ -5,15 +5,15 @@
 //
 // Every answer of the model is kept in the cache folder: a second run with the same prompts asks for nothing.
 // One request at a time, and never more than --max new requests in a run.
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { recorded, requests } from './recorder.ts';
 import { PROMPTS } from './src/prompts.ts';
 import { noAI, ownKey } from './src/providers.ts';
 import { parseJson, read } from './src/reader.ts';
 import { tableSource, wordsSource } from './src/tables.ts';
-import type { AskOptions, Message, Provider, Source } from './src/types.ts';
+import type { Message, Source } from './src/types.ts';
 
 const { values: arg } = parseArgs({
   options: {
@@ -23,25 +23,6 @@ const { values: arg } = parseArgs({
   },
 });
 if (!arg.cases) throw new Error('--cases is needed');
-
-let asked = 0, fromCache = 0;
-/** Remembers every answer by the exact question. */
-function recorded(p: Provider, folder: string, max: number): Provider {
-  mkdirSync(folder, { recursive: true });
-  return {
-    ...p,
-    async ask(messages: Message[], o?: AskOptions) {
-      const id = createHash('sha256').update(JSON.stringify([messages.map((m) => [m.role, m.content]), o?.maxTokens ?? 0])).digest('hex').slice(0, 24);
-      const file = join(folder, id + '.txt');
-      if (existsSync(file)) { fromCache++; return readFileSync(file, 'utf8'); }
-      if (asked >= max) throw new Error('limit of new requests for this run');
-      asked++;
-      const text = await p.ask(messages, o);
-      writeFileSync(file, text);
-      return text;
-    },
-  };
-}
 
 const local = ownKey({ id: 'local', baseUrl: arg.url!, timeoutMs: 120_000, extra: { chat_template_kwargs: { enable_thinking: false } } });
 const provider = arg.provider === 'none' ? noAI() : recorded(local, resolve(arg.cache!), Number(arg.max));
@@ -72,4 +53,4 @@ for (const name of readdirSync(arg.cases).filter((f) => f.endsWith('.json')).sor
   if (arg.log) console.log(JSON.stringify(report.at(-1)));
 }
 writeFileSync(join(arg.out!, '_run.log'), report.map((r) => JSON.stringify(r)).join('\n') + '\n');
-console.log(`${report.length} cases · ${arg.mode} · new requests ${asked} · from the record ${fromCache}`);
+console.log(`${report.length} cases · ${arg.mode} · new requests ${requests.asked} · from the record ${requests.fromRecord}`);

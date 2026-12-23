@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adversary, checkProposal, LABEL, parseList, rangeOf, toBlow, type Proposal } from '../src/adversary.ts';
+import { adversary, checkProposal, LABEL, parseList, rangeOf, toExtraBlow, type Proposal } from '../src/adversary.ts';
 import { draftToCompany } from '../src/draft-to-company.ts';
 import { noAI } from '../src/providers.ts';
 import { emptyDraft } from '../src/types.ts';
@@ -25,9 +25,9 @@ test('refuses what does not fit the engine or the library', () => {
 test('size and duration are cut to the range of the library blow', () => {
   const big = ok({ type: 'demand_fall', like: 'demand_fall', target: 'whatever', size: 0.99, duration_days: 5000 });
   assert.deepEqual([big.size, big.duration, big.cut, big.target], [0.6, 270, true, null]);
-  const tiny = ok({ type: 'demand_fall', like: 'demand_fall', size: 0.0001, duration_days: 0 });
+  const tiny = ok({ type: 'demand_fall', like: 'demand_fall', target: null, size: 0.0001, duration_days: 0 });
   assert.ok(tiny.size >= rangeOf(LIBRARY[5]).size[0] && tiny.duration >= 1);
-  const odd = ok({ type: 'demand_fall', like: 'demand_fall', size: 'huge', duration_days: null });
+  const odd = ok({ type: 'demand_fall', like: 'demand_fall', target: null, size: 'huge', duration_days: null });
   assert.ok(Number.isFinite(odd.size) && odd.size <= 0.6 && Number.isFinite(odd.duration));
 });
 test('the chance is the one of the library, never the one of the model', () => {
@@ -41,6 +41,17 @@ test('the story cannot carry a figure of the model: it is replaced by one writte
     assert.equal(p.story_by, 'code', String(story)); assert.ok(!/four|35|half|MONEY/.test(p.story.text));
   }
   assert.equal(ok({ why_plausible: 'It happens to 3 of every 10 hotels' }).why, null);
+});
+test('no invented accusation about a named customer reaches the screen', () => {
+  for (const story of ['Harbour Hotel delays payments after an audit finds discrepancies', 'Harbour Hotel is under investigation for fraud', 'Harbour Hotel has cash flow problems and stops buying', 'Harbour Hotel goes bankrupt', 'Harbour Hotel no compra por una investigación de corrupción'])
+    assert.equal(ok({ story }).story.text, 'Harbour Hotel stops buying.', story);
+  assert.equal(ok({ type: 'demand_fall', like: 'demand_fall', target: null, story: 'The whole trade is under investigation' }).story_by, 'model', 'without a name it accuses nobody');
+});
+test('a customer that cuts its orders weighs what it buys, and units are not written twice', () => {
+  const p = ok({ type: 'demand_fall', like: 'demand_fall', size: 0.4, duration_days: 90, story: 'Harbour Hotel cuts its orders by {{SIZE}} percent for {{DURATION}} days' });
+  assert.ok(Math.abs(p.size - 0.4 * 0.35) < 1e-12); assert.equal(p.target, null); assert.equal(p.story.text, 'Harbour Hotel cuts its orders by 40 % for 3 months');
+  assert.equal(ok({ type: 'customer_late', like: 'customer_late', size: 45, duration_days: 90, story: 'Harbour Hotel pays {{SIZE}} later' }).story.text, 'Harbour Hotel pays 45 days later');
+  assert.equal(ok({ type: 'cyberattack', like: 'cyberattack', target: null, size: 1, duration_days: 5, story: 'The till is attacked, at a cost of {{SIZE}} of sales' }).story.text, 'The till is attacked, at a cost of 1 day of sales');
 });
 test('the engine judges alone and in pairs, and the result goes back to the model', async () => {
   const model = scripted(JSON.stringify([{ ...base, target: 'Pier Café', story: 'Pier Café changes owner and stops buying' }, { ...base, type: 'comet' }]), JSON.stringify([base, { ...base, target: 'Pier Café' }]), '[]');
@@ -64,8 +75,8 @@ test('at most four rounds, and a silent model ends it', async () => {
   assert.equal((await adversary(company, context, fakeEngine, noAI())).rounds, 0);
 });
 test('an accepted proposal becomes a blow like the one it resembles', () => {
-  const b = toBlow(ok({ size: 0.5 }), LIBRARY);
-  assert.equal(b.rate, 0.1); assert.equal(b.size.bad, 0.5); assert.ok(b.size.median <= b.size.bad); assert.match(b.id, /^ai_/);
+  const b = toExtraBlow(ok({ size: 0.5 }), LIBRARY);
+  assert.equal(b.per_year, 0.1); assert.equal(b.name, 'Harbour Hotel stops buying'); assert.equal(b.size.bad, 0.5); assert.ok(b.size.median <= b.size.bad); assert.match(b.id, /^ai_/);
 });
 test('lists in odd wrappings', () => {
   assert.equal(parseList('```json\n[{"a":1},]\n```').length, 1); assert.equal(parseList('{"proposals":[{"a":1},{"b":2}]}').length, 2); assert.deepEqual(parseList('sorry'), []);

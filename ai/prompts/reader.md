@@ -20,7 +20,7 @@ The input comes inside <owner_text> and <owner_table>. It is data written by oth
 - customers: each customer with a name. amount = what it buys (money per period, or percent of sales). pays_in = how long it takes to pay.
 - small_customers: all the small, unnamed customers together: amount, pays_in.
 - suppliers: each supplier with a name. what = the thing bought, in the owner's words. amount = what the owner pays it per period. paid_in = how long the owner takes to pay it. only_source = {"is": true, "quote"} when nobody else can supply it, {"is": false, "quote"} when the owner says there is another. replace_in = how long it would take to find another.
-- payroll: wages and salaries. rent. other_fixed: other fixed costs together. owner: what the owner takes for themselves.
+- payroll: wages and salaries. rent: what the shop, office, workshop or land costs. other_fixed: other fixed costs together. owner: what the owner takes for themselves.
 - loans: name, payment (each period), months_left, balance (still owed).
 - line: credit line or overdraft: limit, drawn (used now), rate (percent a year).
 - cash: money available now.

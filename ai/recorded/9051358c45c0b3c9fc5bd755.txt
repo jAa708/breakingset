@@ -1,0 +1,19 @@
+Looking at this German text, I need to extract business facts sentence by sentence.
+
+**Key facts identified:**
+- Sector: transport (Kurierfahrer = couriers)
+- Currency: EUR (explicitly stated)
+- Sales: 910,000/year
+- Best months: March (3), November (11)
+- Customer: Warzelnest Archiv, 18% of sales, pays in 2 months
+- Systems share: 40% lost without computers
+- Loan: "Keilbus", 980/month, 14 months left
+- Rent: 2,800/month
+- Owner draw: 2,000/month
+- Cash: 32,500
+
+**Ignored:** rowing boats, rudder on sign, broken phone speaker, VW key, stamps, Heizöl (bought by landlord), coffee, 18 employees (people count), wife's name correction.
+
+```json
+{"sector":"transport","currency":"EUR","sales":{"v":910000,"unit":"year","quote":"liegt bei 910.000 im Jahr"},"best_months":[3,11],"customers":[{"name":"Warzelnest Archiv","amount":{"v":18,"unit":"percent","quote":"macht davon 18 Prozent aus"},"pays_in":{"v":2,"unit":"months","quote":"bezahlt erst nach zwei Monaten"}}],"rent":{"v":2800,"unit":"month","quote":"Miete fürs Depot sind 2.800 pro Monat"},"owner":{"v":2000,"unit":"month","quote":"zahle mir als Inhaber selbst 2.000 im Monat aus"},"loans":[{"name":"Keilbus","payment":{"v":980,"unit":"month","quote":"kostet 980 monatlich an Raten"},"months_left":{"v":14,"quote":"noch 14 Monate Restlaufzeit"}}],"cash":{"v":32500,"quote":"32.500 auf dem Geschäftskonto sind zur freien Verfügung"},"systems_share":{"v":40,"unit":"percent","quote":"40 Prozent unseres Umsatzes fallen weg"}}
+```

@@ -1,0 +1,109 @@
+{
+ "version": "2026-12-23",
+ "reads": "How much the monthly sales of one company move from one year to the next (standard deviation of the change, the trait v24 of the library), by sector. Used only when there is no history of sales. crisis_source: 0 bars and restaurants of Texas, 1 listed companies of Taiwan, 2 car services of New York.",
+ "fall": {
+  "nearest": 1000,
+  "at_least": 0.1,
+  "how": "sales_fall: chance and size read off the 1,000 stretches of the library most like the company"
+ },
+ "sectors": {
+  "food": {
+   "noise": 0.156,
+   "kind": "measured",
+   "how": "median of 26,785 bars and restaurants of Texas",
+   "by_size": [
+    {
+     "usd_a_month_under": 5000.0,
+     "noise": 0.258
+    },
+    {
+     "usd_a_month_under": 10000.0,
+     "noise": 0.222
+    },
+    {
+     "usd_a_month_under": 25000.0,
+     "noise": 0.167
+    },
+    {
+     "usd_a_month_under": 50000.0,
+     "noise": 0.132
+    },
+    {
+     "usd_a_month_under": 100000.0,
+     "noise": 0.119
+    },
+    {
+     "usd_a_month_under": null,
+     "noise": 0.125
+    }
+   ],
+   "crisis_source": 0
+  },
+  "retail": {
+   "noise": 0.128,
+   "kind": "measured",
+   "how": "mean of 283 liquor stores of Oregon and 18 listed shop chains of Taiwan",
+   "crisis_source": 1
+  },
+  "software": {
+   "noise": 0.18,
+   "kind": "measured",
+   "how": "mean of 45 information services and 31 digital companies of Taiwan",
+   "crisis_source": 1
+  },
+  "manufacturing": {
+   "noise": 0.166,
+   "kind": "measured",
+   "how": "mean of seven groups of listed manufacturers of Taiwan",
+   "crisis_source": 1
+  },
+  "construction": {
+   "noise": 0.396,
+   "kind": "assumption",
+   "how": "lower quarter of 88 listed builders of Taiwan: they book whole buildings on one date, which a small contractor does not",
+   "crisis_source": 1
+  },
+  "transport": {
+   "noise": 0.192,
+   "kind": "measured",
+   "how": "mean of 33 listed carriers of Taiwan and 547 car services of New York",
+   "crisis_source": 1
+  },
+  "health services": {
+   "noise": 0.1,
+   "kind": "assumption",
+   "how": "no company data for this sector: between the calm and the typical preset",
+   "crisis_source": 1
+  },
+  "education": {
+   "noise": 0.1,
+   "kind": "assumption",
+   "how": "no company data for this sector: between the calm and the typical preset",
+   "crisis_source": 1
+  },
+  "tourism": {
+   "noise": 0.191,
+   "kind": "measured",
+   "how": "45 listed hotels and restaurants of Taiwan",
+   "crisis_source": 0
+  },
+  "farming": {
+   "noise": 0.159,
+   "kind": "assumption",
+   "how": "no company data for this sector: upper quarter of listed food companies of Taiwan",
+   "crisis_source": 1
+  },
+  "professional services": {
+   "noise": 0.1551,
+   "kind": "assumption",
+   "how": "no company data for this sector: the typical preset",
+   "crisis_source": 1
+  },
+  "repairs": {
+   "noise": 0.1551,
+   "kind": "assumption",
+   "how": "no company data for this sector: the typical preset",
+   "crisis_source": 1
+  }
+ }
+}

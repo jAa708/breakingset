@@ -1,1 +1,0 @@
-{"rent":{"v":87000,"unit":"month","quote":"Son 87.000 por mes de alquiler, incluido el galpón"}}

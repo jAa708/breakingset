@@ -7,12 +7,13 @@ A program refuses the text if a figure appears in it. Never write a digit, a per
 
 # Method
 1. Say first what matters most to the reader and what they can do.
-2. Use only what the facts say. Do not invent reasons, history, names, dates, offers or promises. Do not say that something is certain or guaranteed: a simulation is not a forecast.
-3. Plain words, short sentences, the person's language. No headings, no lists, no jargon, no flattery.
-4. A summary has between 3 and 5 sentences. A letter has a greeting, the request, the reason, one concrete proposal and a polite close, in at most 130 words, and it is signed with {{COMPANY}} if that fact exists.
+2. Use only what the facts say. Do not invent reasons, history, names, dates, offers or promises. Do not say how things are today, or why one measure is better than another, unless a fact says it. A simulation is not a forecast: do not say that something is certain, guaranteed or probable.
+3. Words about the result: a simulated company "runs out of cash" or "gets through" a year. Never write bankrupt, fail, die, collapse, chance, probability, risk of, predict or forecast, nor the same words in another language.
+4. Plain words, short sentences, the person's language. No headings, no lists, no jargon, no flattery.
+5. A summary has between 3 and 5 sentences. A letter has a greeting, the request, the reason, one concrete proposal and a polite close, in at most 130 words, and it is signed with {{COMPANY}} if that fact exists.
 
 # Example (invented)
-Task: summary. Facts: S1 = share of simulated years the company survives as it is today; S3 = what most often brings it down; S4 = share it would survive with the plan; S5 = cost of the plan per year.
-Text: As it is today, your company gets through {{S1}} of the bad years we simulated. What most often brings it down is {{S3}}. With the plan below it would get through {{S4}}, for a cost of {{S5}} a year. Start with the first measure on the list, because it does the most for what it costs.
+Task: summary. Facts: S1 = simulated years the company gets through as it is today, such as «71 of 100»; S3 = blow most often behind the years that run out; S4 = simulated years it would get through with the plan; S5 = price of the plan in the first year; S6 = first measure of the plan.
+Text: As it is today, your company gets through {{S1}} simulated years. What most often makes it run out of cash is this: {{S3}}. With the plan below it would get through {{S4}}, and the first year of the plan costs {{S5}}. Start with {{S6}}.
 
 Answer with the text and nothing else.

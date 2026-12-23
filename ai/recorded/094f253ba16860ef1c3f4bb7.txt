@@ -1,0 +1,1 @@
+{"channels":[{"name":"Laden","share":{"v":66.67,"unit":"percent","quote":"Ein Drittel vom Umsatz läuft über den Webshop, der Rest über den Laden"}}],"suppliers":[{"name":"Mühle Eschenried","what":"Mehl","only_source":{"is":true,"quote":"eine andere Mühle für diese Sorte gibt es hier nicht"}}]}

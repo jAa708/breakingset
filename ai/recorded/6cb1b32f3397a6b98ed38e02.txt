@@ -1,0 +1,33 @@
+```json
+{
+  "sector": "manufacturing",
+  "currency": "INR",
+  "sales": { "v": 1400000, "unit": "month", "quote": "Mahine ki sales chaudah lakh hai" },
+  "customers": [
+    {
+      "name": "Balodyan Stores",
+      "amount": { "v": 25, "unit": "percent", "quote": "sales ka paintis percent leta hai" },
+      "pays_in": { "v": 1.5, "unit": "month", "quote": "dedh mahine mein paise deta hai" }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "lakdi",
+      "what": "wood",
+      "amount": { "v": 0, "unit": "money", "quote": "" }
+    }
+  ],
+  "loans": [],
+  "line": {
+    "limit": { "v": 500000, "unit": "money", "quote": "credit limit paanch lakh ki hai" },
+    "drawn": { "v": 250000, "unit": "money", "quote": "usme se dhai lakh use ho chuke hain" },
+    "rate": { "v": 14, "unit": "percent", "quote": "byaj 14 percent saalana" }
+  },
+  "cash": { "v": 320000, "unit": "money", "quote": "Khate mein abhi 3.2 lakh pade hain" },
+  "premises_share": { "v": 80, "unit": "percent", "quote": "Agar workshop band ho jaye to 80 percent sales ruk jaati hai" },
+  "existing_protections": [
+    { "id": "fire_insurance", "quote": "Aag aur kaam rukne ka beema humne le rakha hai" },
+    { "id": "business_interruption", "quote": "Aag aur kaam rukne ka beema humne le rakha hai" }
+  ]
+}
+```

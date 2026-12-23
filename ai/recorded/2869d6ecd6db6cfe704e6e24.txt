@@ -1,0 +1,10 @@
+Dear Sir or Madam,
+
+I am writing on behalf of Pinfold Lamps to ask whether we could arrange a credit line of {{LIMIT}} now, while our business does not need to draw on it.
+
+In our simulation, the company gets through {{S1}} simulated years as it is today. With a plan that includes this credit line, it would get through {{S4}}. We would like to put this arrangement in place early, so that the facility is available to us if circumstances change.
+
+We would welcome the opportunity to discuss the terms and any requirements you may have. Please let us know how we might proceed.
+
+Yours faithfully,
+Pinfold Lamps

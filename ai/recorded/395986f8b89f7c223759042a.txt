@@ -1,0 +1,1 @@
+Aujourd'hui, votre entreprise passe {{S1}} années simulées. Quand elle manque de trésorerie, c'est souvent vers le jour {{S2}} de l'année, et la cause la plus fréquente est qu'un gros client paie en retard. Avec le plan, elle passerait {{S4}} années simulées. La première année du plan coûte {{S5}}. Commencez par : {{S6}}

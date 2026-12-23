@@ -23,8 +23,9 @@ export function flat(draft: Record<string, unknown>): Flat {
       return;
     }
     if (typeof x === 'object') { for (const [k, y] of Object.entries(x)) walk(y, path ? `${path}.${k}` : k); return; }
-    out.set(path, x);
+    if (!path.endsWith('.quote')) out.set(path, x);
   };
+  // a protection is measured by its id; the words that prove it are the business of grade.py
   for (const [k, v] of Object.entries(draft)) if (!['missing', 'traps', 'conflicts'].includes(k)) walk(v, k);
   return out;
 }

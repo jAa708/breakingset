@@ -1,0 +1,17 @@
+```json
+{
+  "sector": "professional services",
+  "currency": "EUR",
+  "sales": { "v": 27000, "unit": "month", "quote": "Sales are around 27k a month" },
+  "customers": [
+    {
+      "name": "Ostrander Homes",
+      "amount": { "v": 45, "unit": "percent", "quote": "Ostrander Homes gives us 45% of that" },
+      "pays_in": { "v": 40, "unit": "days", "quote": "pays in 40 days" }
+    }
+  ],
+  "payroll": { "v": 11900, "unit": "month", "quote": "Salaries,11900" },
+  "rent": { "v": 1350, "unit": "month", "quote": "The office costs 1,350 a month" },
+  "other_fixed": { "v": 640, "unit": "month", "quote": "Software licences,640" }
+}
+```

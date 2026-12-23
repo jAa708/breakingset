@@ -335,7 +335,7 @@ function phrase(f: Folded, toks: Tok[], i: number, use: Lang[]): Phrase | null {
     }
     if (e.t === 'scale') {
       if (e.after === 'digits' && !(digits && toks[j - 1]?.k === 'num')) break;
-      if (e.after === 'number' && !any) break;
+      if (e.after === 'number' && !any && !hindi && !half) break;
       if (e.after === 'digits' && /^(m|k)$/.test(t.s) && f.s[t.a - 1] === ' ' && !/^ ?[€$£₹]/.test(f.s.slice(t.b)) && t.s === 'm') break;   // «5 m» are metres
       if (hindi) { cur = hindi.alone; hindi = null; if (Number.isNaN(cur)) break; }
       if (half) { cur = 0.5; half = false; }
@@ -359,7 +359,7 @@ function phrase(f: Folded, toks: Tok[], i: number, use: Lang[]): Phrase | null {
       let k = j + 1;
       while (toks[k]?.k === 'word' && /^(?:of|a|an|de|un|d|eine|einer|ein)$/.test(toks[k].s) && k < j + 4) k++;
       const s = toks[k]?.k === 'word' ? lookup(toks[k].s, use) : undefined;
-      if (s?.t === 'scale' && !s.after) { v *= s.v; fraction = false; good = k; j = k; }
+      if (s?.t === 'scale' && s.after !== 'digits') { v *= s.v; fraction = false; good = k; j = k; }
       if (s?.t === 'group') { v *= s.v; fraction = false; good = k; j = k; }
       cur = v; j++; break;
     }

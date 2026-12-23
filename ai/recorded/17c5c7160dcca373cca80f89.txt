@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "story": "Balodyan Stores delays its payments by {{DURATION}} after an internal audit flags discrepancies in its procurement records",
+    "type": "customer_late",
+    "target": "Balodyan Stores",
+    "size": 55,
+    "duration_days": 180,
+    "like": "late_payment",
+    "why_plausible": "Large retail chains sometimes freeze payments during compliance reviews or system migrations"
+  },
+  {
+    "story": "A key production engineer who holds proprietary knowledge of the manufacturing process leaves the business",
+    "type": "key_person",
+    "target": null,
+    "size": 8,
+    "duration_days": 365,
+    "like": "key_person",
+    "why_plausible": "Manufacturing plants often depend on a small number of engineers who hold undocumented process knowledge"
+  },
+  {
+    "story": "A ransomware attack encrypts the factory's production control and invoicing systems for {{DURATION}}",
+    "type": "cyberattack",
+    "target": null,
+    "size": 4,
+    "duration_days": 21,
+    "like": "cyberattack",
+    "why_plausible": "Manufacturing facilities with older control systems are frequent targets for ransomware"
+  },
+  {
+    "story": "A raw material used in production becomes {{SIZE}} dearer after an export restriction is imposed on the source country",
+    "type": "input_price",
+    "target": null,
+    "size": 0.15,
+    "duration_days": 540,
+    "like": "input_price",
+    "why_plausible": "Export restrictions on raw materials are a recurring feature of trade policy shifts"
+  },
+  {
+    "story": "Balodyan Stores cuts its order volume by {{SIZE}} after consolidating its supplier base and shifting volume to a competitor",
+    "type": "demand_fall",
+    "target": "Balodyan Stores",
+    "size": 0.2,
+    "duration_days": 365,
+    "like": "sales_fall",
+    "why_plausible": "Large retail chains periodically review and consolidate their supplier panels, dropping underperforming vendors"
+  }
+]
+```

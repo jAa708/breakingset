@@ -1,5 +1,5 @@
 // What the AI needs from the engine, and nothing else. The real engine is plugged in with an adapter
-// (see engineFrom in index.ts); tests plug in a tiny fake.
+// (see engine-adapter.ts); tests plug in a tiny fake.
 
 export interface Company {
   name: string; sector: string; currency: string;
@@ -17,13 +17,15 @@ export interface Company {
   insurance: { credit_cover: number; interruption_cover: number; interruption_wait_days: number; cyber_cover: number };
 }
 
-/** What the library of blows needs to know and the Company does not hold. A missing share takes the library's typical value. */
+/** What the library of blows needs to know and the Company does not hold: the same names as Context in core/src/types.ts.
+ *  A missing share takes the library's typical value. */
 export interface CompanyContext {
   channels: { id: string; name: string; share: number }[];
   systems_share?: number;
   key_person_share?: number;
   key_person_days?: number;
   premises_share?: number;
+  people?: number;                        // people working in it, when the owner says how many
   in_place: string[];                     // ids of protections the owner already has
 }
 
@@ -49,13 +51,14 @@ export interface LibraryBlow {
 /** A blow of the library already aimed at this company, at its bad size and duration. */
 export interface AimedBlow { id: string; like: string; name: string; event: Event; yearly: number }
 
-export interface SimResult { broke: number | null; min_cash: number; min_cash_day: number }
+/** Room = cash plus what is left of the credit line, at its lowest day. */
+export interface SimResult { broke: number | null; min_room: number; min_room_day: number }
 
 export interface EnginePort {
   /** One company, one future, normal sales (section 3 of the specification). */
   simulate(company: Company, events: Event[], context?: CompanyContext): SimResult;
   /** Share of futures that survive the year, 0 to 1. Same seed, same luck. */
-  survival(company: Company, context: CompanyContext, options: { paths: number; seed: number }): number;
+  survival(company: Company, context: CompanyContext, options: { paths: number; seed: number }): number | Promise<number>;
   /** Every blow of the library that applies to this company, at its bad size (section 6, reverse). */
   blows(company: Company, context: CompanyContext): AimedBlow[];
   library: LibraryBlow[];

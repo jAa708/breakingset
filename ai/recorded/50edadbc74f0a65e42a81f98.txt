@@ -1,0 +1,7 @@
+```json
+{
+  "sector": "repairs",
+  "currency": "EUR",
+  "rent": { "v": 750, "unit": "month", "quote": "le loyer est de sept cent cinquante par mois" }
+}
+```

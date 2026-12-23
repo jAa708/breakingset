@@ -20,7 +20,7 @@ export const SECTORS = [
 export interface VerifyOptions { protections?: string[] }
 export interface Verified {
   draft: Draft; evidence: Record<string, Evidence>; refused: Refusal[]; conflicts: Conflict[]; mentioned: Mention[];
-  orders: string[]; unused: UnusedNumber[];
+  orders: string[]; unused: UnusedNumber[]; people?: { v: number; quote: string };
 }
 
 /** What a field may hold: money per period, money at a moment, a share, a span of time. */
@@ -345,7 +345,7 @@ export function verifyDraft(raw: unknown, input: Input, options: VerifyOptions =
         seen.set(String(round(x.span ? x.span.v : x.v)), { v: round(x.v), quote: p.piece.text.slice(e.start, e.end) });
       }
     }
-    if (SIMPLE.has(field) && seen.size >= 2) {
+    if (SIMPLE.has(field) && seen.size >= 2 && !conflicts.some((x) => x.field === field)) {
       conflicts.push({ field, quotes: [...seen.values()].map((x) => x.quote), values: [...seen.values()].map((x) => x.v) });
       // The owner said which one is right: the model then gives the field as well, with one of the two figures.
       if (!isObject(r[field])) open.add(field);
@@ -445,7 +445,8 @@ export function verifyDraft(raw: unknown, input: Input, options: VerifyOptions =
     if (chosen && c.values.some((x) => same(x, chosen.v))) c.settled = chosen.v;
     else if (chosen) { delete (d as unknown as Record<string, unknown>)[c.field]; delete g.evidence[c.field]; }
   }
-  return { draft: d, evidence: g.evidence, refused: g.refused, conflicts, mentioned, orders: input.orders, unused: leftOver(input, g) };
+  const people = peopleIn(input);
+  return { ...(people ? { people } : {}), draft: d, evidence: g.evidence, refused: g.refused, conflicts, mentioned, orders: input.orders, unused: leftOver(input, g, conflicts) };
 }
 
 const SIMPLE = new Set(['sales', 'payroll', 'rent', 'other_fixed', 'owner', 'cash']);
@@ -456,8 +457,15 @@ function yesNo(x: unknown, g: Gate, path: string): boolean | undefined {
   return x.is;
 }
 
+function peopleIn(input: Input): { v: number; quote: string } | undefined {
+  const all = input.pieces.flatMap((p) => p.readings.filter((r) => r.people && Number.isInteger(r.v) && r.v > 0 && !p.banned.some((b) => r.start < b.end && r.end > b.start)).map((r) => ({ p, r })));
+  if (new Set(all.map((x) => x.r.v)).size !== 1) return undefined;               // «six drivers and nine people»: which one?
+  const { p, r } = all[0], c = clauseAround(p.text, r.start, r.end);
+  return { v: r.v, quote: p.text.slice(c.start, c.end) };
+}
+
 /** Amounts, shares and spans of time that no field took: the reader asks the model about them once. */
-function leftOver(input: Input, g: Gate): UnusedNumber[] {
+function leftOver(input: Input, g: Gate, conflicts: Conflict[]): UnusedNumber[] {
   const out: UnusedNumber[] = [];
   const taken = Object.values(g.evidence);
   for (const p of input.pieces) {
@@ -465,6 +473,7 @@ function leftOver(input: Input, g: Gate): UnusedNumber[] {
       if (r.weak || r.people || (r.small && !p.cell) || (p.cell && p.row === 0)) continue;
       if (p.banned.some((b) => r.start < b.end && r.end > b.start)) continue;
       if (taken.some((e) => e.source === p.source.id && (e.cell ?? '') === (p.cell ?? '') && r.start < e.end && r.end > e.start)) continue;
+      if (conflicts.some((c) => c.values.includes(round(r.v)))) continue;              // already in front of the person
       const s = sentenceAround(p.text, r.start, r.end);
       const context = p.cell
         ? input.pieces.filter((q) => q.source === p.source && q.row === p.row).map((q) => q.text).join(' | ')

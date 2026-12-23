@@ -7,10 +7,10 @@ import type { Lang } from './types.ts';
 
 export interface Fact { id: string; text: string; value: string }
 
-export type Breach = { what: 'digit' | 'number-word' | 'unknown-fact' | 'broken-mark' | 'foreign-script' | 'no-text'; piece: string };
+export type Breach = { what: 'digit' | 'number-word' | 'unknown-fact' | 'broken-mark' | 'foreign-script' | 'forbidden-word' | 'other-language' | 'no-text'; piece: string };
 export interface RuleResult { ok: boolean; breaches: Breach[]; used: string[] }
 
-const MARK = /\{\{\s*([A-Za-z][A-Za-z0-9_]{0,15})\s*\}\}/g;
+const MARK = /\{\{\s*([A-Za-z][A-Za-z0-9_]{0,23})\s*\}\}/g;
 
 // Words that are numbers in one language and common words in another. Each text is read with all the languages,
 // except for the words that mean something else in its own.
@@ -26,7 +26,7 @@ const COMMON: Record<Lang, string> = {
 const ALLOWED = new Set(('one two a an un una uno unos unas dos um uma uns umas dois duas une deux ein eine einen einem einer eines eins zwei zwo ek do ' +
   '\u090f\u0915 \u0926\u094b').split(' ').map((w) => fold(w).s));
 // Quantities that are figures in disguise and that the number tables hold only next to another number.
-const DISGUISED = new RegExp('(?<![\\p{L}\\p{M}])(?:(?:a|one|two) (?:third|quarter of|fifth|sixth|eighth|tenth)|(?:un|le|deux) tiers|tiers d\\p{L}*|(?:un|el|o|um) (?:tercio|terco|cuarto de|quarto de|quinto de|decimo de)|(?:tercera|cuarta|quinta|decima|terca|quarta) parte|\\p{L}+zehntel|funftel|fuenftel|zehntel|achtel|tihai|chauthai|\u0924\u093f\u0939\u093e\u0908|\u091a\u094c\u0925\u093e\u0908|hundreds?|thousands?|millions?|billions?|trillions?|dozens?|scores of|half|halve[sd]?|thirds|quarters|fifths?|tenths?|percent|per cent|percentage points?|double[sd]?|triple[sd]?|twice|thrice|twofold|threefold|tenfold|' +
+const DISGUISED = new RegExp('(?<![\\p{L}\\p{M}])(?:(?:a|one|two) (?:third|quarter of|fifth|sixth|eighth|tenth)|(?:un|le|deux) tiers|tiers d\\p{L}*|(?:un|el|o|um) (?:tercio|terco|cuarto de|quarto de|quinto de|decimo de)|(?:tercera|cuarta|quinta|decima|terca|quarta) parte|\\p{L}+zehntel|funftel|fuenftel|zehntel|achtel|tihai|chauthai|\u0924\u093f\u0939\u093e\u0908|\u091a\u094c\u0925\u093e\u0908|hundreds?|thousands?|millions?|billions?|trillions?|dozens?|scores of|half|halv(?:e|es|ed|ing)|doubling|tripling|quadrupl\\p{L}*|duplic\\p{L}*|triplic\\p{L}*|halbier\\p{L}*|verdreifach\\p{L}*|thirds|quarters|fifths?|tenths?|percent|per cent|percentage points?|double[sd]?|triple[sd]?|twice|thrice|twofold|threefold|tenfold|' +
   'cientos|miles|millones|decenas?|docenas?|mitad|tercios?|cuartos|por ciento|doble|triple|centenas?|milhares|milhoes|metade|tercos?|por cento|dobro|triplo|centaines?|milliers?|dizaines?|douzaines?|vingtaines?|trentaines?|moitie|quarts?|pour cent|fois|' +
   'hunderte?|tausende?|millionen|dutzende?|halfte|haelfte|drittel|viertel|prozent|doppelt|dreifach|verdoppel\\p{L}*|lakhs?|crores?|hazaar|hazar|sau|aadha|aadhi|dugna|duguna|teen guna|\u0932\u093e\u0916|\u0915\u0930\u094b\u0921|\u0939\u091c\u093e\u0930|\u0938\u094c|\u0906\u0927\u093e|\u0906\u0927\u0940|\u0926\u094b\u0917\u0941\u0928\u093e|\u0926\u0941\u0917\u0941\u0928\u093e|\u092a\u094d\u0930\u0924\u093f\u0936\u0924)(?![\\p{L}\\p{M}])', 'gu');
 
@@ -84,6 +84,10 @@ export function fill(text: string, facts: Fact[]): Filled {
     last = m.index + m[0].length;
     // «62 % %» and «62 % percent»
     if (/%$/.test(fact.value)) last += /^\s*%/.exec(text.slice(last))?.[0].length ?? 0;
+    if (/[.!?]$/.test(fact.value)) last += /^\./.exec(text.slice(last))?.[0].length ?? 0;          // a value that is a sentence
+    // «21 days days»
+    const unit = /\p{L}+$/u.exec(fact.value)?.[0];
+    if (unit) { const w = /^\s+(\p{L}+)/u.exec(text.slice(last)); if (w && w[1].toLowerCase() === unit.toLowerCase()) last += w[0].length; }
   }
   if (last < text.length) parts.push({ text: text.slice(last) });
   return { text: parts.map((p) => ('fact' in p ? p.fact.value : p.text)).join(''), parts };

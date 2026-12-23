@@ -1,0 +1,14 @@
+```json
+{
+  "sector": "retail",
+  "currency": "NZD",
+  "sales": { "v": 31000, "unit": "month", "quote": "31,000 a month" },
+  "best_months": [12],
+  "customers": [],
+  "suppliers": [],
+  "payroll": { "v": 7400, "unit": "month", "quote": "7,400 a month" },
+  "rent": { "v": 2900, "unit": "month", "quote": "2,900 a month" },
+  "loans": [],
+  "cash": { "v": 11200, "unit": "money", "quote": "11,200" }
+}
+```

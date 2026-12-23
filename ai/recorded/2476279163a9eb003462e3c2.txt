@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "story": "Café Loma Alta's new owner pauses all orders for {{DURATION}} while the company restructures its supply chain",
+    "type": "demand_fall",
+    "target": "Café Loma Alta",
+    "size": 0.35,
+    "duration_days": 365,
+    "like": "sales_fall",
+    "why_plausible": "A change of ownership often brings a pause in purchasing while the new team reviews contracts"
+  },
+  {
+    "story": "Tostadora El Mirlo delays its payments by {{DURATION}} after a new finance team takes over its accounts payable process",
+    "type": "customer_late",
+    "target": "Tostadora El Mirlo",
+    "size": 45,
+    "duration_days": 180,
+    "like": "late_payment",
+    "why_plausible": "New finance teams frequently reorganise payment schedules and extend terms during transition"
+  },
+  {
+    "story": "A key production engineer who has run the main line for years leaves and the factory slows output for {{DURATION}}",
+    "type": "key_person",
+    "target": null,
+    "size": 18,
+    "duration_days": 365,
+    "like": "key_person",
+    "why_plausible": "Manufacturing plants in specialised sectors often depend on a small number of engineers who hold critical process knowledge"
+  },
+  {
+    "story": "A new food-safety regulation forces the factory to halt production for {{DURATION}} to bring its lines into compliance",
+    "type": "premises_stop",
+    "target": null,
+    "size": 0,
+    "duration_days": 30,
+    "like": "premises_stop",
+    "why_plausible": "Food manufacturing facilities periodically face new regulatory requirements that demand line shutdowns for upgrades"
+  },
+  {
+    "story": "Mercado Tres Quebradas switches to a new regional distributor and stops ordering from the factory for {{DURATION}}",
+    "type": "customer_lost",
+    "target": "Mercado Tres Quebradas",
+    "size": 0.5,
+    "duration_days": 365,
+    "like": "customer_lost",
+    "why_plausible": "Market chains regularly consolidate suppliers and may shift volume to a competing manufacturer"
+  }
+]
+```

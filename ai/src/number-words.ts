@@ -40,8 +40,8 @@ const SHORT: Table = {
   ...many('bn', { t: 'scale', v: 1e9, after: 'digits' }),
 };
 const INDIAN: Table = {
-  ...many('lakh lakhs lac lacs laakh', { t: 'scale', v: 1e5 }),
-  ...many('crore crores karod karor', { t: 'scale', v: 1e7 }),
+  ...many('lakh lakhs lac lacs laakh', { t: 'scale', v: 1e5, after: 'number' }),
+  ...many('crore crores karod karor', { t: 'scale', v: 1e7, after: 'number' }),
   cr: { t: 'scale', v: 1e7, after: 'digits' },
 };
 

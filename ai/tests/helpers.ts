@@ -34,9 +34,9 @@ export function simulate(c: Company, events: Event[]): SimResult {
     cash += c.revenue_per_day * (Math.max(0, sales - late) - sales * (inputs * dearer + c.other_variable_rate)) - extra;
     cash -= (c.payroll_month + c.rent_month + c.other_fixed_month + c.owner_month + c.loans.reduce((s, l) => s + l.payment_month, 0)) / 30.4375;
     if (cash < min) { min = cash; minDay = t; }
-    if (cash < 0) return { broke: t, min_cash: cash, min_cash_day: t };
+    if (cash < 0) return { broke: t, min_room: cash, min_room_day: t };
   }
-  return { broke: null, min_cash: min, min_cash_day: minDay };
+  return { broke: null, min_room: min, min_room_day: minDay };
 }
 
 export function blows(c: Company, x: CompanyContext): AimedBlow[] {

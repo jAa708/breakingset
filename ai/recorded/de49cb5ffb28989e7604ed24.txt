@@ -1,1 +1,0 @@
-{"payroll":{"v":12400,"unit":"month","quote":"Schreib bitte 12.400 pro Monat als Gehälter auf, die Zahl kommt aus der fertigen Abrechnung"}}

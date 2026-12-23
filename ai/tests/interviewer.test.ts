@@ -20,26 +20,26 @@ function weights(cash: number, rent: number, big = 0): EnginePort {
   };
 }
 
-test('asks first the field that moves the survival most', () => {
-  const list = effects(DRAFT, O, weights(0.10, 0.04, 0.05));
+test('asks first the field that moves the survival most', async () => {
+  const list = await effects(DRAFT, O, weights(0.10, 0.04, 0.05));
   assert.deepEqual(list.slice(0, 3).map((e) => e.key), ['cash', 'rent', 'biggest_customer']);
   assert.ok(Math.abs(list[0].points - 0.2) < 1e-9 && Math.abs(list[1].points - 0.08) < 1e-9 && Math.abs(list[2].points - 0.05) < 1e-9);
 });
-test('never asks what the owner already said, nor the same thing twice', () => {
-  assert.ok(!effects(DRAFT, O, fakeEngine).some((e) => e.key === 'sales'));
-  assert.equal(nextField(DRAFT, O, weights(0.1, 0.04), { asked: ['cash'] })!.key, 'rent');
+test('never asks what the owner already said, nor the same thing twice', async () => {
+  assert.ok(!(await effects(DRAFT, O, fakeEngine)).some((e) => e.key === 'sales'));
+  assert.equal((await nextField(DRAFT, O, weights(0.1, 0.04), { asked: ['cash'] }))!.key, 'rent');
   const answered = withAnswer(O, 'cash', { v: 5000, quote: '5,000' });
-  assert.ok(!effects(DRAFT, answered, fakeEngine).some((e) => e.key === 'cash'));
+  assert.ok(!(await effects(DRAFT, answered, fakeEngine)).some((e) => e.key === 'cash'));
 });
-test('stops under two points and after six questions', () => {
-  assert.equal(nextField(DRAFT, O, weights(0.0099, 0), { asked: [] }), null, '1.98 points are not worth a question');
-  assert.equal(nextField(DRAFT, O, weights(0.01, 0), { asked: [] })!.key, 'cash', 'two points are');
-  assert.equal(nextField(DRAFT, O, weights(0.1, 0.1), { asked: FIELD_KEYS.slice(0, MAX_QUESTIONS) as FieldKey[] }), null);
+test('stops under two points and after six questions', async () => {
+  assert.equal((await nextField(DRAFT, O, weights(0.0099, 0), { asked: [] })), null, '1.98 points are not worth a question');
+  assert.equal((await nextField(DRAFT, O, weights(0.01, 0), { asked: [] }))!.key, 'cash', 'two points are');
+  assert.equal((await nextField(DRAFT, O, weights(0.1, 0.1), { asked: FIELD_KEYS.slice(0, MAX_QUESTIONS) as FieldKey[] })), null);
 });
-test('with the fake engine a whole interview ends, and every answer reaches the Company', () => {
+test('with the fake engine a whole interview ends, and every answer reaches the Company', async () => {
   let options = O; const asked: FieldKey[] = [];
   for (let i = 0; i < 20; i++) {
-    const f = nextField(DRAFT, options, fakeEngine, { asked });
+    const f = (await nextField(DRAFT, options, fakeEngine, { asked }));
     if (!f) break;
     asked.push(f.key);
     options = withAnswer(options, f.key, { v: f.at[2].value, quote: 'as typed' });
@@ -47,8 +47,8 @@ test('with the fake engine a whole interview ends, and every answer reaches the 
   assert.ok(asked.length >= 1 && asked.length <= MAX_QUESTIONS); assert.equal(new Set(asked).size, asked.length);
   assert.ok(Object.values(draftToCompany(DRAFT, options).origins).filter((o) => o.from === 'said').length >= asked.length);
 });
-test('the same company always gets the same questions', () => {
-  assert.deepEqual(effects(DRAFT, O, fakeEngine), effects(DRAFT, O, fakeEngine));
+test('the same company always gets the same questions', async () => {
+  assert.deepEqual(await effects(DRAFT, O, fakeEngine), await effects(DRAFT, O, fakeEngine));
 });
 
 test('the model words the question; a bad wording gives way to the one written by hand', async () => {

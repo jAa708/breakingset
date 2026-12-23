@@ -1,0 +1,52 @@
+// Tries jobs 2, 3 and 4 with a real model and the real engine on the companies read from a folder of Drafts,
+// and counts how often code had to refuse what the model wrote.
+//
+//   node ai/run-jobs.ts --drafts <folder of Drafts> --ids e02,e04 --job interviewer|adversary|adviser [--max 30]
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { adversary, advise, draftToCompany, engineFromCore, FACT_MEANING, nextQuestion, ownKey, QUESTIONS, type CoreModule, type Draft, type EngineModule, type Fact, type FieldKey, type Lang, type TaskId } from './src/index.ts';
+import { recorded } from './recorder.ts';
+
+const { values: arg } = parseArgs({ options: {
+  drafts: { type: 'string' }, ids: { type: 'string', default: '' }, job: { type: 'string' }, url: { type: 'string', default: 'http://127.0.0.1:18080/v1' }, max: { type: 'string', default: '30' }, langs: { type: 'string', default: 'en,es' }, tasks: { type: 'string' },
+} });
+const read = (u: URL) => JSON.parse(readFileSync(u, 'utf8'));
+const engineModule = (await import(new URL('../engine/src/index.ts', import.meta.url).href)) as EngineModule;
+const core = (await import(new URL('../core/src/index.ts', import.meta.url).href)) as CoreModule;
+const sectors = read(new URL('../data/sectors.json', import.meta.url));
+const model = recorded(ownKey({ id: 'local', baseUrl: arg.url!, timeoutMs: 120_000, extra: { chat_template_kwargs: { enable_thinking: false } } }), resolve('ai/recorded'), Number(arg.max));
+const langs = arg.langs!.split(',') as Lang[];
+
+if (arg.job === 'adviser') {
+  const facts: Fact[] = Object.entries({ S1: '71 of 100', S2: '212', S3: 'a large customer pays late', S4: '91 of 100', S5: '2,100 NZD', S6: 'Ask the bank for a credit line now.', COMPANY: 'Pinfold Lamps', CUSTOMER: 'Harbour Hotel', SUPPLIER: 'Osk Chemicals', INPUT: 'wax', LIMIT: '25,000 NZD',
+    DAYS_NOW: '60', DAYS_WANTED: '30', SUPPLIER_DAYS_NOW: '30', SUPPLIER_DAYS_WANTED: '60', DISCOUNT: '2 %', COVER: 'a stop of the shop', AMOUNT: '80,000 NZD', BOUGHT: '9,300 NZD', RENT: '2,900 NZD' }).map(([id, value]) => ({ id, text: FACT_MEANING[id], value }));
+  const tasks = (arg.tasks?.split(',') as TaskId[]) ?? ['summary', 'bank_credit_line', 'customer_shorter_terms', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms'] as TaskId[];
+  const count = { first: 0, second: 0, hand: 0 };
+  for (const lang of langs) for (const task of tasks) {
+    const r = await advise(task, facts, model, lang);
+    count[r.by === 'hand' ? 'hand' : r.tries === 1 ? 'first' : 'second']++;
+    console.log(`--- ${lang} ${task}: ${r.by}, tries ${r.tries}${r.breaches.length ? ' refused for ' + JSON.stringify(r.breaches.map((b) => b.map((x) => `${x.what}:${x.piece}`))) : ''}\n${r.text}`);
+  }
+  console.log('ADVISER', JSON.stringify(count));
+}
+for (const id of arg.ids!.split(',').filter(Boolean)) {
+  const draft = JSON.parse(readFileSync(join(arg.drafts!, id + '.json'), 'utf8')) as Draft;
+  const options = { sectors, today: new Date(2026, 11, 23) };
+  const { company, context } = draftToCompany(draft, options);
+  const engine = engineFromCore(core, engineModule, company, context);
+  if (arg.job === 'interviewer') {
+    const asked: FieldKey[] = [];
+    for (const lang of langs) {
+      const q = await nextQuestion(draft, options, engine, { asked }, model, lang);
+      if (!q) { console.log(`--- ${id}: nothing left to ask`); break; }
+      asked.push(q.key);
+      console.log(`--- ${id} ${lang} ${q.key} ${(q.points * 100).toFixed(1)} points, by ${q.by}: ${q.text}\n    by hand: ${QUESTIONS[lang][q.key]}`);
+    }
+  }
+  if (arg.job === 'adversary') {
+    const r = await adversary(company, context, engine, model);
+    console.log(`--- ${id}: ${r.rounds} rounds, ${r.found.length} judged, ${r.found.filter((f) => f.lethal).length} leave it without cash, refused ${JSON.stringify(r.refused.map((x) => x.reason))}`);
+    for (const f of r.found) console.log(`  ${f.lethal ? `day ${f.lethal.broke}${f.lethal.with.length ? ' with ' + f.lethal.with[0].name : ' alone'}` : 'survived'} | ${f.proposal.type} | story by ${f.proposal.story_by}: ${f.proposal.story.text} | cut ${f.proposal.cut} | ${f.proposal.why ?? '(no reason shown)'}`);
+  }
+}

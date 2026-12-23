@@ -1,0 +1,1 @@
+Das Unternehmen hält aktuell {{S1}} simulierte Jahre durch. Wenn es nicht mehr genug Cash hat, ist das meist um Tag {{S2}} des Jahres. Was dazu am häufigsten führt: ein großer Kunde zahlt spät. Mit dem Plan unten hält das Unternehmen {{S4}} simulierte Jahre durch, und der Plan kostet im ersten Jahr {{S5}}. Fangen Sie damit an: {{S6}}

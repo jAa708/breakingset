@@ -37,7 +37,7 @@ export interface BuildOptions {
   name?: string;
   today?: Date;
   south?: boolean;                                   // seasons of the southern half of the world
-  read?: Pick<ReadResult, 'evidence' | 'conflicts' | 'mentioned'>;
+  read?: Pick<ReadResult, 'evidence' | 'conflicts' | 'mentioned' | 'people'>;
   answers?: Partial<Record<FieldKey, Answer>>;       // what the person answered to the interviewer
   assume?: Partial<Record<FieldKey, number>>;        // another typical value, to measure what it changes
   edits?: Record<string, number>;                    // by path of the Company: the last word is the person's
@@ -318,6 +318,8 @@ export function draftToCompany(draft: Draft, options: BuildOptions): Built {
   dependence('premises_share', 'premises_share', draft.premises_share, { typical: 0.6, low: 0.1, high: 1 });
   if (draft.key_person?.replace_in) { context.key_person_days = inDays(draft.key_person.replace_in); origins['context.key_person_days'] = said('key_person.replace_in', draft.key_person.replace_in); }
 
+  if (options.read?.people) { context.people = options.read.people.v; origins['context.people'] = { from: 'said', quote: options.read.people.quote }; }
+
   // ---- doubts left by the reading ----
   for (const c of options.read?.conflicts ?? []) {
     checks.push({
@@ -360,6 +362,6 @@ export function numberPaths(company: Company, context: CompanyContext): string[]
     else if (typeof x === 'object' && x !== null) for (const [key, y] of Object.entries(x)) walk(y, path ? `${path}.${key}` : key);
   };
   walk(company, '');
-  walk({ channels: context.channels, systems_share: context.systems_share, key_person_share: context.key_person_share, key_person_days: context.key_person_days, premises_share: context.premises_share }, 'context');
+  walk({ channels: context.channels, systems_share: context.systems_share, key_person_share: context.key_person_share, key_person_days: context.key_person_days, premises_share: context.premises_share, people: context.people }, 'context');
   return out;
 }

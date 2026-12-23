@@ -1,0 +1,112 @@
+{
+ "invented": true,
+ "about": {
+  "tab": "Bookshop",
+  "line": "4 people and a loan for the refit",
+  "place": "Montréal, Canada",
+  "people": 4,
+  "shows": "Is on course to run out of cash with no blow at all.",
+  "lesson": "Nothing has to go wrong. The loan for the refit is more than the shop leaves each month. No insurance and no reserve fixes that, and no bank lends for it: the list of protections says so. It has to sell more, pay less rent or change the loan.",
+  "focus": null,
+  "note": "An invented company. No figure belongs to a real one.",
+  "built_from": "Typical shares of the sector «Shops» in data/sectors.json",
+  "chosen": [
+   "Rent, payroll and other costs above the typical shares of a shop, inputs below: a small shop in a good street that sells books, not food.",
+   "It cannot cut payroll: with fewer people it cannot open.",
+   "A loan of 3,900 a month."
+  ]
+ },
+ "company": {
+  "name": "Page Quarante",
+  "sector": "retail",
+  "currency": "CAD",
+  "start_day": 20,
+  "revenue_per_day": 2250,
+  "season": [
+   0.913,
+   0.873,
+   0.984,
+   0.975,
+   1.003,
+   1.008,
+   0.992,
+   1.022,
+   0.982,
+   1.025,
+   1.047,
+   1.176
+  ],
+  "cash": 42000,
+  "customers": [
+   {
+    "id": "readers",
+    "name": "The readers",
+    "share": 0.88,
+    "pays_in_days": 1,
+    "crowd": true
+   },
+   {
+    "id": "library",
+    "name": "The city library",
+    "share": 0.12,
+    "pays_in_days": 45,
+    "crowd": false
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "distributor",
+    "name": "The book distributor",
+    "cost_rate": 0.496,
+    "paid_in_days": 30,
+    "stops_share": 0.7,
+    "buffer_days": 53,
+    "replace_days": 45
+   },
+   {
+    "id": "others",
+    "name": "Other suppliers",
+    "cost_rate": 0.124,
+    "paid_in_days": 30,
+    "stops_share": 0.05,
+    "buffer_days": 53,
+    "replace_days": 15
+   }
+  ],
+  "other_variable_rate": 0.033,
+  "payroll_month": 9950,
+  "rent_month": 8200,
+  "other_fixed_month": 6700,
+  "owner_month": 2050,
+  "loans": [
+   {
+    "id": "refit",
+    "payment_month": 3900,
+    "months_left": 41,
+    "balance": 142000
+   }
+  ],
+  "line": {
+   "limit": 0,
+   "drawn": 0,
+   "rate_year": 0.12
+  },
+  "can_cut": {
+   "payroll": 0,
+   "other": 0.1,
+   "lag_days": 30
+  },
+  "insurance": {
+   "credit_cover": 0,
+   "interruption_cover": 0,
+   "interruption_wait_days": 3,
+   "cyber_cover": 0
+  }
+ },
+ "context": {
+  "people": 4,
+  "systems_share": 0.3,
+  "key_person_share": 0.25,
+  "premises_share": 0.9
+ }
+}

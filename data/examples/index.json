@@ -1,0 +1,53 @@
+{
+ "note": "Six invented companies, in the order of the tabs. The first one is on the first screen.",
+ "examples": [
+  {
+   "file": "transport.json",
+   "name": "Costa Fría Transport",
+   "tab": "Refrigerated transport",
+   "line": "18 people, 10 trucks, one large supermarket",
+   "place": "Valencia, Spain",
+   "people": 18
+  },
+  {
+   "file": "restaurant.json",
+   "name": "La Higuera",
+   "tab": "Restaurant",
+   "line": "14 people, full every weekend",
+   "place": "Mexico City, Mexico",
+   "people": 14
+  },
+  {
+   "file": "bookshop.json",
+   "name": "Page Quarante",
+   "tab": "Bookshop",
+   "line": "4 people and a loan for the refit",
+   "place": "Montréal, Canada",
+   "people": 4
+  },
+  {
+   "file": "laboratory.json",
+   "name": "Kahawai Water Labs",
+   "tab": "Water laboratory",
+   "line": "60 people, three hundred customers, three months of cash",
+   "place": "Auckland, New Zealand",
+   "people": 60
+  },
+  {
+   "file": "textile.json",
+   "name": "Noyyal Knits",
+   "tab": "Knitwear factory",
+   "line": "120 people, and its invoices are insured",
+   "place": "Tiruppur, India",
+   "people": 120
+  },
+  {
+   "file": "seller.json",
+   "name": "Lampa i Spółka",
+   "tab": "Online lamp seller",
+   "line": "8 people, seven of every ten sales through one marketplace",
+   "place": "Łódź, Poland",
+   "people": 8
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+Dear Sir or Madam,
+
+We are Pinfold Lamps and we are writing to ask whether you could supply us with wax. Our current supplier provides us with {{BOUGHT}} of wax per month, and we would like to understand your pricing and terms as a possible second source.
+
+Could you please let us know your prices, the payment terms you offer, and how quickly you could deliver once an order is placed? We would appreciate any information on minimum order quantities as well.
+
+We look forward to hearing from you.
+
+Yours faithfully,
+{{COMPANY}}

@@ -10,7 +10,7 @@ export const PROTECTION_IDS: Record<string, string> = {
   second_supplier: 'another supplier ready for the main input', supplier_terms: 'longer time to pay suppliers', faster_collection: 'discount for early payment or invoices sold',
   credit_insurance: 'insurance against customers who do not pay', business_interruption: 'insurance that pays when the business stops', cyber_cover: 'cyber insurance or tested backups',
   price_contracts: 'purchase prices fixed by contract', variable_costs: 'fixed costs turned into costs that follow sales', cross_training: 'a second person trained for the key job',
-  spare_equipment: 'spare or maintenance contract for the main machine', second_channel: 'a second way of selling',
+  spare_equipment: 'spare or maintenance contract for the main machine', second_channel: 'a second way of selling', liability_insurance: 'insurance against claims of third parties',
 };
 
 export interface ReaderOptions {

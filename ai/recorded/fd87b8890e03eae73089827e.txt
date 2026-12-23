@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "story": "Mühle Eschenried stops delivering flour for {{DURATION}} after a machinery breakdown at their mill",
+    "type": "supplier_fails",
+    "target": "Mühle Eschenried",
+    "size": 0,
+    "duration_days": 45,
+    "like": "supplier_fails",
+    "why_plausible": "Small mills rely on ageing equipment and a single breakdown can halt production for weeks"
+  },
+  {
+    "story": "The webshop platform suffers a prolonged outage that blocks orders for {{DURATION}}",
+    "type": "channel_closed",
+    "target": "Webshop",
+    "size": 0,
+    "duration_days": 21,
+    "like": "platform_closed",
+    "why_plausible": "Third-party e-commerce platforms occasionally experience extended technical failures"
+  },
+  {
+    "story": "A key employee who manages recipes and supplier relationships leaves the business, costing {{SIZE}} in lost output",
+    "type": "key_person",
+    "target": null,
+    "size": 18,
+    "duration_days": 180,
+    "like": "key_person",
+    "why_plausible": "Small food businesses often depend on one person for product knowledge and supplier contacts"
+  },
+  {
+    "story": "A quality complaint leads to a regulatory fine that costs the business {{SIZE}}",
+    "type": "lawsuit",
+    "target": null,
+    "size": 12,
+    "duration_days": 1,
+    "like": "lawsuit",
+    "why_plausible": "Food producers face occasional inspections and penalties for labelling or hygiene issues"
+  },
+  {
+    "story": "A hailstorm damages the roof and the premises cannot be used for {{DURATION}}",
+    "type": "premises_stop",
+    "target": null,
+    "size": 0,
+    "duration_days": 30,
+    "like": "premises_stop",
+    "why_plausible": "Small food workshops in rural areas are exposed to weather damage and slow insurance repairs"
+  }
+]
+```

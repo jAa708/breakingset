@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "story": "Balodyan Stores changes its payment policy and pays {{DURATION}} days later than before",
+    "type": "customer_late",
+    "target": "Balodyan Stores",
+    "size": 55,
+    "duration_days": 200,
+    "like": "late_payment",
+    "why_plausible": "Large retail chains periodically restructure their accounts-payable terms after a management change"
+  },
+  {
+    "story": "A raw-material supplier raises its prices by {{SIZE}} after a change in export duties",
+    "type": "input_price",
+    "target": "Your suppliers",
+    "size": 0.22,
+    "duration_days": 730,
+    "like": "input_price",
+    "why_plausible": "Manufacturers face sudden input-cost increases when trade policy shifts"
+  },
+  {
+    "story": "The factory suffers a fire in one production wing and cannot operate for {{DURATION}}",
+    "type": "premises_stop",
+    "target": null,
+    "size": 0,
+    "duration_days": 45,
+    "like": "premises_stop",
+    "why_plausible": "Aging manufacturing facilities are prone to electrical or chemical fires"
+  },
+  {
+    "story": "Balodyan Stores opens a competing facility nearby and shifts {{SIZE}} of its orders there",
+    "type": "demand_fall",
+    "target": "Balodyan Stores",
+    "size": 0.25,
+    "duration_days": 365,
+    "like": "sales_fall",
+    "why_plausible": "Large retail chains often dual-source or nearshore production to cut logistics costs"
+  },
+  {
+    "story": "A new industry-wide wage agreement raises labour costs by {{SIZE}} across the sector",
+    "type": "staff_cost",
+    "target": null,
+    "size": 0.18,
+    "duration_days": 3650,
+    "like": "staff_cost_jump",
+    "why_plausible": "Sector-wide collective bargaining agreements periodically lift wages for all manufacturers"
+  }
+]
+```

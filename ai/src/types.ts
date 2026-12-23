@@ -80,6 +80,8 @@ export interface ReadResult {
   refused: Refusal[];
   conflicts: Conflict[];                  // two figures for the same thing: the person decides
   mentioned: Mention[];
+  /** How many people work there, when the text says one figure only. Read by code; not a field of the Draft. */
+  people?: { v: number; quote: string };
   orders: string[];                       // pieces of the input that try to give orders to the program
   unused: UnusedNumber[];
   calls: number;                          // requests made to the model

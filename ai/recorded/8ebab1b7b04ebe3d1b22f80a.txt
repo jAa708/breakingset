@@ -1,0 +1,1 @@
+Tal como está hoy, tu empresa pasa {{S1}} años simulados. Cuando se queda sin efectivo, suele ser el día {{S2}} del año, y lo que más frequently provoca que se acabe es que un cliente grande paga tarde. Con el plan pasaría a {{S4}} años simulados, y su costo el primer año es {{S5}}. Empieza por {{S6}}.

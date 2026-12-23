@@ -1,0 +1,9 @@
+Estimado/arrendatario:
+
+Me dirijo a usted para proponerle que acordemos por escrito qué sucede con la renta mensual de {{RENT}} si el local no puede utilizarse o si las ventas se detienen. Creo que dejar claro este punto por adelantado protege a ambas partes y evita malentendidos en el futuro.
+
+Le sugiero que incluyamos en el contrato una cláusula que establezca qué ocurre con el pago en esas situaciones. Quedo a su disposición para hablarlo cuando le resulte cómodo.
+
+Le saluda cordialmente,
+
+{{COMPANY}}

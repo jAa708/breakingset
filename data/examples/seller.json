@@ -1,0 +1,116 @@
+{
+ "invented": true,
+ "about": {
+  "tab": "Online lamp seller",
+  "line": "8 people, seven of every ten sales through one marketplace",
+  "place": "Łódź, Poland",
+  "people": 8,
+  "shows": "Depends on a platform.",
+  "lesson": "It gets through almost every random year, because an account closed for months is rare. But that one blow is enough on its own: the marketplace stops the sales and keeps the money it owes. A rare blow that ends the company is worth a small price.",
+  "focus": [
+   "platform_closed:marketplace"
+  ],
+  "note": "An invented company. No figure belongs to a real one.",
+  "built_from": "Typical shares of the sector «Shops» in data/sectors.json",
+  "chosen": [
+   "Seven of every ten sales through one marketplace, which pays every two weeks.",
+   "Its other costs move with sales: commissions and parcels.",
+   "A part of what it buys comes from abroad."
+  ]
+ },
+ "company": {
+  "name": "Lampa i Spółka",
+  "sector": "retail",
+  "currency": "PLN",
+  "start_day": 240,
+  "revenue_per_day": 17000,
+  "season": [
+   0.913,
+   0.873,
+   0.984,
+   0.975,
+   1.003,
+   1.008,
+   0.992,
+   1.022,
+   0.982,
+   1.025,
+   1.047,
+   1.176
+  ],
+  "cash": 450000,
+  "customers": [
+   {
+    "id": "payouts",
+    "name": "The marketplace",
+    "share": 0.7,
+    "pays_in_days": 14,
+    "crowd": true
+   },
+   {
+    "id": "own_shop",
+    "name": "Its own web shop",
+    "share": 0.3,
+    "pays_in_days": 3,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "factory",
+    "name": "The lamp factory",
+    "cost_rate": 0.42,
+    "paid_in_days": 30,
+    "stops_share": 0.5,
+    "buffer_days": 50,
+    "replace_days": 60
+   },
+   {
+    "id": "parcels",
+    "name": "Other suppliers",
+    "cost_rate": 0.18,
+    "paid_in_days": 14,
+    "stops_share": 0.05,
+    "buffer_days": 53,
+    "replace_days": 10
+   }
+  ],
+  "other_variable_rate": 0.133,
+  "payroll_month": 59500,
+  "rent_month": 10500,
+  "other_fixed_month": 29500,
+  "owner_month": 10500,
+  "loans": [],
+  "line": {
+   "limit": 0,
+   "drawn": 0,
+   "rate_year": 0.12
+  },
+  "can_cut": {
+   "payroll": 0.2,
+   "other": 0.3,
+   "lag_days": 30
+  },
+  "insurance": {
+   "credit_cover": 0,
+   "interruption_cover": 0,
+   "interruption_wait_days": 3,
+   "cyber_cover": 0
+  }
+ },
+ "context": {
+  "people": 8,
+  "systems_share": 0.8,
+  "key_person_share": 0.1,
+  "premises_share": 0.5,
+  "imports_share": 0.15,
+  "channels": [
+   {
+    "id": "marketplace",
+    "name": "The marketplace",
+    "share": 0.7,
+    "paid_by": "payouts"
+   }
+  ]
+ }
+}

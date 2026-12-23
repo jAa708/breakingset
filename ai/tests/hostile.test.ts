@@ -224,3 +224,7 @@ test('300 random answers: every figure that goes through can be read in the text
   }
   assert.ok(through > 50, `the test must let some through (${through})`);
 });
+test('how many people work there is read by code, and only when there is one figure', () => {
+  assert.deepEqual(check({}).people, { v: 9, quote: 'We are nine people at Tallow & Reed' });
+  assert.equal(check({}, 'We are nine people and in summer twelve people.').people, undefined);
+});
