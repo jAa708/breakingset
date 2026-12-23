@@ -1,4 +1,4 @@
-"""Runs every test and command that the README names, one after another, and writes how each one ended in docs/tests.txt. About five minutes, and as many more with --page.
+"""Runs every test and command that the README names, one after another, and writes how each one ended in docs/tests.txt. About thirteen minutes, and more with --page.
 
     python -X utf8 docs/run_tests.py [--page]       --page adds the tests of the page, which need Playwright and Google Chrome
 
@@ -17,20 +17,23 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PY = [sys.executable, '-X', 'utf8']
 CROSS = 'engine/tests/cross'
-DAYS, WHOLE = ('7', '8', '9', '11', '12', '13'), ('7', '8', '9', '21', '22')          # seeds of the random companies: day by day, and whole results
+DAYS, ODD, WHOLE = range(211, 217), range(311, 317), ('31', '32', '33')          # seeds of the random companies: day by day, at or past a limit, and whole results with plans
 PLANS = os.path.join(tempfile.gettempdir(), 'core_cross.json')
 files = lambda pattern: sorted(glob.glob(pattern, root_dir=ROOT))
 
 STEPS = [
     ('page built', ['node', 'web/build.ts'], '.'), ('example', ['node', 'core/tools/try.ts', 'data/examples/transport.json'], '.'),
-    *[(f'random companies, seed {s}', ['node', 'engine/cli.ts', '--random', '500', s], '.') for s in DAYS], *[(f'random searches, seed {s}', ['node', 'engine/cli.ts', '--random-stress', '6', s], '.') for s in WHOLE],
+    *[(f'random searches, seed {s}', ['node', 'engine/cli.ts', '--random-stress', '6', s], '.') for s in WHOLE],
     ('engine', ['node', '--test', *files('engine/tests/*.test.ts')], '.'), ('core', ['node', '--test', *files('core/tests/*.test.ts')], '.'),
     ('ai', ['node', '--test', *files('ai/tests/*.test.ts')], '.'), ('api', ['node', '--test', *files('api/tests/*.test.ts')], '.'), ('web, parts', ['node', '--test', *files('web/tests/*.test.ts')], '.'),
     ('engine-check', [*PY, '-m', 'unittest', 'discover', '-s', 'tests', '-t', '.'], 'engine-check'),
-    *[(f'two engines, seed {s}', [*PY, 'cli.py', '--compare', f'../{CROSS}/ts_{s}.json'], 'engine-check') for s in DAYS], *[(f'two engines, searches, seed {s}', [*PY, 'cli.py', '--compare-stress', f'../{CROSS}/ts_stress_{s}.json'], 'engine-check') for s in WHOLE],
+    *[(f'two engines, seed {s}', [*PY, 'against.py', '--cases', '600', '--seed', str(s)], 'engine-check') for s in DAYS], *[(f'two engines, at the limits, seed {s}', [*PY, 'against.py', '--odd', '2000', '--seed', str(s)], 'engine-check') for s in ODD],
+    ('two engines, years and searches, seed 421', [*PY, 'against.py', '--whole', '6', '--seed', '421'], 'engine-check'), *[(f'two engines, searches, seed {s}', [*PY, 'cli.py', '--compare-stress', f'../{CROSS}/ts_stress_{s}.json'], 'engine-check') for s in WHOLE],
     ('plans of six companies', ['node', 'core/tools/cross_export.ts', PLANS], '.'), ('two engines, plans', [*PY, 'core/tests/cross_check.py', PLANS], '.'),
-    ('bankruptcies, translation of the accounts', [*PY, '-m', 'unittest', 'test_translate'], 'evidence/real-engine/scripts'),
+    ('the 50 scripts of the second blind review', ['node', '--test', *files('evidence/reviews/repro/[0-9]*.mjs')], '.'),
+    ('bankruptcies, translation of the accounts and sentences', [*PY, '-m', 'unittest', 'test_translate', 'test_report'], 'evidence/real-engine/scripts'),
     ('exam, seal', [*PY, 'exam/check.py'], 'evidence/reader-exam'), ('exam, the reader', [*PY, 'exam/grade.py', '--out', 'answers/ours'], 'evidence/reader-exam'), ('exam, the model alone', [*PY, 'exam/grade.py', '--out', 'answers/direct'], 'evidence/reader-exam'),
+    ('exam, the small reader', [*PY, 'exam/grade.py', '--out', 'answers/browser'], 'evidence/reader-exam'),
 ]
 
 
@@ -39,6 +42,7 @@ def said(text):
     if m := re.search(r'tests (\d+)[\s\S]*?pass (\d+)[\s\S]*?fail (\d+)', text): return f'{m[1]} tests, {m[2]} pass, {m[3]} fail'
     if m := re.search(r'Ran (\d+) tests[\s\S]*?(OK|FAILED.*)', text): return f'{m[1]} tests, {m[2]}'
     if m := re.search(r'cases: (\d+) +\(broke in the other engine: (\d+)\)\s+largest relative difference: (\S+)[\s\S]*?differ by more than 1e-06: (\d+)', text): return f'{m[1]} cases, {m[2]} ran out, largest difference {m[3]}, {m[4]} over 1e-06'
+    if m := re.search(r'accepted by both (\d+)[\s\S]*?refused by both (\d+)[\s\S]*?different (\d+)', text): return f'{m[1]} accepted by both, {m[2]} refused by both, {m[3]} different'
     if (n := [(int(a), int(b)) for a, b in re.findall(r'(\d+) compared, (\d+) do not match', text)]): return f'{sum(a for a, _ in n)} figures compared, {sum(b for _, b in n)} do not match'
     if m := re.search(r'All agree.*|\d+ differences\..*', text): return m[0]
     if m := re.search(r'right (\S+) (\S+%)[\s\S]*?wrong (\S+) (\S+%)', text): return f'right {m[1]} {m[2]}, wrong {m[3]} {m[4]}'

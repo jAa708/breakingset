@@ -24,11 +24,13 @@ FILES = {
     'SETS': 'core/src/sets.ts', 'PLANS': 'core/src/plans.ts', 'SALES': 'core/src/sales.ts', 'EXAMPLE': 'data/examples/transport.json', 'TESTS': 'docs/tests.txt', 'INTERVIEW': 'AI_SPEC.md', 'AI': 'ai/README.md',
     'WEB': 'web/index.html', 'SALESTEST': 'evidence/sales/resultados.md', 'REAL': 'evidence/real-engine/RESULTS.md',
     'CHECK': 'engine-check/README.md', 'CORE_REVIEW': 'core/REVIEW.md', 'CLEANER': 'data/examples/cleaning.json',
+    'REAL1': 'evidence/real-engine/RESULTS_FIRST_RUN.md', 'BROWSER': 'evidence/reader-exam/grade_browser.txt', 'SMALL': 'model/MODEL_CARD.md', 'CODE2': 'evidence/reviews/code-2.md', 'RECORDED': 'web/recorded.json', 'EXAMPLES': 'data/examples/README.md',
     'ATTACK': 'evidence/reviews/README.md', 'FINANCE': 'evidence/reviews/finance-director.md', 'STRANGER': 'evidence/reviews/stranger.md', 'PLAN': 'evidence/real-engine/REGISTRO.md',
 }
 EXAMPLE = '''
 import { readFileSync } from 'node:fs'
 import { loadSales, portFromCore, runNow } from './core/src/index.ts'
+import { adversary, ownKey } from './ai/src/index.ts'
 const sales = loadSales(readFileSync('data/sales/library.json', 'utf8'))
 for (const name of ['transport', 'cleaning']) {
   const j = JSON.parse(readFileSync(`data/examples/${name}.json`, 'utf8')), r = runNow(j.company, j.context, { sales, history: j.history, focus: j.about.focus ?? undefined })
@@ -39,9 +41,11 @@ for (const name of ['transport', 'cleaning']) {
   if (m.bridge) say('bridge', m.bridge.amount, m.bridge.from_date, m.bridge.to_date)
   for (const i of p.slider) { const q = p.plans[i]; say(`step ${q.money} through ${q.got_through}, ${q.of_100} of 100, pairs ${q.pairs_left.length}, back ${q.back} debt ${q.back_with_debt} ${Math.round(q.owes_after / 1000) * 1000}: ${q.items.map(x => x.what).join('; ')}`) }
   say('why', ...r.why.need.map(x => Math.round(x * 100)))
-  if (name === 'transport') {                          // the blow of the AI that the texts tell: ai/adversary-count.json, «The truck workshop cannot deliver for 4 months…»
-    const both = [{ type: 'supplier_fails', target: 'workshop', day: 0, size: 0, duration: 120, share: 0 }, { type: 'demand_fall', target: null, day: 0, size: .27, duration: 150, share: 0 }]
-    say('proposed by the AI, day', portFromCore(j.company, j.context, sales).simulate(j.company, both, j.context).broke)
+  if (name === 'transport') {                          // the ideas of the AI that are kept in the page, judged now as the page does it, without a model
+    const kept = JSON.parse(readFileSync('web/recorded.json', 'utf8')).examples.transport.adversary, context = { channels: [], in_place: [], ...j.context }; let n = 0
+    const model = { ...ownKey({ id: 'large', baseUrl: 'http://127.0.0.1:9/v1', allowed: ['company'] }), ask: async () => kept[n++] }
+    const r = await adversary(j.company, context, portFromCore(j.company, context, sales, j.about.focus ? { focus: j.about.focus } : {}), model, { rounds: 4 }), date = (d) => new Date(Date.UTC(2026, 0, 1 + d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+    say('ideas of the AI judged', r.judged.length); for (const f of r.found) say('idea of the AI:', f.proposal.fact.text, '· alone', f.alone.broke ?? 'gets through', '· with', f.lethal?.with.map((w) => w.name).join(' and '), 'cash runs out on', f.lethal ? date(f.lethal.broke) : '-', '·', f.proposal.story.text)
   }
 }
 '''
@@ -71,6 +75,7 @@ FORBIDDEN = [
     r'predicts? (?:bankruptc|failure|which)', r'(?:chance|risk|probability|likelihood|odds) (?:of|that) (?:failing|failure|going bankrupt|bankruptcy|it fails|you fail|the company)', r'\bguarante\w*', r'\bapproved by\b', r'\bendorsed\b', r'\bsafe\b', r'brings? it down', r'bring your company down',
     r'125 of 125', r'100 ?% (?:right|accurate)', r'\bvalidated\b', r'\baccurate\b',
     r'(?:year|years|company|companies) (?:that )?(?:dies?|died)\b', r'simulated years? (?:that )?(?:fails?|failed|goes? bankrupt)',
+    r'\bthe (?:best|cheapest) plan\b', r'\brefrigerant\b',
     r'\bseamless\w*', r'\bleverag\w*', r'\bempower\w*', r'\bcutting[- ]edge\b', r'\brevolution\w*', r'\bunlock\w*', r'\brobust\b', r'\bgame[- ]chang\w*', r'\bstate[- ]of[- ]the[- ]art\b', r'\bdelve\b', r'\bpowerful\b', '—',
 ]
 # Said to deny it: these sentences are the ones that CLAIMS.md asks for.
@@ -80,7 +85,7 @@ DENIED = [r'does not predict bankruptcy', r'nobody goes bankrupt in it', r'Turn 
 def clean(text):
     """The words that a reader reads: without code, addresses, pictures' paths, comments and the numbers of lists and headings. Same length, so that places stay."""
     blank = lambda m: re.sub(r'[^\n]', ' ', m.group(0))
-    for pattern in (r'```.*?```', r'(?<=`): «[^»\n]*»', r'`[^`\n]*`', r'<!--.*?-->', r'\]\([^)\s]*\)', r'https?://\S+', r'\{\{\w+\}\}'): text = re.sub(pattern, blank, text, flags=re.S)
+    for pattern in (r'```.*?```', r'(?<=`): «[^»\n]*»', r'`[^`\n]*`', r'<!--.*?-->', r'\]\([^)\s]*\)', r'https?://\S+', r'\{\{/?\w+\}\}'): text = re.sub(pattern, blank, text, flags=re.S)
     return re.sub(r'(?m)^(#+ +|\s*)\d+\.(?= )', blank, text)
 
 
@@ -90,10 +95,7 @@ def main():
     compiled = []
     for piece, proof in CLAIMS:
         ok, where = True, proof
-        if proof.startswith('SEED '):                                            # a row of the two engines: the figures of docs/tests.txt
-            m = re.search(rf'two engines, seed {proof[5:]}: 500 cases, (\d+) ran out, largest difference (\S+), (\d+) over', proofs['TESTS'])
-            row = m and f'| {proof[5:]} | {m[1]} | {float(m[2]):.0e} | {m[3]} |'.replace('e-0', 'e-'); ok = bool(row) and row in (ROOT / 'docs' / 'EVIDENCE.md').read_text(encoding='utf8'); where = f'docs/tests.txt: {row}'
-        elif not proof.startswith('PART'):
+        if not proof.startswith('PART'):
             key, pattern = proof.split(': ', 1)
             if key == 'CALC':
                 left, right = pattern.split(' = '); ok = abs(eval(left, {'__builtins__': {}}) - float(right)) < 1e-9; where = 'worked out: ' + pattern

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 452" role="img" aria-labelledby="t d" font-family="B612, Verdana, 'Segoe UI', sans-serif">
 <title id="t">How it is made</title>
-<desc id="d">Your words, a file or a form go to the reader, which is AI. Code checks each quote and reads each number. The company goes to the engine, which runs in the browser with public data on blows, protections and sales. The engine gives the smallest set of blows that leaves the company without cash, and what would help. The adversary, also AI, proposes blows and the engine judges them. The adviser, also AI, writes a summary and a paragraph of each letter, and code puts the figures.</desc>
+<desc id="d">Your words, a file or a form go to the reader, which is AI. Code checks each quote and reads each number. The company goes to the engine, which runs in the browser with public data on blows, protections and sales. The engine gives the smallest set of blows it finds that leaves the company without cash, and what would help. The adversary, also AI, proposes blows and the engine judges them. The adviser, also AI, writes a summary and a paragraph of each letter, and code puts the figures.</desc>
 <defs>
   <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 .6L7 4L0 7.4" fill="none" stroke="#bccbc5" stroke-width="1.4"/></marker>
 </defs>
@@ -54,7 +54,7 @@
   <path d="M624 382H738" marker-end="url(#a)"/>
 </g>
 <rect x="742" y="142" width="194" height="68" fill="#ff6242"/>
-<text x="756" y="170" fill="#0a2428" font-size="13.5" font-weight="700">Smallest set of blows</text>
+<text x="756" y="170" fill="#0a2428" font-size="13.5" font-weight="700">Smallest set it finds</text>
 <text x="756" y="191" fill="#0a2428" font-size="12.5">and what would help</text>
 
 <rect x="742" y="244" width="194" height="70" fill="none" stroke="#3fd8cf" stroke-width="1.6"/>

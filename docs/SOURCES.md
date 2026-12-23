@@ -291,7 +291,7 @@ How each one works in the calculation, what its price rests on and what we assum
 
 ### Cash reserve, from your own savings
 
-Part of what the owners take stays in the company every week, in a separate account, until it covers a number of days of bills. Levels: 10 days of bills; 20 days of bills; 30 days of bills. Confidence: high.
+Part of what the owners take stays in the company every month, in a separate account, until it covers a number of days of bills. Levels: 10 days of bills; 20 days of bills; 30 days of bills. Confidence: high.
 
 Assumptions of ours:
 - The owners can live with less for that time.

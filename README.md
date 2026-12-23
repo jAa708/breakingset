@@ -1,12 +1,12 @@
 # BreakingSet
 
-A stress test for any company. It finds the smallest set of blows that would leave a company without cash, and searches for the cheapest way to prevent it.
+A stress test for any company. It looks for the smallest set of blows that would leave a company without cash, and for the cheapest way it can find to prevent it.
 
 [Try it]({{DEMO_URL}}) · [Three-minute video]({{VIDEO_URL}}) · [Code]({{CODE_URL}})
 
-![Two blows in one year: the money left falls to zero on 29 July and €81,200 is missing by December. With only one of them, the company gets through.](web/shots/05_two_blows.png)
+![With two blows in one year, cash runs out on 29 July. With either of them alone, the company gets through.](web/shots/05_two_blows.png)
 
-*An invented haulage company. It gets through every blow of the list alone. When sales fall by a third and fuel gets dearer in the same year, its cash runs out on 29 July.*
+*An invented haulage company. It gets through each blow of the list alone, and not through these two in the same year.*
 
 ## Try it in ten seconds
 
@@ -14,7 +14,7 @@ A stress test for any company. It finds the smallest set of blows that would lea
 2. Press **Run 10,000 years**.
 3. Press **See the blows**, then **What would help**.
 
-There is nothing to install and no account. The calculation runs in your browser and takes a few seconds. The page stores nothing about the company.
+Nothing to install, no account. It runs in your browser in a few seconds and stores nothing about the company.
 
 ## The problem
 
@@ -24,37 +24,37 @@ The tools I found for smaller companies test one bad event at a time, or ask the
 
 ## Two companies, two answers
 
-Both are invented. For your own you can use your words, a file or a form. What you do not know takes the typical figure of your sector and is marked.
+Both are invented. For yours you can use words, a file or a form. What you do not know takes the typical figure of your trade, marked.
 
-**A haulier.** 18 people, 10 trucks, €105,000 in the bank. It gets through 94 of 100 simulated years, between 87 and 96 when the blows come more or less often. In a year of normal sales it takes two blows to leave it without cash, and 25 pairs do. In the first of them sales fall 34% and fuel gets 26% dearer. Cash runs out on 29 July, up to €81,200 is missing, and it does not recover within the year.
+**A haulier.** 18 people, 10 trucks, €105,000 in the bank. It gets through 94 of 100 simulated years, between 86 and 96 when the blows come more or less often. In a year of normal sales it takes two blows to leave it without cash, and 30 pairs do. In the first of them sales fall 34% and fuel gets 26% dearer. Cash runs out on 29 July, up to €81,200 is missing, and it does not recover within the year.
 
-- For €710 in the first year, a larger credit line leaves 7 of those 25 pairs.
-- For €2,400, an even larger line and a second person trained for the key job leave 5.
-- The catch: it is debt. Of the 221 years that come back with the second plan, 218 end owing the bank, €153,000 on average. The bank may say no, and it can cut the line later.
+- For €1,100 in the first year, a larger credit line leaves 9 of those 30 pairs.
+- For €3,700, that line and longer terms with suppliers leave 7, the best it found up to that price.
+- The catch: it is debt. Of the 226 years that come back with the larger line, 223 end owing the bank, €153,000 on average. The bank may say no, and it can cut the line later.
 
-**A cleaning company.** 95 people, and it earns money. Its largest customer, a hospital group, pays 47 days late just when the bank cancels its credit line. It is short of up to £56,300 for 25 days, and then it recovers. What it needs first is not a plan to pay every year. It is a bridge of £62,000, from 1 March to 2 June, agreed before.
+**A cleaning company.** 95 people, and it earns money. Its largest customer, a hospital group, pays 47 days late just when the bank cancels its credit line. It is short of up to £56,300 for 25 days, and then it recovers. First it needs a bridge of £62,000, from 1 March to 2 June, agreed before, and not a plan to pay every year. The page writes the letter that asks for it.
 
 «Runs out of cash» means that it cannot pay its bills for ten days in a row. An owner could still put in money, renegotiate or sell.
 
 ## How right it is
 
-I ran the page's own engine on 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance. 107 went bankrupt within a year.
+I ran the page's own engine on 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance. 107 went bankrupt within a year. These are the figures of a second run, after correcting what the reviewers found. The first gave the same ones, rounded.
 
 - **It ranks them better than two simple rules, and worse than a trained formula.** 0.77, against 0.71 for months of cash, 0.72 for the Altman score and 0.82 for a formula trained on past bankruptcies. 0.5 is a coin, 1 is perfect.
 - **The number of blows says something.** Of the companies that ran out of cash with no blow, 4.5% went bankrupt. With one blow, 1.4%. With two or more, 0.2%. Sorting by months of cash alone gives 4.1, 1.3 and 0.6%.
-- **It does not predict bankruptcy.** Of the companies already on course to run out of cash, 95.5% did not go bankrupt within the year. One average year ranks as well as the 10,000 random ones, which answer another question: what would happen if.
+- **It does not predict bankruptcy.** Of the companies already on course to run out of cash, 95.5% did not go bankrupt within the year. One average year ranks as well as the 10,000 random ones.
 - **It was not tested on small private companies**, the ones it is for. Public accounts do not name customers or suppliers, so those blows could not be tried.
 - **The simulated sales are a little kinder than reality.** 5.1% of the years fall more than 30%, against 6.2% in 3,390 real businesses never seen before.
 
-Tables, intervals and commands: [docs/EVIDENCE.md](docs/EVIDENCE.md).
+More: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 ## How it was attacked before publishing
 
-- **Two engines.** Two programs written apart from the same text give the same cash, every day, in 3,000 of 3,000 random companies.
-- **Three AI readers who knew nothing of the project**, in the roles of a stranger, a finance director and an auditor, left 133 findings on the first version. The auditor saw that the test on bankruptcies had used another, simpler program. I ran it again with the real engine, once, with the plan committed before.
-- **A blind review of the code** by an AI of another family left 55 more. Each one was checked before changing anything.
+- **Two programs**, written apart from the same text, give the same cash, every day, in 3,600 of 3,600 random companies. Their searches were compared on 78 and agree.
+- **Three AI readers who knew nothing of the project** left 133 findings on the first version. One saw that the test on bankruptcies had used another, simpler program. I ran it again with the real engine.
+- **Two blind reviews of the code** by an AI of another family left 55 and 71 more. The worst of the second: the program cut wages knowing the rest of the year, hidden sheets of a spreadsheet reached the AI, and «more than three blows» was said of dates never tried. It came with 50 scripts: all failed then, and all pass now.
 
-The four reports are whole, with where each answer is: [evidence/reviews](evidence/reviews/README.md). No person has reviewed it in those roles yet.
+The reports are whole, with each answer: [evidence/reviews](evidence/reviews/README.md). No person has reviewed it yet.
 
 ## What the AI does, and what it may not do
 
@@ -67,17 +67,19 @@ The engine gives every result. The AI works with words, and the page works witho
 | Adversary | Proposes blows for your business that the list does not have | Set how often they come, pass the range of the list, or count unless you accept |
 | Adviser | Writes the summary and a paragraph of each letter | Put in a figure of its own, an offer or a promise |
 
-For the haulier it proposed this: a new rule on refrigerant gases stops the truck workshop servicing the cooling units until its technicians are certified, and sales fall at the same time. The engine ran it, and the cash ends on 29 June.
+For the haulier it proposed this: «The premises cannot be used for 45 days and, at the same time, the supermarket buys 70% less for 2 months.» The reason: a structural defect in the refrigerated loading bay. The engine ran it. Alone, the company gets through. If the truck workshop fails too, cash runs out on 27 September.
 
-On a sealed exam of 60 invented businesses, with one open model, the reader got 92.5% of the facts right and 1.3% wrong. The same model asked directly got 80.6% and 11.5%. More: [docs/RESPONSIBLE_USE.md](docs/RESPONSIBLE_USE.md).
+The public page has no model connected. For the examples it shows recorded answers of a large open model, says so, and the engine judges them live.
+
+On a sealed exam of 60 invented businesses, with one open model, the reader got 92.5% of the facts right and 1.3% wrong. The same model asked directly got 80.6% and 11.5%. {{SMALL_READER}}A small model that I trained reads inside the browser, so nothing you write leaves the computer. It got 79.7% right and 4.2% wrong: a helper after the form.{{/SMALL_READER}} More: [docs/RESPONSIBLE_USE.md](docs/RESPONSIBLE_USE.md).
 
 ## How it is made
 
 ![The AI marks your words, proposes blows and writes. Code reads each number, runs the years and judges.](docs/how-it-is-made.svg)
 
-`engine/` is the daily calculation in TypeScript and `engine-check/` the same rules in Python. `core/` joins the engine with `data/` and searches. `ai/` and `api/` hold the four jobs and an optional hosted model with a budget. `web/` is the page, with no packages. `evidence/` has every test and every review. `model/` is work on a small reader for the browser, not connected yet.
+`engine/` is the daily calculation in TypeScript and `engine-check/` the same rules in Python. `core/` joins the engine with `data/` and searches. `ai/` and `api/` hold the four jobs and an optional hosted model with a budget. `web/` is the page, with no packages. `evidence/` has every test and every review. `model/` is how a small reader for the browser was trained.
 
-[docs/METHOD.md](docs/METHOD.md) explains the engine and the search, and [docs/SOURCES.md](docs/SOURCES.md) lists where each figure comes from. AI coding agents (Claude and Codex) wrote much of the code under my direction.
+More: [the method](docs/METHOD.md) and [the sources](docs/SOURCES.md) of each figure. AI coding agents (Claude and Codex) wrote much of the code under my direction.
 
 ## Run it
 
@@ -87,7 +89,8 @@ You need Node 26, and Python 3.11 with numpy for the second engine.
 node web/build.ts                                     # makes web/dist, ready for any static host
 node web/serve.ts 8130                                # http://127.0.0.1:8130/
 node core/tools/try.ts data/examples/transport.json   # the haulier, as text
-python -X utf8 docs/run_tests.py                      # every test; writes docs/tests.txt
+python -X utf8 docs/run_tests.py                      # every test, into docs/tests.txt
+node --test "evidence/reviews/repro/[0-9]*.mjs"       # the 50 scripts of the second blind review
 ```
 
 ## What already existed
@@ -96,8 +99,7 @@ Bank regulators call this a [reverse stress test](https://www.bis.org/basel_cons
 
 - [Risk Sovereignty](https://github.com/yxt2050-oss/risk-sovereignty-build-week) puts a company through one bad future chosen by hand and says which lifeline fails first.
 - [reverse-stress-mas](https://github.com/Saimanisuper/reverse-stress-mas) searches for the smallest shock and the least costly repair, for banks.
-- [Ergodic Insurance Limits](https://github.com/AlexFiliakov/Ergodic-Insurance-Limits) simulates thousands of lives of a manufacturer to choose its insurance.
-- [Float](https://floatapp.com/blog/quarterly-what-if-set-cash-management) forecasts cash from your accounting program. It is better for following your cash week by week.
+- [Float](https://floatapp.com/blog/quarterly-what-if-set-cash-management) forecasts cash from your accounting program, and is better for the week by week.
 
 I did not find another one for ordinary companies that searches both the smallest set of blows that leaves the company without cash and the cheapest set of protections that prevents it. The paid ones were not used, only read about.
 
