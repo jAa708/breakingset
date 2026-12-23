@@ -1,6 +1,6 @@
 # After the test: nothing is run or joined again. Turns measured.json into for_page.json and prints the tables of RESULTS.md, so that no figure is typed by hand.
-#   06_report.py <workshop> <folder of the first test> [<workshop of the first run>] [--out file]
-# With a first run, for_page.json holds the figures of the workshop given first and, under `first_run`, those of the other one. Without it, the figures of one run alone.
+#   06_report.py <workshop> <folder of the first test> [<workshop of the first run> [<of the second> ...]] [--out file]
+# for_page.json holds the figures of the workshop given first, the last run, and under `first_run`, `second_run`... those of the ones before. Without them, the figures of one run alone.
 import contextlib, io, json, os, sys
 import numpy as np, pandas as pd
 here = os.path.dirname(os.path.abspath(__file__))
@@ -87,8 +87,25 @@ def side(first, second):
     for g, m in x["moves"].items():
         G = list(m["table"]); print(f"\n## BOTH MOVES {g}\n| First run \\ second run | " + " | ".join(G) + " |\n|---|" + "---|" * 4); print("\n".join(f"| {i} | " + " | ".join(f"{m['table'][i][j]:,}" for j in G) + " |" for i in G)); print("\n| Why the group changed | Companies | Of them, also when two and more than two go together |\n|---|---|---|"); print("\n".join(f"| {k} | {v} | {m['why_joining'].get(k, 0)} |" for k, v in m["why"].items())); print("\n" + json.dumps({k: v for k, v in m.items() if k not in ("table", "why", "why_joining")}))
     print("\n## CLAIMS\n| What the rule lets us say | First run | Second run |\n|---|---|---|"); print("\n".join(f"| {k} | {v['first']} | {v['second']}{' **(changed)**' if v['changed'] else ''} |" for k, v in x["claims"].items()))
+ORDER = ["first", "second", "third", "fourth", "fifth"]
+def side_all(runs):
+    """Tables with all the runs beside each other: the workshops in order, the last one is the one of the page. Reads runs.json of 08_compare_runs.py."""
+    M = [json.load(open(w + "/measured.json")) for w in runs]; x = json.load(open(runs[-1] + "/runs.json")); last = M[-1]["primary"]; H = " | ".join(f"{n.capitalize()} run" for n in ORDER[:len(M)]); line = lambda n: "|---" * n + "|"
+    print(f"\n## ALL PRIMARY\n| Rule | {H} | Last engine minus this rule | 95 % interval | Read as | Riskiest tenth, last run |\n" + line(len(M) + 5))
+    for k, v in last["rules"].items():
+        d = last["against"]["b"].get(k); print(f"| {v['name']} | " + " | ".join(f"{f3(m['primary']['rules'][k]['auc'])} ({iv(m['primary']['rules'][k]['interval'])})" for m in M) + " | " + (f"{sg(d['difference'])} | {iv(d['interval'], sg)} | {dict(higher='engine better', lower='engine worse').get(d['read'], d['read'])}" if d else "| |") + f" | {pc(v['in_riskiest_tenth'], 0)} |")
+    f4 = lambda z: f"{z:+.4f}"
+    for nm, g in (("test years", x["test"]), ("sales of one million or more", x["sales_of_a_million_or_more"]), ("2017, 2018, 2019 and 2021", x["early"])):
+        print(f"\n## ALL DIFFERENCE {nm}\n| Score | Runs | Difference | 95 % interval | Read as |\n" + line(5))
+        for pair, ks in g["against"].items():
+            for k, v in ks.items(): print(f"| {g['areas'][k]['name']} | {pair} | {f4(v['difference'])} | {iv(v['interval'], f4)} | {v['read']} |")
+    q = lambda v: f"{v['bankruptcies']} of {v['of']:,} = {pc(v['share'], 2)} ({iv(v['interval'], lambda z: pc(z, 2))})"; w = lambda v: f"{100 * v['difference']:.2f} points ({100 * v['interval'][0]:.2f} to {100 * v['interval'][1]:.2f}), {'holds' if v['claimed'] else 'cannot be claimed'}"; T = [m["blows"]["test_12"] for m in M]
+    print(f"\n## ALL BLOWS\n| Blows needed | {H} |\n" + line(len(M) + 1)); print("\n".join(f"| {k} | " + " | ".join(q(t["table"][k]) for t in T) + " |" for k in T[0]["table"])); print(f"\n| Step | {H} |\n" + line(len(M) + 1)); print("\n".join(f"| {k} | " + " | ".join(w(t["steps"][k]) for t in T) + " |" for k in T[0]["steps"]))
+    for g, m in x["moves"].items():
+        G = list(m["table"]); print(f"\n## ALL MOVES {g}\n| {ORDER[len(M) - 2].capitalize()} run (rows), {ORDER[len(M) - 1]} run (columns) | " + " | ".join(G) + " |\n" + line(5)); print("\n".join(f"| {i} | " + " | ".join(f"{m['table'][i][j]:,}" for j in G) + " |" for i in G)); print("\n| Why the group changed | Companies | Of them, also when two and more than two go together |\n" + line(3)); print("\n".join(f"| {k} | {v} | {m['why_joining'].get(k, 0)} |" for k, v in m["why"].items())); print("\n" + json.dumps({k: v for k, v in m.items() if k not in ("table", "why", "why_joining")}))
+    print(f"\n## ALL CLAIMS\n| What the rule lets us say | {H} |\n" + line(len(M) + 1)); print("\n".join(f"| {k} | " + " | ".join(v[:-1] + [v[-1] + (" **(changed)**" if v[-1] != v[-2] else "")]) + " |" for k, v in x["claims"].items()))
 if __name__ == "__main__":
-    args = sys.argv[1:]; OUT = args.pop(args.index("--out") + 1) if "--out" in args else None; args = [x for x in args if x != "--out"]; W, Q = args[:2]; FIRST = args[2] if len(args) > 2 else None
+    args = sys.argv[1:]; OUT = args.pop(args.index("--out") + 1) if "--out" in args else None; args = [x for x in args if x != "--out"]; W, Q = args[:2]; BEFORE = args[2:]; FIRST = BEFORE[0] if len(BEFORE) == 1 else None
     page = report(W, Q)
     if FIRST:
         with contextlib.redirect_stdout(io.StringIO()): old = report(FIRST, Q)
@@ -96,4 +113,12 @@ if __name__ == "__main__":
         page["about"] = "Figures of the page from the test of its own engine, second run, after correcting errors of the program (SECOND_RUN.md). Made by scripts/06_report.py; do not edit by hand. Shares are 0..1. `first_run` holds the same figures of the run before the corrections."
         page["first_run"] = {**{k: v for k, v in old.items() if k != "about"}, "difference": dict(sentence=f"The same test before correcting the program gave {b['first']:.3f}; after correcting it, {b['second']:.3f}" + (": no difference could be shown." if b["read"].startswith("no") else f": the ranking is {'better' if b['read'] == 'higher' else 'worse'}, by {abs(b['difference']):.3f}."),
                              second_minus_first=b, companies_that_need_another_number_of_blows=dict(changed=m["changed"], of=m["companies"], joining_two_or_more=m["changed_joining_two_or_more"], why=m["why"]))}
-    json.dump(page, open(OUT or os.path.dirname(here) + "/for_page.json", "w", encoding="utf8", newline="\n"), indent=1, ensure_ascii=False); print("\n", *[v["sentence"] for v in page.values() if isinstance(v, dict) and "sentence" in v], page["blows"]["beside"], page["blows"]["early_years"], page["blows"]["warning"], *([page["first_run"]["difference"]["sentence"]] if FIRST else []), sep="\n")
+    if len(BEFORE) > 1:
+        side_all([*BEFORE, W]); x = json.load(open(W + "/runs.json")); n = len(BEFORE) + 1; m = x["moves"]["test"]
+        page["about"] = f"Figures of the page from the test of its own engine, {ORDER[n - 1]} run, after the last corrections of the program (SECOND_RUN.md, THIRD_RUN.md). Made by scripts/06_report.py; do not edit by hand. Shares are 0..1. The runs before are under " + " and ".join(f"`{ORDER[i]}_run`" for i in range(n - 1)) + "."
+        for i, w in enumerate(BEFORE):
+            with contextlib.redirect_stdout(io.StringIO()): old = report(w, Q)
+            b = x["test"]["against"].get(f"{n} minus {i + 1}"); page[f"{ORDER[i]}_run"] = {k: v for k, v in old.items() if k != "about"}
+            if b: b = {**b["b"], **{"before": x["test"]["areas"]["b"][str(i + 1)], "now": x["test"]["areas"]["b"][str(n)]}}; page[f"{ORDER[i]}_run"]["difference"] = dict(sentence=f"This test gave {b['before']:.3f} in its {ORDER[i]} run and gives {b['now']:.3f} in this one" + (": no difference could be shown." if b["read"].startswith("no") else f": the ranking is {'better' if b['read'] == 'higher' else 'worse'}, by {abs(b['difference']):.3f}."), last_minus_this=b)
+        page[f"{ORDER[n - 2]}_run"]["difference"]["companies_that_need_another_number_of_blows"] = dict(changed=m["changed"], of=m["companies"], joining_two_or_more=m["changed_joining_two_or_more"], why=m["why"])
+    json.dump(page, open(OUT or os.path.dirname(here) + "/for_page.json", "w", encoding="utf8", newline="\n"), indent=1, ensure_ascii=False); print("\n", *[v["sentence"] for v in page.values() if isinstance(v, dict) and "sentence" in v], page["blows"]["beside"], page["blows"]["early_years"], page["blows"]["warning"], *[page[f"{ORDER[i]}_run"]["difference"]["sentence"] for i in range(len(BEFORE))], sep="\n")

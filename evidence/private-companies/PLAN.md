@@ -61,6 +61,10 @@ Left out: rows without one of the needed amounts, without sales, or with a cash 
 ## 5. The run
 `runPlain` with the options of the page: 10,000 random years, seed 1, library of real sales, normal chances. Core, tag `core-v2.3.2` (28c4183); engine, tag `engine-1.4.1` (300ad18). In zlotys and with Poland as country, so the program uses the chances it has for that kind of economy.
 
+> **Amendment of 23-Dec-2026, 13:35, before any score of the main file existed.** The core named above is not the one that will run. The program is being corrected for the last time (`CHANGES_V4.md`: every pair of blows searched, a limit of 1.5 times the normal month to what a simulated company can sell, how often blows happen), and
+> this set deserves one look and not two. The core and the engine will be the final ones of that correction; their tags and commits are written in RESULTS.md, and they are fixed before the run. Nothing else of the plan changes. If the final core asks for its input or gives its output in another form, only that form is
+> adapted, and RESULTS.md says it. The trial figures of section 8 and of CHECKS.md, section 6, are of the core named above.
+
 **Our library and this set.** One figure of our library of blows was worked out from this same set, without its outcomes: how often sales fall 10 % or more in a year (`data/blows.json`, fall in sales). It does not reach these scores: when the library of real sales is loaded, as here and on the page, the chance and the size of that blow come from it.
 
 ## 6. Scores and measures
@@ -90,6 +94,24 @@ Secondary, all published: small and medium together, and each size apart; only t
 | A step of the table of blows is not above zero with its interval | that step is not claimed for smaller companies |
 | The regression is better | it is said |
 
+**Added on 23-Dec-2026, 13:35, before any score of the main file existed.**
+
+*Better than one form of months of cash and not than the other.* It is not «well». We say «better than» only of the form that it beats and, in the same sentence, that no advantage over the other could be shown. Where one figure of months of cash is shown, it is always that of the form that does best.
+The same with Altman. When several cases are true at once, the worst one is said.
+
+*The sentence for the page*, for an owner, is chosen by the result and written now (`scripts/say.py`, which fills in the figures). «The right one» is the area under the curve: of a pair made of one company that went bankrupt and one that did not, how often the first is placed as riskier, ties as half. All of them start with:
+«We also tried it on 5,818 companies of Poland, more than nine in ten of them small or medium, with accounts worked back from ratios.»
+
+| Case | It goes on |
+|---|---|
+| Well | «Between one that went bankrupt within a year and one that did not, it points at the right one B times in 100; the best way of counting months of cash gets M, the Altman score Z, and tossing a coin 50.» |
+| Better than some and not than others | «… it points at the right one B times in 100. That is more than [the rules it beats, with their figure], but no advantage over [the others, with their figure] could be shown.» |
+| Equal to all | «… B times in 100. The best way of counting months of cash gets M and the Altman score Z: no advantage over either could be shown.» |
+| Worse than any of them | «… B times in 100. [That rule] does better: to know which small company is in danger, use that before this page.» |
+| Its interval holds 0.5 | «It could not tell the ones that went bankrupt within a year from the others better than tossing a coin: do not use this page to know which small company is in danger.» |
+| And if the regression is better | «A formula trained on past bankruptcies gets R.» |
+| And if the area moves more than 0.02 with another split of the costs | «The result moves if their costs are split in another way, and the ratios do not say how they were.» |
+
 (The number of companies may go down by a few: if two rows with the same ratios turn out to have different outcomes, both are left out and counted.)
 
 ## 8. What it cannot say, even if it comes out well
@@ -102,4 +124,4 @@ Secondary, all published: small and medium together, and each size apart; only t
 - That it was checked with owners: an owner knows things that no set has.
 
 ## 9. Order
-`test_rebuild` · `01_checks.py` · `02_run.py` on a sample of another file · `03_measure.py --rehearsal`, with invented scores and invented outcomes · `seal.py write` — **up to here without outcomes** — then, with the go: `seal.py check` · `02_run.py` for `one_year`, `two_years`, `one_year_factory`, `one_year_services` · `03_measure.py`, which refuses to run twice · RESULTS.md. Scores by row stay in the workshop.
+`test_rebuild` · `01_checks.py` · `02_run.py` on a sample of another file · `03_measure.py --rehearsal`, with invented scores and invented outcomes · `seal.py write` — **up to here without outcomes** — then, with the go: `seal.py check` · `02_run.py` for `one_year`, `two_years`, `one_year_factory`, `one_year_services` · `03_measure.py`, which refuses to run twice · `say.py` · RESULTS.md. Scores by row stay in the workshop.
