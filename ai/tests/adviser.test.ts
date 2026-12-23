@@ -65,7 +65,7 @@ test('the text written by hand leaves out the sentences whose facts are missing'
 });
 test('summary in six languages and six letters: whole, and with no figure outside the facts', () => {
   const all: Fact[] = Object.entries(FACT_MEANING).map(([id, text]) => ({ id, text, value: `[${id}]` }));
-  const letters: LetterId[] = ['bank_credit_line', 'customer_shorter_terms', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms'];
+  const letters: LetterId[] = ['bank_credit_line', 'customer_shorter_terms', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms', 'bridge_bank', 'bridge_customer', 'bridge_supplier'];
   for (const lang of ['en', 'es', 'pt', 'fr', 'de', 'hi'] as Lang[]) {
     for (const task of ['summary', ...letters] as TaskId[]) {
       const full = byHand(task, all, lang), none = byHand(task, [], lang);
@@ -147,7 +147,7 @@ test('what each supplier sells goes to the context by its id', () => {
 
 // ---- after the reviews ----------------------------------------------------------------------------------------------------
 
-const LETTER_IDS: LetterId[] = ['bank_credit_line', 'customer_shorter_terms', 'invoice_finance', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms'];
+const LETTER_IDS: LetterId[] = ['bank_credit_line', 'customer_shorter_terms', 'invoice_finance', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms', 'bridge_bank', 'bridge_customer', 'bridge_supplier'];
 const REASON = 'In a workshop like ours materials and wages come before the invoice, so the wait between a delivery and its payment is the hardest part to cover.';
 const DEMO: Fact[] = [{ id: 'DAYS_NOW', value: '60' }, { id: 'DAYS_WANTED', value: '30' }, { id: 'COMPANY', value: 'Demo Norte' }, { id: 'CUSTOMER', value: 'Mercado Azul' }].map((f) => ({ ...f, text: '' }));
 

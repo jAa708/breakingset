@@ -7,7 +7,8 @@
 import { fill, numberRule, sameFigures, type Breach, type Fact, type Filled } from './number-rule.ts';
 import { forbiddenClaims } from './claims.ts';
 import { LANGUAGE } from './interviewer.ts';
-import { LETTERS, LETTER_LANGS, NOTE, SUMMARY, type LetterId, type TaskId } from './letters.ts';
+import { BRIDGE_MEANING, bridgeSaid } from './bridge.ts';
+import { letterLines, NOTE, SUMMARY, type LetterId, type TaskId } from './letters.ts';
 import { wrongMeaning } from './meaning.ts';
 import { PROMPTS } from './prompts.ts';
 import { ProviderError } from './providers.ts';
@@ -19,6 +20,7 @@ export { LETTER_LANGS, type LetterId, type TaskId } from './letters.ts';
 
 /** The facts of core/src/facts.ts that the texts use, and a few that only the person can give. */
 export const FACT_MEANING: Record<string, string> = {
+  ...BRIDGE_MEANING,
   S1: 'simulated years the company gets through as it is today, such as «71 of 100»', S2: 'day of the year on which it usually runs out of cash, when it does', S3: 'blow most often behind the years that run out',
   S4: 'simulated years it would get through with the plan', S5: 'price of the plan in the first year', S6: 'first thing to ask about: a whole sentence, to put after a colon', PRICE_NEXT: 'price of the plan in each following year', READY: 'days until the whole plan is in place',
   APART: 'money kept apart every month as a reserve, besides the price of the plan', APART_MONTHS: 'months until the reserve is full', HOLE: 'what is missing on the worst day of the set of blows shown first', HOLE_DAYS: 'days without money in that set', GAP: 'money missing every month of a normal year',
@@ -26,11 +28,13 @@ export const FACT_MEANING: Record<string, string> = {
   SUPPLIER_DAYS_NOW: 'days the company takes to pay the supplier today', SUPPLIER_DAYS_WANTED: 'days asked of the supplier', DISCOUNT: 'discount for paying early, only when the plan has it', DISCOUNT_DAYS: 'days within which that discount is given', COVER: 'what the insurance should cover',
   AMOUNT: 'amount to be insured', INSURED: 'customers to insure: name, sales a year, days they take to pay', BOUGHT: 'what is bought from them per month', RENT: 'rent per month', SALES_MONTH: 'average sales a month',
 };
+const BRIDGE_FACTS = ['COMPANY', 'BRIDGE', 'BRIDGE_DAYS', 'BRIDGE_FROM', 'BRIDGE_TO', 'BRIDGE_CUTS', 'TESTED'];
 /** Each text sees only the facts that belong to it. */
 export const FACTS_OF: Record<TaskId, string[]> = {
   summary: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'APART', 'APART_MONTHS', 'HOLE', 'HOLE_DAYS', 'GAP', 'READY', 'PRICE_NEXT'],
   bank_credit_line: ['COMPANY', 'LIMIT', 'S1', 'S4'], customer_shorter_terms: ['COMPANY', 'CUSTOMER', 'DAYS_NOW', 'DAYS_WANTED', 'DISCOUNT', 'DISCOUNT_DAYS'], invoice_finance: ['COMPANY', 'SALES_MONTH', 'INSURED'], second_supplier: ['COMPANY', 'INPUT', 'BOUGHT'],
   insurance_quote: ['COMPANY', 'COVER', 'AMOUNT', 'INSURED', 'SALES_MONTH'], landlord_terms: ['COMPANY', 'RENT'], supplier_longer_terms: ['COMPANY', 'SUPPLIER', 'SUPPLIER_DAYS_NOW', 'SUPPLIER_DAYS_WANTED', 'BOUGHT'],
+  bridge_bank: [...BRIDGE_FACTS, 'BACK'], bridge_customer: [...BRIDGE_FACTS, 'CUSTOMER'], bridge_supplier: [...BRIDGE_FACTS, 'BACK', 'SUPPLIER'],
 };
 /** Facts that hold names or words of the owner. They are put in here: a model gets to know that they exist, never what they say. */
 export const NEVER_SENT = new Set(['COMPANY', 'CUSTOMER', 'SUPPLIER', 'INPUT', 'INSURED', 'COVER', 'S3', 'S6']);
@@ -39,7 +43,8 @@ const TASKS: Record<TaskId, string> = {
   summary: 'summary for the owner: how many simulated years the company gets through, what is most often behind the years in which it runs out of cash, what the plan changes and what to ask about first',
   bank_credit_line: 'asks the bank about a credit line, to have it agreed before it is needed', customer_shorter_terms: 'asks a customer whether they could pay sooner', invoice_finance: 'asks a finance company about an advance on invoices',
   second_supplier: 'asks a possible second supplier for prices and terms', insurance_quote: 'asks an insurer or broker for a quote', landlord_terms: 'asks the landlord what would happen with the rent if the premises could not be used',
-  supplier_longer_terms: 'asks a supplier whether the company could have more time to pay',
+  supplier_longer_terms: 'asks a supplier whether the company could have more time to pay', bridge_bank: 'asks the bank whether money for a short time could be agreed before it is needed',
+  bridge_customer: 'asks a customer whether part of its invoices could still be paid on the usual date if its payments had to wait', bridge_supplier: 'asks a supplier whether it would accept a later payment for a while in a hard year, agreed before it is needed',
 };
 
 export interface Advice extends Filled {
@@ -100,7 +105,7 @@ export function checkText(text: string, facts: Fact[], lang: Lang, task: TaskId)
 export async function advise(task: TaskId, facts: Fact[], provider: Provider, lang: Lang = 'en', signal?: AbortSignal, sector?: string): Promise<Advice> {
   // The first step of a plan that advances the invoices is not a discount: a sentence about another action than the chosen one is left out.
   const other = (f: Fact) => f.id === 'S6' && facts.some((x) => x.id === 'ADVANCE') && /discount/i.test(f.value);
-  const known = sane(task, facts.filter((f) => FACTS_OF[task].includes(f.id) && !other(f)).filter((f, i, all) => all.findIndex((x) => x.id === f.id) === i)).map((f) => ({ ...f, value: ofHundred(f.value, lang) }));
+  const known = sane(task, facts.filter((f) => FACTS_OF[task].includes(f.id) && !other(f)).filter((f, i, all) => all.findIndex((x) => x.id === f.id) === i)).map((f) => ({ ...f, value: bridgeSaid({ ...f, value: ofHundred(f.value, lang) }, lang) }));
   const breaches: Breach[][] = [], note = NOTE[lang];
   let tries = 0;
   if (provider.where !== 'none') {
@@ -123,7 +128,7 @@ export async function advise(task: TaskId, facts: Fact[], provider: Provider, la
       const bad = checkText(text, known, lang, task);
       if (bad.length === 0) {
         const about = { by: 'model' as const, provider: provider.id, tries, breaches, note };
-        return task === 'summary' ? { ...fill(text, known), ...about } : { ...byHand(task, known, lang, LETTER_LANGS.includes(lang) || lang === 'en' ? text : undefined), ...about, paragraph: text };
+        return task === 'summary' ? { ...fill(text, known), ...about } : { ...byHand(task, known, lang, letterLines(task, lang).own ? text : undefined), ...about, paragraph: text };
       }
       breaches.push(bad);
     }
@@ -186,9 +191,9 @@ function sane(task: TaskId, all: Fact[]): Fact[] {
 /** The text written by hand. A sentence whose facts are missing is left out. `paragraph`: the only words of a model that a letter may hold. */
 export function byHand(task: TaskId, facts: Fact[], lang: Lang = 'en', paragraph?: string): Filled {
   const ids = new Set(facts.map((f) => f.id));
-  const lines = task === 'summary' ? SUMMARY[lang] : (LETTERS[lang] ?? LETTERS.en!)[task];
+  const { lines, anybody } = task === 'summary' ? { lines: SUMMARY[lang], anybody: '' } : letterLines(task, lang);
   // without a name, the greeting that serves for anybody
-  const greeting = task !== 'summary' && lines[0].includes('{{') && !ids.has(/\{\{(\w+)\}\}/.exec(lines[0])![1]) ? [(LETTERS[lang] ?? LETTERS.en!).second_supplier[0], ...lines.slice(1)] : lines;
+  const greeting = task !== 'summary' && lines[0].includes('{{') && !ids.has(/\{\{(\w+)\}\}/.exec(lines[0])![1]) ? [anybody, ...lines.slice(1)] : lines;
   const parts: Filled['parts'] = [];
   for (const l of greeting) {
     const text = l === '¶' ? paragraph ?? '' : l.split(' ~ ').filter((s) => [...s.matchAll(/\{\{(\w+)\}\}/g)].every((m) => ids.has(m[1]))).join(' ');

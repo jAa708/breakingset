@@ -27,6 +27,7 @@ export { buildCompany, buildCompany as draftToCompany, forBuild, ALL_KEYS, NEW_K
 export { effects, nextField, nextQuestion, readAnswer, withAnswer, goodQuestion, type AnswerProblem, type AnswerResult, QUESTIONS, MAX_QUESTIONS, MIN_EFFECT, type Effect, type Question, type AskState } from './interviewer.ts';
 export { adversary, checkProposal, choose, toExtraBlow, toExtraBlows, toEvents, rangeOf, judge, weigh, LABEL, RANGE_NOTE, SHOWN, whatAdversarySends, type AdversaryOptions, type AdversaryResult, type ExtraBlow, type Found, type Proposal, type Run } from './adversary.ts';
 export { advise, buysOf, byHand, checkText, FACT_MEANING, LETTER_LANGS, NEVER_SENT, whatIsSent, type Advice, type LetterId, type TaskId } from './adviser.ts';
+export { bridgeLetters, type BridgeCase, type BridgeId, type BridgeLetter } from './bridge.ts';
 export { numberRule, fill, sameFigures, type Fact, type Filled, type Breach } from './number-rule.ts';
 export { readAgain, writeAgain, type Again } from './again.ts';
 export { ANSWER_TOKENS, messagesOf, SECOND_STEP, secondMessages, secondSize, type Job, type JobName } from './jobs.ts';

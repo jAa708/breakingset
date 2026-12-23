@@ -21,7 +21,7 @@ const langs = arg.langs!.split(',') as Lang[];
 if (arg.job === 'adviser') {
   const facts: Fact[] = Object.entries({ S1: '71 of 100', S2: '212', S3: 'a large customer pays late', S4: '91 of 100', S5: '2,100 NZD', S6: 'Ask the bank for a credit line now.', HOLE: '25,000 NZD', HOLE_DAYS: '22', APART: '400 NZD', APART_WEEKS: '20', SALES_MONTH: '58,000 NZD', INSURED: 'Harbour Hotel, 200,000 NZD a year, 60 days', DISCOUNT_DAYS: '10', COMPANY: 'Pinfold Lamps', CUSTOMER: 'Harbour Hotel', SUPPLIER: 'Osk Chemicals', INPUT: 'wax', LIMIT: '25,000 NZD',
     DAYS_NOW: '60', DAYS_WANTED: '30', SUPPLIER_DAYS_NOW: '30', SUPPLIER_DAYS_WANTED: '60', DISCOUNT: '2 %', COVER: 'a stop of the shop', AMOUNT: '80,000 NZD', BOUGHT: '9,300 NZD', RENT: '2,900 NZD' }).map(([id, value]) => ({ id, text: FACT_MEANING[id], value }));
-  const tasks = (arg.tasks?.split(',') as TaskId[]) ?? ['summary', 'bank_credit_line', 'customer_shorter_terms', 'invoice_finance', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms'] as TaskId[];
+  const tasks = (arg.tasks?.split(',') as TaskId[]) ?? ['summary', 'bank_credit_line', 'customer_shorter_terms', 'invoice_finance', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms', 'bridge_bank', 'bridge_customer', 'bridge_supplier'] as TaskId[];
   const count = { first: 0, second: 0, hand: 0 };
   for (const lang of langs) for (const task of tasks) {
     const r = await advise(task, facts, model, lang, undefined, 'manufacturing');
