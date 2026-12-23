@@ -72,6 +72,7 @@ footer .links { display: flex; gap: 20px; white-space: nowrap; }
 .dial.wait { color: var(--ink3); }
 .dial .n.none { width: 62px; min-width: 0; height: 114px; border: 1px solid var(--rule2); position: relative; }
 .dial .n.none i { position: absolute; inset: auto 0 0 0; height: var(--done, 0%); background: var(--rule2); }
+.dial.second .n { font-size: 118px; line-height: .8; }
 .note { flex: 1; min-width: 0; font-size: 15px; line-height: 1.5; color: var(--ink2); }
 .note p + p { margin-top: 4px; }
 .note strong { color: var(--ink); }
@@ -204,6 +205,11 @@ details.all { margin-top: 6px; }
 .gain p { color: var(--ink2); font-size: 12.5px; line-height: 1.35; }
 .gain b { display: block; font: 600 30px/1 Dial, sans-serif; color: var(--ink); }
 .gain .good b { color: var(--back); }
+.owed b { font-size: 23px; }
+.first { border-left: 3px solid var(--back); padding: 2px 0 2px 14px; margin: 6px 0 14px; }
+.first p { font-size: 15px; line-height: 1.5; }
+.first b { font: 700 27px/1 Dial, sans-serif; color: var(--back); }
+.first p.small { margin-top: 4px; font-size: 12.5px; } .first .go { margin-top: 10px; height: 40px; }
 .buys { list-style: none; padding: 0; }
 .buys li { display: grid; grid-template-columns: 20px 1fr auto; padding: 6px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
 .buys li::before { content: ""; width: 10px; height: 10px; background: var(--back); align-self: start; margin-top: 4px; }
@@ -228,6 +234,7 @@ dialog::backdrop { background: rgba(6, 22, 25, .72); }
   body { grid-template-rows: 50px minmax(0, 1fr) 30px; }
   .bar h1 { line-height: 50px; } .steps button { height: 50px; }
   .dial .n { font-size: 124px; } .dial { font-size: 27px; } .dial .n.words { font-size: 82px; } .dial .n.none { height: 90px; width: 50px; }
+  .dial.second .n { font-size: 94px; }
   .ask { font-size: 44px; }
   .panel { padding-top: 13px; }
 }
@@ -236,7 +243,7 @@ dialog::backdrop { background: rgba(6, 22, 25, .72); }
   .bar h1 span { display: none; }
   .steps button { padding-right: 16px; font-size: 12.5px; }
   .readout { gap: 18px; } .dials { gap: 26px; }
-  .dial { font-size: 23px; gap: 8px; } .dial .n { font-size: 104px; } .dial .n.words { font-size: 66px; }
+  .dial { font-size: 23px; gap: 8px; } .dial .n { font-size: 104px; } .dial.second .n { font-size: 80px; } .dial .n.words { font-size: 66px; }
   .note { font-size: 12.5px; }
 }
 @media (min-width: 1700px) and (min-height: 960px) {
@@ -244,7 +251,7 @@ dialog::backdrop { background: rgba(6, 22, 25, .72); }
   body { font-size: 15px; grid-template-rows: 64px minmax(0, 1fr) 40px; }
   .bar h1 { font-size: 17px; line-height: 64px; } .steps button { height: 64px; padding-right: 34px; } .steps button b { font-size: 21px; }
   .tools, footer { font-size: 13.5px; }
-  .dial { font-size: 42px; gap: 16px; } .dial .n { font-size: 200px; } .dial .n.words { font-size: 132px; } .dials { gap: 64px; } .dial .n.none { width: 78px; height: 144px; }
+  .dial { font-size: 42px; gap: 16px; } .dial .n { font-size: 200px; } .dial.second .n { font-size: 150px; } .dial .n.words { font-size: 132px; } .dials { gap: 64px; } .dial .n.none { width: 78px; height: 144px; }
   .ask { font-size: 64px; } .note { font-size: 17px; } .go { font-size: 16px; height: 54px; }
   .panel { padding-top: 24px; } .panel h2 { font-size: 32px; } .panel h3 { font-size: 15px; margin-top: 20px; }
   .tale { font-size: 17.5px; } .num { font-size: 24px; } .origin, .small, .buys .m, .gain p, .blow .in { font-size: 13.5px; }
@@ -323,7 +330,7 @@ p.where { margin: 0 0 6px; font-size: 12.5px; color: var(--ink2); }
   .note { flex: 1 1 260px; } .note:empty { display: none; }
   .scope { margin: 0; height: 460px; }
   .panel { padding: 24px var(--side) 32px; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-  .dial { font-size: 29px; gap: 10px; } .dial .n { font-size: 122px; } .dial .n.words { font-size: 84px; } .dial .n.none { width: 48px; height: 88px; }
+  .dial { font-size: 29px; gap: 10px; } .dial .n { font-size: 122px; } .dial.second .n { font-size: 94px; } .dial .n.words { font-size: 84px; } .dial .n.none { width: 48px; height: 88px; }
   .do { margin-left: auto; } [data-state=idle] .do { margin-left: 0; }
   footer { flex-wrap: wrap; padding: 16px var(--side) 24px; border-top: 1px solid var(--rule); }
   footer .links a { display: inline-block; padding: 8px 0; }
@@ -341,7 +348,7 @@ p.where { margin: 0 0 6px; font-size: 12.5px; color: var(--ink2); }
   .ask { font-size: 41px; } .ask + .dials + .note:empty { display: none; }
   .dials { flex-direction: column; align-items: flex-start; gap: 13px; width: 100%; }
   .dial { font-size: 26px; gap: 9px; } .dial br { display: none; }
-  .dial .n { font-size: 82px; } .dial .n.words { font-size: 60px; } .dial .n.none { width: 32px; height: 60px; }
+  .dial .n { font-size: 82px; } .dial.second .n { font-size: 62px; } .dial .n.words { font-size: 60px; } .dial .n.none { width: 32px; height: 60px; }
   .dial .before { text-align: left; }
   .note { flex: 1 0 100%; font-size: 14px; line-height: 1.45; }
   .do, [data-state=idle] .do { width: 100%; margin: 0; display: block; }
@@ -355,7 +362,7 @@ p.where { margin: 0 0 6px; font-size: 12.5px; color: var(--ink2); }
   .proof { padding: 16px; } body[data-step="5"] .scope { height: 590px; }
   body[data-step="4"] .readout { position: sticky; top: 44px; z-index: 6; padding: 8px 16px 6px; gap: 4px; }
   body[data-step="4"] .dials { flex-direction: row; justify-content: space-between; gap: 8px; }
-  body[data-step="4"] .dial { font-size: 17px; gap: 5px; line-height: .92; } body[data-step="4"] .dial br { display: inline; } body[data-step="4"] .dial .n { font-size: 66px; }
+  body[data-step="4"] .dial { font-size: 17px; gap: 5px; line-height: .92; } body[data-step="4"] .dial br { display: inline; } body[data-step="4"] .dial .n { font-size: 66px; } body[data-step="4"] .dial.second .n { font-size: 52px; }
   body[data-step="4"] .do, body[data-step="4"] .note { display: none; }
   body[data-step="4"] .scope { height: 236px; top: calc(44px + var(--stick, 70px)); }
   body[data-state=done][data-step="1"] .scope { height: 236px; top: 44px; }

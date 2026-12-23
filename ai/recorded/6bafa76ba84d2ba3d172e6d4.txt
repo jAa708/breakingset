@@ -1,0 +1,12 @@
+Dear Sir or Madam,
+
+Pinfold Lamps would like to arrange a credit line of {{LIMIT}} now, while we do not need to draw on it.
+
+In our simulations, the company gets through {{S1}} simulated years as it is today. With a plan that includes this credit line, it would get through {{S4}} simulated years.
+
+We are asking you to agree to the facility now so that it is in place if circumstances change. We are happy to discuss terms at your convenience.
+
+Thank you for your consideration.
+
+Yours faithfully,
+{{COMPANY}}

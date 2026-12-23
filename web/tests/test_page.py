@@ -57,7 +57,10 @@ def route(size):
         check(t.evaluate('app.needed()') == 2, 'the first example takes two blows'); check('It takes 2 blows to bring it down' in re.sub(r'\s+', ' ', t.inner_text('#dials')), t.inner_text('#dials'))
         t.click('#go'); t.wait_for_timeout(1300); shot('two_blows_playing'); t.wait_for_timeout(3000); shot('two_blows')
         t.click('#go'); t.wait_for_timeout(400); shot('no_protection'); before = t.evaluate('app.result.years.of_100')
+        step = t.evaluate('app.result.plans.first_step'); t.click('#first'); t.wait_for_timeout(1500); shot('first_step')
+        check(t.evaluate('app.result.plans.plans.indexOf(app.plan)') == step['plan'], 'the first stop is the one of the core'); check(t.evaluate('app.plan.pairs_left.length') == step['pairs_after'] < step['pairs_before'] / 4, 'it closes most pairs')
         to_mark(t); t.wait_for_timeout(700); shot('cheapest_protection')
+        apart = t.evaluate('app.plan.sets_apart'); check(not apart or 'borrow and keep apart' in t.inner_text('#bought'), 'the money kept apart is beside the price')
         check(t.evaluate('app.plan.of_100') >= before, 'the plan brings years back'); check(t.evaluate('app.plan.pairs_left.length') == 0, 'at the mark no two blows break it')
         t.click('#t3'); t.wait_for_timeout(4300); shot('same_year_with_the_plan'); check(t.evaluate('app.scope.set.ran_out') is None, 'with the plan the same year gets through')
         t.click('#t5'); t.wait_for_timeout(500); shot('how_right_is_it')
@@ -148,13 +151,13 @@ def with_ai():
             t.click('.which .mine'); t.click('[data-way=words]'); check(t.is_disabled('#readWords'), 'without a model it says so'); t.screenshot(path=str(SHOTS / 'other' / 'no_ai.png'))
             t.click('#where .quiet'); t.fill('#doorAddress', 'http://example.com/v1'); t.click('text=Use this one'); check('https' in t.inner_text('#sheet .problem'), 'an address in the clear is refused')
             t.fill('#doorAddress', 'http://127.0.0.1:8139/v1'); t.click('text=Use this one'); t.wait_for_timeout(300); check('127.0.0.1:8139' in t.inner_text('#where'), 'it says where the words go'); check(not mock.Handler.seen, 'nothing is sent before the person asks')
-            t.fill('#words', mock.WORDS); t.click('#readWords'); t.wait_for_selector('.tale', timeout=60000); t.wait_for_timeout(500); t.hover('.num[data-path="customers.0.share"]'); check('half of it' in t.inner_text('#origin'), 'the origin of a number is what was said'); t.screenshot(path=str(SHOTS / '10_my_company_in_my_words.png'))
+            t.fill('#words', mock.WORDS); t.click('#readWords'); t.wait_for_selector('.tale', timeout=60000); t.wait_for_timeout(500); t.hover('.num[data-path="customers.0.share"]'); check('half of it' in t.inner_text('#origin'), 'the origin of a number is what was said'); t.screenshot(path=str(SHOTS / '11_my_company_in_my_words.png'))
             t.click('.which button >> nth=0'); t.wait_for_timeout(400); t.click('#go'); finish(t); years = t.evaluate('app.result.years.got_through'); t.click('#t3'); t.wait_for_timeout(300); t.click('#seek')
             t.wait_for_function("document.querySelector('#adversary').innerText.includes('Look again')", timeout=60000); t.wait_for_function('app.result.library.some(b=>b.proposed_by_ai)', timeout=20000); t.wait_for_timeout(600)
-            check(t.evaluate('app.needed()') == 2, 'the blows of the AI do not change the reading'); check(t.evaluate('app.result.years.got_through') == years, 'nor the years'); t.eval_on_selector('#adversary', 'e=>e.scrollIntoView()'); t.screenshot(path=str(SHOTS / '11_a_blow_nobody_listed.png'))
+            check(t.evaluate('app.needed()') == 2, 'the blows of the AI do not change the reading'); check(t.evaluate('app.result.years.got_through') == years, 'nor the years'); t.eval_on_selector('#adversary', 'e=>e.scrollIntoView()'); t.screenshot(path=str(SHOTS / '12_a_blow_nobody_listed.png'))
             t.click('.tries .quiet >> nth=0'); t.wait_for_timeout(300); finish(t); check(t.evaluate('app.result.years.got_through') < years, 'once accepted, it counts')
             mock.Handler.letter = 'Hello. We would like {{LIMIT}} because we get through 94 of 100 years.'
-            t.click('#t4'); to_mark(t); t.click('text=Get the letters'); t.wait_for_timeout(500); t.click('text=Write it with the model'); t.wait_for_timeout(1200); check('respects the figures' in t.inner_text('.under'), 'a figure written by the model never reaches the screen'); check('94' not in t.input_value('#letter'), 'nor in the text'); t.screenshot(path=str(SHOTS / '12_letters.png')); t.keyboard.press('Escape')
+            t.click('#t4'); to_mark(t); t.click('text=Get the letters'); t.wait_for_timeout(500); t.click('text=Write it with the model'); t.wait_for_timeout(1200); check('respects the figures' in t.inner_text('.under'), 'a figure written by the model never reaches the screen'); check('94' not in t.input_value('#letter'), 'nor in the text'); t.screenshot(path=str(SHOTS / '13_letters.png')); t.keyboard.press('Escape')
             check(not t.problems, t.problems)
             mock.Handler.mode = 'down'; t.click('#t1'); t.click('.which .mine'); t.click('[data-way=words]'); t.fill('#words', mock.WORDS); t.click('#readWords'); t.wait_for_function("document.querySelector('.problem').innerText.includes('did not answer')", timeout=60000)
     finally:
@@ -170,14 +173,26 @@ def without_network():
 
 
 def report():
+    """Two whole pages for every example, with nothing cut; and never the screen instead of the report."""
+    import pymupdf
     with page('1440', URL) as t:
-        t.click('#go'); finish(t); t.evaluate('window.print=()=>{window.printed=1}'); t.click('#print'); t.wait_for_function('window.printed', timeout=8000); t.emulate_media(media='print')
-        out = SHOTS / 'other' / 'report.pdf'; t.pdf(path=str(out), prefer_css_page_size=True, print_background=True)
-        import pymupdf
-        pdf = pymupdf.open(out); check(len(pdf) == 2, f'{len(pdf)} pages'); words = ' '.join(p.get_text() for p in pdf)
-        for piece in ('Costa Fría Transport', 'not financial advice', 'invented', 'It takes two blows', 'does not predict bankruptcy'): check(piece in re.sub(r'\s+', ' ', words), piece)
-        for i, p in enumerate(pdf): p.get_pixmap(dpi=110).save(SHOTS / f'{13 + i}_report_page_{i + 1}.png')
+        t.evaluate('()=>{window.print=()=>{window.printed=(window.printed??0)+1}}')      # in braces: Playwright calls any function that an expression returns
+        for i in range(6):
+            if i: t.evaluate('i=>app.choose(app.core.examples[i])', i); t.wait_for_timeout(300)
+            t.click('#go'); finish(t); t.click('#print'); t.wait_for_function(f'window.printed==={i + 1}', timeout=15000); t.emulate_media(media='print')
+            cut = t.evaluate("[...document.querySelectorAll('#report section')].map(s=>s.scrollHeight-s.offsetHeight)"); check(max(cut) <= 1, f'example {i}: text cut in the report, px: {cut}')
+            over = t.evaluate("[...document.querySelectorAll('#report section')].map(s=>s.querySelector('footer').getBoundingClientRect().top-Math.max(...[...s.children].filter(e=>e.tagName!=='FOOTER').map(e=>e.getBoundingClientRect().bottom)))"); check(min(over) >= 0, f'example {i}: the text reaches the foot: {over}')
+            out = SHOTS / 'other' / 'report.pdf'; t.pdf(path=str(out), prefer_css_page_size=True, print_background=True); pdf = pymupdf.open(out); words = re.sub(r'\s+', ' ', ' '.join(p.get_text() for p in pdf))
+            check(len(pdf) == 2, f'example {i}: {len(pdf)} pages. It begins: {words[:200]}')
+            for piece in ('not financial advice', 'invented', 'does not predict bankruptcy'): check(piece in words, f'example {i}: {piece}')
+            if i == 0:
+                check('It takes two blows' in words, 'the headline')
+                for k, p in enumerate(pdf): p.get_pixmap(dpi=110).save(SHOTS / f'{14 + k}_report_page_{k + 1}.png')
+            t.emulate_media(media='screen')
         check(not t.problems, t.problems)
+    with page('1440', None, service_workers='block') as t:
+        t.route('**/print.css', lambda r: r.abort()); t.goto(URL); t.wait_for_function('window.app&&app.ready'); t.evaluate('()=>{window.print=()=>{window.printed=1}}'); t.click('#go'); finish(t); t.click('#print'); t.wait_for_function("document.getElementById('print').textContent.includes('did not load')", timeout=15000)
+        check(t.evaluate('window.printed') is None, 'without its style nothing is printed')
 
 
 def access():

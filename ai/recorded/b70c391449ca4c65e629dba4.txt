@@ -1,0 +1,1 @@
+Como está hoje, a sua empresa chega a {{S1}} anos simulados. Quando fica sem caixa, acontece geralmente por volta do dia {{S2}} do ano. O que mais empurra os anos em que falta caixa é: {{S3}}. Com o plano abaixo, a empresa chegaria a {{S4}}, e o primeiro ano custa {{S5}}. Comece por: {{S6}}

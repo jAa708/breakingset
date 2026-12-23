@@ -1,0 +1,1 @@
+Como está hoje, a sua empresa supera {{S1}} anos simulados. O que mais faz com que ela fique sem caixa é que um grande cliente paga atrasado. Com o plano abaixo, a empresa superaria {{S4}}, e o custo do primeiro ano é {{S5}}. Comece com: {{S6}}

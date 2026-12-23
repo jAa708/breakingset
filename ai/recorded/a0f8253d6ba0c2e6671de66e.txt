@@ -1,0 +1,11 @@
+Dear Harbour Hotel,
+
+We value your continued business and would like to ask a favour regarding payment terms. Currently, your invoices are settled in {{DAYS_NOW}} days. We would appreciate it if you could move to a {{DAYS_WANTED}}-day payment period going forward.
+
+In return for this change, we are pleased to offer you a {{DISCOUNT}} discount on your invoices.
+
+We hope this arrangement works well for both of us and look forward to continuing our partnership.
+
+Kind regards,
+
+{{COMPANY}}

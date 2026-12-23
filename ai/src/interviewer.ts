@@ -7,7 +7,7 @@ import { forbiddenClaims } from './claims.ts';
 import { numberRule } from './number-rule.ts';
 import { PROMPTS } from './prompts.ts';
 import { decimalStyle, detectLang, fold, numbersIn, periodNear, periodsIn, type Reading } from './quotes.ts';
-import type { Draft, Lang, Provider } from './types.ts';
+import type { Draft, Lang, Message, Provider } from './types.ts';
 import { DAYS, MONTH } from './units.ts';
 
 export const MAX_QUESTIONS = 6;
@@ -58,15 +58,20 @@ export async function nextQuestion(draft: Draft, options: BuildOptions, engine: 
   const question = (text: string, by: 'model' | 'hand'): Question => ({ key: e.key, unit: e.unit, points: e.points, text, why, by });
   if (!provider || provider.where === 'none') return question(hand, 'hand');
   try {
-    const text = tidy(await provider.ask([
-      { role: 'system', content: PROMPTS.interviewer },
-      { role: 'user', content: JSON.stringify({ language: LANGUAGE[lang], sector: draft.sector ?? 'not known', asks_for: MEANING[e.key], question_by_hand: hand }) },
-    ], { maxTokens: 120 }));
+    const vars: AskVars = { lang, key: e.key, ...(draft.sector ? { sector: draft.sector } : {}) };
+    const text = tidyQuestion(await provider.ask(askMessages(vars), { maxTokens: 120, job: { name: 'ask', vars } }));
     return goodQuestion(text, lang) ? question(text, 'model') : question(hand, 'hand');
   } catch { return question(hand, 'hand'); }
 }
 
-function tidy(s: string): string { return s.trim().replace(/^["«“]+|["»”]+$/g, '').replace(/\s+/g, ' ').trim(); }
+export interface AskVars { lang: Lang; key: FieldKey; sector?: string }
+export function askMessages({ lang, key, sector }: AskVars): Message[] {
+  return [
+    { role: 'system', content: PROMPTS.interviewer },
+    { role: 'user', content: JSON.stringify({ language: LANGUAGE[lang], sector: sector ?? 'not known', asks_for: MEANING[key], question_by_hand: QUESTIONS[lang][key] }) },
+  ];
+}
+export function tidyQuestion(s: string): string { return s.trim().replace(/^["«“]+|["»”]+$/g, '').replace(/\s+/g, ' ').trim(); }
 
 /** One question, short, in one line, without any figure. */
 export function goodQuestion(text: string, lang: Lang): boolean {

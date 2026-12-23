@@ -15,7 +15,7 @@ export interface EngineModule {
   buildBlows(c: Company, context: EngineContext, library: readonly Spec[]): (Spec & { target: string | null; share: number })[];
 }
 
-const NAMES: Record<EventType, string> = {
+export const NAMES: Record<EventType, string> = {
   customer_lost: 'a customer stops buying', customer_late: 'a customer pays late', demand_fall: 'sales fall', supplier_fails: 'a supplier stops delivering', input_price: 'an input gets dearer', cyberattack: 'the computers are attacked',
   key_person: 'a key person leaves', credit_cut: 'the bank cuts the credit line', rates_up: 'interest rates go up', premises_stop: 'the premises cannot be used', lawsuit: 'a claim has to be paid', channel_closed: 'a sales channel closes',
   staff_cost: 'wages go up', currency: 'a weaker currency makes purchases dearer',

@@ -1,5 +1,5 @@
 // Step 3: what brings it down. The triangle of pairs, the year of the chosen set day by day, and where each figure comes from.
-import { $, about, count, days, el, inside, list, lower, money, plural, rich, tidy, upper, word } from './format.js'
+import { $, about, count, days, el, inside, list, lower, money, plural, priceOf, rich, tidy, upper, word } from './format.js'
 import { month } from './company.js'
 import { COLOURS } from './scope.js'
 
@@ -21,7 +21,7 @@ export function heldBy(app, set) {
     const [a, b] = set.blows
     return !plan.singles_left.includes(a) && !plan.singles_left.includes(b) && !plan.pairs_left.some(p => p.includes(a) && p.includes(b))
   }
-  return false
+  return plan.needed > set.blows.length
 }
 
 export function drawBlows(app) {
@@ -163,7 +163,7 @@ function source(app, index) {
 export function tellSet(app, set) {
   const held = app.held
   const fell = `${set.events[0].date}: ${inside(tidy(set.text).split(/: (?:cash|it gets)/)[0]).replace(/^[A-Z](?=[a-z])/, l => l.toLowerCase())}.`
-  if (held) return [el('p', {}, fell), el('p', {}, rich(`**With the plan of ${money(app.plan.price)} it gets through that year.**`))]
+  if (held) return [el('p', {}, fell), el('p', {}, rich(`**With the plan of ${priceOf(app.plan)}, it gets through that year.**`))]
   if (set.only.length < 2) return [el('p', {}, fell), el('p', {}, rich(`**Cash runs out on ${set.ran_out_date}**, ${days(set.lasts)} later.`))]
   const low = Math.min(...set.only.map(o => o.lowest)), alone = set.only.length === 2 ? 'Either one alone, it gets through' : 'Any of them alone, it gets through'
   return [el('p', {}, fell), el('p', {}, rich(`${alone}${low > 1 ? `, with at least ${about(low)} left` : ', with nothing to spare'}. **Together, cash runs out on ${set.ran_out_date}.**`))]

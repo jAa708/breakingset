@@ -66,6 +66,19 @@ test('the engine judges alone and in pairs, and the result goes back to the mode
   }
   assert.ok(r.found.some((f) => f.lethal), 'with this little cash something must bring it down');
 });
+test('the page is told as the engine judges: each round, and each proposal in it', async () => {
+  const told: string[] = [];
+  const calm = { ...company, cash: 1e9 };
+  const model = scripted(JSON.stringify([{ ...base, target: 'Pier Café', story: 'Pier Café changes owner and stops buying' }, { ...base, type: 'comet' }, base]), JSON.stringify([{ ...base, type: 'demand_fall', like: 'demand_fall', target: null, story: 'A quiet season' }]), '[]');
+  const r = await adversary(calm, context, fakeEngine, model, { rounds: 3, onRound: (n) => told.push(`round ${n}`), onFound: (f, n) => told.push(`${n}:${f.proposal.id}:${f.proposal.type}`) });
+  assert.deepEqual(told, ['round 1', '1:P1:customer_lost', '1:P2:customer_lost', 'round 2', '2:P3:demand_fall', 'round 3']);
+  assert.deepEqual(r.found.map((f) => f.proposal.id).sort(), ['P1', 'P2', 'P3'], 'every one told is in the result');
+});
+test('what the model is told is made of figures and names, never of the words of an earlier answer', async () => {
+  const model = scripted(JSON.stringify([{ ...base, story: 'Harbour Hotel SECRET STORY stops buying', why_plausible: 'SECRET REASON of the model' }, { ...base, type: 'SECRET TYPE' }]), '[]');
+  await adversary({ ...company, cash: 1e9 }, context, fakeEngine, model, { rounds: 2 });
+  assert.ok(!model.asked[1].at(-1)!.content.includes('SECRET'));
+});
 test('at most four rounds, and a silent model ends it', async () => {
   let n = 0;
   const many = { ...scripted(''), ask: async () => JSON.stringify([{ ...base, type: 'demand_fall', like: 'demand_fall', target: null, size: 0.05 + 0.001 * n++, story: 'A quiet season' }]) };

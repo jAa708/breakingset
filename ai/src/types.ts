@@ -101,7 +101,11 @@ export interface Message {
   carries?: Carries[];
 }
 
-export interface AskOptions { schema?: object; maxTokens?: number; signal?: AbortSignal }
+export interface AskOptions {
+  schema?: object; maxTokens?: number; signal?: AbortSignal;
+  /** The same request as a job name and its variables. The hosted door sends this and never the messages (see jobs.ts). */
+  job?: { name: 'read' | 'ask' | 'adversary' | 'advise'; vars: object };
+}
 
 export interface Provider {
   id: string;

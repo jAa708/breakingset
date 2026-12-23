@@ -1,0 +1,1 @@
+Tal como está hoy, tu empresa llega a {{S1}} años simulados. Lo que más la deja sin efectivo es que un cliente grande paga tarde. Con el plan llegaría a {{S4}} años simulados, y su costo el primer año es de {{S5}}. Empieza con: Ask the bank for a credit line now.

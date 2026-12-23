@@ -362,10 +362,10 @@ function words() {
     const plan = app.step === 4 && app.plan?.items.length ? app.plan : null
     const n = plan ? plan.of_100 : years?.of_100 ?? app.rough ?? null
     const first = n === null ? { ...dials.yearsDial(null), done: 0 } : dials.yearsDial(n, plan ? 'good' : '')
-    const second = plan && takes === 4 ? dials.blowsDial(4, { asIs: true }) : plan ? dials.blowsDial(plan.needed, { now: true, tone: plan.needed > takes ? 'good' : 'bad' }) : dials.blowsDial(takes)
+    const second = plan ? dials.blowsDial(plan.needed, { now: true, tone: plan.needed > takes ? 'good' : plan.needed === 4 ? '' : 'bad' }) : dials.blowsDial(takes)
     if (takes === 0 && !plan && average?.ran_out != null) dials.show({ before: ['If nothing', 'changes, by'], n: average.ran_out_date.replace(/^(\d+) (\w{3})\w*$/, '$1 $2'), after: ['cash', 'runs out'], tone: 'bad' }, first)
     else dials.show(first, second)
-    if (app.step === 4) lines = plan ? [el('p', {}, rich(`It was ${years.of_100}. **${money(plan.price)}** the first year.`))] : []
+    if (app.step === 4) lines = plan ? [el('p', {}, rich(`It was ${years.of_100}. **${money(plan.price)}** the first year${plan.sets_apart > 1 ? `, and **${about(plan.sets_apart)}** kept apart` : ''}.`))] : []
     else if (app.step === 3 && app.alone) lines = [el('p', {}, `${app.alone.start ? date(app.alone.start) : 'First day'}: ${lower(app.result.library[app.alone.blow].name)}.`), el('p', {}, rich(`**It gets through**, with ${about(app.alone.lowest)} left on its worst day.`))]
     else if (years) lines = beside(years)
   }
@@ -377,8 +377,12 @@ function words() {
   $('ink').setAttribute('aria-label', app.step === 5 ? '' : app.scope.describe())
   if (narrow()) document.body.style.setProperty('--stick', document.querySelector('.readout').offsetHeight + 'px')
 }
-/** One thing that the figures do not say by themselves. */
+/** One thing that the figures do not say by themselves: how many blows, or which one, bring it down. */
 function beside(years) {
+  const { blows, library } = app.result, own = blows?.sets.filter(app.counted) ?? [], takes = needed()
+  if (takes === 1) { const all = own.filter(s => s.blows.length === 1); return [el('p', {}, rich(all.length === 1 ? `One is enough: **${lower(library[all[0].blows[0]].name)}**.` : `**${count(all.length)} blows** are enough, each on its own.`))] }
+  if (takes === 2) return [el('p', {}, rich(`No blow brings it down alone. **${count(own.filter(s => s.blows.length === 2).length)} pairs do.**`))]
+  if (takes === 3) return [el('p', {}, rich('No pair of blows brings it down. **Three at once do.**'))]
   if (years.got_through === years.n) return [el('p', {}, 'Not one of the ten thousand years runs out of cash.')]
   const month = app.scope.worstMonth
   return month === null || month === undefined ? [] : [el('p', {}, rich(`When cash runs out, it is most often in **${NAMES[month]}**.`))]
@@ -393,7 +397,10 @@ $('copy').onclick = async () => {
   button.textContent = ok ? 'Copied: the company goes inside the link' : 'The link is in the address bar'
   clearTimeout(button.back); button.back = setTimeout(() => { button.textContent = 'Copy link' }, 3200)
 }
-$('print').onclick = async () => (await import('./report.js')).print(app)
+$('print').onclick = async () => {
+  const ok = await (await import('./report.js')).print(app).catch(() => false)
+  if (!ok) { $('print').textContent = 'It did not load. Try again'; setTimeout(() => { $('print').textContent = 'Report' }, 3200) }
+}
 app.letters = async () => (await import('./letters.js')).open(app)
 app.drawAdversary = () => drawAdversary(app)
 app.openOwn = async () => (await import('./own.js')).open(app)

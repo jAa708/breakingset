@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { advise, byHand, checkText, FACT_MEANING, type LetterId, type TaskId } from '../src/adviser.ts';
+import { advise, byHand, checkText, FACT_MEANING, LETTER_LANGS, type LetterId, type TaskId } from '../src/adviser.ts';
 import { forbiddenClaims } from '../src/claims.ts';
 import { QUESTIONS } from '../src/interviewer.ts';
+import { wrongMeaning } from '../src/meaning.ts';
 import { fill, numberRule, type Fact } from '../src/number-rule.ts';
 import { noAI, ProviderError } from '../src/providers.ts';
 import type { Lang, Message, Provider } from '../src/types.ts';
@@ -96,6 +97,34 @@ test('a letter that asks for more time never asks for fewer days', async () => {
   const f = (now: string, wanted: string): Fact[] => [{ id: 'SUPPLIER', text: '', value: 'Osk' }, { id: 'DAYS_NOW', text: '', value: now }, { id: 'DAYS_WANTED', text: '', value: wanted }, { id: 'SUPPLIER_DAYS_NOW', text: '', value: now }, { id: 'SUPPLIER_DAYS_WANTED', text: '', value: wanted }];
   assert.ok(!(await advise('supplier_longer_terms', f('60', '30'), noAI())).text.includes('30')); assert.ok((await advise('supplier_longer_terms', f('30', '60'), noAI())).text.includes('60'));
   assert.ok(!(await advise('customer_shorter_terms', f('30', '60'), noAI())).text.includes('60'));
+});
+const TURNED: [Lang, string][] = [
+  ['de', 'Als Unternehmen heute bekommt es in {{S1}} simulierten Jahren Geldnot.'], ['en', 'In {{S1}} simulated years the company runs out of cash.'], ['en', 'Your company does not get through {{S1}} simulated years.'], ['en', 'The result is {{S1}} simulated years.'], ['en', 'The company gets through the year, but it is in trouble in {{S1}} of them.'],
+  ['es', 'La empresa se queda sin caja en {{S1}} años simulados.'], ['es', 'La empresa no supera {{S1}} años simulados.'], ['pt', 'A empresa fica sem caixa em {{S1}} anos simulados.'], ['fr', "L'entreprise manque d'argent dans {{S1}} années simulées."], ['fr', "L'entreprise ne traverse pas {{S1}} années simulées."],
+  ['hi', '{{S1}} सालों में कारोबार का पैसा खत्म हो जाता है।'], ['en', 'It gets through {{S1}} simulated years. With the plan it runs out of cash in {{S4}}.'], ['en', 'It gets through {{S1}} simulated years. The plan saves {{S5}} in the first year.'],
+];
+for (const [lang, text] of TURNED) test(`refuses a true figure in a sentence that says the opposite (${lang}): ${text.slice(0, 60)}`, () => assert.ok(checkText(text, FACTS, lang, 'summary').some((b) => b.what === 'wrong-meaning')));
+test('the texts that say it right go through: those of the model seen so far, and all those written by hand', () => {
+  for (const [lang, text] of [['en', GOOD], ['es', 'Así como está hoy, tu empresa pasa {{S1}} años simulados. Con el plan pasaría {{S4}}, y su costo el primer año es {{S5}}.'], ['fr', "Aujourd'hui, votre entreprise passe {{S1}} années simulées. Avec le plan, elle passerait {{S4}} années simulées."],
+    ['de', 'Das Unternehmen hält aktuell {{S1}} simulierte Jahre durch. Mit dem Plan unten wären es {{S4}}, die Kosten betragen {{S5}}.'], ['pt', 'Como está hoje, a sua empresa passa {{S1}} anos simulados. Com o plano abaixo, passaria {{S4}}, e o primeiro ano custa {{S5}}.'], ['hi', 'आपका व्यवसाय आज {{S1}} सिमुलेटेड साल पार कर लेता है।']] as [Lang, string][]) assert.deepEqual(wrongMeaning(text, lang), [], text);
+  const marks: Fact[] = Object.keys(FACT_MEANING).map((id) => ({ id, text: '', value: `{{${id}}}` }));
+  for (const lang of ['en', 'es', 'pt', 'fr', 'de', 'hi'] as Lang[]) for (const task of ['summary', 'bank_credit_line', 'customer_shorter_terms', 'supplier_longer_terms'] as TaskId[]) assert.deepEqual(wrongMeaning(byHand(task, marks, lang).text, task !== 'summary' && !LETTER_LANGS.includes(lang) ? 'en' : lang), [], `${lang}.${task}`);
+});
+test('the days of today and the days asked for do not change places', () => {
+  const f: Fact[] = [{ id: 'DAYS_NOW', text: '', value: '60' }, { id: 'DAYS_WANTED', text: '', value: '30' }];
+  for (const t of ['Could you move from {{DAYS_WANTED}} days to {{DAYS_NOW}} days?', 'Your terms today are {{DAYS_WANTED}} days.']) assert.ok(checkText(t, f, 'en', 'customer_shorter_terms').some((b) => b.what === 'wrong-meaning'), t);
+  assert.deepEqual(checkText('Could you move from {{DAYS_NOW}} days to {{DAYS_WANTED}} days?', f, 'en', 'customer_shorter_terms'), []);
+});
+test('letters written by hand in five languages, with the reserve of the plan in the summary', () => {
+  assert.deepEqual([...LETTER_LANGS].sort(), ['de', 'en', 'es', 'fr', 'pt']);
+  const seen = new Set(LETTER_LANGS.map((l) => byHand('landlord_terms', [], l).text)); assert.equal(seen.size, 5, 'none falls back on another language');
+  assert.match(byHand('summary', [{ id: 'APART', text: '', value: '4,000 NZD' }], 'en').text, /keeps 4,000 NZD apart/);
+});
+test('when the hosted function refuses the text, it is asked again with its reasons and nothing else', async () => {
+  const jobs: any[] = [];
+  const p: Provider = { id: 'hosted', where: 'hosted', says: '', async ask(_m, o) { jobs.push(o!.job); if (jobs.length > 1) return GOOD; const e = new ProviderError('refused-text', 'x'); e.refused = [{ what: 'digit', piece: '47' }]; throw e; } };
+  const r = await advise('summary', FACTS, p);
+  assert.deepEqual([r.by, r.tries], ['model', 2]); assert.deepEqual(jobs[1].vars.refused, [{ what: 'digit', piece: '47' }]); assert.equal(jobs[0].name, 'advise');
 });
 test('each letter sees only its own facts', async () => {
   const model = scripted('Dear {{SUPPLIER}}, could we pay in {{SUPPLIER_DAYS_WANTED}} days?');

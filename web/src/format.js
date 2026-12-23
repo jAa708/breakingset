@@ -40,6 +40,9 @@ export function large(v) {
   return symbol + +n.toFixed(n < 10 ? 2 : 1) + (Math.abs(v) >= 1e9 ? 'B' : 'M')
 }
 
+/** A price is never told without the money that has to be borrowed and kept apart for it. */
+export const priceOf = plan => money(plan.price) + (plan.sets_apart > 1 ? `, and ${about(plan.sets_apart)} borrowed and kept apart` : '')
+
 /** For the scale of the chart. A long code of currency goes in its title, not in every figure. */
 export function short(v) {
   const size = Math.abs(v)

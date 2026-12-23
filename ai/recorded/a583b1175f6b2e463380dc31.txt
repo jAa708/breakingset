@@ -1,0 +1,1 @@
+As it is today, your company gets through {{S1}} simulated years. When it runs out of cash, it usually happens around day {{S2}} of the year, and the blow behind it is most often that a large customer pays late. With the plan below, the company would get through {{S4}} simulated years, and the first year of the plan costs {{S5}}. Start with this: {{S6}}

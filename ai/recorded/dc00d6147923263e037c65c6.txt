@@ -1,0 +1,1 @@
+Como hoy, tu empresa supera {{S1}} años simulados. Lo que más hace que se quede sin efectivo es que {{S3}}. Con el plan superaría {{S4}} años simulados, y su costo el primer año es de {{S5}}. Empieza por: {{S6}}

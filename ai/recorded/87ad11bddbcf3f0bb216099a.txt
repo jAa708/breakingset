@@ -1,0 +1,1 @@
+Como está hoje, a sua empresa chega a {{S1}} anos simulados. O que mais a faz ficar sem dinheiro é que um grande cliente paga atrasado. Com o plano abaixo, a empresa chega a {{S4}} anos simulados, e o primeiro ano custa {{S5}}. Comece por: Peça ao banco uma linha de crédito agora.

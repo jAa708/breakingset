@@ -1,12 +1,15 @@
 // The doors to a model. One interface, four doors, and a chain that tries them in order.
 // A door outside this computer only accepts messages whose contents the person agreed to send.
 
+import { PROMPTS } from './prompts.ts';
 import type { AskOptions, Carries, Message, Provider } from './types.ts';
 
-export type ProviderErrorCode = 'no-ai' | 'consent' | 'timeout' | 'network' | 'limit' | 'refused' | 'too-long' | 'bad-answer';
+export type ProviderErrorCode = 'no-ai' | 'consent' | 'timeout' | 'network' | 'limit' | 'refused' | 'refused-text' | 'too-long' | 'bad-answer';
 
 export class ProviderError extends Error {
   code: ProviderErrorCode;
+  /** with 'refused-text': what the checks of the hosted function did not accept */
+  refused?: { what: string; piece: string }[];
   constructor(code: ProviderErrorCode, message: string) { super(message); this.name = 'ProviderError'; this.code = code; }
 }
 
@@ -56,7 +59,7 @@ async function readAnswer(res: Response): Promise<string> {
   if (!res.ok) throw new ProviderError('refused', `The model refused the request (${res.status})`);
   let body: any;
   try { body = await res.json(); } catch { throw new ProviderError('bad-answer', 'The model sent something that is not an answer'); }
-  const text = body?.text ?? body?.choices?.[0]?.message?.content ?? (Array.isArray(body?.content) ? body.content.map((x: any) => x?.text ?? '').join('') : undefined);
+  const text = body?.choices?.[0]?.message?.content ?? (Array.isArray(body?.content) ? body.content.map((x: any) => x?.text ?? '').join('') : undefined);
   if (typeof text !== 'string' || text.trim() === '') throw new ProviderError('bad-answer', 'The model sent an empty answer');
   return text;
 }
@@ -100,6 +103,33 @@ export function browserModel(port: PortLike, limits: Limits = {}): Provider {
 
 export interface RemoteOptions extends Limits { allowed?: Iterable<Carries>; fetch?: Fetch }
 
+/** The reader is frozen and speaks in messages: its job is recognised by our own prompt. Anything else is not a job. */
+function readJob(messages: Message[]): AskOptions['job'] | undefined {
+  const system = messages[0]?.role === 'system' ? messages[0].content : '';
+  if (!system.startsWith(PROMPTS.reader.slice(0, 80)) || messages[1]?.role !== 'user') return undefined;
+  const again = system.includes(PROMPTS['reader-again'].slice(0, 80)) ? messages[2]?.content : undefined;
+  return { name: 'read', vars: { input: messages[1].content, ...(again !== undefined ? { again } : {}) } };
+}
+
+/** Answers of api/: { text } · { refused: [...] } · { error }. */
+async function readHosted(res: Response): Promise<string> {
+  let body: any = null;
+  try { body = await res.json(); } catch { /* handled below */ }
+  if (body?.error === 'off') throw new ProviderError('no-ai', 'The hosted model is switched off');
+  if (res.status === 429) throw new ProviderError('limit', body?.error === 'limit-visitor' ? 'You reached the free answers of today' : 'The hosted model reached its limit');
+  if (res.status === 413) throw new ProviderError('too-long', 'The text is too long for the hosted model');
+  if (res.status >= 500) throw new ProviderError('network', `The hosted model answered with an error (${res.status})`);
+  if (!res.ok) throw new ProviderError('refused', `The hosted model refused the request (${res.status})`);
+  if (Array.isArray(body?.refused)) {
+    const e = new ProviderError('refused-text', 'The text did not pass the checks');
+    e.refused = body.refused.map((b: any) => ({ what: String(b?.what ?? ''), piece: String(b?.piece ?? '') }));
+    throw e;
+  }
+  if (typeof body?.text !== 'string' || body.text.trim() === '') throw new ProviderError('bad-answer', 'The hosted model sent an empty answer');
+  return body.text;
+}
+
+/** Sends the name of a job and its variables, never the messages: the function (api/) writes them with our prompts. */
 export function hosted(url: string, options: RemoteOptions = {}): Provider {
   const allowed = new Set(options.allowed ?? []);
   const go = options.fetch ?? ((u, i) => fetch(u, i));
@@ -107,10 +137,12 @@ export function hosted(url: string, options: RemoteOptions = {}): Provider {
     id: 'hosted', where: 'hosted', says: sentence(allowed, 'to a hosted model'),
     async ask(messages, o = {}) {
       checkConsent(messages, allowed);
-      checkSize(messages, options.maxChars ?? 24_000);
-      const body = JSON.stringify({ messages: bare(messages), schema: o.schema, max_tokens: o.maxTokens ?? options.maxTokens ?? 1500 });
+      checkSize(messages, options.maxChars ?? 40_000);
+      const job = o.job ?? readJob(messages);
+      if (!job) throw new ProviderError('refused', 'The hosted model only does the four jobs of this page');
+      const body = JSON.stringify({ job: job.name, vars: job.vars });
       return withRetry(options.timeoutMs ?? 45_000, o.signal, async (signal) =>
-        readAnswer(await go(url, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer', body, signal })));
+        readHosted(await go(url, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer', body, signal })));
     },
   };
 }
@@ -172,6 +204,7 @@ export function chain(doors: Provider[]): Chain {
         try { const text = await d.ask(messages, o); used = d.id; return text; }
         catch (e) {
           const err = e instanceof ProviderError ? e : new ProviderError('network', 'The model could not be reached');
+          if (err.code === 'refused-text') throw err;             // it answered: the job tries again with the reasons
           failed.push({ id: d.id, code: err.code, message: err.message });
           if (o?.signal?.aborted) break;
         }

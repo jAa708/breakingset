@@ -29,7 +29,7 @@ function addLine(grid, W, H, top, values, at, points, step, from, to, ink, fade)
   }
 }
 
-const TURN = 60                                              // a year that runs out turns colour over its last 60 days
+const TURN = 80                                              // a year that runs out turns colour over its last 80 days
 const rise = days => t => Math.min(1, t / days)
 const fall = (days) => t => Math.max(0, 1 - t / days)
 
@@ -39,7 +39,7 @@ export class Cloud {
     this.live = new Float32Array(W * H)
     this.last = new Float32Array(W * H)
     this.back = null                                         // only with a plan
-    this.lines = 0
+    this.lines = 0; this.ended = 0; this.returned = 0        // years drawn, and how many run out or come back
     this.inks = []                                           // ink of each year, in order
     this.seen = new Map()
   }
@@ -67,13 +67,14 @@ export class Cloud {
       this.year(money, y * points, points, step, ranOut[y], ink)
     }
     this.lines += count
+    for (let y = 0; y < count; y++) if (ranOut[y] >= 0) this.ended++
   }
 
   /** The same ten thousand years with a plan: only the years whose end changes are drawn again. A year that comes back keeps its
    *  line up to the weeks in which it used to end, and goes on from there in its own colour. */
   withPlan(years, plan) {
     const next = new Cloud(this.W, this.H, this.top), { W, H, top } = this, { points, step } = years
-    next.live.set(this.live); next.last.set(this.last); next.lines = this.lines
+    next.live.set(this.live); next.last.set(this.last); next.lines = this.lines; next.ended = Math.max(1, this.ended - plan.back + plan.lost); next.returned = plan.back
     next.back = new Float32Array(W * H)
     for (let k = 0; k < plan.changed.length; k++) {
       const y = plan.changed[k], was = years.ran_out[y], now = plan.changed_ran_out[k], ink = this.inks[y], money = plan.changed_money, at = k * points
@@ -95,12 +96,15 @@ function lights(reference, power, most) {
   return table
 }
 
+/** The fewer the years of a colour, the more each one shines: a company that seldom runs out must not look as if it never did. */
+const few = (n, many) => Math.max(.1, Math.min(1, n / many))
+
 /** Paints columns x0..x1 of the cloud on `image`. `mix` < 1 blends from the cloud before, so that a new plan arrives softly. */
 export function paint(image, cloud, before, mix, x0, x1, head, colours) {
   const { W, H } = cloud, px = new Uint32Array(image.data.buffer)
   const share = Math.max(.05, cloud.lines / 10000), dense = W / 850 / share
   const quiet = cloud.back !== null
-  const live = lights(62 / dense, .55, quiet ? .42 : .9), last = lights(7.5 / dense, .6, 1), back = lights(9 / dense, .6, 1)
+  const live = lights(62 / dense, .55, quiet ? .42 : .9), last = lights(7.5 / dense * few(cloud.ended, 2700), .6, 1), back = lights(9 / dense * few(cloud.returned, 1250), .6, 1)
   const [wr, wg, wb] = colours.well, [ir, ig, ib] = colours.ink, [dr, dg, db] = colours.danger, [br, bg, bb] = colours.back
   const old = mix < 1 ? before : null, keep = 1 - mix, cut = Math.floor(head * W)
   const at = (table, v) => table[v <= 0 ? 0 : v >= 511 ? 4095 : v * 8 | 0]

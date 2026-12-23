@@ -6,8 +6,9 @@ import { fill, numberRule, type Fact, type Filled } from './number-rule.ts';
 import { PROMPTS } from './prompts.ts';
 import { forbiddenClaims } from './claims.ts';
 import { fold } from './quotes.ts';
+import { NAMES } from './engine-adapter.ts';
 import { isObject } from './verify.ts';
-import type { Lang, Provider } from './types.ts';
+import type { Lang, Message, Provider } from './types.ts';
 
 export const LABEL = 'proposed by the AI, judged by the engine';
 export const MAX_ROUNDS = 4;
@@ -32,8 +33,9 @@ export interface Found {
   proposal: Proposal;
   alone: SimResult & { start: number };                                   // at its worst start
   /** Smallest set that brings the company down: the proposal alone, or with one more blow that does not do it alone. */
-  lethal: { with: { id: string; name: string }[]; start: number; broke: number; chance: number } | null;
+  lethal: { with: Partner[]; start: number; broke: number; chance: number } | null;
 }
+export interface Partner { id: string; name: string; type: EventType; target_name: string | null }
 export interface AdversaryResult {
   label: typeof LABEL;
   in_survival: false;                 // it never enters the percentage by itself: the person accepts it with toExtraBlow()
@@ -80,14 +82,25 @@ export function checkProposal(raw: unknown, company: Company, context: CompanyCo
   const p = {
     id, type, target: target?.id ?? null, target_name: target?.name ?? part?.name ?? null, size: size * weight, duration, cut: size !== size0 || duration !== days0, like: like.id, chance: chanceOf(like.rate),
   };
-  // the values bring their own unit: «{{DURATION}} days» is «{{DURATION}}»
-  const said = typeof raw.story === 'string' ? raw.story.replace(/\s+/g, ' ').replace(/(\{\{(?:DURATION|SIZE)\}\})(?:[- ]?(?:%|(?:percent(?:age points)?|per cent|days?|months?|points?)(?![\p{L}])))?(?: of (?:sales|delay)(?![\p{L}]))?/gu, '$1').trim() : '';
-  const good = !((target || part) && ACCUSES.test(fold(said).s)) && said.length >= 10 && said.length <= 300 && numberRule(said, facts, lang).ok && forbiddenClaims(said, lang).length === 0;
-  const why = typeof raw.why_plausible === 'string' ? raw.why_plausible.replace(/\s+/g, ' ').trim() : '';
+  const said = tidyStory(raw.story);
+  const good = goodStory(said, !!(target || part), type, lang);
+  const why = goodWhy(raw.why_plausible, lang);
   return {
-    ...p, story: good ? fill(said, facts) : fill(handStory(type, target && target.id !== 'rest' ? target.name : part?.name ?? null), facts), story_by: good ? 'model' : 'code',
-    why: why.length >= 10 && why.length <= 300 && numberRule(why, [], lang).ok && forbiddenClaims(why, lang).length === 0 ? why : null,
+    ...p, story: good ? fill(said, facts) : fill(handStory(type, target && target.id !== 'rest' ? target.name : part?.name ?? null), facts), story_by: good ? 'model' : 'code', why,
   };
+}
+
+/** The values bring their own unit: «{{DURATION}} days» is «{{DURATION}}». */
+export function tidyStory(raw: unknown): string {
+  return typeof raw === 'string' ? raw.replace(/\s+/g, ' ').replace(/(\{\{(?:DURATION|SIZE)\}\})(?:[- ]?(?:%|(?:percent(?:age points)?|per cent|days?|months?|points?)(?![\p{L}])))?(?: of (?:sales|delay)(?![\p{L}]))?/gu, '$1').trim() : '';
+}
+/** Short, without a figure of its own, without a word of CLAIMS.md, and without an accusation when it names somebody. */
+export function goodStory(said: string, named: boolean, type: EventType, lang: Lang): boolean {
+  return said.length >= 10 && said.length <= 300 && !(named && ACCUSES.test(fold(said).s)) && numberRule(said, storyFacts(type, 1, 1, lang), lang).ok && forbiddenClaims(said, lang).length === 0;
+}
+export function goodWhy(raw: unknown, lang: Lang): string | null {
+  const why = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
+  return why.length >= 10 && why.length <= 300 && numberRule(why, [], lang).ok && forbiddenClaims(why, lang).length === 0 ? why : null;
 }
 
 // A named customer may be a real company: no invented accusation about it may reach the screen.
@@ -181,6 +194,9 @@ export function judge(company: Company, context: CompanyContext, engine: EngineP
   return { alone, library: engine.blows(company, context).map((b) => { const result = alone(b.event); return { ...b, result, lethal: result.broke !== null }; }) };
 }
 
+const nameOf = (id: string | null, company: Company, context: CompanyContext): string | null =>
+  id === null ? null : [...company.customers, ...company.suppliers, ...context.channels].find((x) => x.id === id)?.name ?? null;
+
 /** Alone, then with every blow of the library that the company survives, then with the other proposals. */
 export function weigh(p: Proposal, others: Proposal[], company: Company, context: CompanyContext, engine: EnginePort, j: Judge): Found {
   const e = toEvent(p, 0, company, context, engine.library);
@@ -188,9 +204,9 @@ export function weigh(p: Proposal, others: Proposal[], company: Company, context
   if (alone.broke !== null) return { proposal: p, alone, lethal: { with: [], start: alone.start, broke: alone.broke, chance: p.chance } };
   let best: Found['lethal'] = null;
   const partners = [
-    ...j.library.filter((b) => !b.lethal && !(b.event.type === p.type && b.event.target === p.target)).map((b) => ({ id: b.id, name: b.name, event: b.event, chance: chanceOf(b.yearly) })),
+    ...j.library.filter((b) => !b.lethal && !(b.event.type === p.type && b.event.target === p.target)).map((b) => ({ id: b.id, name: b.name, type: b.event.type, target_name: nameOf(b.event.target, company, context), event: b.event, chance: chanceOf(b.yearly) })),
     ...others.filter((o) => !(o.type === p.type && o.target === p.target) && j.alone(toEvent(o, 0, company, context, engine.library)).broke === null)
-      .map((o) => ({ id: o.id, name: o.story.text, event: toEvent(o, 0, company, context, engine.library), chance: o.chance })),
+      .map((o) => ({ id: o.id, name: o.story.text, type: o.type, target_name: o.target_name, event: toEvent(o, 0, company, context, engine.library), chance: o.chance })),
   ];
   for (const b of partners) {
     let hit: { start: number; broke: number } | null = null;
@@ -200,14 +216,19 @@ export function weigh(p: Proposal, others: Proposal[], company: Company, context
         if (r.broke !== null && (!hit || r.broke < hit.broke)) hit = { start, broke: r.broke };
       }
     }
-    if (hit && (!best || p.chance * b.chance > best.chance)) best = { with: [{ id: b.id, name: b.name }], ...hit, chance: p.chance * b.chance };
+    if (hit && (!best || p.chance * b.chance > best.chance)) best = { with: [{ id: b.id, name: b.name, type: b.type, target_name: b.target_name }], ...hit, chance: p.chance * b.chance };
   }
   return { proposal: p, alone, lethal: best };
 }
 
 // ---- the rounds ---------------------------------------------------------------------------------------------------
 
-export interface AdversaryOptions { rounds?: number; lang?: Lang; signal?: AbortSignal }
+export interface AdversaryOptions {
+  rounds?: number; lang?: Lang; signal?: AbortSignal;
+  /** When a round starts, and as soon as the engine has judged each proposal: the page shows the attempts as they happen. */
+  onRound?(round: number): void;
+  onFound?(found: Found, round: number): void;
+}
 
 export async function adversary(company: Company, context: CompanyContext, engine: EnginePort, provider: Provider, options: AdversaryOptions = {}): Promise<AdversaryResult> {
   const out: AdversaryResult = { label: LABEL, in_survival: false, found: [], refused: [], rounds: 0, by: provider.id };
@@ -215,43 +236,83 @@ export async function adversary(company: Company, context: CompanyContext, engin
   const j = judge(company, context, engine);
   const rounds = clamp(options.rounds ?? MAX_ROUNDS, 1, MAX_ROUNDS);
   const lang = options.lang ?? 'en';
+  const view = viewOf(company, context, engine.library);
   const seen = new Set<string>();
-  let news = 'This is the first round.';
+  let news: News | undefined;
   for (let round = 1; round <= rounds; round++) {
+    options.onRound?.(round);
     let raw: unknown[];
     try {
-      const answer = await provider.ask([
-        { role: 'system', content: PROMPTS.adversary },
-        { role: 'user', content: `${describe(company, context, engine.library)}\n\n${news}`, carries: ['company'] },
-      ], { maxTokens: 1200, signal: options.signal });
-      raw = parseList(answer);
+      const vars: RoundVars = { lang, view, ...(news ? { news } : {}) };
+      raw = parseList(await provider.ask(roundMessages(vars), { maxTokens: 1200, signal: options.signal, job: { name: 'adversary', vars } }));
     } catch { break; }
     out.rounds = round;
-    const fresh: Proposal[] = [], complaints: string[] = [];
+    const refused: News['refused'] = [], fresh: Found[] = [];
+    const complain = (reason: Refused['reason'], r: unknown) => {
+      out.refused.push({ reason, said: r });
+      const type = isObject(r) ? EVENT_TYPES.find((t) => t === r.type) : undefined;
+      refused.push({ reason, ...(type ? { type } : {}) });
+    };
     for (const r of raw.slice(0, PER_ROUND)) {
-      const p = checkProposal(r, company, context, engine.library, `P${out.found.length + fresh.length + 1}`, lang);
-      if ('reason' in p) { out.refused.push(p); complaints.push(`- refused (${p.reason}): ${JSON.stringify(r).slice(0, 160)}`); continue; }
+      const p = checkProposal(r, company, context, engine.library, `P${out.found.length + 1}`, lang);
+      if ('reason' in p) { complain(p.reason, r); continue; }
       const key = [p.type, p.target, p.like, p.size.toPrecision(3), p.duration].join('|');
-      if (seen.has(key)) { out.refused.push({ reason: 'repeated', said: r }); complaints.push(`- refused (repeated): ${p.type} ${p.target_name ?? ''}`); continue; }
-      seen.add(key); fresh.push(p);
+      if (seen.has(key)) { complain('repeated', r); continue; }
+      seen.add(key);
+      const found = weigh(p, out.found.map((f) => f.proposal), company, context, engine, j);
+      out.found.push(found); fresh.push(found);
+      options.onFound?.(found, round);
     }
-    const before = out.found.map((f) => f.proposal);
-    fresh.forEach((p, i) => out.found.push(weigh(p, [...before, ...fresh.slice(0, i)], company, context, engine, j)));
-    const lethal = out.found.filter((f) => f.lethal);
-    if (round === rounds || lethal.length >= 3) break;
-    news = [`Results of round ${round}, given by the engine:`, ...out.found.slice(-PER_ROUND).map(outcome), ...complaints,
-      'Propose others: more likely, or able to break the company together with a blow it survives alone.'].join('\n');
+    if (out.found.filter((f) => f.lethal).length >= 3) break;
+    news = { round, results: fresh.map(outcomeOf), refused };
   }
   out.found.sort((a, b) => Number(!!b.lethal) - Number(!!a.lethal) || (b.lethal && a.lethal ? b.lethal.chance - a.lethal.chance : a.alone.min_room - b.alone.min_room));
   return out;
 }
 
-function outcome(f: Found): string {
+// ---- what the model is told: made of figures and names, never of free text -------------------------------------------
+
+export interface Outcome { type: EventType; target_name: string | null; size: number; duration: number; room: number; lethal: null | { day: number; with: { type: EventType; target_name: string | null }[] } }
+export interface News { round: number; results: Outcome[]; refused: { reason: Refused['reason']; type?: EventType }[] }
+export interface BusinessView {
+  sector: string; sales_month: number; cash: number; best: number; worst: number;
+  customers: { name: string; share: number; crowd: boolean; pays_in_days: number }[];
+  suppliers: { name: string; cost_rate: number; stops_share: number }[];
+  channels: { name: string; share: number }[];
+  library: { id: string; type: EventType; size: [number, number]; duration: [number, number] }[];
+}
+export interface RoundVars { lang: Lang; view: BusinessView; news?: News }
+
+export function viewOf(company: Company, context: CompanyContext, library: LibraryBlow[]): BusinessView {
+  const short = (s: string) => s.slice(0, 60);
+  return {
+    sector: company.sector, sales_month: Math.round(company.revenue_per_day * 30.4375), cash: Math.round(company.cash),
+    best: company.season.indexOf(Math.max(...company.season)) + 1, worst: company.season.indexOf(Math.min(...company.season)) + 1,
+    customers: company.customers.slice(0, 20).map((c) => ({ name: short(c.name), share: c.share, crowd: c.crowd, pays_in_days: c.pays_in_days })),
+    suppliers: company.suppliers.slice(0, 20).map((s) => ({ name: short(s.name), cost_rate: s.cost_rate, stops_share: s.stops_share })),
+    channels: context.channels.slice(0, 20).map((c) => ({ name: short(c.name), share: c.share })),
+    library: library.slice(0, 40).map((b) => ({ id: b.id, type: b.type, ...rangeOf(b) })),
+  };
+}
+function outcomeOf(f: Found): Outcome {
   const p = f.proposal;
-  const what = `${p.type}${p.target_name ? ` on ${p.target_name}` : ''}, size ${p.size.toPrecision(3)}, ${p.duration} days`;
-  if (!f.lethal) return `- ${what}: survived, lowest cash and credit left ${Math.round(f.alone.min_room)}, also with every blow of the library`;
-  if (f.lethal.with.length === 0) return `- ${what}: the company ran out of cash on day ${f.lethal.broke}`;
-  return `- ${what}: survived alone, ran out of cash on day ${f.lethal.broke} together with ${f.lethal.with.map((w) => w.name).join(' and ')}`;
+  return {
+    type: p.type, target_name: p.target_name?.slice(0, 60) ?? null, size: p.size, duration: p.duration, room: Math.round(f.alone.min_room),
+    lethal: f.lethal && { day: f.lethal.broke, with: f.lethal.with.map((w) => ({ type: w.type, target_name: w.target_name?.slice(0, 60) ?? null })) },
+  };
+}
+
+/** The messages of one round. The hosted function builds the same ones from the same variables. */
+export function roundMessages({ view, news }: RoundVars): Message[] {
+  const on = (x: { type: EventType; target_name: string | null }) => `${x.type}${x.target_name ? ` on ${JSON.stringify(x.target_name)}` : ''}`;
+  const told = !news ? 'This is the first round.' : [
+    `Results of round ${news.round}, given by the engine:`,
+    ...news.results.map((r) => `- ${on(r)}, size ${r.size.toPrecision(3)}, ${r.duration} days: ${!r.lethal ? `survived, lowest cash and credit left ${r.room}, also with every blow of the library`
+      : r.lethal.with.length === 0 ? `the company ran out of cash on day ${r.lethal.day}` : `survived alone, ran out of cash on day ${r.lethal.day} together with ${r.lethal.with.map(on).join(' and ')}`}`),
+    ...news.refused.map((r) => `- refused (${r.reason})${r.type ? `: ${r.type}` : ''}`),
+    'Propose others: more likely, or able to break the company together with a blow it survives alone. Do not repeat a proposal.',
+  ].join('\n');
+  return [{ role: 'system', content: PROMPTS.adversary }, { role: 'user', content: `${describe(view)}\n\n${told}`, carries: ['company'] }];
 }
 
 const MEASURE: Record<EventType, string> = {
@@ -260,17 +321,16 @@ const MEASURE: Record<EventType, string> = {
 };
 
 /** The business in a few lines. No word of the owner goes in except names, and those as data. */
-export function describe(company: Company, context: CompanyContext, library: LibraryBlow[]): string {
+export function describe(v: BusinessView): string {
   const pc = (x: number) => `${Math.round(x * 100)} %`;
-  const name = (s: string) => JSON.stringify(s.slice(0, 60));
-  const best = company.season.indexOf(Math.max(...company.season)) + 1, worst = company.season.indexOf(Math.min(...company.season)) + 1;
+  const name = (s: string) => JSON.stringify(s);
   return [
-    'Business:', `- sector: ${company.sector}`, `- sales per month: ${Math.round(company.revenue_per_day * 30.4375)}; cash: ${Math.round(company.cash)}; best month ${best}, worst month ${worst}`,
-    ...company.customers.map((c) => `- customer ${name(c.name)}${c.crowd ? ' (many small ones, not a target)' : ''}: ${pc(c.share)} of sales, pays in ${c.pays_in_days} days`),
-    ...company.suppliers.map((s) => `- supplier ${name(s.name)}: costs ${pc(s.cost_rate)} of sales, without it ${pc(s.stops_share)} of sales stop`),
-    ...context.channels.map((c) => `- channel ${name(c.name)}: ${pc(c.share)} of sales`),
+    'Business:', `- sector: ${v.sector}`, `- sales per month: ${v.sales_month}; cash: ${v.cash}; best month ${v.best}, worst month ${v.worst}`,
+    ...v.customers.map((c) => `- customer ${name(c.name)}${c.crowd ? ' (many small ones, not a target)' : ''}: ${pc(c.share)} of sales, pays in ${c.pays_in_days} days`),
+    ...v.suppliers.map((s) => `- supplier ${name(s.name)}: costs ${pc(s.cost_rate)} of sales, without it ${pc(s.stops_share)} of sales stop`),
+    ...v.channels.map((c) => `- channel ${name(c.name)}: ${pc(c.share)} of sales`),
     '', 'Library of blows: id | type | what `size` measures and its range | range of `duration_days` | what it is',
-    ...library.map((b) => { const r = rangeOf(b); return `- ${b.id} | ${b.type} | ${MEASURE[b.type]}, ${r.size.map((x) => Number(x.toPrecision(2))).join(' to ')} | ${r.duration.join(' to ')} | ${b.name}`; }),
+    ...v.library.map((b) => `- ${b.id} | ${b.type} | ${MEASURE[b.type]}, ${b.size.map((x) => Number(x.toPrecision(2))).join(' to ')} | ${b.duration.join(' to ')} | ${NAMES[b.type]}`),
   ].join('\n');
 }
 
