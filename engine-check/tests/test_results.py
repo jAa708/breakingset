@@ -11,7 +11,7 @@ import cli
 from tests.helpers import CONTEXT, LIBRARY, ONES, bakery, base, event, random_case, run
 from engine_check.blows import build_blows, path_events, sales_path
 from engine_check.protect import Evaluator, exact, protect
-from engine_check.reverse import pair_chance, reverse, triple_chance
+from engine_check.reverse import bad_event, pair_chance, reverse, triple_chance, worst
 from engine_check.fast import Fast
 from engine_check.simulate import InputError, simulate
 from engine_check.stress import ones, stress
@@ -186,6 +186,29 @@ class Reverse(unittest.TestCase):
         expected = math.prod(1 - math.exp(-x) for x in (0.1, 0.2, 0.3))
         self.assertAlmostEqual(r["triples"][0]["chance_per_year"], expected)
 
+    def test_a_trio_that_a_pair_explains_is_not_a_trio(self):
+        # The second and third blows of a trio can fall on days that the search of pairs does not try (30 and 90, for one: its
+        # first blow goes on 0, 60, ..). If those two break the company there, the trio is not a smallest cause.
+        library = {"blows": [b for b in LIBRARY["blows"] if b["type"] in
+                             ("customer_late", "demand_fall", "supplier_fails", "credit_cut", "rates_up", "key_person")]}
+        company = bakery(cash=45000)
+        r = reverse(company, CONTEXT, library)
+        self.assertGreater(len(r["pairs"]) + len(r["triples"]), 3)
+        blows = build_blows(company, CONTEXT, library)
+        for found in r["pairs"] + r["triples"]:
+            events = [bad_event(blows[b["index"]], b["day"]) for b in found["blows"]]
+            self.assertEqual(simulate(company, events, ones(365))["broke"], found["broke"])
+            for e in events:
+                self.assertIsNone(simulate(company, [x for x in events if x is not e], ones(365))["broke"])
+
+    def test_a_tie_goes_to_the_earliest_start(self):
+        # A payroll 15 % dearer for a year from day 0, 30 or 60 with the lowest room on the same day: day 0 wins, though rounding
+        # may put another a hair lower.
+        tries = [(0, None, {"broke": None, "min_room": 35697.03537273682}), (60, None, {"broke": None, "min_room": 35697.03537273673}),
+                 (90, None, {"broke": None, "min_room": 38752.3})]
+        self.assertEqual(worst(tries, 1000)[0], 0)
+        self.assertEqual(worst([(0, None, {"broke": 90, "min_room": -5}), (30, None, {"broke": 80, "min_room": -1})], 1)[0], 30)
+
     def test_chances_are_capped(self):
         blows = build_blows(base(), {}, only(("lawsuit", 0.1, 1, 1, [{"type": "cyberattack", "s": 1.0}]),
                                              ("cyberattack", 0.01, 1, 1, [{"type": "lawsuit", "s": 1.0}]),
@@ -299,9 +322,8 @@ class Protect(unittest.TestCase):
         r = run(c, H=59, opts={"one_off_day_0": 100, "protection_month": 200})
         self.assertEqual(r["reacted"], 30)
 
-    def test_same_survival_is_not_an_improvement(self):
-        # A free change that adds nothing is not taken, nor a cheaper plan with the same survival searched for: the frontier
-        # keeps the plan with nothing.
+    def test_what_adds_nothing_is_not_taken(self):
+        # Neither a free change that adds nothing (fewer protections win the tie) nor one that costs.
         useless = [{"id": "x", "levels": [{"cost": 0, "company": add("cash", 0)}, {"cost": 5, "company": add("cash", 1)}]}]
         r = protect(purse(), {}, only(("lawsuit", 2, 15, 15, [])), useless, paths=20)
         self.assertEqual([p["plan"] for p in r["frontier"]], [[0]])
@@ -567,11 +589,19 @@ class CommandLine(unittest.TestCase):
         case.update(protections=data, protect=dict(found, best=found["frontier"][-1]), exact=every)
         code, text = self.call([case], "--compare-stress")
         self.assertEqual(code, 0, text)
-        self.assertIn("protect: plan: ", text)
+        self.assertIn("protect: survival of its plans: ", text)
+        self.assertIn("same plans in 1 of 1 cases", text)
         self.assertIn("exact: survival: ", text)
+        best = protect(*args, paths=60, seed=3, budget=12000, search=False)
+        code, text = self.call([dict(case, protect=best)], "--every-plan", "--compare-stress")
+        self.assertEqual(code, 0, text)
+        self.assertIn("best at each budget: 1 compared, 0 do not match", text)
+        worse = copy.deepcopy(best)
+        worse["frontier"].pop()
+        self.assertEqual(self.call([dict(case, protect=worse)], "--every-plan", "--compare-stress")[0], 1)
         for change in (lambda c: c["exact"]["frontier"][1].update(survival=0.123),
                        lambda c: c["protect"]["frontier"][-1].update(plan=[0, 0, 0]),
-                       lambda c: c["protect"]["frontier"].pop(),
+                       lambda c: c["protect"]["frontier"][-1].update(survival=0.999),
                        lambda c: c["protections"][1]["levels"][0].update(surprise=1),
                        lambda c: c["protections"][1]["levels"][0]["changes"][0].update(path="company.nothing.here"),
                        lambda c: c["protections"][1]["levels"][0]["changes"][0].update(op="divide")):

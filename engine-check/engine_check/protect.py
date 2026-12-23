@@ -139,8 +139,8 @@ class Evaluator:
         return self.known[plan]
 
     def order(self, plan):
-        """More survival first. Ties (section 11): the cheaper, then the one with fewer protections, then the order of the
-        list. A plan only replaces another with more survival: at least one more path (section 9)."""
+        """More survival first: at least one more path (section 9). Ties (section 11): the cheaper, then the one with fewer
+        protections, then the order of the list."""
         return (-self.survival(plan),) + self.tie(plan)
 
     def tie(self, plan):
@@ -185,7 +185,7 @@ def best_plan(evaluator, budget, start=None):
     while True:
         best = min((o for o in _within_two_changes(plan, protections) if affordable(o)), key=evaluator.order,
                    default=None)
-        if best is None or evaluator.survival(best) <= evaluator.survival(plan):
+        if best is None or evaluator.order(best) >= evaluator.order(plan):
             return plan
         plan = best
 
@@ -213,22 +213,31 @@ def _answer(evaluator, frontier, target, budget):
     return out
 
 
+def every_plan(protections):
+    how_many = math.prod(len(p["levels"]) + 1 for p in protections)
+    if how_many > MOST_PLANS:
+        raise ValueError(f"{how_many} plans: exact() stops at {MOST_PLANS}")
+    return list(product(*[range(len(p["levels"]) + 1) for p in protections]))
+
+
 def protect(company, context, library, protections, paths=2000, seed=1, target=None, budget=None, H=365,
-            opts=None, steps=12):
-    ev = Evaluator(company, context, library, protections, paths, seed, H, opts)
+            opts=None, steps=12, search=True, evaluator=None):
+    """`search` False looks at every plan at each budget instead of searching: slow, to check a search."""
+    ev = evaluator or Evaluator(company, context, library, protections, paths, seed, H, opts)
     most = budget if budget is not None else math.fsum(
         max((l["cost"] + (l.get("one_off") or 0.0) for l in p["levels"]), default=0.0) for p in protections)
     plans = [(0,) * len(protections)]
     for i in range(steps + 1):                               # P3: 0 to the budget in 12 equal steps
-        candidates = [best_plan(ev, most * i / steps), best_plan(ev, most * i / steps, plans[-1])]
+        money = most * i / steps
+        if search:
+            candidates = [best_plan(ev, money), best_plan(ev, money, plans[-1])]
+        else:
+            candidates = [p for p in every_plan(protections) if ev.cost(p) <= money + 1e-9]
         plans.append(min(candidates, key=ev.order))          # what was good with less money still fits
     return _answer(ev, _frontier(ev, plans), target, budget)
 
 
 def exact(company, context, library, protections, paths=2000, seed=1, target=None, budget=None, H=365, opts=None):
-    how_many = math.prod(len(p["levels"]) + 1 for p in protections)
-    if how_many > MOST_PLANS:
-        raise ValueError(f"{how_many} plans: exact() stops at {MOST_PLANS}")
+    plans = every_plan(protections)
     ev = Evaluator(company, context, library, protections, paths, seed, H, opts)
-    plans = list(product(*[range(len(p["levels"]) + 1) for p in protections]))
     return _answer(ev, _frontier(ev, plans), target, budget)

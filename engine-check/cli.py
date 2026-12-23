@@ -3,6 +3,7 @@
   python -X utf8 cli.py case.json                {company, events, sales_path?, H?, opts?}  -> daily cash
   python -X utf8 cli.py --compare FILE           one company, one future: cases written by the other engine
   python -X utf8 cli.py --compare-stress FILE    many paths, why, reverse, protect and exact of the other engine
+      --every-plan    checks its protections against all the plans, not against a search (slow)
       --whole-cuts    for files of version 1.2 or before, where the size of a credit cut did nothing
 
 The exact shape of the two files is at the top of engine_check/compare.py. Exit code 0 = everything matches.
@@ -34,12 +35,13 @@ def main(argv=None):
     parser.add_argument("case", nargs="?", help="JSON with one company and its events")
     parser.add_argument("--compare", metavar="FILE", help="cases of the other engine")
     parser.add_argument("--compare-stress", metavar="FILE", help="paths, why and reverse of the other engine")
+    parser.add_argument("--every-plan", action="store_true", help="measures all the plans of protections")
     parser.add_argument("--whole-cuts", action="store_true", help="the size of a credit cut counts as 1")
     args = parser.parse_args(argv)
     if args.compare:
         return compare(args.compare, old_cuts=args.whole_cuts)
     if args.compare_stress:
-        return compare_stress(args.compare_stress, old_cuts=args.whole_cuts)
+        return compare_stress(args.compare_stress, old_cuts=args.whole_cuts, search=not args.every_plan)
     if not args.case:
         parser.error("give a case, --compare FILE or --compare-stress FILE")
     return show(args.case)

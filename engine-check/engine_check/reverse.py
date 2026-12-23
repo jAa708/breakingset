@@ -13,11 +13,14 @@ GAPS = (0, 30, 60, 90)
 NO_SIZE = ("supplier_fails", "channel_closed")
 
 
-def badness(result):
-    """V1, V2. Smaller is worse: the ones that break, the earliest day first; then the lowest room."""
-    if result["broke"] is not None:
-        return (0, result["broke"], result["min_room"])
-    return (1, 0, result["min_room"])
+def worst(tries, scale):
+    """V1, V2. `tries` = (first day, plan, result). The worst: the one that breaks, on the earliest day; then the lowest
+    room; then the earliest start. Two rooms that only rounding tells apart are the same room."""
+    broke = min((r["broke"] for _, _, r in tries if r["broke"] is not None), default=None)
+    left = [x for x in tries if x[2]["broke"] == broke]
+    room = min(r["min_room"] for _, _, r in left)
+    left = [x for x in left if x[2]["min_room"] <= room + 1e-9 * max(abs(room), scale)]
+    return min(left, key=lambda x: x[0])                     # the first of the list if they tie in all
 
 
 def bad_event(blow, day, size=None):
@@ -85,6 +88,7 @@ def reverse(company, context, library, H=365, opts=None, blows=None, triples_amo
     blows = build_blows(company, context, library) if blows is None else blows
     engine = Fast(company, H, opts)
     sales = ones(H)
+    scale = engine.co["revenue_per_day"] or 1.0
 
     def run(events):
         return engine.run(events, sales)
@@ -92,8 +96,7 @@ def reverse(company, context, library, H=365, opts=None, blows=None, triples_amo
     without = run([])
     alone = []
     for b in blows:
-        tries = [(badness(r), start, r) for start in ALONE_STARTS for r in [run([bad_event(b, start)])]]
-        _, start, r = min(tries, key=lambda x: (x[0], x[1]))
+        start, _, r = worst([(start, None, run([bad_event(b, start)])) for start in ALONE_STARTS], scale)
         alone.append({
             "index": b["index"], "type": b["type"], "target": b["target"], "start": start,
             "broke": r["broke"], "min_cash": r["min_cash"], "min_room": r["min_room"],
@@ -104,25 +107,28 @@ def reverse(company, context, library, H=365, opts=None, blows=None, triples_amo
     survives = [b for b, a in zip(blows, alone) if a["broke"] is None]
     lowest = {a["index"]: a["min_room"] for a in alone}
 
+    def on(plan):                                            # in order of (day, index), like the events of a path
+        return run([bad_event(b, day) for b, day in sorted(plan, key=lambda x: (x[1], x[0]["index"])) if day < H])
+
     def worst_of(plans):
-        """plans = lists of (blow, day). Returns the worst lethal one, or None."""
-        worst = None
+        """plans = lists of (blow, day). The worst lethal one, or None. A plan where fewer blows already break the company
+        on those same days does not count: every lethal set is minimal."""
+        lethal = []
         for plan in plans:
-            events = [bad_event(b, day) for b, day in plan if day < H]
-            r = run(events)
-            if r["broke"] is not None and (worst is None or badness(r) < worst[0]):
-                worst = (badness(r), plan, r)
-        return worst
+            r = on(plan)
+            if r["broke"] is not None and all(on([x for x in plan if x is not out])["broke"] is None for out in plan):
+                lethal.append((plan[0][1], plan, r))
+        return worst(lethal, scale) if lethal else None
 
     pairs, lethal_pairs = [], set()
     if without["broke"] is None:                             # V6: otherwise nothing is minimal
         for a, b in combinations(survives, 2):
             plans = [[(x, start), (y, start + gap)] for x, y in ((a, b), (b, a))
                      for start in FIRST_STARTS for gap in GAPS if not (gap == 0 and x is b)]
-            worst = worst_of(plans)
-            if worst:
+            found = worst_of(plans)
+            if found:
                 lethal_pairs.add((a["index"], b["index"]))
-                pairs.append(described(worst, pair_chance(a, b)))
+                pairs.append(described(found, pair_chance(a, b)))
 
     triples = []
     if without["broke"] is None:
@@ -142,17 +148,17 @@ def reverse(company, context, library, H=365, opts=None, blows=None, triples_amo
                             if key not in seen:
                                 seen.add(key)
                                 plans.append([(first, start), (y, start + g1), (w, start + g2)])
-            worst = worst_of(plans)
-            if worst:
-                triples.append(described(worst, triple_chance(*trio)))
+            found = worst_of(plans)
+            if found:
+                triples.append(described(found, triple_chance(*trio)))
 
     order = lambda x: (-x["chance_per_year"], [b["index"] for b in x["blows"]])
     return {"without_blows": {"broke": without["broke"], "min_cash": without["min_cash"], "min_room": without["min_room"]},
             "alone": alone, "pairs": sorted(pairs, key=order), "triples": sorted(triples, key=order)}
 
 
-def described(worst, chance_per_year):
-    _, plan, r = worst
+def described(found, chance_per_year):
+    _, plan, r = found
     plan = sorted(plan, key=lambda x: (x[1], x[0]["index"]))
     return {"blows": [{"index": b["index"], "type": b["type"], "target": b["target"], "day": day} for b, day in plan],
             "broke": r["broke"], "min_cash": r["min_cash"], "min_room": r["min_room"],

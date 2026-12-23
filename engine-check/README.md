@@ -1,29 +1,35 @@
-# engine-check
+# engine-check: the second engine
 
-Second version of the stress engine, in Python, written only from `../ENGINE_SPEC.md` (v1.3.1) without seeing the
-TypeScript one. If both give the same cash every day, the engine does what the text says. `engine_check/simulate.py` follows
-section 3 step by step in plain Python; it is meant to be read next to the text, not to be fast.
+**What it is.** The stress test works out how a company's cash moves on each day of thousands of possible years. This folder holds a second program, in
+Python, that works out the same thing.
+
+**Why two programs.** Nobody can check a simulation by looking at it: a mistake gives a number as neat as the right one. So one text says exactly what
+the engine must do (`../ENGINE_SPEC.md`), and two authors wrote it apart, one in TypeScript (`../engine/`, the one the page uses) and one in Python, without reading each
+other's code. Two people seldom make the same mistake in the same place. Each time the numbers differed, the text was read again to see which program was right, or the text was made clearer.
+
+**The result.**
+
+| compared (23-Dec-2026) | how much | result |
+|---|---|---|
+| one company, one future, every day | 3,000 cases | all the same; the largest difference is under one part in ten million million |
+| random years: blows, day of breaking, bands, causes | 30 companies, 6,000 years | all the same |
+| search of what breaks the company | 305 blows, 291 pairs, 373 trios | all the same, but for one trio (same day of breaking, another lowest cash) and one tie: `QUESTIONS.md`, G2 and G3 |
+| protections: cost and survival of each plan | 81 plans | all the same; no better plan for the same money among all the possible ones |
+
+The first version of the text had rules that could be read in two ways, and one that was false; the comparison and the questions of this program closed them. This program was corrected in four places after seeing the numbers of the
+other: two credit cuts that overlap, ties between starts, trios that a pair already explains, and ties between protections. To see that the comparison can find a mistake, 56 rules of this engine were broken on purpose, one at a time: the
+files noticed all 56.
+
+What this does not prove: that the text describes real companies well. It only says that the program does what the text says.
+
+**Run it** from this folder (Python 3.11 and numpy). Exit code 0 means that everything matches.
 
 ```
-python -X utf8 cli.py case.json                 one company and its events: cash and drawn, day by day
-python -X utf8 cli.py --compare FILE            cases of the other engine, one company and one future each
-python -X utf8 cli.py --compare-stress FILE     many paths, why, reverse, protect and exact of the other engine
-                                                (--whole-cuts for files of v1.2 or before, whose credit cuts had a size that did nothing)
-python -X utf8 -m unittest discover -s tests -t .
+python -X utf8 cli.py --compare ../engine/tests/cross/ts_7.json                  500 companies, day by day
+python -X utf8 cli.py --compare-stress ../engine/tests/cross/ts_stress_7.json    many years, causes, worst cases, protections
+python -X utf8 -m unittest discover -s tests -t .                                its own tests, with the sums done by hand
+python -X utf8 cli.py case.json                                                  one company: {company, events}
 ```
-Run from this folder. Python 3.11 and numpy. Exit code 0 = everything matches. The exact shape of both files is at the top of
-`engine_check/compare.py`; `case.json` is `{company, events, sales_path?, H?, opts?: {grace_days, keep_going}}`.
 
-| file | section |
-|---|---|
-| `simulate.py` | 1, 2, 3, line by line: the reference, and what `--compare` runs |
-| `fast.py` | the same, 9 times faster, for everything with many paths; `tests/test_fast.py` checks that both agree |
-| `rng.py`, `blows.py` | 4, 5 |
-| `stress.py` `why.py` `reverse.py` `protect.py` | 6 |
-| `compare.py` | reads the files of the other program |
-
-`tests/test_v13.py` works out by hand each point of section 10 and follows an importer day of sale by day of sale, apart from the engine.
-`QUESTIONS.md`: what the text still leaves open, and which rules the comparison does not reach. `tests/hand.md`: the hand
-calculation. The companies and the library of the tests are invented.
-
-Measured: one year 2.3 ms line by line and 0.26 ms fast; 500 cases of `--compare` 3 s; 10,000 paths 7.5 s; `reverse` 3.4 s.
+**Where to look.** `engine_check/simulate.py` follows the text line by line and is meant to be read next to it. `fast.py` gives the same numbers about 7 times sooner. `compare.py` says at the top
+what the files hold. `tests/hand.md` and `tests/test_v13.py` have the calculations by hand. `QUESTIONS.md` has what the text still leaves open. All the companies here are invented.

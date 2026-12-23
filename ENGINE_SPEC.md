@@ -1,4 +1,4 @@
-# Engine specification, v1.3.1
+# Engine specification, v1.3.2
 
 Two programs are written from this text by two different authors who do not see each other's code: `engine/` (TypeScript, runs in
 the browser) and `engine-check/` (Python). They must agree on every cash balance to 1e-6 relative. If a rule here is ambiguous, stop and
@@ -196,4 +196,13 @@ days before (checked against a calculation written apart); money is conserved wi
 - **Refunds** to customers that paid in advance do not exist. A negative amount in `scheduled` is an error. `recovered` as in 10.7. Unknown channel id: error (section 9). Ties between plans: the cheaper, then the one with
   fewer protections, then the order of the list.
 - Input of the comparison of whole results: `{ company, context, library, protections, opts, stress, why, reverse, protect }`.
+
+## 12. What was agreed by message and belongs in the text (v1.3.2)
+- `insurance.credit_wait_days` (default 90): day on which the credit insurance pays, counted from the loss.
+- `insurance.cyber_interruption_cover` (default: equal to `interruption_cover`): cover for the sales taken away by a cyberattack; `interruption_cover` is then for `premises_stop`. When both kinds are past their wait on the same
+  day, the sales taken away are attributed in the order of the events' start and, on the same day, of the **index of the blow** in the list, never of the order in which a search tries them. Each one is the extra loss over the previous ones.
+- `credit_cut` with `size` = part of the limit that is cut (default 1): from `day` the limit becomes `limit * (1 - size)`, or what is drawn at the start of that day if that is higher, until `day + 60`; on `day + 60` what is drawn
+  above `limit * (1 - size)` is paid and the limit becomes `limit * (1 - size)`.
+- `options.salesPath(p, out)`: fills the monthly multipliers of year p. The page uses it with `data/sales/`; the simple formula of section 5 stays as the default of the engine.
+- Two plans that save the same: the cheaper one, always.
 

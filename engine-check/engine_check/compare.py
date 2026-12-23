@@ -26,6 +26,9 @@ with the whole line cut (size 1).
                  path = company.cash, company.insurance.credit_cover, company.customers.<id>.share, context.systems_share,
                  or blows.<type>.<r, size, duration or share>, which changes every blow of that type,
     protect: { frontier: [{ levels: [one per protection, 0 = none], cost: first year, survival }], best: the last point },
+             The cost and the survival of each of its plans are worked out here again. Two searches may stop at different plans, so
+             its frontier is a mismatch only if this engine knows a better plan for the same money or less. With --every-plan
+             all the plans are measured (up to 4,096: slow) and its frontier has to be the best one at each budget,
     exact: the same, optional (it may also be inside protect). The `budget` and the `target` go in opts, if there are any }
   library = the format at the top of blows.py. Every field is optional: what is missing is listed as not compared. The
   names of this engine's own results are accepted too (start, blow, chance_per_year). Paths, why and reverse are run
@@ -36,7 +39,7 @@ import math
 
 from .blows import build_blows
 from .fast import Fast
-from .protect import exact, from_data, protect
+from .protect import Evaluator, exact, from_data, protect
 from .reverse import reverse
 from .simulate import simulate
 from .stress import stress
@@ -214,6 +217,8 @@ class Report:
     def __init__(self):
         self.compared, self.bad, self.absent = {}, {}, {}
         self.within_a_step = []                              # limits apart by less than the bisection can tell
+        self.searches = [0, 0]                               # frontiers compared, and how many are the same plan by plan
+        self.ties = []                                       # same worst result from the same start with other gaps
 
     def check(self, section, ok, text):
         self.compared[section] = self.compared.get(section, 0) + 1
@@ -372,7 +377,12 @@ def compare_reverse(report, note, theirs, ours, blows, floor):
                 continue
             days = lambda item: sorted((str(blow_id(x, blows)), pick(x, "day")) for x in item["blows"])
             if all(pick(x, "day") is not MISSING for x in a[key]["blows"]):
-                report.value(f"reverse: {group}, days", where, days(a[key]), days(b[key]))
+                x, y = days(a[key]), days(b[key])
+                if (x != y and min(d for _, d in x) == min(d for _, d in y) and pick(a[key], "broke") == b[key]["broke"]
+                        and difference(pick(a[key], "min_room"), b[key]["min_room"], floor) < 1e-9):
+                    report.ties.append(f"{where}: other {x}, here {y}")
+                    x = y
+                report.value(f"reverse: {group}, days", where, x, y)
             else:
                 report.missing(f"reverse: {group}, days")
             report.value(f"reverse: {group}, broke", where, pick(a[key], "broke"), b[key]["broke"])
@@ -396,7 +406,23 @@ def compare_frontier(report, note, section, theirs, ours, floor):
         report.value(f"{section}: best", note, pick(theirs["best"], "levels", "plan"), ours["frontier"][-1]["plan"])
 
 
-def compare_protect(report, note, case, seed, paths, H, opts, floor):
+def compare_search(report, note, theirs, ours, ev, floor, search):
+    points = theirs["frontier"]
+    for i, p in enumerate(points):
+        where, plan = f"{note}, point {i} {pick(p, 'levels', 'plan')}", tuple(pick(p, "levels", "plan"))
+        report.value("protect: cost of its plans", where, p["cost"], ev.cost(plan), floor)
+        report.value("protect: survival of its plans", where, p["survival"], ev.survival(plan), 1.0)
+        better = [q for q in ours["frontier"] if q["cost"] <= p["cost"] + 1e-9 and q["survival"] > p["survival"] + 1e-12]
+        report.check("protect: no better plan for that money", not better,
+                     f"{where}: cost {p['cost']}, survival {p['survival']}; here {[(q['plan'], q['cost'], q['survival']) for q in better[-1:]]}")
+    same = [list(pick(p, "levels", "plan")) for p in points] == [p["plan"] for p in ours["frontier"]]
+    if search:
+        report.searches = [n + x for n, x in zip(report.searches, (1, same))]
+    else:
+        report.check("protect: its frontier is the best at each budget", same, f"{note}: here {[(q['plan'], q['survival']) for q in ours['frontier']]}")
+
+
+def compare_protect(report, note, case, seed, paths, H, opts, floor, search):
     raw, theirs = pick(case, "protections"), pick(case, "protect")
     if raw is MISSING or theirs is MISSING or theirs is None:
         return report.missing("protect")
@@ -404,16 +430,18 @@ def compare_protect(report, note, case, seed, paths, H, opts, floor):
     every = pick(case, "exact")
     if every is MISSING:
         every = pick(theirs, "exact")
-    for section, function, block in (("protect", protect, theirs), ("exact", exact, every)):
-        if block is MISSING or block is None:
-            report.missing(section)
-            continue
-        ours = function(case["company"], case.get("context") or {}, case["library"], protections, paths, seed,
-                        case["protect_opts"].get("target"), case["protect_opts"].get("budget"), H, opts)
-        compare_frontier(report, note, section, block, ours, floor)
+    company, context, library = case["company"], case.get("context") or {}, case["library"]
+    target, budget = case["protect_opts"].get("target"), case["protect_opts"].get("budget")
+    ev = Evaluator(company, context, library, protections, paths, seed, H, opts)
+    ours = protect(company, context, library, protections, budget=budget, search=search, evaluator=ev)
+    compare_search(report, note, theirs, ours, ev, floor, search)
+    if every is MISSING or every is None:
+        return report.missing("exact")
+    ours = exact(company, context, library, protections, paths, seed, target, budget, H, opts)
+    compare_frontier(report, note, "exact", every, ours, floor)
 
 
-def compare_stress(path, say=print, old_cuts=False):
+def compare_stress(path, say=print, old_cuts=False, search=True):
     cases = [whole_cuts(c) if old_cuts else c for c in load(path)]
     report, errors = Report(), []
     for i, case in enumerate(cases):
@@ -440,7 +468,7 @@ def compare_stress(path, say=print, old_cuts=False):
                 compare_reverse(report, note, case["reverse"], reverse(company, context, library, H, opts), blows, floor)
             else:
                 report.missing("reverse")
-            compare_protect(report, note, case, seed, paths, H, opts, floor)
+            compare_protect(report, note, case, seed, paths, H, opts, floor, search)
         except Exception as error:
             errors.append((i, f"{type(error).__name__}: {error}"))
     say(f"cases: {len(cases)}")
@@ -453,6 +481,12 @@ def compare_stress(path, say=print, old_cuts=False):
         say(f"limits that differ by less than one step of the bisection (max / 2^24), not counted: {len(report.within_a_step)}")
         for text in report.within_a_step[:5]:
             say("    " + text)
+    if report.ties:
+        say(f"sets with the same worst result from the same start and other gaps between blows, not counted: {len(report.ties)}")
+        for text in report.ties[:5]:
+            say("    " + text)
+    if report.searches[0]:
+        say(f"protect: both searches stop at the same plans in {report.searches[1]} of {report.searches[0]} cases")
     if report.absent:
         say("not compared, missing in the file: " + ", ".join(f"{k} ({n})" for k, n in report.absent.items()))
     for i, text in errors[:5]:
