@@ -1,0 +1,130 @@
+# Findings of the first three readers and of the blind review of the code: what was the page's
+
+Every one was tried on a frozen copy of version 1 before changing anything. «Yes» = it happened again there, with the figure when there is one. «Seen» = it is something on the screen, and it was there in the photos and
+in the copy. «No» says what came out instead. Tests: `tests/units.test.ts` (14 of its 15 failed on version 1; the last one is new) and `tests/test_page.py`. What was not done, and why: `DECISIONS.md`. Faults of the calculation: `../core/REVIEW.md`; of the reader and the letters: `../ai/REVIEW.md`.
+
+## 1. The code
+
+| Id | Reproduced on version 1 | What was done | Test |
+|---|---|---|---|
+| M04 what is sent | yes: `customer "The supermarket"`, `supplier "The fuel company"` reached the model | names no longer travel (`ai/` sends labels). The page says what goes before each use, shows the exact text with one click, and sends «table 1» in the place of the names of the file and of its sheets | with AI |
+| M05 history not used | yes: a calm one and one that falls to a twentieth gave the same 9,653 years; no worker received it | the question is one object, made in one place (`app.question`), and goes whole to the three workers, the AI's referee, the link and the report | switches |
+| M10 zeros | yes: purchases written 0 became 21.6 % | a zero that is written is a zero; zero sales are refused with words | own company |
+| M11 currency | yes: «USD» without choosing, `$` with none | no currency, no sign; the form, the file and the words ask for it, and nothing runs before | units, own company, with AI |
+| M12 link | yes: `paid_by`, more than 12 customers, blows of the AI, history and new inputs were lost | version 2 of the link carries every field and is checked field by field; a company that does not fit is refused, never cut | units, switches |
+| M13 report | in part: for the company that needs no blow it printed «Pairs of blows that still break it: 0, before 0». That it could be printed before the plans did not happen in my run, but nothing prevented it | waiting, runs out with no blow, and gets through are three different texts; it cannot be printed until the whole result is there | report |
+| M16 tables | yes, the five: cost of sales as sales, week as month, 40 % as money, minus lost, second row lost | the whole label decides; period, percentage and minus are kept; every row is shown with its meaning, its cell and its period before it is used, and two rows of the same thing are asked | units, own company |
+| M17 numbers | yes, the ones of the review | a number is read whole or not at all; brackets, minus signs, exponents and digits of any script | units, numbers |
+| M18 contradictions | yes: customers at 120 % and it ran | what blocks stops the run, the link and the report, and is settled there: which figure, which share, which currency, per what | with AI |
+| M19 shares | yes: one customer at 20 % left the others at nothing | the rest is always somebody; a share that nobody gave shows the value that is simulated, with dots | units |
+| M21 more money, fewer years | yes: 46, 32 and 7 years fewer in three of the six examples | the slider only goes through the steps of the core; «any two blows» is a plan apart, with its cost and what it loses | plans |
+| M24 «of 0 pairs» | yes: «four of 0 pairs still bring it down», in three plans of the online seller | the triangle and the texts use the same pairs, and a pair that only the plan opens is drawn and said | plans |
+| M25 day of the years with a plan | not tried on version 1 (the reviewer's figures were taken). On core version 2, 180 years that run out with and without the plan carry the true day | redrawn with the day of the core | - |
+| M30 second search | yes: `ai_p1` was the warehouse of the supermarket and then the closed premises | the id comes from what the blow is; proposals are tried apart and never touch the result until they are accepted | with AI |
+| M31 words for who cannot see | by arithmetic: 9,978 of 10,000 was read as 100 in the chart and 99 in the figure | one rule for both: never 100 when one ended. While it runs, the years counted are the ones drawn | plans |
+| M32 lessons | yes, with core version 1 | the core writes the lesson from its result; it is hidden when somebody changes a number | - |
+| H06 people | yes: null | handed over | with AI |
+| H07 set of the example | yes: 0 of 30 questions carried it | it goes in the question; the plan for that very year is shown in step 4 | switches |
+| H09 end of the questions | yes: after six, «Nothing left to ask» | enough, limit reached and could not be worked out are three texts | with AI |
+| H13 link that swells | yes: 20,000,000 bytes opened at once | it is cut while it is opened | units |
+| H15 formula told as real sales | yes | the text follows `sales_from`; step 5 speaks of the library, not of this result | without sales |
+| H16 sources with no breaking set | yes: none for two of the six | the whole list of blows with its sources, editable, in every company | numbers |
+| H17 doors that do nothing | yes: nobody read `BROWSER_AI` | taken out. The page only speaks of the doors it has | - |
+| H18 store of other pages | by reading: `site-` belonged to anybody | the name of the page and its address are in the name of its store, and it only looks in its own | without network |
+| R01 cell | yes: B2 for B3 | empty rows keep their place | units, own company |
+
+Found on the way, by the new tests or by looking: a trial of the AI's blows stopped the last part of the result; after a failure half a result stayed as if it were whole; customers given in percent could not be settled by
+correcting the sales; a plan for a company that needs no blow said «It was no»; the message about a wrong figure was wiped at once; the pit of the chart joined separate days; what the build empties was not checked.
+
+## 2. The stranger
+
+| Id | Reproduced | What was done |
+|---|---|---|
+| K1 two blows, but 53 with none | seen | «With normal sales it takes 2 blows», and «Weak sales, no blow» first in the list |
+| K2 the price leaves out the loan | seen | there is no borrowed reserve now (core); beside the price: each following year, what is kept apart, and what is still owed |
+| K3 «safe, no new credit» on a loan | seen | «gets through any two of these blows, without a new credit line», and that plan borrows nothing |
+| K4 Monday is not the plan | seen | core: the reserve is savings, week by week |
+| K5 paying late ends richer | the lines were as said; the cause was the core's | in the first example now the line with only the late payment ends below the normal year |
+| H1 «every blow» | seen | «every blow of the list» |
+| H2 a claim of 40 days of sales | seen | cut at a month (core and ai) |
+| H3 alone or together | seen | each proposal says first what it does alone |
+| H4 two meanings of days of bills | seen | one: everything it pays, suppliers included |
+| H5 ten days of bills not offered | seen | step 4 opens with the cheapest plan for that very year |
+| H6 the 2 is still a 2 | seen | under it, «1 pair, where there were 7» |
+| H7 259 and 229 | seen | «£79,300 of more credit, £239,000 in all» |
+| H8 the bank may refuse | seen | «if your bank says yes», and the first warning of each protection |
+| H9, H10 alive with a debt | seen | how many of the years that come back end owing, and how much, beside the price; the lowest point says «in cash and unused credit» |
+| H11 the insurer pays late | seen | said under the insurance |
+| H12 second year | seen | «the first year, then … a year» |
+| H13, H14, H15, H18, H19 step 5 | seen | the sentence in front is none against one; «not checked on small companies like yours» beside the 107; what luck does not add, in plain words; «a little kinder than reality»; «how often each points at the right one» |
+| H16, H17 whose sales | seen | the group is named (core), headed «Sales borrowed from other companies», with a box to paste twelve months |
+| H20 the question | seen | «How many of 10,000 simulated years would this company get through?», with its range |
+| H21 the stairs | seen | the two names of a square are written over them |
+| H22 «one time in ten» | seen | «Each blow comes strong: nine of every ten are weaker» |
+| H23 how often both | seen | counted in the 10,000 years, never multiplied |
+| H24 pairs that cannot be | seen | an empty square with a line |
+| H25 blows missing from the list | seen | the whole list in step 3 |
+| H26 what the line is | seen | «less the bills of the month as they build up», true from its first point |
+| H27 when it runs out | seen | the ten days are under the zero line |
+| H28 colours | seen | three words with their three colours |
+| H29, S11 letters | seen | one for each part of the plan, that asks and does not promise (ai) |
+| H30 «Sent», to where | seen | «Our standard text. Nothing was sent anywhere», and before sending, exactly what goes |
+| H31 399 and 343 | explained: that photo counted a blow of the AI | step 2 says when one is counted |
+| H32 mine or yours | seen | dots under every guess, said beside the numbers; what is partly a guess has them too |
+| H33 who has the link | seen | said on the button and after pressing it |
+| P1 to P4 telephone | seen | names on the two lines; 0, the reading and «of 100 years» on the tube; a title for the red bars; the name of the company over the question |
+| S1 to S4 | seen | each label has the colour of its piece; «some years had two»; «each one alone»; the blows that are in no pair have their names |
+| S5 which pair first | seen | «the likeliest of the smallest», or «the one that this example shows» |
+| S6 roundings | seen | one rule, the one of the core |
+| S7 two plans in a paragraph | seen | core |
+| S8 small stairs | seen | they have a title and their two figures |
+| S9 cut at the foot | seen | the list fades where it goes on, and the main button of the step came up |
+| S10 flags one on the other | seen | they turn away from each other |
+| S12, S13 what to press | seen | «Get the letters» is a full button; «Back to the plan» |
+| S14 a line that stops in November | no: it was still being drawn | the photo waits |
+| S15 per what | seen | four buttons, and the red is kept for what blocks |
+| S16 per day | seen | sales per month |
+| S17 «EIther» | yes: between 14 and 15 pixels this type joins the dot to the letter | no text of those sizes is left |
+| S18 dark tabs | yes, about 3 to 1 | over 4.5 to 1, and they say when they open |
+| S19 report | seen | date, names of the lines, what the line in the middle is |
+| S20 «Play it again» | seen | over the chart; «on this device» |
+| S21 step 5 on the telephone | seen | space, both ends of the ruler, the counts, one name |
+| S22 words | seen | «blow» is explained on the first screen; the names of the blows are the core's |
+
+## 3. The finance director
+
+| Nº | Reproduced | What was done |
+|---|---|---|
+| 1 to 4, 34, 35 | seen | the same as K1, H23, K3, K2, S6 and H4 |
+| 5, 9, 10, 25 | seen | in the form: tax paid last year, taxes still owed, limit and used part of the line, machines, wages «with social security and taxes». And the line «This says that you sell … and earn …. Does it match your last accounts?» |
+| 6 | seen | the hole: how much, how many days, whether it recovers, under the zero line. The strong red is for the ones that do not recover |
+| 7, 8, 17, 24 | seen | days of stock; wages that go with a customer; a customer that is half replaced, as a switch; customers that pay before, with a minus |
+| 12, 14, 15, 30 | seen | first warning, waits and source of the price of each protection; «Good advice that twelve months do not show»; the years that end owing, apart |
+| 13 | seen | the interest of the line has dots and can be changed |
+| 11, 16, 19, 20, 23, 28, 29, 31, 33 | - | core |
+| 18 | seen | the story says when costs are cut and that it is only then (core) |
+| 21 | seen | the range under the 95 and in the panel |
+| 22 | seen | the same as H16 |
+| 26, 27 | seen | step 3 opens with the accountant, the money that is missing every month and four remedies; step 4 says that no protection closes it |
+| 32 | seen | «For the owner and the accountant» |
+| 36 | seen | ai |
+| 37 | seen | what it costs each following year |
+| 38, 39 | - | written in step 5 as something that is left out |
+
+## 4. The auditor
+
+| Finding | What was done |
+|---|---|
+| Kill 1: another program | step 5, the report and the evidence page say that an earlier and simpler version was tested, and what was different |
+| Kill 2: two blows against the panel | K1 |
+| Kill 3: 29,139 bars | 35,914 stretches, named by place, and what the Texas figure is |
+| One average year; bars without a comparison; one case | 0.76 is in the ruler; a dashed mark with months of cash in groups of the same size (79, 14 and 14 failures, recomputed from the clean table); «two» and «more» go together |
+| «Caught» | «One already in trouble, one that looked safe» |
+| Headline chosen afterwards | said, on the page and in the evidence |
+| Sales rivals | the formula of 12 figures is there, and is closer than ours |
+| Two programs agree | «the same cash, every day», and the plans checked on six |
+| Chances from surveys | «most», and the rest are marked |
+| The AI writes sizes and days | said over the list of its proposals |
+| Exam of the reader; notes and cases; subsidiaries; population | on step 5 and on the evidence page, with the files linked |
+| «Safe», «fails», «brings it down», «simulated» | gone, or back; a test looks for them in every step of the six companies |
+| Link to the code | `CODE_URL` in `config.js`, empty until there is an address |

@@ -5,19 +5,20 @@ import { stripTypeScriptTypes } from 'node:module'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import * as config from './config.js'
-import { evidencePage } from './evidence.ts'
+import * as own from './config.js'
+import { evidencePage, FILES_OF_EVIDENCE } from './evidence.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const out = join(root, 'web/dist')
+/** The addresses can also come from outside, for a trial: HOSTED_AI=http://127.0.0.1:8141/ OUT=<folder> node web/build.ts */
+const config: Record<string, string> = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, process.env[k] ?? v]))
+const out = process.env.OUT ?? join(root, 'web/dist')
 const at = (...parts: string[]) => join(root, ...parts)
 
 /** The page as text: names and links come from config.js. */
 function fill(html: string): string {
-  const values = config as Record<string, string>
   return html
-    .replaceAll(/<!--if (\w+)-->([\s\S]*?)<!--end-->/g, (_, key, inside) => (values[key] ? inside : ''))
-    .replaceAll(/%([A-Z_]+)%/g, (_, key) => values[key] ?? '')
+    .replaceAll(/<!--if (\w+)-->([\s\S]*?)<!--end-->/g, (_, key, inside) => (config[key] ? inside : ''))
+    .replaceAll(/%([A-Z_]+)%/g, (_, key) => config[key] ?? '')
 }
 
 /** One folder of TypeScript modules -> JavaScript in dist/<name>/. Imports between folders keep working. */
@@ -54,6 +55,8 @@ for (const folder of ['core/src', 'ai/src']) if (existsSync(at(folder))) for (co
   for (const m of readFileSync(at(folder, file), 'utf8').matchAll(/from\s*['"]\.\.\/\.\.\/(data\/[^'"]+\.json)/g)) imported.add(join(m[1]))
 const fetched = /^data\/(sectors\.json|sales\/library\.json|examples\/)/
 
+// it empties the folder first: only one that this program made
+if (existsSync(out) && readdirSync(out).length && !existsSync(join(out, 'sw.js'))) throw new Error(`${out} is not a folder made by this program`)
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 for (const name of ['engine', 'core', 'ai']) if (existsSync(at(name, 'src'))) modules(join(name, 'src'), name)
@@ -61,10 +64,13 @@ data('data')
 cpSync(at('web/src'), join(out, 'app'), { recursive: true })
 cpSync(at('web/styles'), join(out, 'styles'), { recursive: true })
 cpSync(at('web/fonts'), join(out, 'fonts'), { recursive: true })
-cpSync(at('web/config.js'), join(out, 'config.js'))
+writeFileSync(join(out, 'config.js'), Object.entries(config).map(([k, v]) => `export const ${k} = ${JSON.stringify(v)}\n`).join(''))
 cpSync(at('web/icon.svg'), join(out, 'icon.svg'))
 writeFileSync(join(out, 'index.html'), fill(readFileSync(at('web/index.html'), 'utf8')))
 writeFileSync(join(out, 'evidence.html'), fill(evidencePage(root)))
+// the working notes and the cases behind the evidence page, as they are
+mkdirSync(join(out, 'evidence'), { recursive: true })
+for (const [from, to] of FILES_OF_EVIDENCE) if (existsSync(at(from))) cpSync(at(from), join(out, 'evidence', to))
 writeFileSync(join(out, '.nojekyll'), '')
 
 /** Works without network after the first visit: everything of the site is kept, nothing of the company is. The network goes first, so a new version is never late. */
@@ -72,13 +78,14 @@ function keeper(): string {
   const files: string[] = [], hash = createHash('sha256')
   const list = (dir: string) => { for (const f of readdirSync(dir).sort()) { const p = join(dir, f); if (statSync(p).isDirectory()) list(p); else { files.push('./' + relative(out, p).replaceAll('\\', '/')); hash.update(readFileSync(p)) } } }
   list(out)
-  return `const CACHE = 'site-${hash.digest('hex').slice(0, 12)}'
-const FILES = ${JSON.stringify(['./', ...files.filter(f => !f.endsWith('.nojekyll') && !f.endsWith('.txt'))])}
+  // the store carries the name of the page and its address: other pages of the same host keep theirs
+  return `const MINE = ${JSON.stringify(config.NAME.toLowerCase() + ' ')} + new URL(registration.scope).pathname + ' ', CACHE = MINE + '${hash.digest('hex').slice(0, 12)}'
+const FILES = ${JSON.stringify(['./', ...files.filter(f => !f.endsWith('.nojekyll') && !f.endsWith('.txt') && !f.startsWith('./evidence/'))])}
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))) })
-addEventListener('activate', e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k.startsWith('site-') && k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim())))
+addEventListener('activate', e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k.startsWith(MINE) && k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim())))
 addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return
-  e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) ?? Response.error()))
+  e.respondWith(fetch(e.request).catch(async () => (await (await caches.open(CACHE)).match(e.request, { ignoreSearch: true })) ?? Response.error()))
 })
 `
 }
@@ -95,4 +102,4 @@ const walk = (dir: string) => {
 }
 walk(out)
 heavy.sort((a, b) => b[0] - a[0])
-console.log(`web/dist: ${(total / 1e6).toFixed(2)} MB. Largest: ` + heavy.slice(0, 4).map(([n, f]) => `${f} ${(n / 1e3).toFixed(0)} kB`).join(', '))
+console.log(`${relative(root, out).replaceAll('\\', '/')}: ${(total / 1e6).toFixed(2)} MB. Largest: ` + heavy.slice(0, 4).map(([n, f]) => `${f} ${(n / 1e3).toFixed(0)} kB`).join(', '))

@@ -24,9 +24,9 @@ export function askAI(op, message = {}, tell) {
 
 export const door = { kind: HOSTED_AI ? 'hosted' : 'none', address: HOSTED_AI, model: '', key: '' }
 export const hasAI = () => door.kind !== 'none'
-export function whereItGoes(what = 'only this text') {
+/** Where it goes and what exactly goes: `what` names it whole. */
+export function whereItGoes(what) {
   if (door.kind === 'hosted') return `Sent to a hosted model: ${what}.`
-  if (door.kind === 'own') { let host = door.address; try { host = new URL(door.address).host } catch { /* shown as written */ } return `Sent to ${host} with your key: ${what}. The key stays in the memory of this page.` }
-  if (door.kind === 'browser') return 'Read on this computer. Nothing is sent.'
+  if (door.kind === 'own') { let host = door.address; try { host = new URL(door.address).hostname } catch { /* shown as written */ } const here = ['127.0.0.1', 'localhost'].includes(host); return here ? `Sent to the model of this computer: ${what}.` : `Sent to ${host}${door.key ? ', with your key' : ''}: ${what}.` }
   return 'No AI is connected.'
 }

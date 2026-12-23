@@ -51,23 +51,29 @@ function protections(root: string): string {
   if (!existsSync(file)) return ''
   const all = JSON.parse(readFileSync(file, 'utf8')).protections as any[]
   return `<section id="protections"><h2>The ${all.length} protections</h2><p>How each one works in the calculation and how its price is made.</p>` + all.map(p => `<details><summary><strong>${safe(p.name)}</strong> <span>confidence: ${safe(p.confidence)}</span></summary>
-<p>${safe(p.plain)}</p><p>${safe(p.how)}</p>${p.proxy ? `<p>${safe(p.proxy)}</p>` : ''}${p.assumptions?.length ? `<p>Assumptions: ${p.assumptions.map(safe).join(' ')}</p>` : ''}
+<p>${safe(p.plain)}</p><p>${safe(p.how)}</p>${p.proxy ? `<p>${safe(p.proxy)}</p>` : ''}${p.assumptions?.length ? `<p>Assumptions: ${p.assumptions.map(safe).join(' ')}</p>` : ''}${p.limits?.length ? `<p>Limits: ${p.limits.map(safe).join(' ')}</p>` : ''}
 <ul>${(p.sources ?? []).map((s: any) => `<li><a href="${safe(s.url)}">${safe(s.publisher)}${s.year ? ', ' + safe(s.year) : ''}</a>${s.geography ? ` (${safe(s.geography)})` : ''}. ${safe(s.says ?? s.title ?? '')}</li>`).join('')}</ul></details>`).join('\n') + '</section>'
 }
 
+/** Published beside the page, so that every figure can be followed to its notes. */
+export const FILES_OF_EVIDENCE = [['evidence/failures/notas.md', 'failures-notes.md'], ['evidence/failures/casos.json', 'failures-cases.json'], ['evidence/sales/resultados.md', 'sales-results.md'], ['evidence/sales/notas.md', 'sales-notes.md'], ['evidence/reader-exam/RESULTS.md', 'reader-exam.md']] as const
+const part = (root: string, id: string, file: string, notes: string) => (existsSync(join(root, file)) ? `<section id="${id}">${markdown(readFileSync(join(root, file), 'utf8').replaceAll(/^(#+) /gm, '$1# ').replace(/^## /, '# '))}${notes}</section>` : '')
+
 export function evidencePage(root: string): string {
-  const failures = join(root, 'evidence/failures/resultados.md')
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%NAME%: evidence and sources</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles/evidence.css"></head>
 <body><header><a href="index.html"><b>%NAME%</b> %LINE%</a></header>
 <main><h1>Evidence and sources</h1>
 <p class="lead">What was checked, how, and what came out, good and bad. A stress test of this kind is not a new idea: bank regulators ask for the «reverse stress test», and safety engineers search for the «minimal cut set». Here the same question is asked for an ordinary company.</p>
-<nav><a href="#failures">Against real bankruptcies</a> <a href="#blows">The blows</a> <a href="#protections">The protections</a> <a href="#engine">The engine</a></nav>
-<section id="failures">${existsSync(failures) ? markdown(readFileSync(failures, 'utf8')) : ''}</section>
+<nav><a href="#failures">Against real bankruptcies</a> <a href="#sales">How real sales move</a> <a href="#reader">The reader of words</a> <a href="#engine">The engine</a> <a href="#blows">The blows</a> <a href="#protections">The protections</a></nav>
+<section id="tested"><h2>What was tested against real bankruptcies</h2><p>The program behind the next section is an earlier and simpler version of the one of this page: it works month by month, has seven blows and calls a company out of cash when a month ends with none. The engine of the page works day by day, has fifteen blows, takes its sales from real businesses and counts ten days in a row without paying. The population is every one of the 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets; 107 went bankrupt within a year. In five of the 107 the filing was of a main subsidiary. The count of blows was planned as a description, and it was chosen for the front of the page after seeing its result.</p></section>
+${part(root, 'failures', 'evidence/failures/resultados.md', '<p><a href="evidence/failures-notes.md">Working notes, written while it was done</a> · <a href="evidence/failures-cases.json">Eight closed cases, day by day</a></p>')}
+${part(root, 'sales', 'evidence/sales/resultados.md', '<p><a href="evidence/sales-notes.md">Working notes</a></p>')}
+${part(root, 'reader', 'evidence/reader-exam/RESULTS.md', '')}
+<section id="engine"><h2>The engine</h2><p>Two programs, one in TypeScript (this page) and one in Python, were written from the same specification by authors who did not see each other's code. On 1,500 of 1,500 random companies they give the same cash every day; the largest difference is 2e-14. The search for the cheapest plans was checked on six companies. «Runs out of cash» means that the company cannot pay its bills for ten days in a row.</p>
+<p>Each simulated year takes its sales from one of 35,914 stretches that real businesses lived: seven of every ten, the drinks sold by bars and restaurants of Texas; the rest, listed firms of Taiwan, car services of New York and liquor stores of Oregon. On 3,390 businesses never seen, 5.1 % of the simulated years go down more than 30 %, against 6.2 % in reality: a little kinder than reality. A formula with 12 numbers says 5.8 %; supposing that next year repeats this one says 0 %. It is not a forecast.</p></section>
 ${blows(root)}
 ${protections(root)}
-<section id="engine"><h2>The engine</h2><p>Two programs, one in TypeScript (this page) and one in Python, were written from the same specification by authors who did not see each other's code. On 1,500 of 1,500 random companies they give the same daily cash; the largest difference is 2e-14. «Runs out of cash» means that the company cannot pay its bills for ten days in a row.</p>
-<p>Each simulated year takes its sales from a stretch that a real business lived: 29,139 bars and restaurants. Checked on businesses and years never seen, 5.1 % of the simulated years go down more than 30 %, against 6.2 % in reality; supposing that next year repeats this one says 0 %. It is not a forecast.</p></section>
 </main><footer>A simulation, not a forecast and not financial advice.</footer></body></html>`
 }

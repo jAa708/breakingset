@@ -1,5 +1,7 @@
 // Files are read here, in the browser: CSV, XLSX and plain text. Nothing is sent anywhere. The result is a table of text cells.
 
+import { readNumber } from './numbers.js'
+
 const MOST = { bytes: 8e6, unpacked: 40e6, rows: 3000, columns: 60 }
 export class FileProblem extends Error {}
 
@@ -35,7 +37,7 @@ export function readCsv(text) {
   const by = separators.map(s => [head.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1]
   const rows = []
   let row = [], cell = '', quoted = false
-  const endRow = () => { row.push(cell.trim()); cell = ''; if (row.some(c => c) && rows.length < MOST.rows) rows.push(row.slice(0, MOST.columns)); row = [] }
+  const endRow = () => { row.push(cell.trim()); cell = ''; if (rows.length < MOST.rows) rows.push(row.some(c => c) ? row.slice(0, MOST.columns) : []); row = [] }   // an empty row keeps its place: cells are quoted by it
   for (let i = 0; i < clean.length; i++) {
     const ch = clean[i]
     if (quoted) { if (ch === '"' && clean[i + 1] === '"') { cell += '"'; i++ } else if (ch === '"') quoted = false; else cell += ch }
@@ -117,52 +119,101 @@ async function readXlsx(bytes) {
   return sheets
 }
 
-// ---- a table read without any AI: rows that say what they are, and a column of monthly sales ---------------------------
-
-const LABELS = [
-  ['sales', /\b(sales|revenue|turnover|ventas|ingresos|facturaci[oó]n|vendas|receita|faturamento|chiffre d.affaires|ventes|umsatz)\b/i], ['cash', /\b(cash|bank balance|caja|efectivo|saldo|caixa|tr[eé]sorerie|kasse|bankguthaben)\b/i],
-  ['payroll', /\b(payroll|wages|salar(y|ies)|n[oó]mina|sueldos|salarios|folha|sal[aá]rios|salaires|l[oö]hne|geh[aä]lter)\b/i], ['rent', /\b(rent|lease|arriendo|alquiler|renta|aluguel|loyer|miete)\b/i],
-  ['owner', /\b(owner|draw(ings)?|due[ñn]o|retiro|pr[oó]-labore|exploitant|privatentnahme)\b/i], ['loan', /\b(loan|debt service|pr[eé]stamo|cr[eé]dito cuota|cuota|empr[eé]stimo|pr[eê]t|kredit)\b/i],
-  ['line', /\b(credit line|overdraft|l[ií]nea de cr[eé]dito|cupo|cheque especial|d[eé]couvert|dispo)\b/i], ['inputs', /\b(purchases|supplies|materials|cost of goods|cogs|inputs|compras|insumos|materia prima|materiales|achats|wareneinsatz|material)\b/i],
-  ['other_fixed', /\b(other|utilities|power|insurance|bills|otros|servicios|outros|autres|sonstige|nebenkosten)\b/i]
-]
-const YEARLY = /\b(year|annual|yearly|a[ñn]o|anual|ano|annuel|jahr|j[aä]hrlich)\b/i
-const cellName = (r, c) => { let s = ''; for (let k = c + 1; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(65 + (k - 1) % 26) + s; return s + (r + 1) }
-
-export function readLabels(rows, number) {
-  const found = {}, evidence = {}
-  rows.forEach((row, r) => {
-    const label = row.findIndex(c => /[a-z\u00c0-\u024f]{3}/i.test(c)), at = row.findIndex((c, k) => k > label && /^[^a-z]*\d[\d.,\s'’]*[^a-z\d]*$/i.test(c))
-    if (label < 0 || at < 0) return
-    const hit = LABELS.find(([key, re]) => re.test(row[label]) && !(key in found))
-    const v = number(row[at])
-    if (!hit || !Number.isFinite(v)) return
-    const yearly = YEARLY.test(row[label] + ' ' + (rows[0]?.[at] ?? ''))
-    found[hit[0]] = { v, unit: hit[0] === 'cash' || hit[0] === 'line' ? 'money' : yearly ? 'year' : 'month', quote: `${row[label]} ${row[at]}`, cell: cellName(r, at) }
-  })
-  for (const [key, f] of Object.entries(found)) evidence[key] = f
-  return Object.keys(found).length ? evidence : null
+/** The rows that are not empty, for a reader that skips the others, and how to find again the cell of the file. */
+export function squeeze(rows) {
+  const places = rows.map((r, i) => (r.some(Boolean) ? i : -1)).filter(i => i >= 0)
+  return { rows: places.map(i => rows[i]), cellOf: cell => cell.replace(/\d+$/, n => String((places[+n - 1] ?? +n - 1) + 1)) }
 }
 
-/** A column of 12 months or more under a heading that says sales. */
+// ---- a table read without any AI: rows that say what they are, and a column of monthly sales ---------------------------
+// Every row that is recognised is shown to the person with its meaning, its period and its cell before it is used.
+
+const word = (...w) => new RegExp(`(?<![\\p{L}])(?:${w.join('|')})(?![\\p{L}])`, 'iu')
+/** In this order: the whole label decides, so «cost of sales» is a purchase and «sales tax» is not a sale. `null` = known, and of no use here. */
+const LABELS = [
+  ['inputs', word('costs? of (?:goods|sales)(?: sold)?', 'cogs', 'cost[oe]s? de (?:las )?ventas', 'custos? das? (?:vendas|mercadorias)', 'co[uû]ts? des ventes', 'wareneinsatz', 'purchases', 'supplies', 'raw materials?', 'materials?', 'stock bought', 'inputs', 'compras', 'insumos', 'materias? primas?', 'materiales', 'achats', 'einkauf')],
+  ['taxes_owed', word('(?:sales tax|vat|iva|gst|tva|mwst)[^,;]*(?:payable|owed|due|por pagar|a pagar)', 'tax(?:es)? (?:payable|owed|due)', 'impuestos? por pagar')],
+  [null, word('(?:sales|payroll|wage|value added|income|corporation|corporate) tax(?:es)?', 'vat', 'iva', 'gst', 'tva', 'commissions?', 'comisi[oó]n(?:es)?', 'returns?', 'refunds?', 'discounts?', 'receivables?', 'payables?', 'profit', 'margin', 'depreciation', 'utilidad', 'ganancia', 'other income', 'interest income', 'otros ingresos', 'subtotal', 'budget(?:ed)?', 'forecast', 'last year')],
+  ['drawn', word('(?:credit line|overdraft|l[ií]nea de cr[eé]dito)[^,;]*(?:used|drawn|in use|usad[ao]|utilizad[ao])')],
+  ['line', word('credit line', 'line of credit', 'overdraft(?: limit)?', 'l[ií]nea de cr[eé]dito', 'cupo(?: de cr[eé]dito)?', 'cheque especial', 'd[eé]couvert(?: autoris[eé])?', 'dispokredit')],
+  ['loan', word('loans?', 'debt service', 'pr[eé]stamos?', 'cuotas?', 'empr[eé]stimos?', 'pr[eê]ts?', 'kredit(?:rate)?', 'mortgage')],
+  ['payroll', word('payroll', 'wages', 'salar(?:y|ies)', 'staff costs?', 'n[oó]minas?', 'sueldos', 'salarios', 'folha(?: de pagamento)?', 'sal[aá]rios', 'salaires', 'l[oö]hne', 'geh[aä]lter')],
+  ['owner', word("owner'?s?(?: (?:draw(?:ings)?|pay|salary))?", 'drawings', 'due[ñn]os?', 'retiros?', 'pr[oó]-?labore', "exploitant", 'privatentnahmen?')],
+  ['rent', word('rent', 'lease', 'arriendo', 'alquiler', 'renta', 'aluguel', 'loyer', 'miete')],
+  ['sales', word('(?:net |total |gross |weekly |daily |monthly |yearly |annual )?(?:sales|revenue|turnover)', 'ventas(?: netas)?', 'ingresos', 'facturaci[oó]n', 'vendas', 'receita', 'faturamento', "chiffre d['’]affaires", 'ventes', 'umsatz')],
+  ['cash', word('cash', 'bank balance', 'money in the bank', 'caja', 'efectivo', 'saldo (?:en|del?) banco', 'caixa', 'tr[eé]sorerie', 'kasse', 'bankguthaben')],
+  ['other_fixed', word('other (?:fixed )?(?:costs?|bills|expenses)', 'utilities', 'power', 'electricity', 'insurance', 'otros gastos', 'servicios p[uú]blicos', 'outras despesas', 'autres charges', 'sonstige kosten', 'nebenkosten')]
+]
+const PERIODS = [
+  ['week', word('weekly', '(?:per|a|each) week', 'semanal(?:es)?', '(?:por|a la|cada) semana', 'hebdomadaire', 'w[oö]chentlich')], ['day', word('daily', '(?:per|a|each) day', 'diari[oa]s?', 'por d[ií]a', 'al d[ií]a', 'journalier', 't[aä]glich')],
+  ['quarter', word('quarter(?:ly)?', 'trimestral(?:es)?', 'trimestre', 'trimestriel', 'quartal')], ['year', word('year(?:ly)?', 'annual(?:ly)?', 'anual(?:es)?', 'a[ñn]o', 'annuel(?:le)?', 'jahr', 'j[aä]hrlich', 'per annum', 'p\\.?a\\.?')],
+  ['month', word('month(?:ly)?', 'mensual(?:es)?', 'mes', 'mensal', 'm[eê]s', 'mois', 'mensuel(?:le)?', 'monat(?:lich)?')]
+]
+const periodIn = text => PERIODS.find(([, re]) => re.test(text ?? ''))?.[0] ?? null
+const cellName = (r, c) => { let s = ''; for (let k = c + 1; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(65 + (k - 1) % 26) + s; return s + (r + 1) }
+const IN_TOTAL = ['cash', 'line', 'drawn', 'taxes_owed']
+
+/** One line per row whose label is known: { field, v, unit, cell, label, written, negative, doubt }. `doubt` = something the person has to confirm. */
+export function readLabels(rows, number) {
+  const out = [], head = rows.findIndex(r => r.some(Boolean))
+  rows.forEach((row, r) => {
+    const label = row.findIndex(c => /\p{L}{3}/u.test(c)), at = row.findIndex((c, k) => k > label && c !== '' && !Number.isNaN(number(c)))
+    if (label < 0 || at < 0) return
+    const field = LABELS.find(([, re]) => re.test(row[label]))?.[0]
+    if (!field) return
+    const written = row[at], raw = number(written), percent = /%\s*$/.test(written)
+    if (percent && field !== 'inputs') return
+    const said = periodIn(row[label]) ?? periodIn(row.slice(at + 1).join(' ')) ?? (r > head ? periodIn(rows[head]?.[at]) : null)
+    const unit = percent ? 'percent' : IN_TOTAL.includes(field) ? 'money' : said ?? 'month', negative = raw < 0
+    out.push({
+      field, v: Math.abs(raw), unit, cell: cellName(r, at), label: row[label], written, negative,
+      doubt: negative ? (field === 'sales' || field === 'cash' ? 'sign' : null) : !said && !percent && unit === 'month' ? 'period' : null
+    })
+  })
+  return out
+}
+
+/** A column of twelve months or more under a heading that says sales, oldest first. A blank is unknown; a zero is a month without sales. */
 export function readHistory(rows, number) {
+  const sales = LABELS.find(([field]) => field === 'sales')[1], other = LABELS.filter(([field]) => field !== 'sales').map(([, re]) => re)
   for (let r = 0; r < Math.min(rows.length, 12); r++) for (let c = 0; c < rows[r].length; c++) {
-    if (!LABELS[0][1].test(rows[r][c])) continue
-    const values = [], dates = []
+    if (!sales.test(rows[r][c]) || other.some(re => re.test(rows[r][c]))) continue
+    const list = []
     for (let k = r + 1; k < rows.length; k++) {
-      const v = number(rows[k][c] ?? '')
-      if (!Number.isFinite(v)) { if (values.length) break; continue }
-      values.push(v); dates.push(rows[k].find((x, j) => j !== c && x) ?? '')
+      const when = rows[k].find((x, j) => j !== c && x) ?? '', v = number(rows[k][c] ?? '')
+      if (!rows[k].some(Boolean) || (Number.isNaN(v) && !monthOf(when))) { if (list.length) break; continue }
+      list.push({ when, value: Number.isNaN(v) || v < 0 ? null : v })
     }
-    if (values.length < 12) continue
-    return { month: monthOf(dates.at(-1)) ?? 12, values: values.slice(-36) }
+    const history = months(list)
+    if (history) return history
   }
   return null
 }
-const NAMES = ['jan|ene|janv', 'feb|fev|fév', 'mar|mär', 'apr|abr|avr', 'may|mai', 'jun|juin', 'jul|juil', 'aug|ago|ao[uû]', 'sep', 'oct|out|okt', 'nov', 'dec|dic|dez|déc']
-function monthOf(text) {
-  const iso = /^\d{4}[-/](\d{1,2})/.exec(text) ?? /^(\d{1,2})[-/]\d{4}$/.exec(text)
-  if (iso) return +iso[1]
-  const k = NAMES.findIndex(n => new RegExp(`^(${n})`, 'i').test(text.trim()))
+/** Twelve figures or more, pasted: one per line, or with the name of the month before each one. */
+export function readPasted(text, number = readNumber) {
+  const pieces = text.split(/[\n;\t]+|,(?=\s|\D)/).map(s => s.trim()).filter(Boolean), list = []
+  for (const piece of pieces.length > 1 ? pieces : text.trim().split(/\s+/)) {
+    const m = /^(.*?)[\s:=]*([-(]?[\p{Sc}\p{Nd}][^\s]*(?: \p{Nd}{3}(?!\p{Nd}))*\)?)$/u.exec(piece), v = m ? number(m[2]) : NaN
+    if (Number.isNaN(v) || v < 0) return null
+    list.push({ when: m[1].trim(), value: v })
+  }
+  return months(list)
+}
+function months(list) {
+  while (list.length && list.at(-1).value === null) list.pop()
+  while (list.length && list[0].value === null) list.shift()
+  if (list.length < 12) return null
+  const names = list.map(x => monthOf(x.when)), known = names.filter(Boolean).length
+  if (known >= 2 && known === names.length) {
+    const step = (a, b) => (b - a + 12) % 12, forward = names.every((m, i) => !i || step(names[i - 1], m) === 1), backward = names.every((m, i) => !i || step(m, names[i - 1]) === 1)
+    if (backward) { list = list.toReversed(); names.reverse() } else if (!forward) return null      // days, weeks or months out of order
+  }
+  return { month: names.at(-1) ?? null, values: list.slice(-36).map(x => x.value) }
+}
+const NAMES = ['jan|ene|janv', 'feb|fev|fév', 'mar|mär|mrz', 'apr|abr|avr', 'may|mai', 'jun|juin', 'jul|juil', 'aug|ago|ao[uû]', 'sep|set', 'oct|out|okt', 'nov', 'dec|dic|dez|déc']
+export function monthOf(text) {
+  const t = String(text ?? '').trim(), iso = /^\d{4}[-/.](\d{1,2})(?:[-/.]\d{1,2})?$/.exec(t) ?? /^(\d{1,2})[-/.]\d{4}$/.exec(t)
+  if (iso) return +iso[1] >= 1 && +iso[1] <= 12 ? +iso[1] : null
+  const k = NAMES.findIndex(n => new RegExp(`^(?:${n})`, 'i').test(t))
   return k < 0 ? null : k + 1
 }

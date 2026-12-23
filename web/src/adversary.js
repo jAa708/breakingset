@@ -1,59 +1,67 @@
-// The adversary: a model proposes blows that only this company could suffer, the engine judges each one in front of the person.
-// What breaks the company goes to the triangle, marked. It is not counted in the ten thousand years unless the person adds it.
-import { $, about, count, date, el, lower, rich, tidy } from './format.js'
+// A model proposes blows that only this company could suffer, and the engine judges each one in front of the person. What leaves it without
+// cash is shown apart: it changes neither the figures nor the triangle until the person counts it in.
+import { $, about, count, date, el, list, lower, rich, tidy } from './format.js'
 import { askAI, door, hasAI, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 
-const fresh = () => ({ state: 'closed', tried: [], round: 0, problem: '' })
+const fresh = () => ({ state: 'closed', tried: [], round: 0, problem: '', goes: '' })
 let now = fresh(), of = null
 
 export function drawAdversary(app) {
   const box = $('adversary')
   if (!box) return
   if (of !== app.company) { now = fresh(); of = app.company }
-  const start = () => run(app), line = el('p', { class: 'small', style: { marginTop: '6px' } })
   const out = [el('h3', {}, 'A blow nobody listed', now.state === 'running' ? el('em', {}, `round ${Math.max(1, now.round)} of 4`) : null)]
   if (now.state === 'closed' || now.state === 'failed') {
-    line.append(hasAI() ? whereItGoes('the figures and names of this company') : 'A model that knows this kind of business proposes; the engine judges. ')
-    out.push(el('button', { class: 'plain', id: 'seek', onclick: async () => { if (!hasAI()) { await chooseDoor(); drawAdversary(app); if (!hasAI()) return } else start() } }, hasAI() ? 'Look for it' : 'Look for a blow nobody listed'), line)
+    out.push(el('button', { class: 'plain', id: 'seek', onclick: async () => { if (!hasAI()) { await chooseDoor(); drawAdversary(app); return } run(app) } }, hasAI() ? 'Look for it' : 'Look for a blow nobody listed'),
+      el('p', { class: 'small', style: { marginTop: '6px' } }, hasAI() ? whereItGoes('the kind of business, its sales of a month, its cash, and the shares and days of its customers and suppliers. Their names do not travel, nor the name of the company') : 'A model that knows this kind of business proposes; the engine judges.'),
+      hasAI() ? el('details', { class: 'all', ontoggle: async e => { if (!e.target.open || now.goes) return; const mine = now; mine.goes = await askAI('whatGoes', { company: app.company, context: app.context }).catch(() => 'It could not be shown.'); if (now === mine) $('goes').textContent = mine.goes } }, el('summary', {}, 'See exactly what is sent'), el('pre', { id: 'goes' }, now.goes)) : null)
     if (now.problem) out.push(el('p', { class: 'problem' }, now.problem))
   }
-  if (now.tried.length) out.push(el('ul', { class: 'tries' }, now.tried.map(t => attempt(app, t))))
+  if (now.tried.length) out.push(el('p', { class: 'small' }, 'Size and days proposed by the AI, inside the range of the library. Judged by the engine.'), el('ul', { class: 'tries' }, now.tried.map(t => attempt(app, t))))
   if (now.state === 'running') out.push(el('p', { class: 'small pending' }, 'Thinking of the next ones'))
   if (now.state === 'done') {
     const broke = now.tried.filter(t => t.found.lethal).length
-    out.push(el('p', { class: 'small', style: { marginTop: '8px' } }, broke ? `${count(broke)} of ${count(now.tried.length)} broke it. They are in the triangle, marked, and are not counted in the 10,000 years.` : `It got through all ${count(now.tried.length)}.`, ' ', el('button', { class: 'quiet', onclick: start }, 'Look again')))
+    out.push(el('p', { class: 'small', style: { marginTop: '8px' } }, broke ? `${count(broke)} of ${count(now.tried.length)} left it without cash. They are not counted in the 10,000 years, nor in the triangle, unless you add them.` : `It got through all ${count(now.tried.length)}.`, ' ', el('button', { class: 'quiet', onclick: () => run(app) }, 'Look again')))
   }
-  box.replaceChildren(...out)
+  out.push(...years(app))
+  box.replaceChildren(...out.filter(Boolean))
+}
+/** Their worst years, to be played on the chart like the others. */
+function years(app) {
+  const p = app.result.proposed
+  if (!p?.sets.length) return []
+  return [el('div', { class: 'sets' }, p.sets.slice(0, 5).map(s => el('button', { class: `${s.hole.recovers === null ? '' : 'passes'} ${app.proposedSet === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, el('span', {}, list(s.blows.map((b, i) => (i ? lower(p.library[b].name) : p.library[b].name))), el('small', {}, 'proposed by the AI, judged by the engine')), el('b', {}, count(s.lasts)))))]
 }
 
 function attempt(app, { found, blow }) {
-  const p = found.proposal, lethal = found.lethal, added = app.options.accepted?.includes(blow?.id)
+  const p = found.proposal, lethal = found.lethal, added = app.options.accepted?.includes(blow?.id), once = text => tidy(text).replace(/([\p{Ll},] )The (?=\p{Ll})/gu, '$1the ').replace(/\.?$/, '.')
   const named = w => { const k = app.result.library?.find(b => b.key === w.id); return k ? lower(k.name) : w.name }, others = lethal?.with.map(named).join(' and ')
-  const verdict = lethal ? rich(`**Runs out on ${date(lethal.broke)}**${others ? `, together with «${others}»` : ', on its own'}.`) : [`It gets through, with ${about(Math.max(0, found.alone.min_room))} left on its worst day.`]
-  return el('li', { class: lethal ? 'broke' : '' }, el('p', {}, tidy(p.story.text).replace(/\.?$/, '.')), el('p', { class: 'verdict' }, verdict),
-    el('p', { class: 'aside' }, 'Proposed by the AI, judged by the engine.', lethal && blow ? [' ', el('button', { class: 'quiet', onclick: () => app.acceptBlow(blow.id) }, added ? 'Take it out of the 10,000 years' : 'Count it in the 10,000 years')] : ''))
+  const verdict = lethal ? rich(others ? `Alone it gets through. Together with «${others}», **it runs out of cash on ${date(lethal.broke)}**.` : `**Runs out of cash on ${date(lethal.broke)}**, on its own.`) : [`It gets through, with ${about(Math.max(0, found.alone.min_room))} left on its worst day.`]
+  return el('li', { class: lethal ? 'broke' : '' }, el('p', {}, once(p.fact.text)), el('p', { class: 'verdict' }, verdict), p.fact.text !== p.story.text ? el('p', { class: 'small why' }, el('em', {}, 'The AI’s reason: '), once(p.story.text)) : null,
+    lethal && blow ? el('button', { class: 'quiet', onclick: () => app.acceptBlow(blow.id) }, added ? 'Take it out of the 10,000 years' : 'Count it in the 10,000 years') : null)
 }
 
 async function run(app) {
-  now = { ...fresh(), state: 'running' }
+  const mine = now = { ...fresh(), state: 'running' }
   drawAdversary(app)
-  const company = app.company, still = () => app.company === company
-  const add = found => { if (still() && !now.tried.some(t => t.found.proposal.id === found.proposal.id)) now.tried.push({ found, blow: null }) }
+  const company = app.company, still = () => app.company === company && now === mine
+  const add = found => { if (!mine.tried.some(t => t.found.proposal.id === found.proposal.id)) mine.tried.push({ found, blow: null }) }
   try {
-    const result = await askAI('adversary', { company, context: app.context, door: { ...door } }, news => {
+    const { options } = app.question(), result = await askAI('adversary', { company, context: app.context, options, door: { ...door } }, news => {
       if (!still()) return
-      if (news.round) now.round = news.round
+      if (news.round) mine.round = news.round
       if (news.found) add(news.found)
       drawAdversary(app)
     })
     if (!still()) return
     result.found.forEach(add)
-    for (const t of now.tried) t.blow = result.blows[t.found.proposal.id] ?? null
-    now.state = result.rounds ? 'done' : 'failed'
-    if (!result.rounds) now.problem = 'The model did not answer. Try again or choose another one.'
-    const lethal = now.tried.filter(t => t.found.lethal && t.blow).map(t => t.blow)
+    for (const t of mine.tried) t.blow = result.blows[t.found.proposal.id] ?? null
+    mine.tried.sort((a, b) => Boolean(b.found.lethal) - Boolean(a.found.lethal))                 // at the end, the ones that matter on top
+    mine.state = result.rounds ? 'done' : 'failed'
+    if (!result.rounds) mine.problem = 'The model did not answer. Try again or choose another one.'
+    const lethal = mine.tried.filter(t => t.found.lethal && t.blow).map(t => t.blow)
     drawAdversary(app)
-    if (lethal.length) app.addBlows(lethal)
-  } catch (error) { if (still()) { now.state = 'failed'; now.problem = 'It stopped: ' + error.message; drawAdversary(app) } }
+    if (lethal.length) app.addFound(lethal)
+  } catch (error) { console.warn(error); if (still()) { mine.state = 'failed'; mine.problem = 'It stopped before the end. Try again or choose another model.'; drawAdversary(app) } }
 }

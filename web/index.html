@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%NAME%: %LINE%</title>
-<meta name="description" content="Put any company through ten thousand bad years. See how many it gets through, how many blows it takes to bring it down, and the cheapest way to protect it.">
+<meta name="description" content="Put any company through ten thousand simulated years. See how many it gets through, what leaves it without cash, and what to ask about first.">
 <meta name="theme-color" content="#12383c">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/SofiaSansExtraCondensed.woff" as="font" type="font/woff" crossorigin>
@@ -26,23 +26,23 @@
   <div class="steps" role="tablist" aria-label="Steps">
     <button role="tab" id="t1" aria-controls="p1" aria-selected="true"><b>1</b><span class="l">The company</span><span class="s">Company</span></button>
     <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1" disabled><b>2</b><span class="l">The result</span><span class="s">Result</span></button>
-    <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1" disabled><b>3</b><span class="l">What brings it down</span><span class="s">Blows</span></button>
-    <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1" disabled><b>4</b><span class="l">Cheapest protection</span><span class="s">Protect</span></button>
-    <button role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1"><b>5</b><span class="l">How right is it</span><span class="s">Proof</span></button>
+    <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1" disabled><b>3</b><span class="l">What leaves it short</span><span class="s">Blows</span></button>
+    <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1" disabled><b>4</b><span class="l">What would help</span><span class="s">Help</span></button>
+    <button role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1"><b>5</b><span class="l">How right is it</span><span class="s">How right</span></button>
     <i class="pointer" aria-hidden="true"></i>
   </div>
   <div class="tools">
-    <button id="copy" title="The company goes compressed inside the address, after the # sign. It never reaches a server.">Copy link</button>
+    <button id="copy" title="The link holds all the figures and names of this company. Whoever has it can read them. They go after the # sign: they do not reach a server.">Copy link</button>
     <button id="print" disabled>Report</button>
   </div>
 </header>
 
 <main>
   <section class="readout" aria-label="Result">
-    <p class="ask" id="ask">How many bad years<br>would this company get through?</p>
+    <div class="ask" id="ask"><p class="who" id="who"></p><p>How many of 10,000 simulated years <br>would this company get through?</p></div>
     <div class="dials" id="dials" hidden></div>
     <div class="note" id="note"></div>
-    <div class="do"><button class="go" id="go">Run 10,000 years</button><p id="under">Computed on this computer, in a few seconds.</p></div>
+    <div class="do"><button class="go" id="go">Run 10,000 years</button><p id="under">A blow is one bad event: a customer who pays late, a machine that stops.</p></div>
     <p class="unseen" id="spoken" role="status" aria-live="polite"></p>
   </section>
 

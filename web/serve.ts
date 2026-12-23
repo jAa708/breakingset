@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const port = Number(process.argv[2] ?? 8130)
 const prefix = '/' + (process.argv[3] ?? '').replaceAll('/', '')
-const dist = fileURLToPath(new URL('./dist/', import.meta.url))
+const dist = process.env.DIST ?? fileURLToPath(new URL('./dist/', import.meta.url))
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8',

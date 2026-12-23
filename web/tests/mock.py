@@ -1,21 +1,30 @@
 """A pretend model on this computer, for the tests: it answers like the real service, with answers written by hand."""
+import copy
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DRAFT = {
     'sector': 'manufacturing', 'currency': 'USD',
-    'sales': {'v': 42000, 'unit': 'month', 'quote': 'We sell about 42,000 a month'},
+    'sales': {'v': 42000, 'unit': 'month', 'quote': 'We sell about US$42,000 a month'},
     'customers': [{'name': 'Harbour Press', 'amount': {'v': 50, 'unit': 'percent', 'quote': 'half of it to Harbour Press'}, 'pays_in': {'v': 60, 'unit': 'days', 'quote': 'who pays after 60 days'}}],
     'suppliers': [{'name': 'the paper mill', 'amount': {'v': 12000, 'unit': 'month', 'quote': 'The paper mill takes 12,000 a month'}}],
     'payroll': {'v': 15000, 'unit': 'month', 'quote': 'Wages are 15,000'}, 'rent': {'v': 3000, 'unit': 'month', 'quote': 'rent 3,000'},
     'cash': {'v': 21000, 'unit': 'money', 'quote': 'we have 21,000 in the bank'}, 'loans': [], 'channels': [], 'existing_protections': []}
-WORDS = ('We are a small print shop. We sell about 42,000 a month, half of it to Harbour Press, who pays after 60 days. The paper mill takes 12,000 a month. '
+WORDS = ('We are a small print shop. We sell about US$42,000 a month, half of it to Harbour Press, who pays after 60 days. The paper mill takes 12,000 a month. '
          'Wages are 15,000 and rent 3,000, and we have 21,000 in the bank.')
 
 
+# the same shop told with contradictions: two rents, and customers that buy more than all the sales
+TWO_RENTS = WORDS.replace('US$', '') + ' The rent is 4,500, I think. Marrow Books takes 70 percent of our sales. We are nine people.'
+TWICE = copy.deepcopy(DRAFT)
+TWICE['customers'].append({'name': 'Marrow Books', 'amount': {'v': 70, 'unit': 'percent', 'quote': 'Marrow Books takes 70 percent of our sales'}})
+TWICE['conflicts'] = [{'field': 'rent', 'quotes': ['rent 3,000', 'The rent is 4,500']}]
+del TWICE['currency']
+
+
 class Handler(BaseHTTPRequestHandler):
-    seen, mode = [], 'good'
+    seen, mode, draft = [], 'good', DRAFT
 
     def log_message(self, *args): pass
 
@@ -33,7 +42,7 @@ class Handler(BaseHTTPRequestHandler):
         system, user = body['messages'][0]['content'], body['messages'][-1]['content']
         if 'bad events that this particular business' in system: text = json.dumps(self.blows(user))
         elif 'letter' in user or 'summary' in user: text = Handler.letter
-        else: text = json.dumps(DRAFT)
+        else: text = json.dumps(Handler.draft)
         self._head(200)
         self.wfile.write(json.dumps({'choices': [{'message': {'content': text}}]}).encode())
 

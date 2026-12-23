@@ -1,44 +1,54 @@
 // The AI side works here, away from the screen: it runs hundreds of tests to choose one question.
 import * as ai from '../ai/index.js'
-import * as engine from '../engine/index.js'
+import { describe, viewOf } from '../ai/adversary.js'
 import * as core from '../core/index.js'
 
 const sectors = fetch(new URL('../data/sectors.json', import.meta.url)).then(r => r.json())
 const sales = fetch(new URL('../data/sales/library.json', import.meta.url)).then(r => r.text()).then(core.loadSales, () => undefined)
 
-/** The referee: the same blows and the same sales as the page. */
-const refereeOf = async (company, context) => ai.engineFromCore(core, engine, company, context, { sales: await sales })
+/** The referee: the same company, blows, sales and choices as the page. */
+const refereeOf = async (company, context, options = {}) => core.portFromCore(company, context, await sales, options)
 const whole = context => ({ channels: [], in_place: [], ...context })
 
 /** `door`: which model may be used; `allowed`: what the person agreed to send to it. The key is used here and kept nowhere. */
 function provider(door, allowed) {
   if (door?.kind === 'own') return ai.ownKey({ baseUrl: door.address, model: door.model, key: door.key, allowed })
   if (door?.kind === 'hosted') return ai.hosted(door.address, { allowed })
-  if (door?.kind === 'browser') return ai.browserModel(door.port)
   return ai.noAI()
 }
 
 const jobs = {
-  async sectors() { return Object.entries((await sectors).sectors).map(([id, s]) => ({ id, label: s.label })) },
-  async build({ draft, options }) { return ai.draftToCompany(draft, { ...options, sectors: await sectors }) },
+  async sectors() { const all = await sectors; return { sectors: Object.entries(all.sectors).map(([id, s]) => ({ id, label: s.label })), countries: Object.keys(all.outside?.tax_rate?.by_country ?? {}) } },
+  async build({ draft, options }) { return ai.buildCompany(draft, { ...options, sectors: await sectors }) },
   async read({ sources, door, allowed }) {
     const made = sources.map(s => (s.kind === 'table' ? ai.tableSource(s.id, s.text) : ai.wordsSource(s.text, s.id)))
     const result = await ai.read(made, provider(door, allowed))
     return { ...result, lang: ai.detectLang(sources.map(s => s.text).join(' ').slice(0, 4000)), failed: result.by === 'none' }
   },
+  /** null = nothing left worth asking; { limit } = there would be more, and we stop here. */
   async question({ draft, options, asked, lang }) {
-    const all = { ...options, sectors: await sectors }, now = ai.draftToCompany(draft, all)
+    if (asked.length >= ai.MAX_QUESTIONS) return { limit: ai.MAX_QUESTIONS }
+    const all = { ...options, sectors: await sectors }, now = ai.buildCompany(draft, all)
     return ai.nextQuestion(draft, all, await refereeOf(now.company, now.context), { asked }, ai.noAI(), lang ?? 'en')
   },
   async answer({ text, unit, salesPerDay, lang }) { return ai.readAnswer(text, unit, salesPerDay, lang) },
+  /** Exactly what a model would get: the page shows it before anything leaves. */
+  async whatGoes({ company, context }) { const known = whole(context); return describe(viewOf(company, known, (await refereeOf(company, known)).library)).split('\n\nLibrary of blows')[0] },
   /** Each attempt is told as soon as the engine has judged it. */
-  async adversary({ company, context, door, lang }, tell) {
-    const known = whole(context), referee = await refereeOf(company, known)
-    const options = { lang: lang ?? 'en', onRound: round => tell({ round }), onFound: (found, round) => tell({ found, round }) }
-    const { found, rounds } = await ai.adversary(company, known, referee, provider(door, ['company']), options)
-    return { found, rounds, blows: Object.fromEntries(found.map(f => [f.proposal.id, ai.toExtraBlow(f.proposal, referee.library)])) }
+  async adversary({ company, context, options, door, lang }, tell) {
+    const known = whole(context), referee = await refereeOf(company, known, options)
+    const { found, rounds } = await ai.adversary(company, known, referee, provider(door, ['company']), { lang: lang ?? 'en', onRound: round => tell({ round }), onFound: (one, round) => tell({ found: one, round }) })
+    return { found, rounds, blows: Object.fromEntries(found.map(f => [f.proposal.id, named(ai.toExtraBlow(f.proposal, referee.library))])) }
   },
-  async advise({ task, facts, door, allowed, lang }) { return ai.advise(task, facts, provider(door, allowed ?? []), lang ?? 'en') }
+  async advise({ task, facts, door, allowed, lang, sector }) { return ai.advise(task, facts, provider(door, allowed ?? []), lang ?? 'en', undefined, sector) },
+  async whatLetterSends({ task, facts }) { return ai.whatIsSent(task, facts) }
+}
+/** The name of a blow comes from what it is, so that a second search never takes the place, or the acceptance, of another one. */
+function named(blow) {
+  const text = JSON.stringify([blow.type, blow.target, blow.size, blow.duration, blow.share ?? null, blow.sentence])
+  let h = 2166136261
+  for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0
+  return { ...blow, id: `ai_${blow.type}_${h.toString(36)}` }
 }
 
 onmessage = async ({ data }) => {

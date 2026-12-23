@@ -2,7 +2,8 @@
 // everything with an edge: scales, months, single years, names. It only draws; what it shows is decided in main.js.
 
 import { Cloud, paint } from './raster.js'
-import { MONTHS, calm, count, date, monthBands, money, narrow, plural, short, unitNote } from './format.js'
+import { MONTHS, about, calm, count, date, lower, monthBands, money, narrow, plural, short, unitNote } from './format.js'
+import { ofHundred } from './dials.js'
 
 export const COLOURS = { well: [10, 36, 40], ink: [244, 236, 218], danger: [255, 98, 66], back: [63, 216, 207] }
 const LAST = 364
@@ -154,6 +155,9 @@ export class Scope {
 
   // ---- numbers read from the drawing -------------------------------------------------------------------------
 
+  /** Years that have run out by this day, of those drawn so far. */
+  gone(day) { let n = 0; for (let t = 0; t <= day; t++) n += this.falls[t]; return n }
+
   /** Of 100 years, how many have not run out by this day. */
   stillGoing(day, falls = this.falls) {
     let gone = 0
@@ -197,11 +201,11 @@ export class Scope {
     this.text(s, left, y, { bold: true, size, colour })
     return { left: left - 5, right: left + w + 5 }
   }
-  trace(values, end, colour, width, dash = []) {
+  trace(values, end, colour, width, dash = [], start = 0) {
     const c = this.ix, { x0, y0, W, H } = this.g
     c.save(); c.beginPath(); c.rect(x0 - 4, y0, W + 8, H + 4); c.clip()
     c.beginPath(); c.lineJoin = 'round'; c.setLineDash(dash)
-    for (let t = 0; t <= end; t++) t ? c.lineTo(this.x(t), this.y(values[t])) : c.moveTo(this.x(t), this.y(values[t]))
+    for (let t = start; t <= end; t++) t > start ? c.lineTo(this.x(t), this.y(values[t])) : c.moveTo(this.x(t), this.y(values[t]))
     c.strokeStyle = colour; c.lineWidth = width; c.stroke(); c.restore(); c.setLineDash([])
   }
   dot(x, y, colour, r = 5.5) {
@@ -223,12 +227,13 @@ export class Scope {
       }
     } else if (this.average) this.drawAverage()
     if (!this.set) this.drawGauge()
+    if (!this.set && this.shown && this.head >= 1) this.drawLegend()
     if (this.hover !== null) this.drawHover()
   }
 
   drawScales() {
     const { x0, x1, y0, zero, under, small } = this.g
-    this.text((small ? 'Money left after setting aside this month’s bills' : 'Money left: cash and unused credit, after setting aside this month’s bills') + unitNote(), small ? 10 : x0, small ? 15 : 24, { size: small ? 11 : 12.5 })
+    this.text((small ? 'Cash and credit left, less the bills building up' : 'Money left: cash and unused credit, less the bills of the month as they build up') + unitNote(), small ? 10 : x0, small ? 15 : 24, { size: small ? 11 : 12.5 })
     const lead = this.top / 10 ** Math.floor(Math.log10(this.top)), parts = lead === 1 || lead === 5 ? 5 : lead === 1.5 || lead === 3 || lead === 6 ? 3 : 4
     for (let k = 0; k <= parts * 4; k++) {
       const v = this.top * k / parts / 4, y = Math.round(this.y(v)) + .5, big = k % 4 === 0
@@ -261,7 +266,7 @@ export class Scope {
     let high = 0
     for (let k = t - 40; k <= t + 40; k++) high = Math.max(high, a.money[k])
     this.label('One normal year', this.x(t), this.y(high) - (small ? 10 : 15), { align: 'center', size: small ? 12 : 13.5 })
-    this.text(small ? 'At zero it cannot pay its bills' : 'At zero it cannot pay its people or its suppliers', x0 + 6, zero + (small ? 15 : 19), { size: small ? 11 : 12.5 })
+    this.text(small ? 'Ten days at zero without paying: it runs out of cash' : 'At zero it cannot pay. Ten days in a row like that: it runs out of cash', x0 + 6, zero + (small ? 15 : 19), { size: small ? 11 : 12.5 })
   }
 
   drawFalls() {
@@ -274,40 +279,42 @@ export class Scope {
     }
     c.fillStyle = css(danger)
     for (let t = 0; t <= until; t++) if (now[t]) c.fillRect(this.x(t) - width / 2, zero + 1, width, Math.max(1, now[t] * unit))
-    if (this.head < 1 || small) return
+    if (this.head < 1) return
     const total = this.falls.reduce((a, n) => a + n, 0)
     if (total === 0) return
-    const title = now !== this.falls ? 'Years that run out of cash on each day, now and before' : 'Years that run out of cash on each day'
+    if (small) { this.label(now !== this.falls ? 'Years that run out, day by day, now and before' : 'Years that run out, day by day', x0, zero + under - 2, { colour: css(danger), size: 11 }); return }
+    const title = now !== this.falls ? 'Years that run out, day by day. Faded: before' : 'Years that run out, day by day'
     c.font = '700 12.5px B612, sans-serif'
-    // under the bars if they leave room for it, else at the top
-    const wide = c.measureText(title).width, reach = Math.min(LAST, Math.ceil((wide + 14) / W * LAST)), tall = Math.max(...this.falls.subarray(0, reach + 1)) * unit
-    this.text(title, x0 + 6, tall < under - 17 ? zero + under - 1 : zero + 20, { colour: css(danger), size: 12.5, bold: true })
+    const reach = Math.min(LAST, Math.ceil((c.measureText(title).width + 14) / W * LAST))
+    this.label(title, x0, zero + under - 1, { colour: css(danger) })
     const day = this.falls.indexOf(top)
     if (now === this.falls && top > this.lived / 400) {
-      const words = `${date(day)}: ${count(top * 10000 / this.lived)} of 10,000`, right = this.x(day) + 200 < this.g.x1
-      if (day > reach + 6) this.text(words, this.x(day) + (right ? 9 : -9), zero + under - 1, { align: right ? 'left' : 'right', colour: css(ink), size: 12.5, bold: true })
+      const words = `${date(day)}: ${count(top)} of ${count(this.lived)}`, right = this.x(day) + 200 < this.g.x1
+      if (day > reach + 6) this.label(words, this.x(day) + (right ? 3 : -3), zero + under - 1, { align: right ? 'left' : 'right' })
     }
   }
 
   drawGauge() {
     const { x1, y0, zero, small, H, w } = this.g, c = this.ix
+    if (small && !this.shown) return                         // an empty tube says nothing on a phone
     const gx = x1 + (small ? 10 : 24), gw = small ? 8 : 12, y = v => zero - v / 100 * H
     const was = !this.shown ? null : this.stillGoing(this.head < 1 ? Math.floor(this.head * LAST) : LAST)
     const now = was !== null && this.planFalls && this.mode === 'protect' ? this.stillGoing(LAST, this.planFalls) : was, reading = now
     for (let i = 0; i <= 100; i += small ? 5 : 2) {
       const big = i % 20 === 0, at = Math.round(y(i)) + .5
       this.line(gx + gw + 3, at, gx + gw + (big ? 11 : 7), at, css(ink, big ? .75 : .35))
-      if (big && !small && (reading === null || Math.abs(at - y(reading)) > 20)) this.text(String(i), gx + gw + 16, at + 4)
+      if (big && (!small || i % 100 === 0) && (reading === null || Math.abs(at - y(reading)) > (small ? 18 : 20))) this.text(String(i), gx + gw + (small ? 13 : 16), at + 4, { size: small ? 10.5 : 12 })
     }
     c.strokeStyle = css(ink, .45); c.lineWidth = 1; c.strokeRect(gx + .5, y0 + .5, gw - 1, H)
-    if (!small) ['Of 100 years,', 'still paying', 'its bills'].forEach((s, i) => this.text(s, w - 12, zero + 20 + i * 17, { align: 'right', size: 12.5 }))
+    if (small) ['of 100', 'years'].forEach((s, i) => this.text(s, w - 4, zero + 15 + i * 13, { align: 'right', size: 10.5 }))
+    else ['Of 100 years,', 'still paying', 'its bills'].forEach((s, i) => this.text(s, w - 12, zero + 20 + i * 17, { align: 'right', size: 12.5 }))
     if (!this.shown) return
     c.fillStyle = css(ink, now > was ? .55 : 1); c.fillRect(gx, y(Math.min(was, now)), gw, zero - y(Math.min(was, now)))
     if (now > was) { c.fillStyle = css(back); c.fillRect(gx, y(now), gw, y(was) - y(now)) }
     c.fillStyle = css(danger, .85); c.fillRect(gx, y0, gw, Math.max(0, y(now) - y0 - 1.5))
     const colour = now > was ? css(back) : css(ink), at = y(now)
     c.fillStyle = colour; c.beginPath(); c.moveTo(gx + gw + 2, at); c.lineTo(gx + gw + 13, at - 6); c.lineTo(gx + gw + 13, at + 6); c.fill()
-    this.text(String(this.head >= 1 && this.said != null ? (this.mode === 'protect' || !this.planFalls ? this.said : Math.round(now)) : Math.round(now)), gx + gw + (small ? 15 : 18), at + (small ? 7 : 10), { font: 'Dial', bold: true, size: small ? 20 : 30, colour })
+    this.text(String(this.head >= 1 && this.said != null ? (this.mode === 'protect' || !this.planFalls ? this.said : ofHundred(now, 100)) : ofHundred(now, 100)), gx + gw + (small ? 15 : 18), at + (small ? 7 : 10), { font: 'Dial', bold: true, size: small ? 20 : 30, colour })
   }
 
   /** One year with its blows: the breaking set with what each blow does alone, or a single year of the ten thousand. */
@@ -316,8 +323,11 @@ export class Scope {
     const safe = s.ran_out === null, colour = safe ? css(back) : css(danger), size = small ? 11 : 13
     const styles = [[2, 4], [9, 5], [16, 4, 2, 4]]
     s.only.forEach((o, i) => this.trace(o.money, day, css(ink, .92), 1.6, styles[i]))
-    const end = Math.min(day, safe ? LAST : s.ran_out)
+    if (s.hole) this.drawHole(s, day)
+    const end = Math.min(day, safe ? LAST : s.ran_out), again = s.hole?.recovers ?? null
     this.trace(s.money, end, colour, 3.2)
+    // it goes on after the hole, in another colour: what comes back is not what ended
+    if (again !== null && day > again) this.trace(s.money, day, css(ink), 3.2, [], again)
     let row = 0, free = -1
     for (const b of s.blows) {
       if (day < b.day) continue
@@ -327,12 +337,53 @@ export class Scope {
       this.line(x, row ? y - 6 : y0 - 4, x, zero, css(ink, .7))
       free = Math.max(free, this.label(b.label, x, y, { size, align: x > x1 - 150 ? 'right' : 'left' }).right)
     }
-    const x = this.x(end), y = this.y(s.money[end])
+    const x = this.x(end), y = !safe && day >= s.ran_out ? zero : this.y(s.money[end])
     if (!small) this.drawMarks(s, day)
     this.dot(x, y, colour)
-    if (!safe && day >= s.ran_out) this.label((small ? 'Out of cash: ' : 'Runs out of cash, ') + date(s.ran_out), x, zero + (small ? 20 : 26), { colour, size: small ? 11 : 14, align: x > (this.g.x0 + x1) / 2 ? 'right' : 'left' })
+    if (!safe && day >= s.ran_out) this.label((small ? 'Out of cash: ' : 'Runs out of cash, ') + date(s.ran_out), x, s.hole ? zero - (small ? 8 : 10) : zero + (small ? 20 : 26), { colour, size: small ? 11 : 14, align: x > (this.g.x0 + x1) / 2 ? 'right' : 'left' })
     if (safe && done && s.note) this.label(s.note, this.x(s.lowest_day), this.y(s.money[s.lowest_day]) + (small ? 22 : 28), { colour, size, align: 'center' })
     if (done && s.only.length) this.drawNames(s, styles)
+  }
+  /** What is missing, under the zero line and on the same scale: the days without cash and no others, how deep, and whether it ends.
+   *  The core gives the amount on the days that matter; between two of them the edge is a straight line. */
+  drawHole({ hole, money: left }, day) {
+    if (day < hole.from) return
+    const { zero, under, small, H, x1 } = this.g, c = this.ix, over = hole.recovers === null, stop = hole.recovers ?? LAST + 1, room = under + (small ? 0 : 6)
+    const known = [...hole.knots, [hole.deepest_day, hole.deepest]].sort((a, b) => a[0] - b[0])
+    /** Between two known amounts of the same stretch, a straight line. A stretch with none is only marked: how deep it was is not known here. */
+    const depths = (from, to) => {
+      const knots = known.filter(k => k[0] >= from && k[0] <= to)
+      if (!knots.length) return () => 5
+      return t => {
+        const after = knots.findIndex(k => k[0] >= t), [q, w] = knots[after] ?? knots.at(-1), [p, v] = knots[after - 1] ?? [q, w]
+        return Math.min(room, (after < 0 || q === p ? w : v + (w - v) * (t - p) / (q - p)) / this.top * H)
+      }
+    }
+    c.fillStyle = css(danger, over ? .62 : .34); c.strokeStyle = css(danger); c.lineWidth = 1.2
+    for (let t = hole.from; t < stop && t <= day; t++) {
+      if (left[t] > 0) continue
+      const from = t
+      while (t + 1 < stop && t + 1 <= day && left[t + 1] <= 0) t++
+      let end = t
+      while (end + 1 < stop && left[end + 1] <= 0) end++
+      const deep = depths(from, end)
+      c.beginPath(); c.moveTo(this.x(from), zero)
+      for (let d = from; d <= t; d++) c.lineTo(this.x(d), zero + deep(d))
+      c.lineTo(this.x(t), zero); c.fill(); c.stroke()
+    }
+    if (day < hole.deepest_day) return
+    const right = this.x(hole.deepest_day) > (this.g.x0 + x1) / 2, words = small ? `${about(hole.deepest)} missing` : `${about(hole.deepest)} missing${over ? ', and it does not recover' : `: ${plural(hole.days, 'day')} short, then it recovers`}`
+    this.label(words, this.x(hole.deepest_day), zero + room - (small ? 3 : 8), { size: small ? 11 : 12.5, align: right ? 'right' : 'left', gap: 10 })
+  }
+  /** Three colours, three words. */
+  drawLegend() {
+    const { x1, y0, small } = this.g, plan = this.mode === 'protect' && this.planFalls
+    const words = (plan ? [['got through without it', 'without it', ink], ['saved by the plan', 'saved', back], ['still runs out', 'runs out', danger]] : [['a year that gets through', 'gets through', ink], ['its last weeks, when it runs out', 'runs out', danger]]).map(([long, brief, c]) => [small ? brief : long, css(c)])
+    const c = this.ix, size = small ? 10.5 : 12, gap = small ? 9 : 16
+    c.font = `400 ${size}px B612, sans-serif`
+    let x = x1 - 8 - words.reduce((a, [w]) => a + c.measureText(w).width + 14 + gap, -gap), y = y0 + (small ? 9 : 12)
+    c.fillStyle = css(well, .8); c.fillRect(x - 6, y - size - 2, x1 - 2 - x, size + 9)
+    for (const [word, colour] of words) { this.line(x, y - 4, x + 9, y - 4, colour, 3); this.text(word, x + 14, y, { size, colour: css(ink, .9) }); x += c.measureText(word).width + 14 + gap }
   }
   /** On the way down: when costs are cut, when the credit starts to be used and when it ends. */
   drawMarks(s, day) {
@@ -356,7 +407,11 @@ export class Scope {
   /** At the end of each line, what it is. The names push each other apart and never leave the chart. */
   drawNames(s, styles) {
     const { x1, y0, zero, small, w } = this.g
-    if (small) return
+    if (small) {                                             // on a phone the names lie on the lines, at their end
+      const ends = s.only.map(o => ({ at: this.y(o.money[LAST]) - 6, name: 'only ' + lower(o.names.slice(1).join(' ')) })).sort((a, b) => a.at - b.at)
+      ends.forEach((e, i) => { e.at = Math.max(y0 + 60, i ? Math.max(e.at, ends[i - 1].at + 17) : e.at); this.label(e.name, x1, e.at, { size: 10.5, align: 'right' }) })
+      return
+    }
     const names = s.only.map((o, i) => ({ y: this.y(o.money[LAST]), lines: o.names, dash: styles[i], colour: css(ink) }))
     if (s.ran_out === null) names.push({ y: this.y(s.money[LAST]), lines: s.names, dash: [], colour: css(back) })
     names.sort((a, b) => a.y - b.y)
@@ -376,14 +431,14 @@ export class Scope {
     const { y0, zero, under, x0, x1 } = this.g, day = this.hover, x = this.x(day), align = x > (x0 + x1) / 2 ? 'right' : 'left'
     if (this.set) {
       if (this.play < 1) return
-      const end = this.set.ran_out ?? LAST
+      const { hole, ran_out } = this.set, short = ran_out !== null && day >= (hole?.from ?? ran_out) && !(hole?.recovers != null && day >= hole.recovers)
       this.line(x, y0, x, zero, css(ink, .8))
-      if (day <= end) this.dot(x, this.y(this.set.money[day]), css(ink), 3.5)
-      this.label(`${date(day)}: ${day <= end ? money(this.set.money[day]) + ' left' : 'already out of cash'}`, x, zero - 12, { align })
+      if (!short) this.dot(x, this.y(this.set.money[day]), css(ink), 3.5)
+      this.label(`${date(day)}: ${short ? 'without cash' : money(this.set.money[day]) + ' left'}`, x, zero - 12, { align })
     } else if (this.shown && this.head >= 1) {
       const falls = this.planFalls && this.mode === 'protect' ? this.planFalls : this.falls
       this.line(x, y0, x, zero + under, css(ink, .8))
-      this.label(`${date(day)}: ${Math.round(this.stillGoing(day, falls))} of 100 still paying`, x, y0 + 14, { align })
+      this.label(`${date(day)}: ${ofHundred(this.stillGoing(day, falls), 100)} of 100 still paying`, x, y0 + 14, { align })
     } else if (this.average && !this.shown) {
       const end = this.average.ran_out ?? LAST
       this.line(x, y0, x, zero, css(ink, .8))
@@ -395,7 +450,7 @@ export class Scope {
   /** The same thing in words, for who cannot see it. */
   describe() {
     if (this.set) return this.set.text
-    if (this.shown && this.head >= 1) return `Ten thousand simulated years. ${Math.round(this.stillGoing(LAST, this.planFalls && this.mode === 'protect' ? this.planFalls : this.falls))} of 100 get through the whole year.`
+    if (this.shown && this.head >= 1) return `${count(this.lived)} simulated years. ${this.said ?? ofHundred(this.stillGoing(LAST), 100)} of 100 get through the whole year${this.planFalls && this.mode === 'protect' ? ' with the plan' : ''}.`
     if (this.average) return this.average.text + ` Money left at the start: ${money(this.average.money[0])}.`
     return plural(0, 'year')
   }

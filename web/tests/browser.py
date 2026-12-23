@@ -1,7 +1,10 @@
 """One Chrome at a time, headless and muted, with its own temporary profile."""
 import contextlib
+import os
+import pathlib
 import shutil
 import tempfile
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -10,12 +13,29 @@ SIZES = {'1366': (1366, 768), '1440': (1440, 900), '1920': (1920, 1080), 'phone'
 URL = 'http://127.0.0.1:8130/'
 
 
+LOCK = pathlib.Path(tempfile.gettempdir()) / 'stress_web_browser.lock'
+
+
+@contextlib.contextmanager
+def alone():
+    """One browser at a time, also between two programs. A lock older than ten minutes was left by one that died."""
+    while True:
+        try: os.close(os.open(LOCK, os.O_CREAT | os.O_EXCL)); break
+        except FileExistsError:
+            try:
+                if time.time() - LOCK.stat().st_mtime > 600: LOCK.unlink()
+            except FileNotFoundError: pass
+            time.sleep(1)
+    try: yield
+    finally: LOCK.unlink(missing_ok=True)
+
+
 @contextlib.contextmanager
 def page(size='1440', url=URL, scale=None, **more):
     width, height = SIZES[size]
     touch = size in ('phone', 'tablet')
     profile = tempfile.mkdtemp(prefix='stress_web_')
-    with sync_playwright() as p:
+    with alone(), sync_playwright() as p:
         context = p.chromium.launch_persistent_context(
             profile, executable_path=CHROME, headless=True, args=['--mute-audio'], viewport={'width': width, 'height': height},
             device_scale_factor=scale or (2 if size == 'phone' else 1), has_touch=touch, is_mobile=touch, **more)

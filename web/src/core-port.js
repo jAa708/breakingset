@@ -1,7 +1,9 @@
 // The only file that knows where the figures come from. The page asks here and gets the messages of core/src/types.ts.
 //
-// Three workers share one question, so that nothing waits for something slower: the years (the drawing), what breaks the
-// company, and the plans. A new question cancels the one before.
+// A question is one object, { company, context, options }, made in one place (main.js): the history of sales, the blows changed by hand
+// and the switches travel with it to every worker, or none of them could be trusted to answer about the same company.
+// Three workers share it so that nothing waits for something slower: the years (the drawing), what breaks the company, and the plans.
+// A new question cancels the one before.
 
 const CORE = new URL('../core/worker.js', import.meta.url)
 const DATA = new URL('../data/', import.meta.url)
@@ -26,6 +28,7 @@ class Line {
     return new Promise((yes, no) => { this.waiting.set(id, { yes, no, tell }); this.worker.postMessage({ ...message, id }) })
   }
 }
+const quietly = e => { if (!e.cancelled) throw e }
 
 export class Core {
   async start() {
@@ -35,69 +38,68 @@ export class Core {
 
   async readExamples() {
     const names = await fetch(new URL('examples/index.json', DATA)).then(r => r.json())
-    return Promise.all((names.examples ?? names).map(async entry => {
-      const file = typeof entry === 'string' ? entry : entry.file
-      const example = await fetch(new URL('examples/' + file, DATA)).then(r => r.json())
-      const about = { ...example.about, ...(typeof entry === 'string' ? {} : entry) }
-      return { id: file.replace(/\.json$/, ''), tab: about.tab, about, company: example.company, context: example.context, history: example.history }
+    return Promise.all(names.examples.map(async entry => {
+      const example = await fetch(new URL('examples/' + entry.file, DATA)).then(r => r.json()), about = { ...example.about, ...entry }
+      return { id: entry.file.replace(/\.json$/, ''), tab: about.tab, about, company: example.company, context: example.context, history: example.history }
     }))
   }
 
   /** The sales that real businesses lived. 1.6 MB, asked for after the first paint; every question waits for it. */
   loadSales() {
-    this.sales ??= fetch(new URL('sales/library.json', DATA)).then(r => r.text())
+    this.sales ??= fetch(new URL('sales/library.json', DATA)).then(r => { if (!r.ok) throw new Error('missing'); return r.text() })
       .then(sales => Promise.all(Object.values(this.lines).map(line => line.ask({ op: 'load', sales }))))
-      .catch(() => { this.withoutSales = true })
+      .catch(() => { this.sales = null })                    // the core falls back on a formula and `settings.sales_from` says so
     return this.sales
   }
+  stop() { this.turn = (this.turn ?? 0) + 1; return this.turn }
 
   /** The whole test. `tell` gets the parts as they are ready. */
-  async run(company, context, options, tell) {
-    const turn = this.turn = (this.turn ?? 0) + 1
+  async run(question, tell) {
+    const turn = this.stop(), mine = () => turn === this.turn
     await this.loadSales()
-    if (turn !== this.turn) return
-    // Blows found by the AI are tried in the triangle; only those the person accepted are counted in the years and in the plans.
-    const { extra_blows = [], accepted = [], ...rest } = options
-    const taken = extra_blows.filter(b => accepted.includes(b.id)), others = extra_blows.filter(b => !accepted.includes(b.id))
-    const part = (line, parts, own) => this.lines[line].ask({ op: 'run', company, context, options: { ...rest, extra_blows: parts.includes('blows') ? [...taken, ...others] : taken, parts } },
-      p => { if (turn === this.turn && own.includes(p.kind)) tell(p, line) }).catch(e => { if (!e.cancelled) throw e })
+    if (!mine()) return
+    const part = (line, parts, own) => this.lines[line].ask({ op: 'run', ...ask(question, { parts }) }, p => { if (mine() && own.includes(p.kind)) tell(p) }).catch(quietly)
     await Promise.all([
-      part('years', ['average', 'years'], ['start', 'average', 'years-chunk', 'years']),
-      part('blows', ['blows'], ['start', 'blows']).then(() => part('blows', ['why'], ['why'])),
-      part('plans', ['years', 'plans'], ['plans-working', 'plans'])
+      part('years', ['average', 'years', 'range'], ['start', 'average', 'years-chunk', 'years', 'range']),
+      part('blows', ['blows', 'why'], ['blows', 'counts', 'why']),
+      part('plans', ['plans'], ['plans-working', 'plans'])
     ])
   }
 
-  /** Only the triangle, with the blows of the AI in it. */
-  again(company, context, { extra_blows = [], accepted = [], ...rest }, tell) {
-    const order = [...extra_blows.filter(b => accepted.includes(b.id)), ...extra_blows.filter(b => !accepted.includes(b.id))]
-    return this.lines.blows.ask({ op: 'run', company, context, options: { ...rest, extra_blows: order, parts: ['blows'] } }, tell).catch(e => { if (!e.cancelled) throw e })
+  /** The blows that the AI proposed, tried apart: they never touch what was found without them. */
+  async proposed(question, extra_blows) {
+    const out = {}
+    await this.lines.blows.ask({ op: 'run', ...ask(question, { parts: ['blows'], extra_blows }) }, p => { if (p.kind === 'start') out.library = p.library; if (p.kind === 'blows') out.blows = p.blows }).catch(quietly)
+    return out.blows ? out : null
   }
 
-  /** The same set of blows with a plan in place. */
-  withPlan(company, context, { extra_blows = [], accepted = [], ...rest }, set, plan) {
-    const order = [...extra_blows.filter(b => accepted.includes(b.id)), ...extra_blows.filter(b => !accepted.includes(b.id))]
-    return this.lines.blows.ask({ op: 'set', company, context, options: { ...rest, extra_blows: order }, events: set.events.map(({ blow, day }) => ({ blow, day })), plan: plan.items.map(({ protection, level }) => ({ protection, level })) })
+  /** One set of blows, on its days, with a plan in place or without it. */
+  oneSet(question, events, plan) {
+    return this.lines.blows.ask({ op: 'set', ...ask(question), events: events.map(({ blow, day }) => ({ blow, day })), plan: plan?.items.map(({ protection, level }) => ({ protection, level })) })
+      .then(set => ({ ...set, ran_out: set.ran_out >= 0 ? set.ran_out : null }))
   }
 
   /** While a number is being dragged: the average year and a few hundred years. */
-  async quick(company, context, options, tell, parts = ['average', 'years']) {
-    const turn = this.turn = (this.turn ?? 0) + 1
+  async quick(question, tell) {
+    const turn = this.stop()
     await this.loadSales()
     if (turn !== this.turn) return
-    return this.lines.years.ask({ op: 'run', company, context, options: { ...options, extra_blows: (options.extra_blows ?? []).filter(b => options.accepted?.includes(b.id)), accepted: undefined, parts, years: 600 } }, p => { if (turn === this.turn) tell(p) }).catch(() => {})
+    return this.lines.years.ask({ op: 'run', ...ask(question, { parts: ['average', 'years'], years: 600 }) }, p => { if (turn === this.turn) tell(p) }).catch(() => {})
   }
 
-  /** The average year alone: what the chart shows before anybody presses the button. */
-  average(company, context, options = {}) {
+  /** The average year alone, and what the core filled in: what the page shows before anybody presses the button. */
+  average(question) {
     return new Promise((yes, no) => {
-      this.lines.years.ask({ op: 'run', company, context, options: { edits: options.edits, parts: ['average'] } }, p => { if (p.kind === 'average') yes(p.average) }).catch(no)
+      let start
+      this.lines.years.ask({ op: 'run', ...ask(question, { parts: ['average'] }) }, p => { if (p.kind === 'start') start = p; if (p.kind === 'average') yes({ start, average: p.average }) }).then(() => no(new Error('No average year')), no)
     })
   }
 }
+const ask = ({ company, context, options }, more = {}) => ({ company, context, options: { ...options, ...more } })
 
 /** The facts that a letter may use, made by the core from the result on screen. */
 export async function factsOf(app, plan) {
-  const r = { company: app.company, context: app.context, ...app.result }
-  try { return (await import('../core/facts.js')).facts(r, plan) } catch { return [{ id: 'COMPANY', text: 'name of the company', value: app.company.name }] }
+  const filled = app.run.filled.filter(f => f.field.startsWith('context.')).map(f => [f.field.slice(8), f.value])          // the core sends back the company whole; of the context, only what it filled in
+  const r = { ...app.result, company: app.run.company, context: { ...Object.fromEntries(filled), ...app.context } }
+  return (await import('../core/facts.js')).facts(r, plan)
 }

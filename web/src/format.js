@@ -5,12 +5,13 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', '
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 const STARTS = LENGTHS.reduce((all, n) => [...all, all.at(-1) + n], [0])
 
-let currency = 'USD', symbol = '$', startDay = 0
+let currency = '', symbol = '', startDay = 0
 
-/** The company decides the currency and the day of the year on which day 0 falls. */
+/** The company decides the currency and the day of the year on which day 0 falls. With no currency, no sign: never one that nobody gave. */
 export function setUnits(company) {
-  currency = /^[A-Z]{3}$/.test(company.currency) ? company.currency : 'USD'
+  currency = /^[A-Z]{3}$/.test(company.currency ?? '') ? company.currency : ''
   startDay = company.start_day ?? 0
+  if (!currency) { symbol = ''; return }
   try {
     symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
       .formatToParts(1).find(p => p.type === 'currency').value
@@ -20,16 +21,19 @@ export function setUnits(company) {
 
 /** «Mexican pesos», or the code when the browser does not know its name. */
 export function currencyName() {
+  if (!currency) return 'a currency that is not known yet'
   try { return new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'name' }).formatToParts(2).find(p => p.type === 'currency').value } catch { return currency }
 }
 export const count = n => Math.round(n).toLocaleString('en-US')
 export const money = v => (v < 0 ? '−' : '') + symbol + count(Math.abs(v))
 
-/** A figure for a sentence: two or three digits that matter, never a false precision. */
+/** A figure that we worked out: four digits that matter. */
+export const rounded = v => { const step = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, Math.abs(v)))) - 3); return money(Math.round(v / step) * step) }
+/** A figure for a sentence: three digits that matter, the same rule as the sentences of the core, so that one sum is never told in two ways. */
 export function about(v) {
   const size = Math.abs(v)
-  if (size < 1) return money(0)
-  const step = 10 ** Math.max(0, Math.floor(Math.log10(size)) - (size >= 10 ** Math.floor(Math.log10(size)) * 2 ? 1 : 2))
+  if (size < 1000) return money(v)
+  const step = 10 ** (Math.floor(Math.log10(size)) - 2)
   return money(Math.round(v / step) * step)
 }
 
@@ -40,16 +44,13 @@ export function large(v) {
   return symbol + +n.toFixed(n < 10 ? 2 : 1) + (Math.abs(v) >= 1e9 ? 'B' : 'M')
 }
 
-/** A price is never told without the money that has to be borrowed and kept apart for it. */
-export const priceOf = plan => money(plan.price) + (plan.sets_apart > 1 ? `, and ${about(plan.sets_apart)} borrowed and kept apart` : '')
-
 /** For the scale of the chart. A long code of currency goes in its title, not in every figure. */
 export function short(v) {
   const size = Math.abs(v)
   const [n, unit] = size >= 1e9 ? [v / 1e9, 'B'] : size >= 1e6 ? [v / 1e6, 'M'] : size >= 1e3 ? [v / 1e3, 'k'] : [v, '']
   return (symbol.length > 2 ? '' : symbol) + (Number.isInteger(n) ? n : n.toFixed(1)) + unit
 }
-export const unitNote = () => (symbol.length > 2 ? `, in ${currency}` : '')
+export const unitNote = () => (symbol.length > 2 && currency ? `, in ${currency}` : '')
 
 export const percent = v => {
   const p = v * 100
@@ -66,6 +67,7 @@ export function dateOf(day) {
   while (STARTS[m] > d) m--
   return { month: m, day: d - STARTS[m] + 1 }
 }
+export const monthOfDay = day => dateOf(day).month
 export const date = day => { const d = dateOf(day); return `${d.day} ${MONTHS[d.month]}` }
 export const shortDate = day => { const d = dateOf(day); return `${d.day} ${MONTHS[d.month].slice(0, 3)}` }
 
