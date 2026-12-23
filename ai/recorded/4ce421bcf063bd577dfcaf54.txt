@@ -1,8 +1,0 @@
-Estimado Harbour Hotel:
-
-Le escribimos para solicitarle amablemente que considere reducir su plazo de pago actual de {{DAYS_NOW}} días a {{DAYS_WANTED}} días. Como compensación por este ajuste, estamos encantados de ofrecerle un descuento del {{DISCOUNT}} en sus facturas. Creemos que esta medida puede resultar beneficiosa para ambas partes.
-
-Quedamos a su disposición para cualquier consulta al respecto.
-
-Atentamente,
-{{COMPANY}}

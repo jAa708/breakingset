@@ -1,8 +1,0 @@
-Estimados Osk Chemicals:
-
-Les escribo en nombre de Pinfold Lamps para solicitar una modificación en las condiciones de pago. Actualmente abonamos nuestras facturas en {{SUPPLIER_DAYS_NOW}} días, y nos gustaría pedirles que ese plazo se amplíe a {{SUPPLIER_DAYS_WANTED}} días. Nuestras compras mensuales ascienden a {{BOUGHT}}, y este ajuste nos permitiría organizar mejor nuestro flujo de caja sin interrumpir la continuidad de nuestros pedidos.
-
-Quedamos a su disposición para revisar cualquier condición que consideren necesaria y agradecemos de antemano su comprensión.
-
-Saludos cordiales,
-{{COMPANY}}

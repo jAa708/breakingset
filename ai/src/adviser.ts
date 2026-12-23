@@ -7,7 +7,7 @@ import { PROMPTS } from './prompts.ts';
 import { ProviderError } from './providers.ts';
 import { LANGUAGE } from './interviewer.ts';
 import { wrongMeaning } from './meaning.ts';
-import type { Lang, Message, Provider } from './types.ts';
+import type { Draft, Lang, Message, Provider } from './types.ts';
 
 export type { Fact } from './number-rule.ts';
 export type LetterId = 'bank_credit_line' | 'customer_shorter_terms' | 'second_supplier' | 'insurance_quote' | 'landlord_terms' | 'supplier_longer_terms';
@@ -111,8 +111,16 @@ function ofHundred(value: string, lang: Lang): string {
   return lang === 'hi' ? `${m[2]} \u092e\u0947\u0902 \u0938\u0947 ${m[1]}` : `${m[1]} ${{ es: 'de', pt: 'de', fr: 'sur', de: 'von' }[lang]} ${m[2]}`;
 }
 
+const ARTICLE = /^(?:the|a|an|our|my|el|la|los|las|un|una|mi|nuestr[oa]|o|os|as|um|uma|le|les|une|notre|mon|ma|der|die|das|ein|eine|unser|unsere|mein|meine) /i;
+/** What each supplier sells, by its id in the Company: the page puts it in `context.buys`, and core makes the fact INPUT of it. */
+export function buysOf(draft: Draft, company: { suppliers: { id: string; name: string }[] }): Record<string, string> {
+  return Object.fromEntries(company.suppliers.flatMap((s) => { const what = draft.suppliers.find((d) => d.name === s.name)?.what; return what ? [[s.id, what]] : []; }));
+}
+
 /** A letter that asks for more time cannot ask for fewer days: terms that point the wrong way are left out. */
-function sane(task: TaskId, facts: Fact[]): Fact[] {
+function sane(task: TaskId, all: Fact[]): Fact[] {
+  // «The butcher» describes somebody, it is not a name to greet with
+  const facts = all.filter((f) => !((f.id === 'CUSTOMER' || f.id === 'SUPPLIER') && ARTICLE.test(f.value)));
   const days = (id: string) => Number(/\d+/.exec(facts.find((f) => f.id === id)?.value ?? '')?.[0] ?? NaN);
   if (task === 'supplier_longer_terms' && days('SUPPLIER_DAYS_WANTED') <= days('SUPPLIER_DAYS_NOW')) return facts.filter((f) => f.id !== 'SUPPLIER_DAYS_WANTED');
   if (task === 'customer_shorter_terms' && days('DAYS_WANTED') >= days('DAYS_NOW')) return facts.filter((f) => f.id !== 'DAYS_WANTED');
@@ -123,7 +131,9 @@ function sane(task: TaskId, facts: Fact[]): Fact[] {
 export function byHand(task: TaskId, facts: Fact[], lang: Lang = 'en'): Filled {
   const ids = new Set(facts.map((f) => f.id));
   const lines = task === 'summary' ? SUMMARY[lang] : (LETTERS[lang] ?? LETTERS.en!)[task];
-  const text = lines.map((l) => l.split(' ~ ').filter((s) => [...s.matchAll(/\{\{(\w+)\}\}/g)].every((m) => ids.has(m[1]))).join(' ')).filter((l) => l !== '');
+  // without a name, the greeting that serves for anybody
+  const greeting = task !== 'summary' && lines[0].includes('{{') && !ids.has(/\{\{(\w+)\}\}/.exec(lines[0])![1]) ? [(LETTERS[lang] ?? LETTERS.en!).second_supplier[0], ...lines.slice(1)] : lines;
+  const text = greeting.map((l) => l.split(' ~ ').filter((s) => [...s.matchAll(/\{\{(\w+)\}\}/g)].every((m) => ids.has(m[1]))).join(' ')).filter((l) => l !== '');
   return fill(text.join(task === 'summary' ? ' ' : '\n\n'), facts);
 }
 

@@ -1,0 +1,11 @@
+Madame, Monsieur,
+
+Nous vous écrivons au sujet de notre entreprise, Pinfold Lamps. Dans les simulations que nous avons menées, notre société traverse {{S1}} années simulées dans sa situation actuelle. Avec la mise en place d'une ligne de crédit, elle traverserait {{S4}} années simulées.
+
+Nous ne sollicitons pas cette ligne dans l'immédiat, mais nous souhaitons qu'elle soit convenue dès maintenant, afin qu'elle soit disponible si notre besoin changeait. Le montant que nous demandons est de {{LIMIT}}.
+
+Nous restons à votre disposition pour échanger sur cette demande et vous remercions de l'attention que vous porterez à notre requête.
+
+Veuillez agréer, Madame, Monsieur, nos salutations distinguées.
+
+Pinfold Lamps

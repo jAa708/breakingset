@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { advise, byHand, checkText, FACT_MEANING, LETTER_LANGS, type LetterId, type TaskId } from '../src/adviser.ts';
+import { advise, buysOf, byHand, checkText, FACT_MEANING, LETTER_LANGS, type LetterId, type TaskId } from '../src/adviser.ts';
 import { forbiddenClaims } from '../src/claims.ts';
 import { QUESTIONS } from '../src/interviewer.ts';
 import { wrongMeaning } from '../src/meaning.ts';
 import { fill, numberRule, type Fact } from '../src/number-rule.ts';
 import { noAI, ProviderError } from '../src/providers.ts';
-import type { Lang, Message, Provider } from '../src/types.ts';
+import { emptyDraft, type Lang, type Message, type Provider } from '../src/types.ts';
 import { scripted } from './helpers.ts';
 
 const FACTS: Fact[] = [
@@ -136,4 +136,15 @@ test('a text that slips into English in the middle of another language is refuse
   assert.ok(checkText('Lo que más frequently la deja sin caja, {{S1}}.', FACTS, 'es', 'summary').some((b) => b.what === 'other-language'));
   assert.deepEqual(checkText('Tal como está hoy, tu empresa supera {{S1}} años simulados.', FACTS, 'es', 'summary'), []);
   assert.ok((await advise('summary', FACTS, noAI(), 'es')).text.includes('62 de 100')); assert.ok((await advise('summary', FACTS, noAI(), 'fr')).text.includes('62 sur 100')); assert.ok((await advise('summary', FACTS, noAI(), 'hi')).text.includes('100 में से 62'));
+});
+test('«The butcher» is not a name to greet with', async () => {
+  for (const [lang, name, hello] of [['en', 'The butcher', 'Dear Sir or Madam,'], ['es', 'El carnicero', 'Buenos días:'], ['fr', 'Le boucher', 'Madame, Monsieur,'], ['de', 'Der Metzger', 'Sehr geehrte Damen und Herren,']] as [Lang, string, string][]) {
+    const t = (await advise('supplier_longer_terms', [{ id: 'SUPPLIER', text: '', value: name }], noAI(), lang)).text;
+    assert.ok(t.startsWith(hello) && !t.includes(name), t.slice(0, 60));
+  }
+  assert.ok((await advise('supplier_longer_terms', [{ id: 'SUPPLIER', text: '', value: 'North Mill' }], noAI())).text.startsWith('Dear North Mill,'));
+});
+test('what each supplier sells goes to the context by its id', () => {
+  const n = { v: 1, unit: 'month' as const, quote: '1' };
+  assert.deepEqual(buysOf({ ...emptyDraft(), suppliers: [{ name: 'North Mill', what: 'flour', amount: n }, { name: 'Ice Co', amount: n }] }, { suppliers: [{ id: 's1', name: 'North Mill' }, { id: 's2', name: 'Ice Co' }, { id: 'rest', name: 'Other suppliers' }] }), { s1: 'flour' });
 });

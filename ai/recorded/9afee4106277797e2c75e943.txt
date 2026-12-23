@@ -1,8 +1,0 @@
-Estimado equipo bancario:
-
-Les escribo para solicitar una línea de crédito de {{LIMIT}}, acordada ahora mientras nuestra empresa no la necesita. Hoy, {{COMPANY}} atraviesa {{S1}} años simulados con su situación actual. Con una línea de crédito disponible, la empresa alcanzaría {{S4}} años simulados. Preferimos tener este respaldo negociado con calma, antes de que surja cualquier urgencia.
-
-Quedo a su disposición para revisar los detalles.
-
-Saludos cordiales,
-{{COMPANY}}

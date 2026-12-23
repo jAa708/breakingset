@@ -1,9 +1,0 @@
-Dear Harbour Hotel,
-
-We value your continued business and would like to propose a change to our current payment terms. At present, invoices are settled within {{DAYS_NOW}} days. We are asking customers to move to {{DAYS_WANTED}} days, and in return we are pleased to offer a {{DISCOUNT}} discount on your invoices when you pay within that shorter period.
-
-We believe this arrangement works well for both sides and would appreciate your agreement to the new terms. Please let us know if you have any questions.
-
-Kind regards,
-
-{{COMPANY}}

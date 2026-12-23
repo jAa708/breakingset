@@ -24,7 +24,7 @@ export {
 } from './draft-to-company.ts';
 export { effects, nextField, nextQuestion, readAnswer, withAnswer, goodQuestion, QUESTIONS, MAX_QUESTIONS, MIN_EFFECT, type Effect, type Question, type AskState } from './interviewer.ts';
 export { adversary, checkProposal, toExtraBlow, toEvent, rangeOf, judge, weigh, LABEL, type AdversaryOptions, type AdversaryResult, type ExtraBlow, type Found, type Proposal } from './adversary.ts';
-export { advise, byHand, checkText, FACT_MEANING, LETTER_LANGS, type Advice, type LetterId, type TaskId } from './adviser.ts';
+export { advise, buysOf, byHand, checkText, FACT_MEANING, LETTER_LANGS, type Advice, type LetterId, type TaskId } from './adviser.ts';
 export { numberRule, fill, type Fact, type Filled, type Breach } from './number-rule.ts';
 export { ANSWER_TOKENS, messagesOf, type Job, type JobName } from './jobs.ts';
 export { browserModel, hosted, ownKey, noAI, chain, ProviderError, type Chain, type PortLike } from './providers.ts';
