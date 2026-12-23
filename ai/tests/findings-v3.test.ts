@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { adversary, advise, buildCompany, emptyDraft, read, readAnswer, tableSource, toEvents, toExtraBlows, wordsSource, type BuildOptions, type Draft, type Fact, type Lang, type ReadResult, type Source } from '../src/index.ts';
 import { checkProposal, viewOf, type Proposal } from '../src/adversary.ts';
 import { numberRule } from '../src/number-rule.ts';
-import { fakeEngine, LIBRARY, scripted, SECTORS_FILE } from './helpers.ts';
+import { engineOf, LIBRARY, scripted, SECTORS_FILE } from './helpers.ts';
 
 const num = (v: number, unit: any, quote: string, cell?: string) => ({ v, unit, quote, ...(cell ? { cell } : {}) });
 const model = (raw: unknown) => ({ id: 'stub', where: 'this-computer' as const, says: '', ask: async () => (typeof raw === 'string' ? raw : JSON.stringify(raw)) });
@@ -157,5 +157,5 @@ test('47: the sales that an event stops are worked out once, for its own target,
     const p = judged(type, target, story); assert.ok(!('reason' in p), `${type}: ${JSON.stringify(p)}`);
     const run = toEvents(p, 0, b.company, context, library)[0], kept = toExtraBlows(p, library)[0]; assert.equal(run.type, type); assert.equal(run.share, share, type); assert.equal(kept.share, share, `${type}: the accepted one stops the same sales`); assert.equal(kept.target, run.target);
   }
-  assert.ok((await adversary(b.company, context, fakeEngine, scripted('[]'), { rounds: 1 })).rounds === 1);
+  assert.ok((await adversary(b.company, context, engineOf(b.company, context), scripted('[]'), { rounds: 1 })).rounds === 1);
 });

@@ -8,7 +8,7 @@ You receive the business, the kinds of event with the range of each one, and a l
    Pairs that make sense: a supplier that asks more or cannot deliver, and a customer that buys less because of it; a product that comes back with a claim, and a customer that buys less; a customer that buys less and also pays late; two customers hit by the same cause; premises that close, and a customer that buys less afterwards.
    Pairs that do not: extra shifts or extra wages for a business that has less work; twice the same loss.
 3. `size` and `days`: the worst that this cause has really brought to somebody in the trade, inside the range of the kind of event. The engine then looks for how little of it is enough. `later` = days between the first event and the second, 0 if they come together.
-4. `month`: 1 to 12 when the idea belongs to a month, otherwise null.
+4. `month`: 1 to 12 when the idea belongs to a month, otherwise null. The engine chooses the worst day of the year by itself. Name a month, a season or a holiday only when the thing cannot happen at another time: the idea is refused if the worst day falls outside it.
 
 # Rules
 - `target`: a label (C1, S1, CH1) when the event is about one of them, otherwise null. demand_fall with a label is that customer buying less for a time; with null, all the sales fall.

@@ -258,9 +258,10 @@ export function shareOf(x: Context, type: EventType, target: string | null, give
   const typical = () => LIBRARY.find((e) => e.engine === type)?.share?.typical ?? 0, one = (v: number) => Math.min(1, Math.max(0, v))
   switch (type) {
     case 'channel_closed': return one((x.channels ?? []).find((a) => a.id === target)?.share ?? given ?? 0)
-    case 'cyberattack': return one(given ?? x.systems_share ?? typical())
-    case 'key_person': return one(given ?? x.key_person_share ?? typical())
-    case 'premises_stop': return one(given ?? x.premises_share ?? typical())
+    // what the company said is also the most: what does not depend on its computers does not stop with them
+    case 'cyberattack': return one(Math.min(given ?? x.systems_share ?? typical(), x.systems_share ?? 1))
+    case 'key_person': return one(Math.min(given ?? x.key_person_share ?? typical(), x.key_person_share ?? 1))
+    case 'premises_stop': return one(Math.min(given ?? x.premises_share ?? typical(), x.premises_share ?? 1))
     default: return 0
   }
 }

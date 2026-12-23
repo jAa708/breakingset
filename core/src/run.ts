@@ -1,7 +1,7 @@
 // runStressTest: everything the page shows, each part as soon as it is ready. The contract is types.ts.
 
 import type {
-  AverageYear, BlowAlone, BlowInfo, BlowsNeeded, BreakingSet, Bridge, Company, Context, Counts, ExampleYear, Filled, Hole, KeptApart, LeftOut, Options, PairCell, Part, Plan, PlanItem, PlayedBlow, Plans, Progress, ProtectionInfo, RandomYears, Range, Sensitivity, Settings, StressResult, Why, YearsChunk,
+  AverageYear, BlowAlone, BlowInfo, BlowsNeeded, BreakingSet, Bridge, Company, Context, Counts, ExampleYear, Filled, Hole, KeptApart, LeftOut, Options, PairCell, Part, Plan, PlanItem, PlayedBlow, Plans, Progress, ProtectionInfo, RandomYears, Range, Sensitivity, Settings, StressResult, Why, YearsChunk, ExtraBlow,
 } from './types.ts'
 import { CancelledError } from './types.ts'
 import { validateCompany } from '../../engine/src/types.ts'
@@ -51,6 +51,12 @@ export function open(company: Company, context: Context = {}, options: Options =
     sales_from: paths.from, sales_note: paths.note, start_date: dateOf(c.start_day, 0), size: sizeClass(x), region: regionOf(c, x),
   }
   return { given: { company, context }, company: c, context: x, filled, options, state: start(c, rows, o.trend ?? 0, x.equipment_year ?? 0), rows, infos, left_out, paths, settings, names: rows.map((_, i) => infos[i].proposed_by_ai ? infos[i].name : undefined) }
+}
+
+/** The same company with one more accepted blow, last in the library as when the page adds it. The rest is not worked out again. */
+export function withBlow(k: Case, blow: ExtraBlow): Case {
+  const options = { ...k.options, extra_blows: [...(k.options.extra_blows ?? []).filter((b) => b.id !== blow.id), blow] }, { rows, infos, left_out } = aim(k.company, k.context, options, k.paths.fall)
+  return { ...k, options, state: start(k.company, rows, options.trend ?? 0, k.context.equipment_year ?? 0), rows, infos, left_out, names: rows.map((_, i) => infos[i].proposed_by_ai ? infos[i].name : undefined) }
 }
 
 const lowest = (m: Float32Array): [number, number] => { let k = 0; for (let t = 1; t < m.length; t++) if (m[t] < m[k]) k = t; return [m[k], k] }

@@ -1,7 +1,7 @@
 // A tiny engine, only to test the AI library: cash runs day by day with money in and out spread evenly.
 // It is not the engine of the product and its figures mean nothing.
 import { readFileSync } from 'node:fs';
-import type { AimedBlow, Company, CompanyContext, EnginePort, Event, LibraryBlow, SimResult } from '../src/engine-port.ts';
+import type { AimedBlow, Company, CompanyContext, EnginePort, Event, ExtraBlow, Judged, LibraryBlow, SimResult, WorstYear } from '../src/engine-port.ts';
 import type { SectorsFile } from '../src/draft-to-company.ts';
 import type { AskOptions, Message, Provider } from '../src/types.ts';
 
@@ -51,9 +51,30 @@ export function blows(c: Company, x: CompanyContext): AimedBlow[] {
   return out;
 }
 
+// The search of core in small, for a company fixed beforehand: every 30 days, and the other blow up to 90 days before or after.
+const DAYS = Array.from({ length: 12 }, (_, i) => 30 * i), worst = (all: (SimResult & { day: number })[]): WorstYear => { const b = all.reduce((x, y) => ((y.broke ?? 999) < (x.broke ?? 999) || (y.broke === x.broke && y.min_room < x.min_room) ? y : x)); return { day: b.day, ran_out: b.broke, min_room: b.min_room, min_room_day: b.min_room_day }; };
+/** An engine for one company, as core's port is. `dates`: the only days on which a proposal can start, to choose the worst one in a test. */
+export function engineOf(c: Company, x: CompanyContext, dates = DAYS): EnginePort {
+  const alone = blows(c, x).map((b) => ({ b, y: worst(DAYS.map((day) => ({ ...simulate(c, [{ ...b.event, day }]), day }))) })), none = simulate(c, []);
+  const events = (all: ExtraBlow[], later: number, day: number): Event[] => all.map((e, i) => ({ type: e.type, target: e.target, day: day + (i ? later : 0), size: e.size.bad, duration: e.duration.bad, share: e.share ?? 0 }));
+  return {
+    library: LIBRARY, simulate, blows, survival: fakeEngine.survival, singles: () => alone.map(({ b, y }) => ({ id: b.id, ...y })),
+    judge(all, later, only): Judged {
+      const me = worst(dates.map((day) => ({ ...simulate(c, events(all, later, day)), day })));
+      return {
+        without: { ran_out: none.broke, min_room: none.min_room, min_room_day: none.min_room_day }, alone: me,
+        with_each: none.broke !== null || me.ran_out !== null || only === null ? [] : alone.filter(({ b, y }) => y.ran_out === null && (only === undefined || b.id === only))
+          .map(({ b }) => ({ ...worst(dates.flatMap((day) => [-90, -60, -30, 0, 30, 60, 90].filter((g) => day + g >= 0).map((g) => ({ ...simulate(c, [...events(all, later, day), { ...b.event, day: day + g }]), day })))), id: b.id, name: b.name, type: b.event.type, target: b.event.target, yearly: b.yearly })),
+      };
+    },
+  };
+}
+
 /** Survival = share of a fixed grid of shocks to sales that the company gets through. No luck involved. */
 export const fakeEngine: EnginePort = {
   library: LIBRARY, simulate, blows,
+  // the referee needs to know the company: see engineOf()
+  judge() { throw new Error('use engineOf(company, context)'); }, singles() { throw new Error('use engineOf(company, context)'); },
   survival(c, x) {
     let ok = 0, n = 0;
     for (let f = 0; f <= 0.5; f += 0.05) for (const b of [null, ...blows(c, x)]) {

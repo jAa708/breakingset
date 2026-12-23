@@ -64,7 +64,7 @@ A reader of another family of models read commit 8716635 blind and left 71 findi
 | 35 | Wages of 33%, 56% and 11% were refused: in binary they add up to a hair over one | The sum is allowed 1 + 1e-9, each part is not (`engine/tests/good_inputs.json`) |
 | 36 (D10) | Sales could fall by 200% | Shares, cuts and falls stop at 100% in the core, and the engine refuses more |
 | 37 (D10) | An edit of how often sales fall changed nothing | It is read off the sales. `per_year_from: 'sales'` tells the page to show it without an editor |
-| 38 (D6) | Pairs that break on dates between the ones tried were said to get through | Each blow on 36 days. Pairs on the calendar and then on the dates around their worst ones. What is not found is said as «on the dates tried» |
+| 38 (D6) | Pairs that break on dates between the ones tried were said to get through | Each blow on 37 days: every 15 and every payday. Pairs on the calendar and then on the dates around their worst ones. What is not found is said as «on the dates tried» |
 | 41 (D9) | «Weak sales» of a company that runs short with normal ones | `why.own`, and «this company runs short in a normal year» |
 | 44 | Infinite days of bills | `cash_days` is null when there are no bills |
 | 45 (D14) | Shares were shown as typed | They leave `complete()` adding up to one |
@@ -81,6 +81,7 @@ A reader of another family of models read commit 8716635 blind and left 71 findi
 - Two starts that leave the same room were told apart by the last bit, and once that hid the size that breaks a company (found by the author of the Python engine; ENGINE_SPEC 13.8).
 - «No protection of the list gets more years through» was said of a company that one of them helps, at more than the plans go up to. The ceiling, 2.5% of sales, is now said.
 - The slider of the cleaning company had two steps that print as £27,000. Two steps that print the same price are one now: the one that gets more years through or, if they tie, the cheaper. The company as it is today and the first step of the advice always stay. A measure that is only in a step taken out is judged on its own (core-v2.3.1).
+- The referee of the AI had a calendar of its own, so an idea could run out on one date in its sentence and on another when its year was played (the haulier: 27 September and 27 October). `port.judge()` now takes the idea in as if it had been accepted and asks the same functions as the triangle, `single` and `pairOf` of `sets.ts`. Tested on every recorded idea of the six examples.
 
 **Left as it is, and said**
 - The last step of the slider is the best we found up to that price, by a search on a sample, and there can be another one above it. With the reserve of the owners added, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure on the screen is the same.

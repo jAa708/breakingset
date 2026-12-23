@@ -7,7 +7,7 @@ import { inside, isPlural, manyDo, namesSomebody, overlap, saysHowLong, stems, s
 import { draftToCompany } from '../src/draft-to-company.ts';
 import { noAI } from '../src/providers.ts';
 import { emptyDraft } from '../src/types.ts';
-import { fakeEngine, LIBRARY, scripted, SECTORS_FILE } from './helpers.ts';
+import { engineOf, LIBRARY, scripted, SECTORS_FILE } from './helpers.ts';
 
 const num = (v: number, unit: any) => ({ v, unit, quote: String(v) });
 const built = draftToCompany({
@@ -84,9 +84,9 @@ test('a supplier only brings what it sells', () => {
 // ---- what is run and what is said ---------------------------------------------------------------------------------------
 
 test('the first sentence is written by code from what is run, with both events and their distance', () => {
-  const p = ok({ ...WET, story: WET.story + ' of October' });
+  const p = ok({ ...WET, story: 'Hail in October spoils the wheat, so S1 asks more for its flour and C1 buys fewer loaves for its breakfasts' });
   assert.equal(p.fact.text, 'In October, what you buy from North Mill gets 20 % dearer for 4 months, and 30 days later Harbour Hotel buys 40 % less for 3 months.');
-  assert.equal(p.story.text, 'A wet summer spoils the wheat, so North Mill asks more for its flour and Harbour Hotel buys fewer loaves for its breakfasts of October.');
+  assert.equal(p.story.text, 'Hail in October spoils the wheat, so North Mill asks more for its flour and Harbour Hotel buys fewer loaves for its breakfasts.');
   assert.equal(p.why, 'Bakers remember every wet harvest'); assert.equal(p.story_by, 'model');
   assert.equal(ok({ ...WET, later: 0 }).fact.text, 'What you buy from North Mill gets 20 % dearer for 4 months and, at the same time, Harbour Hotel buys 40 % less for 3 months.');
   assert.equal(ok({ ...WET, month: 2, story: WET.story.replace('A wet summer', 'A wet August') }).month, 8, 'the month of the story is the one that counts'); assert.equal(ok({ ...WET, month: 10 }).month, null, 'a month that nobody reads does not tie the engine');
@@ -132,14 +132,14 @@ test('an accepted proposal becomes one blow of the library for each event', () =
 // ---- the engine judges ---------------------------------------------------------------------------------------------------
 
 test('both events are judged as one, and what is shown is the smallest version that is enough', async () => {
-  const model = scripted(IDEAS, round(WET)), r = await adversary(company, context, fakeEngine, model, { rounds: 1 });
+  const model = scripted(IDEAS, round(WET)), r = await adversary(company, context, engineOf(company, context), model, { rounds: 1 });
   assert.equal(r.label, LABEL); assert.equal(r.in_survival, false); assert.equal(r.rounds, 1); assert.equal(r.judged.length, 1); assert.equal(model.asked.length, 2, 'ideas first, events after');
   const f = r.found[0]; assert.ok(f.lethal && f.needed !== null, 'with this little cash it must be enough');
   assert.equal(f.alone.broke !== null, f.lethal.with.length === 0);
   if (f.needed < 1) { assert.ok(f.proposal.events[0].said < 0.2); assert.match(f.proposal.fact.text, new RegExp(`${Math.round(f.proposal.events[0].said * 100)} %`), 'the sentence says the smaller one'); }
 });
 test('when none leaves it without cash, only the one that came closest is given, with what was left', async () => {
-  const r = await adversary({ ...company, cash: 1e9 }, context, fakeEngine, scripted(IDEAS, round(WET, { ...WORKS, story: 'The harbour closes for a regatta, so C2 cancels its bread', events: [less('C2', 0.2, 20)] })), { rounds: 1 });
+  const r = await adversary({ ...company, cash: 1e9 }, context, engineOf({ ...company, cash: 1e9 }, context), scripted(IDEAS, round(WET, { ...WORKS, story: 'The harbour closes for a regatta, so C2 cancels its bread', events: [less('C2', 0.2, 20)] })), { rounds: 1 });
   assert.equal(r.reached, false); assert.equal(r.judged.length, 2); assert.equal(r.found.length, 1); assert.equal(r.found[0].proposal.events.length, 2); assert.ok(r.found[0].alone.min_room > 0); assert.equal(r.found[0].lethal, null);
 });
 test('at most three on the screen: alone before with another blow, the one that needs least on top, and three different ones', () => {
@@ -149,21 +149,38 @@ test('at most three on the screen: alone before with another blow, the one that 
   assert.deepEqual(choose([f('a', 0.5, false, other('a'), 3), f('b', 0.5, false, other('b'), 1)]).found.map((x) => x.proposal.id), ['b', 'a'], 'with the same need, the more believable'); assert.deepEqual(choose([]), { found: [], reached: false });
 });
 test('a company that runs out of cash with no blow: only what brings the day closer counts', async () => {
-  const poor = { ...company, payroll_month: company.payroll_month + 40000 }, r = await adversary(poor, context, fakeEngine, scripted(IDEAS, round(WET)), { rounds: 1 });
+  const poor = { ...company, payroll_month: company.payroll_month + 40000 }, r = await adversary(poor, context, engineOf(poor, context), scripted(IDEAS, round(WET)), { rounds: 1 });
   assert.ok(r.broke_without !== null); const f = r.judged[0]; assert.equal(f.needed, null); assert.equal(f.sooner, r.broke_without! - f.alone.broke!); assert.equal(!!f.lethal, f.sooner! >= 14);
 });
-test('a story of a month only starts in that month', async () => {
-  const starts = new Set<number>(), spy = { ...fakeEngine, simulate: (c: any, e: any[], x: any) => { if (e.length === 2 && e[0].type === 'input_price' && e[1].type === 'demand_fall') starts.add((e[0].day + c.start_day) % 365); return fakeEngine.simulate(c, e, x); } };
-  await adversary({ ...company, cash: 1e9 }, context, spy, scripted(IDEAS, round({ ...WET, story: WET.story + ' of October' })), { rounds: 1 });
-  assert.deepEqual([...starts].sort((a, b) => a - b), [273, 283, 293]);
+test('a story that names a month, a season or a holiday is kept only if the worst start is in it', async () => {
+  const at = (story: string, day: number, country = 'IE', c = company) => adversary({ ...c, cash: 1e9 }, { ...context, country }, engineOf({ ...c, cash: 1e9 }, context, [day]), scripted(IDEAS, round({ ...WORKS, story }), '[]'), { rounds: 2 });
+  const start = (day: number) => (day - company.start_day + 365) % 365, SUMMER = 'Every summer the hotel closes its breakfast room, so C1 cancels its daily bread', OCTOBER = 'In October the hotel closes its breakfast room for works, so C1 cancels its daily bread';
+  const inside = await at(SUMMER, start(190)); assert.equal(inside.judged.length, 1); const outside = await at(SUMMER, start(60)); assert.equal(outside.judged.length, 0); assert.deepEqual(outside.refused.map((r) => r.reason), ['wrong-date']);
+  assert.equal((await at(SUMMER, start(60), 'NZ')).judged.length, 1, 'in New Zealand it is summer then'); assert.equal((await at(SUMMER, start(190), 'NZ')).judged.length, 0);
+  const october = await at(OCTOBER, start(280)); assert.match(october.judged[0].proposal.fact.text, /^In October, /); assert.equal((await at(OCTOBER, start(250))).judged.length, 0); assert.equal((await at(WORKS.story, start(250))).judged.length, 1, 'with no time in it, any date');
+  const named = { ...company, customers: company.customers.map((c) => (c.name === 'Harbour Hotel' ? { ...c, name: 'Summer Inn' } : c)) }; assert.equal((await at(WORKS.story, start(60), 'IE', named)).judged.length, 1, 'the name of a customer is not a season');
+});
+test('the second attempt is told that the time was the reason', async () => {
+  const calm = { ...company, cash: 1e9 }, model = scripted(IDEAS, round({ ...WORKS, story: 'Every summer the hotel closes its breakfast room, so C1 cancels its daily bread' }), IDEAS, round(WORKS), '[]');
+  const r = await adversary(calm, { ...context, country: 'IE' }, engineOf(calm, context, [(60 - company.start_day + 365) % 365]), model, { rounds: 2 });
+  assert.match(model.asked[2].at(-1)!.content, /refused: a story of a month, a season or a holiday, when the worst moment for this business is another one/); assert.equal(r.judged.length, 1);
+});
+test('the dates are only those of the engine: alone, with another blow, and for how little is enough', async () => {
+  const asked: (string | null | undefined)[] = [], tight = { ...company, cash: 60000 }, real = engineOf(tight, context), spy = { ...real, judge: (b: any, l: number, o?: string | null) => { asked.push(o); return real.judge(b, l, o); } };
+  const r = await adversary(tight, context, spy, scripted(IDEAS, round(WET)), { rounds: 1 }), f = r.judged[0], again = real.judge(toExtraBlows(f.proposal, LIBRARY), f.proposal.later, f.lethal!.with[0]?.id ?? null), y = f.lethal!.with.length ? again.with_each[0] : again.alone;
+  assert.equal(asked[0], undefined, 'first all of it'); assert.ok(asked.length > 1 && asked.slice(1).every((o) => o === (f.lethal!.with[0]?.id ?? null)), 'then only what is needed'); assert.deepEqual([f.lethal!.start, f.lethal!.broke], [y.day, y.ran_out], 'what is shown, judged once more, says the same dates');
 });
 
+test('a supplier stays away at least the days that this company needs to replace it, also when a part is enough', () => {
+  const slow = { ...company, suppliers: company.suppliers.map((x) => ({ ...x, replace_days: 45 })) }, LIB = [...LIBRARY, { id: 'supplier_fails', type: 'supplier_fails' as const, name: 'a supplier fails', rate: 0.05, size: { median: 0, bad: 0, max: 0 }, duration: { median: 20, bad: 90 } }], p = checkProposal({ story: 'A fire stops the mill, so S1 cannot deliver', month: null, later: 0, events: [{ type: 'supplier_fails', target: 'S1', size: null, days: 7 }], why: 'The flour comes from one mill.' }, slow, context, LIB, 'P1');
+  assert.ok(!('reason' in p), JSON.stringify(p)); assert.equal(p.events[0].duration, 45); assert.match(p.fact.text, /cannot deliver for 45 days/); assert.equal(toExtraBlows(p, LIB)[0].duration.bad, 45);
+});
 // ---- the rounds ------------------------------------------------------------------------------------------------------------
 
 test('the page is told as the engine judges, and the results go back to the model without one word of its stories', async () => {
   const told: string[] = [], calm = { ...company, cash: 1e9 };
   const model = scripted(IDEAS, round({ ...WET, story: WET.story.replace('A wet summer', 'A secretive summer') }, { ...WORKS, events: [{ type: 'comet' }] }, WET), IDEAS, round({ ...WORKS, story: 'The harbour closes for a regatta, so C2 cancels its bread', events: [less('C2')] }), '[]');
-  const r = await adversary(calm, context, fakeEngine, model, { rounds: 3, onRound: (n) => told.push(`round ${n}`), onFound: (f, n) => told.push(`${n}:${f.proposal.id}:${f.proposal.events.length}`) });
+  const r = await adversary(calm, context, engineOf(calm, context), model, { rounds: 3, onRound: (n) => told.push(`round ${n}`), onFound: (f, n) => told.push(`${n}:${f.proposal.id}:${f.proposal.events.length}`) });
   assert.deepEqual(told, ['round 1', '1:P1:2', 'round 2', '2:P2:1', 'round 3']); assert.deepEqual(r.refused.map((x) => x.reason), ['unknown-type', 'repeated']);
   const second = model.asked[2].at(-1)!.content; assert.match(second, /input_price on S1, size 0\.20, 122 days \+ demand_fall on C1/); assert.match(second, /it got through, with \d+ left/); assert.match(second, /refused: an event of an unknown kind; the same again/); assert.ok(!/secretive|loaves/.test(second));
   assert.match(model.asked[3].at(-1)!.content, /too mild/);
@@ -171,8 +188,8 @@ test('the page is told as the engine judges, and the results go back to the mode
 test('at most four rounds, each looks somewhere else, and a silent model ends it', async () => {
   let n = 0; const looks: string[] = [], rich = { ...company, cash: 1e9 };
   const many = { ...scripted(''), ask: async (m: any[]) => { const s = m.at(-1).content; if (/look first at/.test(s)) { looks.push(/look first at (.{20})/.exec(s)![1]); return IDEAS; } return round({ ...WORKS, story: `The ${['harbour', 'garden', 'kitchen', 'cellar'][n++ % 4]} closes for works, so C1 cancels its bread` }); } };
-  assert.equal((await adversary(rich, context, fakeEngine, many, { rounds: 99 })).rounds, 4); assert.equal(new Set(looks).size, 4);
-  assert.deepEqual((await adversary(company, context, fakeEngine, scripted(new Error('down')))).found, []); assert.equal((await adversary(company, context, fakeEngine, noAI())).rounds, 0);
+  assert.equal((await adversary(rich, context, engineOf(rich, context), many, { rounds: 99 })).rounds, 4); assert.equal(new Set(looks).size, 4);
+  assert.deepEqual((await adversary(company, context, engineOf(company, context), scripted(new Error('down')))).found, []); assert.equal((await adversary(company, context, engineOf(company, context), noAI())).rounds, 0);
 });
 test('of the ideas, only different ones about this company reach the second step', () => {
   const vars = { lang: 'en' as const, view: viewOf(company, context, LIBRARY), round: 1, weak: { month: 2, first: 1, room: 9, blows: [] } };
@@ -183,10 +200,10 @@ test('of the ideas, only different ones about this company reach the second step
 // ---- what leaves the computer -----------------------------------------------------------------------------------------------
 
 test('M04: no name and no word of the owner leaves: labels, figures, and words of our closed lists', async () => {
-  const model = scripted(IDEAS, round(WET), '[]'), r = await adversary(company, context, fakeEngine, model, { rounds: 2 }), sent = JSON.stringify(model.asked);
+  const model = scripted(IDEAS, round(WET), '[]'), r = await adversary(company, context, engineOf(company, context), model, { rounds: 2 }), sent = JSON.stringify(model.asked);
   for (const n of ['Harbour', 'Pier', 'North', 'Market stall', 'Sixty', 'Pinfold']) assert.ok(!sent.includes(n), n);
   assert.match(sent, /customer C1, hotel/); assert.match(sent, /supplier S1, factory \(flour and grain\)/); assert.match(sent, /what it does or sells: bread and cakes/); assert.match(r.judged[0].proposal.story.text, /North Mill/);
-  assert.equal(whatAdversarySends(company, context, fakeEngine), model.asked[0][1].content, 'what the page shows is what is sent');
+  assert.equal(whatAdversarySends(company, context, engineOf(company, context)), model.asked[0][1].content, 'what the page shows is what is sent');
   const view = viewOf(company, { ...context, country: 'IE', people: 9 }, LIBRARY), text = describe(view); assert.match(text, /country: Ireland; people: 9/); assert.match(text, /best month: [A-Z][a-z]+/); assert.match(ideaMessages({ lang: 'es', view, round: 2, weak: { month: 2, first: 1, room: 9, blows: [{ type: 'customer_late', target: 'C1' }] } }).at(-1)!.content, /lowest in February, and what hurts it most is a customer pays late \(C1\)[\s\S]*Language: Spanish/);
 });
 test('what a business is, sells and where from come from closed lists of words, never from its name', () => {

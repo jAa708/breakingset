@@ -6,7 +6,7 @@ export { runStressTest, runNow, planYears, steps, open, oneSet, oneYear, surviva
 export { loadSales } from './sales.ts'
 export { complete, accountsOf } from './complete.ts'
 export { facts } from './facts.ts'
-export { portFromCore, type CorePort, type ProposedEvent, type Tried, type Verdict } from './port.ts'
+export { portFromCore, type CorePort, type Judged, type ProposedEvent, type Tried, type Verdict, type WithOne } from './port.ts'
 export { dateOf, moneyIn, percent, onceIn } from './format.ts'
 export { LIBRARY } from './library.ts'
 export { PROTECTIONS } from './protections.ts'

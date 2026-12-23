@@ -30,26 +30,32 @@ export const active = (b: Row) => !b.off && (b.r > 0 || !b.in_years)
 export const DATES: readonly number[] = [...new Set([...Array.from({ length: 25 }, (_, i) => 15 * i), ...Array.from({ length: 12 }, (_, i) => 30 * i + 29)])].sort((a, b) => a - b)
 const TRIED = new Set(DATES)
 
+/** One blow alone, on every date of `starts`: its worst one and the least room of each day over all of them. The triangle, the plans and the referee of the AI
+ *  ask here, so that none has a calendar of its own. */
+export function single(run: Runner, b: Row, starts: readonly number[] = DATES, limits = false): { alone: Alone; low: Float64Array } {
+  const probe = [bad(b, starts[0])], first = run.run(probe, run.state.flat), left = new Float64Array(365).fill(Infinity), revenue = run.state.company.revenue_per_day
+  let event = { ...probe[0] }, best = cutOff(first)
+  run.lower(first, left)
+  for (const day of starts.slice(1)) {
+    probe[0].day = day
+    const sim = run.run(probe, run.state.flat), next = cutOff(sim)
+    run.lower(sim, left)
+    if (worse(next, best, revenue)) { event = { ...probe[0] }; best = next }
+  }
+  const size = limits ? limit(run, b, event, best.broke !== null, starts) : null
+  return { alone: { row: b.index, event, ...best, breaks_at: size ? size.at : null, breaks_day: size ? size.day : event.day }, low: left }
+}
+/** The least room of each day with no blow. */
+export function plainOf(run: Runner): { base: Outcome; plain: Float64Array } { const none = run.run([], run.state.flat), plain = new Float64Array(365).fill(Infinity); run.lower(none, plain); return { base: cutOff(none), plain } }
+
 export function* searchSingles(run: Runner, rows: readonly Row[], limits: boolean, fine = false): Generator<void, { base: Outcome; alone: (Alone | null)[]; tested: number; low: (Float64Array | null)[]; plain: Float64Array }> {
-  const none = run.run([], run.state.flat), base = cutOff(none), alone: (Alone | null)[] = [], low: (Float64Array | null)[] = [], plain = new Float64Array(365).fill(Infinity)
-  run.lower(none, plain)
-  const starts = fine ? DATES : [0, ...GRID], revenue = run.state.company.revenue_per_day
+  const { base, plain } = plainOf(run), alone: (Alone | null)[] = [], low: (Float64Array | null)[] = [], starts = fine ? DATES : [0, ...GRID]
   let tested = 0
   for (const b of rows) {
     if (!active(b)) { alone.push(null); low.push(null); continue }
-    const probe = [bad(b, 0)], first = run.run(probe, run.state.flat), left = new Float64Array(365).fill(Infinity)
-    let event = { ...probe[0] }, best = cutOff(first)
-    run.lower(first, left)
-    for (const day of starts.slice(1)) {
-      probe[0].day = day
-      const sim = run.run(probe, run.state.flat), next = cutOff(sim)
-      run.lower(sim, left)
-      if (worse(next, best, revenue)) { event = { ...probe[0] }; best = next }
-    }
+    const one = single(run, b, starts, limits)
     tested += starts.length
-    low.push(left)
-    const size = limits ? limit(run, b, event, best.broke !== null, starts) : null
-    alone.push({ row: b.index, event, ...best, breaks_at: size ? size.at : null, breaks_day: size ? size.day : event.day })
+    low.push(one.low); alone.push(one.alone)
     yield
   }
   return { base, alone, tested, low, plain }
@@ -123,75 +129,83 @@ export function pairsOut(found: Search, rows: readonly Row[]): [number, number][
   return out
 }
 
+/** What the search of a set gives: the schedule that breaks it first or, if none does, the one that leaves least room. */
+export interface Worst { lethal: Lethal | null; events: Played[]; low: number }
+/** From the schedule that leaves least money: each blow, or all of them, moved to the dates around, while that leaves less. Every date it can reach was
+ *  tried with each blow alone, so a pair that breaks here is a pair. */
+export function around(run: Runner, set: Row[], from: Played[], least: number, tried: () => void = () => {}): Worst {
+  const revenue = run.state.company.revenue_per_day, days = set.map((b) => from.find((e) => e.row === b.index)!.day), seen = new Set([days.join()]), step = (d: number, by: number) => by === 0 ? Math.min(...DATES.filter((v) => v > d && v % 30 === 29), 1e9) : by === 1 ? Math.max(...DATES.filter((v) => v < d && v % 30 === 29), -1) : d + by
+  let now = days, low = least, worst = from
+  for (;;) {
+    let next: number[] | null = null
+    const tries: number[][] = []
+    for (const by of [-30, -15, 15, 30, 0, 1]) { for (let i = 0; i < set.length; i++) tries.push(now.map((d, j) => i === j ? step(d, by) : d)); tries.push(now.map((d) => step(d, by))) }
+    for (const t of tries) {
+      const key = t.join()
+      if (seen.has(key) || t.some((d) => d < 0 || d > 364 || !TRIED.has(d))) continue
+      seen.add(key)
+      const events = set.map((b, i) => bad(b, t[i])).sort((a, b) => a.day - b.day), sim = run.run(events, run.state.flat)
+      tried()
+      if (sim.broke !== null) { if (!minimal(run, events)) continue; return { lethal: { broke: sim.broke, min_room: sim.min_room, rows: events.map((e) => e.row), events }, events, low: sim.min_room } }
+      if (lower(sim.min_room, low, revenue)) { low = sim.min_room; next = t; worst = events }
+    }
+    if (!next) return { lethal: null, events: worst, low }
+    now = next
+  }
+}
+/** Blows that come together (given by index), on the calendar. first: enough with the first schedule that breaks. */
+function* calendar(run: Runner, set: Row[], first: boolean, tried: () => void): Generator<void, Worst> {
+  const revenue = run.state.company.revenue_per_day
+  let best: Lethal | null = null, low = Infinity, n = 0, least: Played[] = []
+  for (const events of schedules(set.map((b) => (day: number) => bad(b, day)))) {
+    const r = run.run(events, run.state.flat)
+    tried()
+    if (r.broke === null) { if (lower(r.min_room, low, revenue)) { low = r.min_room; least = events } continue }
+    const next = { broke: r.broke, min_room: r.min_room }
+    if ((!best || worse(next, best, revenue)) && minimal(run, events)) {
+      best = { ...next, rows: events.map((e) => e.row), events: events.map((e) => ({ ...e })) }
+      if (first) break
+    }
+    if (++n % 64 === 0) yield
+  }
+  return best ? { lethal: best, events: best.events, low: best.min_room } : { lethal: null, events: least, low }
+}
+/** A pair, whole: the calendar and, if it gets through, the dates around its worst ones when it can come close (`reach`, see NEAR). `low`: what `single`
+ *  gave of each one; `fine`: false = the calendar only. */
+export function* pairOf(run: Runner, set: [Row, Row], low: [Float64Array, Float64Array], plain: Float64Array, o: { fine?: boolean; first?: boolean; reach?: number; tried?: () => void } = {}): Generator<void, Worst> {
+  const tried = o.tried ?? (() => {}), w = yield* calendar(run, set, o.first ?? false, tried)
+  return w.lethal || !(o.fine ?? true) || !w.events.length || apart(low[0], low[1], plain, o.reach ?? NEAR * run.state.company.revenue_per_day) ? w : around(run, set, w.events, w.low, tried)
+}
+
 export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}): Generator<void, Search> {
-  const fine = o.refine ?? false, revenue = run.state.company.revenue_per_day, reach = o.reach ?? NEAR * revenue
-  const { base, alone, tested, low, plain } = yield* searchSingles(run, rows, o.limits ?? false, fine), alone_ = low
+  const fine = o.refine ?? false, { base, alone, tested, low, plain } = yield* searchSingles(run, rows, o.limits ?? false, fine)
   const out: Search = { base, alone, pairs: [], triples: [], lowest: new Map(), tested: { single: tested, pairs: 0, triples: 0 } }
   if (base.broke !== null || o.pairs === false) return out
   const left = alone.filter((a): a is Alone => a !== null && a.broke === null)
-  /** From the schedule that leaves least money: each blow, or all of them, moved to the dates around, while that leaves less. Every date it can reach was
-   *  tried with each blow alone, so a pair that breaks here is a pair. */
-  function around(set: Row[], from: Played[], least: number, count: 'pairs' | 'triples'): { lethal: Lethal | null; low: number } {
-    const days = set.map((b) => from.find((e) => e.row === b.index)!.day), seen = new Set([days.join()]), step = (d: number, by: number) => by === 0 ? Math.min(...DATES.filter((v) => v > d && v % 30 === 29), 1e9) : by === 1 ? Math.max(...DATES.filter((v) => v < d && v % 30 === 29), -1) : d + by
-    let now = days, low = least
-    for (;;) {
-      let next: number[] | null = null
-      const tries: number[][] = []
-      for (const by of [-30, -15, 15, 30, 0, 1]) { for (let i = 0; i < set.length; i++) tries.push(now.map((d, j) => i === j ? step(d, by) : d)); tries.push(now.map((d) => step(d, by))) }
-      for (const t of tries) {
-        const key = t.join()
-        if (seen.has(key) || t.some((d) => d < 0 || d > 364 || !TRIED.has(d))) continue
-        seen.add(key)
-        const events = set.map((b, i) => bad(b, t[i])).sort((a, b) => a.day - b.day), sim = run.run(events, run.state.flat)
-        out.tested[count]++
-        if (sim.broke !== null) { if (!minimal(run, events)) continue; return { lethal: { broke: sim.broke, min_room: sim.min_room, rows: events.map((e) => e.row), events }, low: sim.min_room } }
-        if (lower(sim.min_room, low, revenue)) { low = sim.min_room; next = t }
-      }
-      if (!next) return { lethal: null, low }
-      now = next
-    }
-  }
-  function* worst(set: Row[], count: 'pairs' | 'triples'): Generator<void, Lethal | null> {
-    let best: Lethal | null = null, low = Infinity, n = 0, least: Played[] | null = null
-    for (const events of schedules(set.map((b) => (day: number) => bad(b, day)))) {
-      const r = run.run(events, run.state.flat)
-      out.tested[count]++
-      if (r.broke === null) { if (lower(r.min_room, low, revenue)) { low = r.min_room; least = events } continue }
-      const next = { broke: r.broke, min_room: r.min_room }
-      if ((!best || worse(next, best, revenue)) && minimal(run, events)) {
-        best = { ...next, rows: events.map((e) => e.row), events: events.map((e) => ({ ...e })) }
-        if (o.first) return best
-      }
-      if (++n % 64 === 0) yield
-    }
-    if (!best && fine && least && count === 'pairs' && !apart(alone_[set[0].index]!, alone_[set[1].index]!, plain, reach)) { const more = around(set, least, low, count); best = more.lethal; low = more.low }
-    if (!best && least) { if (set.length === 2) out.lowest.set(pairKey(set[0].index, set[1].index), low); else close.push({ set, least, low }) }
-    return best
-  }
   const lethal = new Set<number>(), close: { set: Row[]; least: Played[]; low: number }[] = []
   for (let i = 0; i < left.length; i++) for (let j = i + 1; j < left.length; j++) {
     const a = left[i], b = left[j]
     if (o.stop !== undefined && out.pairs.length >= o.stop) return out
     if (impossible(rows[a.row], rows[b.row])) continue
     if (o.skip !== undefined && apart(low[a.row]!, low[b.row]!, plain, o.skip)) continue
-    const best = yield* worst([rows[a.row], rows[b.row]], 'pairs')
-    if (best) { out.pairs.push(best); lethal.add(pairKey(a.row, b.row)) }
+    const { lethal: best, low: room } = yield* pairOf(run, [rows[a.row], rows[b.row]], [low[a.row]!, low[b.row]!], plain, { fine, first: o.first, reach: o.reach, tried: () => { out.tested.pairs++ } })
+    if (best) { out.pairs.push(best); lethal.add(pairKey(a.row, b.row)) } else if (room < Infinity) out.lowest.set(pairKey(a.row, b.row), room)
     yield
   }
-  const single = alone.some((a) => a?.broke != null)
-  if (o.triples && !single && !out.pairs.length) {
+  const three = () => { out.tested.triples++ }
+  if (o.triples && !alone.some((a) => a?.broke != null) && !out.pairs.length) {
     const short = [...left].sort((a, b) => a.min_room - b.min_room || a.row - b.row).slice(0, 12)
     for (let i = 0; i < short.length; i++) for (let j = i + 1; j < short.length; j++) for (let k = j + 1; k < short.length; k++) {
       const [a, b, c] = [short[i].row, short[j].row, short[k].row]
       if (o.first && out.triples.length) return out
       if (impossible(rows[a], rows[b]) || impossible(rows[a], rows[c]) || impossible(rows[b], rows[c])) continue
       if (o.skipThree !== undefined && low[a]!.every((v, m) => v + low[b]![m] + low[c]![m] - 2 * plain[m] > 2 * o.skipThree!)) continue
-      const best = yield* worst([a, b, c].sort((x, y) => x - y).map((v) => rows[v]), 'triples')
-      if (best) out.triples.push(best)
+      const set = [a, b, c].sort((x, y) => x - y).map((v) => rows[v]), w = yield* calendar(run, set, o.first ?? false, three)
+      if (w.lethal) out.triples.push(w.lethal); else if (w.events.length) close.push({ set, least: w.events, low: w.low })
       yield
     }
     // Sets of three: the dates around only for the ones that leave least money.
-    if (fine && !out.triples.length) for (const t of close.sort((a, b) => a.low - b.low).slice(0, CLOSE)) { const more = around(t.set, t.least, t.low, 'triples'); if (more.lethal) { out.triples.push(more.lethal); if (o.first) break } yield }
+    if (fine && !out.triples.length) for (const t of close.sort((a, b) => a.low - b.low).slice(0, CLOSE)) { const more = around(run, t.set, t.least, t.low, three); if (more.lethal) { out.triples.push(more.lethal); if (o.first) break } yield }
   }
   return out
 }

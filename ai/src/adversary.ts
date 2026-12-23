@@ -1,15 +1,18 @@
 // Job 3: look for the blow that the library does not list. The model proposes in two steps (ideas without a figure, then the events they
 // bring), code refuses what the library already says and cuts every size to its range, and the engine is the only referee.
 
-import { EVENT_TYPES, type AimedBlow, type Company, type CompanyContext, type EnginePort, type Event, type EventType, type LibraryBlow, type SimResult } from './engine-port.ts';
+import { EVENT_TYPES, type Company, type CompanyContext, type EnginePort, type Event, type EventType, type ExtraBlow, type LibraryBlow, type SimResult, type WorstYear } from './engine-port.ts';
 import { fill, numberRule, type Fact, type Filled } from './number-rule.ts';
 import { PROMPTS } from './prompts.ts';
 import { forbiddenClaims } from './claims.ts';
-import { fold, monthsIn } from './quotes.ts';
+import { fold } from './quotes.ts';
 import { countryName, kindOf, placeIn, thingsIn } from './kinds.ts';
 import { inside, isAbout, isPlural, manyDo, namesSomebody, notTold, overlap, ownWords, saysHowLong, saysMore, stems, stockCause, withoutSpans } from './specific.ts';
 import { isObject } from './verify.ts';
 import type { Lang, Message, Provider } from './types.ts';
+import { fallsIn, monthOfStory, type Year } from './when.ts';
+
+export type { ExtraBlow } from './engine-port.ts';
 
 export const LABEL = 'proposed by the AI, judged by the engine';
 /** A15: said beside every proposal. */
@@ -25,6 +28,7 @@ export interface Run {
   target: string | null;              // id, as the engine takes it: null for a customer that buys less, because the engine takes the fall of all the sales
   target_name: string | null;
   size: number; duration: number;     // after the cut, rounded as the sentence says them; the size of a customer that buys less is already weighed by its share
+  least?: number;                     // a supplier stays away at least the days that this company needs to replace it: the engine plays them, so the sentence says them
   said: number;                       // the size in the words of the sentence: the part of ITS orders
   cut: boolean;                       // the model asked for more or less than the library allows
   like: string;                       // library blow whose yearly chance it takes
@@ -37,18 +41,19 @@ export interface Proposal extends Run {   // the fields of `Run` are those of it
   story_by: 'model';                  // a proposal without a good story is refused: what makes it worth showing is the story
   events: Run[];                      // one or two, judged as one
   later: number;                      // days between the two
-  month: number | null;               // 1 to 12 when the story names a month: it only starts then
+  told: string;                       // the story with its labels, before the names: «Summer Inn» is not a season
+  month: number | null;               // 1 to 12 when the only time that the story names is a month: the worst start falls in it, or the proposal is refused
   chance: number;                     // of one year: that of the rarest library blow it resembles. Only to put them in order
   why: string | null;
   lang: Lang;
   order: number;                      // place in the answer of the model, which puts the most believable first
 }
-export const REASONS = ['bad-shape', 'unknown-type', 'no-like', 'no-target', 'in-library', 'common-cause', 'not-about-it', 'says-figures', 'accuses', 'names-somebody', 'words', 'opposite', 'says-more', 'not-told', 'repeated'] as const;
+export const REASONS = ['bad-shape', 'unknown-type', 'no-like', 'no-target', 'in-library', 'common-cause', 'not-about-it', 'says-figures', 'accuses', 'names-somebody', 'words', 'opposite', 'says-more', 'not-told', 'repeated', 'wrong-date'] as const;
 export type Refused = { reason: (typeof REASONS)[number]; said: unknown };
 
 export interface Found {
   proposal: Proposal;
-  alone: SimResult & { start: number };                                   // at its worst start
+  alone: SimResult & { start: number };                                   // on the worst start that the search of the page finds
   /** The proposal alone, or with one more blow of the library that does not do it alone. */
   lethal: { with: Partner[]; start: number; broke: number; chance: number } | null;
   needed: number | null;              // part of the worst case proposed by the AI that is enough, 0 to 1: `proposal` is already cut to it. null when it does not apply
@@ -149,7 +154,7 @@ export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en'
   if (ALL_FALL.test(fold(story).s) && !events.some((e) => e.target === null || shareOf(e.target, view) >= 0.8)) return { reason: 'says-more' };
   if (events.some((e) => delivers(story, e, view))) return { reason: 'not-about-it' };
   if (named.some((l) => !events.some((e) => e.target === l) && !onlyItsThings(story, l)) || saysMore(story, types, lang)) return { reason: 'says-more' };
-  const month = monthsIn(story)[0] ?? null;                                  // only a month that the reader sees in the story ties the engine to it
+  const month = monthOfStory(story, { country: view.country, season: new Array(12).fill(1), start_day: 0 });
   // One ward is not the hospital, and one building is not seventy offices: that customer goes on buying the rest.
   if (ONE_PART.test(fold(story).s) && !MANY_PARTS.test(fold(story).s)) for (const e of events) if (e.type === 'demand_fall' && e.target) e.size = Math.min(e.size, A_PART);
   const later = b ? Math.round(clamp(Number.isFinite(Number(raw.later)) ? Number(raw.later) : 0, 0, 90)) : 0;
@@ -223,13 +228,13 @@ export function checkProposal(raw: unknown, company: Company, context: CompanyCo
   if ('reason' in told) return { reason: told.reason, said: raw };
   const names = labels(company, context), asked = (raw as { events: { type?: unknown; size?: unknown; days?: unknown }[] }).events;
   const events: Run[] = told.events.map((e) => {
-    const who = e.target ? names.get(e.target)! : null, weight = e.type === 'demand_fall' && who ? who.share ?? 1 : 1, like = likeOf(library, e.type)!, first = asked.find((o) => o.type === e.type);
-    return { type: e.type, target: e.type === 'demand_fall' ? null : who?.id ?? null, target_name: who?.name ?? null, size: e.size * weight, said: e.size, duration: e.days, cut: e.size < Number(first?.size) || e.days < Number(first?.days), like: like.id, ...stops(e.type, who?.id ?? null, context, like.share) };
+    const who = e.target ? names.get(e.target)! : null, weight = e.type === 'demand_fall' && who ? who.share ?? 1 : 1, like = likeOf(library, e.type)!, first = asked.find((o) => o.type === e.type), least = e.type === 'supplier_fails' ? company.suppliers.find((x) => x.id === who?.id)?.replace_days ?? 0 : 0;
+    return { type: e.type, target: e.type === 'demand_fall' ? null : who?.id ?? null, target_name: who?.name ?? null, size: e.size * weight, said: e.size, duration: Math.max(e.days, least), least, cut: e.size < Number(first?.size) || e.days < Number(first?.days), like: like.id, ...stops(e.type, who?.id ?? null, context, like.share) };
   });
   const named = nameThem(told.story, view, names);
   if (CLUMSY.test(named)) return { reason: 'words', said: raw };
   const story = fill(named + '.', labelsIn(told.story).flatMap((l) => { const name = names.get(l)!.name; return [{ id: l, text: 'who it is about', value: called(name) }, { id: `${l}_BARE`, text: 'who it is about', value: inside(name).replace(/^(?:the|our|its|my) /, '') }]; }));
-  return { id, ...events[0], cut: events.some((e) => e.cut), events, later: told.later, month: told.month, fact: factOf(events, told.later, told.month, lang), story: capital(story), story_by: 'model', lang, chance: Math.min(...events.map((e) => library.find((b) => b.id === e.like)!.rate)), why: told.why, order };
+  return { id, ...events[0], cut: events.some((e) => e.cut), events, later: told.later, told: told.story, month: told.month, fact: factOf(events, told.later, told.month, lang), story: capital(story), story_by: 'model', lang, chance: Math.min(...events.map((e) => library.find((b) => b.id === e.like)!.rate)), why: told.why, order };
 }
 /** What the engine runs, in one sentence written here from its own figures. */
 function factOf(events: Run[], later: number, month: number | null, lang: Lang): Filled {
@@ -240,7 +245,7 @@ function factOf(events: Run[], later: number, month: number | null, lang: Lang):
 /** The same story with a part of its size and of its days. */
 function milder(p: Proposal, part: number): Proposal {
   const events = p.events.map((e) => {
-    const said = neat(e.type, e.said * part, e.said), duration = FIXED.includes(e.type) ? e.duration : neatDays(e.duration * part, e.duration);
+    const said = neat(e.type, e.said * part, e.said), duration = FIXED.includes(e.type) ? e.duration : Math.max(neatDays(e.duration * part, e.duration), Math.min(e.least ?? 0, e.duration));
     return { ...e, said, size: e.said > 0 ? (e.size / e.said) * said : e.size, duration };
   });
   return { ...p, ...events[0], cut: p.cut, events, fact: factOf(events, p.later, p.month, p.lang) };
@@ -321,11 +326,6 @@ export function toEvents(p: Proposal, day: number, company: Company, context: Co
   }));
 }
 
-/** A blow of the AI once the person accepts it: the form that core/src/types.ts takes in `extra_blows`. */
-export interface ExtraBlow {
-  id: string; name: string; sentence: string; type: EventType; target: string | null; per_year: number;
-  size: { median: number; bad: number; max: number }; duration: { median: number; bad: number }; share?: number;
-}
 const SHORT: Record<EventType, string> = {
   customer_lost: '{} stops buying', customer_late: '{} pays late', demand_fall: 'Sales fall', supplier_fails: '{} cannot deliver', input_price: '{} gets dearer', cyberattack: 'Computers stop', key_person: 'Key person missing',
   credit_cut: 'Credit line cut', rates_up: 'Rates go up', premises_stop: 'Premises closed', lawsuit: 'A claim', channel_closed: '{} closes', staff_cost: 'Wages go up', currency: 'Weaker currency',
@@ -345,75 +345,56 @@ export function toExtraBlows(p: Proposal, library: LibraryBlow[]): ExtraBlow[] {
 export const toExtraBlow = (p: Proposal, library: LibraryBlow[]): ExtraBlow => toExtraBlows(p, library)[0];
 // ---- the referee -----------------------------------------------------------------------------------------------
 
-const STARTS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
-const GAPS = [0, 30, 60, 90];
-const FIRST_OF = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
-const worse = (a: SimResult, b: SimResult) => (a.broke !== null && b.broke !== null ? a.broke < b.broke : a.broke !== null ? true : b.broke !== null ? false : a.min_room < b.min_room);
-/** A story of October starts in October. */
-const startsOf = (p: Proposal, company: Company) => (p.month === null ? STARTS : [0, 10, 20].map((d) => (FIRST_OF[p.month! - 1] + d - company.start_day + 365) % 365));
+// The dates are those of the page: core searches the worst year of each proposal as if it had been accepted, alone and beside every blow of the
+// library, and this side only reads the answer. A calendar of our own once said 27 September beside a year that ended on 27 October.
 
-export interface Judge { without: SimResult; worst(p: Proposal): SimResult & { start: number }; library: (AimedBlow & { lethal: boolean; result: SimResult })[] }
+const worse = (a: SimResult, b: SimResult) => (a.broke !== null && b.broke !== null ? a.broke < b.broke : a.broke !== null ? true : b.broke !== null ? false : a.min_room < b.min_room);
+const read = (y: WorstYear): SimResult & { start: number } => ({ broke: y.ran_out, min_room: y.min_room, min_room_day: y.min_room_day, start: y.day });
+
+/** The company before any proposal: with no blow, and with each one of the library alone. */
+export interface Judge { without: SimResult; library: { type: EventType; target: string | null; result: SimResult }[]; year: Year }
 
 export function judge(company: Company, context: CompanyContext, engine: EnginePort): Judge {
-  const at = (days: number[], events: (day: number) => Event[]) => {
-    let best: (SimResult & { start: number }) | null = null;
-    for (const day of days) {
-      const r = { ...engine.simulate(company, events(day), context), start: day };
-      if (!best || worse(r, best)) best = r;
-    }
-    return best!;
-  };
+  const without = engine.simulate(company, [], context), alone = new Map(engine.singles().map((x) => [x.id, read(x)]));
   return {
-    without: engine.simulate(company, [], context),
-    worst: (p) => at(startsOf(p, company), (day) => toEvents(p, day, company, context, engine.library)),
-    library: engine.blows(company, context).map((b) => { const result = at(STARTS, (day) => [{ ...b.event, day }]); return { ...b, result, lethal: result.broke !== null }; }),
+    without, library: engine.blows(company, context).flatMap((b) => { const result = alone.get(b.id); return result ? [{ type: b.event.type, target: b.event.target, result }] : []; }),
+    year: { country: context.country, currency: company.currency, season: company.season, start_day: company.start_day, low: monthOf(without.min_room_day, company) },
   };
 }
 
 const nameOf = (id: string | null, company: Company, context: CompanyContext): string | null =>
   id === null ? null : [...company.customers, ...company.suppliers, ...context.channels].find((x) => x.id === id)?.name ?? null;
-const PARTS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+const PARTS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 /** A company that runs out of cash by itself needs a blow that brings the day closer by at least this much. */
 const SOONER = 14;
 
-/** The proposal as one blow. If the company gets through it, also with each blow of the library that the company survives. */
-export function weigh(p: Proposal, company: Company, context: CompanyContext, engine: EnginePort, j: Judge): Found {
-  const alone = j.worst(p), done = { with: [], start: alone.start, broke: alone.broke!, chance: p.chance };
-  if (j.without.broke !== null) {
-    const sooner = alone.broke === null ? 0 : j.without.broke - alone.broke;
-    return { proposal: p, alone, lethal: sooner >= SOONER ? done : null, needed: null, sooner };
+/** The proposal as one blow. If the company gets through it, also with each blow of the library that the company survives. null: its story names a month, a
+ *  season or a holiday, and the worst start is not in it. */
+export function weigh(p: Proposal, company: Company, context: CompanyContext, engine: EnginePort, j: Judge): Found | null {
+  const ask = (q: Proposal, only?: string | null) => engine.judge(toExtraBlows(q, engine.library), q.later, only), fits = (y: WorstYear) => fallsIn(p.told, y.day, j.year);
+  const all = ask(p), alone = read(all.alone);
+  if (all.without.ran_out !== null) {
+    if (!fits(all.alone)) return null;
+    const sooner = alone.broke === null ? 0 : all.without.ran_out - alone.broke;
+    return { proposal: p, alone, lethal: sooner >= SOONER ? { with: [], start: alone.start, broke: alone.broke!, chance: p.chance } : null, needed: null, sooner };
   }
+  // The AI says how bad it can be; the engine looks for how little of it is enough, and that is what is shown.
   if (alone.broke !== null) {
-    // The AI says how bad it can be; the engine looks for how little of it is enough, and that is what is shown.
-    for (const part of [...PARTS, 1]) {
-      const less = part === 1 ? p : milder(p, part), r = part === 1 ? alone : j.worst(less);
-      if (r.broke !== null) return { proposal: less, alone: r, lethal: { with: [], start: r.start, broke: r.broke, chance: p.chance }, needed: part, sooner: null };
+    for (const part of PARTS) {
+      const less = part === 1 ? p : milder(p, part), y = part === 1 ? all.alone : ask(less, null).alone;
+      if (y.ran_out !== null && fits(y)) return { proposal: less, alone: read(y), lethal: { with: [], start: y.day, broke: y.ran_out, chance: p.chance }, needed: part, sooner: null };
     }
+    return null;
   }
-  /** With one blow of the library, before or after: the day on which it runs out of cash, or null. */
-  const beside = (q: Proposal, b: Judge['library'][number]) => {
-    let hit: { start: number; broke: number } | null = null;
-    for (const start of startsOf(q, company)) for (const gap of GAPS) for (const back of [false, true]) {
-      if (back && (gap === 0 || start < gap)) continue;
-      const r = engine.simulate(company, [...toEvents(q, start, company, context, engine.library), { ...b.event, day: back ? start - gap : start + gap }], context);
-      if (r.broke !== null && (!hit || r.broke < hit.broke)) hit = { start, broke: r.broke };
-    }
-    return hit;
-  };
-  let best: Found['lethal'] = null;
-  for (const b of j.library) {
-    const who = nameOf(b.event.target, company, context);
-    if (b.lethal || p.events.some((e) => (b.event.type === e.type && b.event.target === e.target) || (who !== null && who === e.target_name))) continue;      // nothing twice on the same customer
-    const hit = beside(p, b);
-    if (hit && (!best || p.chance * b.yearly > best.chance)) best = { with: [{ id: b.id, name: b.name, type: b.event.type, target_name: who }], ...hit, chance: p.chance * b.yearly };
-  }
-  const other = best && j.library.find((b) => b.id === best!.with[0].id);
-  if (!best || !other) return { proposal: p, alone, lethal: null, needed: null, sooner: null };
+  // Nothing twice: not the same kind of blow on the same target (a customer that buys less is a fall in sales), nor another one on the same customer.
+  const twice = (w: { type: EventType; target: string | null }) => { const who = nameOf(w.target, company, context); return p.events.some((e) => (e.type === w.type && e.target === w.target) || (who !== null && e.target_name === who)); };
+  const beside = all.with_each.filter((w) => w.ran_out !== null && !twice(w)), other = beside.filter(fits).sort((a, b) => b.yearly - a.yearly)[0];
+  if (!other) return beside.length > 0 || !fits(all.alone) ? null : { proposal: p, alone, lethal: null, needed: null, sooner: null };
   for (const part of PARTS) {
-    const less = milder(p, part), hit = beside(less, other);
-    if (hit) return { proposal: less, alone: j.worst(less), lethal: { ...best, ...hit }, needed: part, sooner: null };
+    const less = part === 1 ? p : milder(p, part), judged = part === 1 ? all : ask(less, other.id), y = part === 1 ? other : judged.with_each[0];
+    if (y && y.ran_out !== null && fits(y)) return { proposal: less, alone: read(judged.alone), lethal: { with: [{ id: other.id, name: other.name, type: other.type, target_name: nameOf(other.target, company, context) }], start: y.day, broke: y.ran_out, chance: p.chance * other.yearly }, needed: part, sooner: null };
   }
-  return { proposal: p, alone, lethal: best, needed: 1, sooner: null };
+  return null;
 }
 
 /** At most three, different from each other: first the ones that do it alone, the one that needs least on top; with the same need, the most believable. */
@@ -468,6 +449,7 @@ export async function adversary(company: Company, context: CompanyContext, engin
       if ('reason' in p) return complain(p.reason, r);
       if (out.judged.some((f) => sameAs(f.proposal, p))) return complain('repeated', r);
       const found = weigh(p, company, context, engine, j);
+      if (!found) return complain('wrong-date', r);
       out.judged.push(found); fresh.push(found);
       options.onFound?.(found, round);
     });
@@ -514,10 +496,11 @@ export function viewOf(company: Company, context: CompanyContext, library: Libra
     library: library.slice(0, 40).map((b) => ({ id: b.id, type: b.type, ...rangeOf(b) })),
   };
 }
-const monthOf = (day: number, company: Company) => { const d = (company.start_day + day) % 365; return FIRST_OF.filter((x) => x <= d).length; };
+const FIRST_OF = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+function monthOf(day: number, company: Company): number { const d = (company.start_day + day) % 365; return FIRST_OF.filter((x) => x <= d).length; }
 export function weakOf(company: Company, context: CompanyContext, j: Judge): Weak {
-  const worst = [...j.library].filter((b) => USABLE.includes(b.event.type)).sort((a, b) => (worse(a.result, b.result) ? -1 : 1)).slice(0, 3), label = (id: string | null) => (id === null ? null : [...labels(company, context)].find(([, x]) => x.id === id)?.[0] ?? null);
-  return { month: monthOf(j.without.min_room_day, company), first: monthOf(0, company), room: Math.round(j.without.min_room), blows: worst.map((b) => ({ type: b.event.type, target: label(b.event.target) })) };
+  const worst = [...j.library].filter((b) => USABLE.includes(b.type)).sort((a, b) => (worse(a.result, b.result) ? -1 : 1)).slice(0, 3), label = (id: string | null) => (id === null ? null : [...labels(company, context)].find(([, x]) => x.id === id)?.[0] ?? null);
+  return { month: monthOf(j.without.min_room_day, company), first: monthOf(0, company), room: Math.round(j.without.min_room), blows: worst.map((b) => ({ type: b.type, target: label(b.target) })) };
 }
 const saysWeak = (w: Weak) => `Measured by the engine: its cash is lowest in ${MONTHS[w.month - 1]}${w.blows.length ? `, and what hurts it most is ${w.blows.map((b) => `${LISTED[b.type]}${b.target ? ` (${b.target})` : ''}`).join('; ')}` : ''}. Look for causes that reach those places.`;
 function outcomeOf(f: Found, company: Company, context: CompanyContext): Outcome {
@@ -568,7 +551,7 @@ export function goodIdeas(raw: unknown[], { view }: RoundVars): string[] {
 const LANGUAGE: Record<Lang, string> = { en: 'English', es: 'Spanish', pt: 'Portuguese', fr: 'French', de: 'German', hi: 'Hindi' };
 const SAY: Record<Refused['reason'], string> = {
   'bad-shape': 'events badly written', 'unknown-type': 'an event of an unknown kind', 'no-like': 'a kind of event that this business does not have', 'no-target': 'an event without its label', 'in-library': 'a blow that the list already has', 'common-cause': 'a cause that any company has',
-  'not-about-it': 'a story that is not about this business', 'says-figures': 'a story with a figure or a duration', accuses: 'an accusation', 'names-somebody': 'the name of an authority or a firm', words: 'a forbidden word, or more than one sentence', opposite: 'a story that tells the opposite', 'says-more': 'a story that tells something that is not in its events', 'not-told': 'an event that its story does not tell', repeated: 'the same again',
+  'not-about-it': 'a story that is not about this business', 'says-figures': 'a story with a figure or a duration', accuses: 'an accusation', 'names-somebody': 'the name of an authority or a firm', words: 'a forbidden word, or more than one sentence', opposite: 'a story that tells the opposite', 'says-more': 'a story that tells something that is not in its events', 'not-told': 'an event that its story does not tell', repeated: 'the same again', 'wrong-date': 'a story of a month, a season or a holiday, when the worst moment for this business is another one',
 };
 
 const MEASURE: Record<EventType, [target: string, size: string]> = {

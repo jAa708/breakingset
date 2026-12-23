@@ -221,7 +221,7 @@ The smallest set of each company, its day and its missing money are the same as 
 
 - The simulated share is not a probability of closing (CLAIMS.md): in the test with listed companies, where the simulation said 98%, 4.8% went bankrupt.
 - The year is 365 days. Taxes are paid in twelve parts, not when each country wants them. Sales tax only counts as what is owed on the first day.
-- Dates: every blow alone starts on 36 days of the year; pairs on six days and 0, 30, 60 or 90 days apart, and then on the days around their worst ones. Other days could break a company that gets through these.
+- Dates: every blow alone starts on 37 days of the year; pairs on six days and 0, 30, 60 or 90 days apart, and then on the days around their worst ones. Other days could break a company that gets through these.
 - The plans are found by a search on a sample of the years, and counted whole afterwards. A step of the slider is the best we found up to that price, and there can be a better one: with the reserve of the owners added to the last step, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure is the same.
 - The typical figures are averages of US tax returns and EU turnover: they are not a real company, and firms that close or do not file are missing from them.
 - Speed: the slowest of these 30 companies took 6.9 s with 2,000 years, on a busy computer.

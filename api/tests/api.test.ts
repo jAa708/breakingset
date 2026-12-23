@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { adversary, advise, FACT_MEANING, hosted, messagesOf, nextQuestion, read, readAgain, writeAgain, tableSource, wordsSource, draftToCompany, emptyDraft, type Provider } from '../../ai/src/index.ts';
 import { PROMPTS } from '../../ai/src/prompts.ts';
-import { fakeEngine, SECTORS_FILE } from '../../ai/tests/helpers.ts';
+import { engineOf, fakeEngine, SECTORS_FILE } from '../../ai/tests/helpers.ts';
 import { bundle } from '../build.ts';
 import { handle, type Env } from '../src/handler.ts';
 import { admit, Counter, counterStore, memoryStore, network, redisStore, settle, visitorId, type Limits, type Store } from '../src/limits.ts';
@@ -67,7 +67,7 @@ test('ask, adversary and advise work through the function too', async () => {
   const { company, context } = draftToCompany(draft, options);
   answer = (m) => (/look first at/.test(m[1].content) ? JSON.stringify([IDEA, 'A ransomware attack stops C1']) : JSON.stringify([CLOSED, { ...CLOSED, story: 'C1 cancels its loaves after the police raid its kitchen' }]));
   seen.length = 0;
-  const r = await adversary({ ...company, cash: 1e9 }, context, fakeEngine, page(), { rounds: 2 });
+  const r = await adversary({ ...company, cash: 1e9 }, context, engineOf({ ...company, cash: 1e9 }, context), page(), { rounds: 2 });
   assert.equal(r.rounds, 2); assert.equal(seen.length, 4, 'two questions in each round, one request of the page'); assert.equal(r.judged.length, 1); assert.equal(r.judged[0].proposal.story.text, 'The breakfast room of the hotel closes for works, so Harbour Hotel cancels its daily loaves.'); assert.deepEqual(r.refused.map((x) => x.reason), ['accuses', 'repeated', 'accuses']);
   assert.ok(!JSON.stringify(seen).includes('Harbour'), 'M04: the name stayed on the page'); assert.ok(seen[1].body.messages[1].content.includes(IDEA) && !seen[1].body.messages[1].content.includes('ransomware'), 'the ideas are read by code between the two questions'); assert.deepEqual(seen.map((x) => x.body.temperature), [0.6, 0, 0.6, 0]);
   const reason = 'In a kitchen like ours the ingredients and the wages come before the invoice, so that wait is the hardest part to cover.';

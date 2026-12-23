@@ -66,7 +66,7 @@ test('the adversary is judged by the port of core: its sizes are not cut a secon
     if ('reason' in p || p.events.length < 2) continue;
     judged++;
     for (const e of p.events) { const tried = port.tryBlow({ type: e.type, target: e.target, size: e.size, duration: e.duration, share: 0.1 }); assert.equal(tried.cut, false, `${e.type}: ${e.size} for ${e.duration} days`); assert.equal(tried.note, RANGE_NOTE); }
-    const f = weigh(p, company, context, port, judge(company, context, port)); if (f.needed !== null) assert.ok(f.needed > 0 && f.needed <= 1);
+    const f = weigh(p, company, context, port, judge(company, context, port)); if (f && f.needed !== null) assert.ok(f.needed > 0 && f.needed <= 1);
   }
   assert.ok(judged >= 6, String(judged));
 });

@@ -2,21 +2,32 @@
 // same policies as the page.   const port = portFromCore(company, context, sales); port.tryBlow(event)
 
 import type { EnginePort, AimedBlow, LibraryBlow } from '../../ai/src/engine-port.ts'
-import type { Company, Context, EventType, Options, SalesLibrary } from './types.ts'
-import { open, survival, type Case } from './run.ts'
-import { prepare, type Runner } from './model.ts'
-import { LIBRARY, inRange, shareOf } from './library.ts'
-import { active, schedules, worse, type Outcome } from './sets.ts'
+import type { Company, Context, EventType, ExtraBlow, Options, SalesLibrary } from './types.ts'
+import { open, survival, withBlow, type Case } from './run.ts'
+import { holeOf, prepare, type Runner } from './model.ts'
+import { LIBRARY, impossible, inRange, oneBlow, shareOf, type Row } from './library.ts'
+import { active, pairOf, plainOf, single } from './sets.ts'
 import { bad, type Played } from './draw.ts'
 import { dateOf, moneyIn } from './format.ts'
 
 export interface ProposedEvent { type: EventType; target: string | null; day?: number; size: number; duration: number; share: number }
-/** What the engine says of a proposal. `day` = its worst day to start; `left` = cash and unused credit at the lowest point. */
-export interface Verdict { got_through: boolean; day: number; ran_out: number | null; ran_out_date: string | null; left: number; text: string }
+/** What the engine says of a proposal in its worst year: the same year that the page plays when the proposal is accepted. `day`: the one on which it starts;
+ *  `ran_out`: the one on which cash runs out, or null; `min_room` and its day: cash and unused credit at the lowest point; `left`: the same, never under zero, and 0
+ *  when it runs out; `missing`: what is short on the worst day of the whole year. */
+export interface Verdict { got_through: boolean; day: number; date: string; ran_out: number | null; ran_out_date: string | null; min_room: number; min_room_day: number; left: number; missing: number; text: string }
+/** `id`: key of the blow of the library that comes with it, `yearly` its chance; `days`: on which the proposal and that blow start. */
+export interface WithOne extends Verdict { id: string; like: string; name: string; type: EventType; target: string | null; yearly: number; days: [number, number] }
+export interface Judged { without: { ran_out: number | null; min_room: number; min_room_day: number }; alone: Verdict; with_each: WithOne[] }
 /** `used`: the event as it was run. A15: size and days are cut at the case one in ten of the library, a claim at a month of sales; `cut` says so. */
-export interface Tried { used: ProposedEvent; cut: boolean; note: string; alone: Verdict; with_each: (Verdict & { id: string; name: string; days: [number, number] })[] }   // days: of the proposal and of the other blow
+export interface Tried extends Judged { used: ProposedEvent; cut: boolean; note: string }
 export interface CorePort extends EnginePort {
-  /** One proposed event, alone and with every blow of the library that the company survives alone, each at its bad case. The ones that break it first. */
+  /** A proposal exactly as if it had been accepted: what toExtraBlows() of the AI side gives, one event or two (`later` days apart), or the blow that the page
+   *  keeps. Alone and with every blow of the library that is not enough alone, by the search of the triangle and on its dates. `only`: null = just alone; a
+   *  key = just with that blow. `with_each` is empty when it is enough alone, or when the company runs out with no blow: there the triangle has no pairs. */
+  judge(blow: ExtraBlow | ExtraBlow[], later?: number, only?: string | null): Judged
+  /** Every blow of the library alone, on its worst day. */
+  singles(): (Verdict & { id: string; like: string; name: string })[]
+  /** One proposed event, cut to the range of the library and judged. The ones that break it first. */
   tryBlow(event: ProposedEvent): Tried
 }
 
@@ -63,24 +74,31 @@ export function portFromCore(company: Company, context: Context = {}, sales?: Sa
     return { event: { ...e, size: r.size.bad, duration: r.duration.bad, share }, cut: r.cut || share < e.share }
   }
 
+  const flat = mine.k.state.flat, money = moneyIn(mine.k.company.currency), finish = <T>(g: Generator<unknown, T>): T => { let n = g.next(); while (!n.done) n = g.next(); return n.value }
+  const base = prepare(mine.k.state, { fixedSales: true }), { base: none, plain } = plainOf(base), known = new Map<string, ReturnType<typeof single>>(), day0 = base.run([], flat).min_room_day
+  /** A blow of the library alone: worked out once. */
+  const own = (b: Row) => { let v = known.get(b.key); if (!v) known.set(b.key, v = single(base, b)); return v }
+  /** The worst year that the search found, run again to its last day: day, date and missing money are the ones that the page shows when it plays it. */
+  const verdict = (k: Case, events: Played[], day: number): Verdict => {
+    const s = prepare(k.state).run(events, flat), { broke, min_room, min_room_day } = s, missing = holeOf(k.company, prepare(k.state, { keep: true }).run(events, flat)).deepest, left = broke === null ? Math.max(0, min_room) : 0, on = (d: number) => dateOf(k.company.start_day, d)
+    return { got_through: broke === null, day, date: on(day), ran_out: broke, ran_out_date: broke === null ? null : on(broke), min_room, min_room_day, left, missing, text: broke === null ? (left > 0 ? `got through with ${money(left)} left` : 'got through, after some days with nothing left') : `ran out on day ${broke}` }
+  }
+  function judge(blow: ExtraBlow | ExtraBlow[], later = 0, only?: string | null): Judged {
+    const one = Array.isArray(blow) ? oneBlow(blow, later) : blow, k = withBlow(mine.k, one), b = k.rows[k.rows.length - 1], run = prepare(k.state, { fixedSales: true }), me = single(run, b), with_each: WithOne[] = []
+    if (none.broke === null && me.alone.broke === null && only !== null) for (const a of k.rows) {
+      if (a === b || !active(a) || impossible(a, b) || (only !== undefined && a.key !== only)) continue
+      const it = a.key.startsWith('ai_') ? single(run, a) : own(a)
+      if (it.alone.broke !== null) continue                     // enough on its own: it says nothing about the proposal
+      const { events } = finish(pairOf(run, [a, b], [it.low, me.low], plain)), of = (r: Row) => events.find((e) => e.row === r.index)!.day, i = k.infos[a.index]
+      with_each.push({ ...verdict(k, events, of(b)), id: a.key, like: a.id, name: i.name, type: a.type, target: a.target, yearly: i.per_year, days: [of(b), of(a)] })
+    }
+    with_each.sort((x, y) => (x.ran_out ?? 1e6 + x.left) - (y.ran_out ?? 1e6 + y.left))
+    return { without: { ran_out: none.broke, min_room: none.min_room, min_room_day: day0 }, alone: verdict(k, [me.alone.event], me.alone.event.day), with_each }
+  }
   function tryBlow(proposed: ProposedEvent): Tried {
     check(home.company, home.context, proposed)
-    const { event, cut } = cutTo(mine.k, proposed)
-    const { k, run } = mine, money = moneyIn(k.company.currency), flat = k.state.flat
-    const verdict = (o: Outcome, day: number): Verdict => {
-      const left = Math.max(0, o.min_room)
-      return { got_through: o.broke === null, day, ran_out: o.broke, ran_out_date: o.broke === null ? null : dateOf(k.company.start_day, o.broke), left: o.broke === null ? left : 0, text: o.broke === null ? (left > 0 ? `got through with ${money(left)} left` : 'got through, after some days with nothing left') : `ran out on day ${o.broke}` }
-    }
-    const worst = (list: Played[][]) => { let best: { o: Outcome; events: Played[] } | null = null; for (const events of list) { const s = run.run(events, flat), o = { broke: s.broke, min_room: s.min_room }; if (!best || worse(o, best.o, k.company.revenue_per_day)) best = { o, events } } return best! }
-    const days = Array.from({ length: 12 }, (_, i) => i * 30), one = worst(days.map((d) => [played(k, event, d)])), alone = verdict(one.o, one.events[0].day), with_each: Tried['with_each'] = []
-    for (const b of k.rows) {
-      if (!active(b) || (b.type === event.type && b.target === event.target)) continue
-      if (worst(days.map((d) => [bad(b, d)])).o.broke !== null) continue                     // enough on its own: it says nothing about the proposal
-      const both = worst(schedules([(d) => played(k, event, d), (d) => bad(b, d)])), other = both.events.find((e) => e.row === b.index && e.type === b.type && e.target === b.target)!, own = both.events.find((e) => e !== other)!
-      with_each.push({ ...verdict(both.o, own.day), id: b.key, name: k.infos[b.index].name, days: [own.day, other.day] })
-    }
-    with_each.sort((a, b) => (a.ran_out ?? 1e6 + a.left) - (b.ran_out ?? 1e6 + b.left))
-    return { used: event, cut, note: 'Size and days proposed by the AI, inside the range of the library.', alone, with_each }
+    const { event, cut } = cutTo(mine.k, proposed), { size, duration } = event
+    return { used: event, cut, note: 'Size and days proposed by the AI, inside the range of the library.', ...judge({ id: 'ai_try', name: 'A proposal', sentence: '', type: event.type, target: event.target, per_year: 0.01, size: { median: size, bad: size, max: size }, duration: { median: duration, bad: duration }, share: event.share }) }
   }
 
   return {
@@ -92,6 +110,7 @@ export function portFromCore(company: Company, context: Context = {}, sales?: Sa
     },
     survival: (c, x, o) => survival(c, x, { ...options, sales, years: o.paths, seed: o.seed }),
     blows: aimed,
-    tryBlow,
+    judge, tryBlow,
+    singles: () => mine.k.rows.filter((b) => active(b) && !b.also).map((b) => { const { event } = own(b).alone; return { ...verdict(mine.k, [event], event.day), id: b.key, like: b.id, name: mine.k.infos[b.index].name } }),
   }
 }

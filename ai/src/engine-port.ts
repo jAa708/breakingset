@@ -59,7 +59,26 @@ export interface AimedBlow { id: string; like: string; name: string; event: Even
 /** Room = cash plus what is left of the credit line, at its lowest day. */
 export interface SimResult { broke: number | null; min_room: number; min_room_day: number }
 
+/** A blow of the AI as core takes it in `extra_blows`: the form in which it is judged and in which it is accepted. */
+export interface ExtraBlow {
+  id: string; name: string; sentence: string; type: EventType; target: string | null; per_year: number;
+  size: { median: number; bad: number; max: number }; duration: { median: number; bad: number }; share?: number;
+}
+/** Its worst year, found by the search of the page: the day on which it starts, the day on which cash runs out or null, and the room on the lowest day. */
+export interface WorstYear { day: number; ran_out: number | null; min_room: number; min_room_day: number }
+export interface Judged {
+  without: { ran_out: number | null; min_room: number; min_room_day: number };
+  alone: WorstYear;
+  /** With each blow of the library that is not enough alone. `yearly`: the chance of that blow. */
+  with_each: (WorstYear & { id: string; name: string; type: EventType; target: string | null; yearly: number })[];
+}
+
 export interface EnginePort {
+  /** A proposal exactly as if it had been accepted: its one or two events, `later` days apart. The dates are those that the page shows afterwards: this side has
+   *  no calendar of its own. `only`: null = just alone; the id of a blow = just with that one. */
+  judge(blows: ExtraBlow[], later: number, only?: string | null): Judged;
+  /** Every blow of the library alone, on its worst day. */
+  singles(): (WorstYear & { id: string })[];
   /** One company, one future, normal sales (section 3 of the specification). */
   simulate(company: Company, events: Event[], context?: CompanyContext): SimResult;
   /** Share of futures that survive the year, 0 to 1. Same seed, same luck. */
