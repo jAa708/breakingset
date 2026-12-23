@@ -81,6 +81,27 @@ const pinned = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL('./p
 const batches: Record<string, {p: number; item: any}[]> = pinned('batches.json.gz')
 const saved: Record<string, {p: number; item: any}[]> = pinned('stress.json.gz')
 
+/** The only answers of the saved searches that §13.8 changes. Two sizes that were «none breaks it»
+ *  because only the worst start of the bad size was tried, and one pair whose two starts leave the
+ *  same room but for the last bit. Each entry says what was saved and what comes out now. */
+const changed: Record<string, [path: (string | number)[], was: unknown, now: unknown][]> = {
+  '22 0': [[['reverse', 'alone', 4, 'limit'], null, 0.6595867574214936]],
+  '22 4': [[['reverse', 'alone', 16, 'limit'], null, 0.6038419270515442],
+    [['reverse', 'pairs', 3, 'events', 1, 'day'], 30, 0],
+    [['reverse', 'pairs', 3, 'min_room'], -5199.8294153389725, -5199.829415338972]]
+}
+/** A whole search as it was saved, with those answers and no other put as they are today. */
+function today(seed: number, p: number, item: any) {
+  const copy = structuredClone(item)
+  for (const [path, was, now] of changed[seed + ' ' + p] ?? []) {
+    let at = copy
+    for (const key of path.slice(0, -1)) at = at[key]
+    assert.equal(at[path.at(-1)!], was)
+    at[path.at(-1)!] = now
+  }
+  return copy
+}
+
 /** What v1.4 adds to a result, taken off to compare it with an older one. */
 function older(value: any) {
   const {limit, payroll_cut, ...result} = value.result
@@ -220,8 +241,8 @@ for (const seeds of [[7], [21, 22]]) test('stress replay for seeds ' + seeds.joi
   for (const seed of seeds) {
     for (const {p, item} of saved[seed]) {
       const expected = stressCase(seed, p, library)
-      assert.deepEqual(item, JSON.parse(JSON.stringify(expected,
-        (_, x) => x instanceof Float64Array ? Array.from(x) : x)))
+      assert.deepEqual(JSON.parse(JSON.stringify(expected,
+        (_, x) => x instanceof Float64Array ? Array.from(x) : x)), today(seed, p, item))
       const {break_days, blows, brokeByDay, examples} = item.stress
       assert.equal(break_days.length, 200)
       assert.equal(blows.length, 200)
@@ -376,5 +397,5 @@ test('the whole saved files, where they exist', t => {
     assert.deepEqual(older(JSON.parse(JSON.stringify(crossCase(seed, p)))), item, seed + ' ' + p)
   for (const seed of [7, 8, 9, 21, 22]) for (const [p, item] of readJSON('./cross/ts_stress_' + seed + '.json').entries())
     assert.deepEqual(JSON.parse(JSON.stringify(stressCase(seed, p, library),
-      (_, x) => x instanceof Float64Array ? Array.from(x) : x)), item, seed + ' ' + p)
+      (_, x) => x instanceof Float64Array ? Array.from(x) : x)), today(seed, p, item), seed + ' ' + p)
 })

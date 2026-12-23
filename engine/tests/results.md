@@ -1,6 +1,6 @@
 # Cash flow engine checks · v1.4
 
-**153 of 153 tests passed** on 23-Dec-2026 (Node v26.15.1). The 1,500 ledgers of v1.1 and the 12 whole searches of v1.3.2 come out the same to the last bit, once what v1.4 adds (`limit`, `payroll_cut`) is taken off. Of the 41 MB compared, 1.2 MB travel in `tests/pinned/`. Speed: 10,000 years in 0.47 s with the defaults and 0.58 s with every field on.
+**154 of 154 tests passed** on 23-Dec-2026 (Node v26.15.1). The 1,500 ledgers of v1.1 and the 12 whole searches of v1.3.2 come out the same to the last bit, once what v1.4 adds (`limit`, `payroll_cut`) is taken off, but for two sizes and one tie that §13.8 changes and that `tests/cross.test.ts` names one by one. Section 13.8 is checked against a brute-force search written from its text. Of the 41 MB compared, 1.2 MB travel in `tests/pinned/`. Speed: 10,000 years in 0.47 s with the defaults and 0.58 s with every field on.
 
 What follows is the record of the earlier rounds.
 

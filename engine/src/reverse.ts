@@ -60,29 +60,11 @@ function outcome({ broke, min_room, min_room_day }: ReverseOutcome): ReverseOutc
   return { broke, min_room, min_room_day }
 }
 
-function worse(next: ReverseOutcome, best: ReverseOutcome, start: number, bestStart: number): boolean {
+// 13.8. Schedules are tried earliest start first, then the smallest gaps. The first
+// of two rooms that differ by rounding stays, so the last bit never decides.
+function worse(next: ReverseOutcome, best: ReverseOutcome, revenue: number): boolean {
   if (next.broke !== best.broke) return (next.broke ?? Infinity) < (best.broke ?? Infinity)
-  return next.min_room < best.min_room || (next.min_room === best.min_room && start < bestStart)
-}
-
-// Tied starts can be reordered only if they update disjoint books or factors.
-// Keep overlapping writes in both orders, including floating-point sums.
-function writes(e: Event): number {
-  const invoices = 1, claims = 2, charges = 4, operations = 8, prices = 16
-  switch (e.type) {
-    case 'customer_late': return invoices
-    case 'customer_lost': return invoices | claims
-    case 'cyberattack': return operations | charges | claims
-    case 'key_person': case 'premises_stop': return operations | charges
-    case 'lawsuit': return charges
-    case 'channel_closed': return operations
-    case 'supplier_fails': return operations | prices
-    case 'currency': case 'input_price': return prices
-    case 'credit_cut': return 32
-    case 'rates_up': return 64
-    case 'staff_cost': return 128
-    case 'demand_fall': return 256
-  }
+  return next.min_room < best.min_room - 1e-9 * Math.max(Math.abs(best.min_room), revenue)
 }
 
 function joint(indices: readonly number[], blows: Blow[], alone: SingleResult[]): number {
@@ -122,6 +104,8 @@ export function* reverseSteps(company: Company, context: Context = {},
   const total = tripleStart + k * (k - 1) * (k - 2) / 6 * tripleSlots
   let done = 1
 
+  const starts = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].filter(day => day < H)
+
   function limit(worst: Event, max: number, badLethal: boolean): number | null {
     // These mechanisms never read the size field, even for a lethal blow.
     if (worst.type === 'supplier_fails' || worst.type === 'channel_closed') return null
@@ -131,7 +115,16 @@ export function* reverseSteps(company: Company, context: Context = {},
     if (run(probe, sales).broke !== null) return 0
     let lo = badLethal ? 0 : worst.size, hi = badLethal ? worst.size : max
     probe[0].size = hi
-    if (!badLethal && run(probe, sales).broke === null) return null
+    if (!badLethal && run(probe, sales).broke === null) {
+      // The worst day of the bad size does not have to be the one of the largest.
+      let found = false
+      for (const day of starts) {
+        if (day === worst.day) continue
+        probe[0].day = day
+        if (run(probe, sales).broke !== null) { found = true; break }
+      }
+      if (!found) return null
+    }
     // Keep a witnessed failure as the upper bound, even for integer delays.
     for (let step = 0; step < 24; step++) {
       const mid = lo + (hi - lo) / 2
@@ -146,10 +139,10 @@ export function* reverseSteps(company: Company, context: Context = {},
     const probe = [adverse(b)]
     const event = { ...probe[0] }
     let worst = outcome(run(probe, sales))
-    for (let day = 30; day <= 330 && day < H; day += 30) {
+    for (const day of starts.slice(1)) {
       probe[0].day = day
       const trial = run(probe, sales)
-      if (worse(trial, worst, day, event.day)) {
+      if (worse(trial, worst, company.revenue_per_day)) {
         event.day = day
         worst = outcome(trial)
       }
@@ -178,41 +171,38 @@ export function* reverseSteps(company: Company, context: Context = {},
     return true
   }
 
-  function* search(orders: number[][]): Generator<Progress, LethalGroup | null, void> {
+  // One of them first, the others after it.
+  const turns = (set: number[]) => set.map(i => [i, ...set.filter(j => j !== i)])
+
+  function* search(names: number[]): Generator<Progress, LethalGroup | null, void> {
     let best: LethalGroup | null = null
-    for (const [order, indices] of orders.entries()) {
-      const events = indices.map(i => ({...adverse(blows[i]), blow_index: i}))
-      const triple = events.length === 3
-      const second = events[1], third = events[2]
-      // In [b,a,c], a tied a was covered by [a,b,c]. In [c,a,b] either
-      // of the two other blows could already have occupied the first slot.
-      const swapSecond = order > 0 && !(writes(events[0]) & writes(second))
-      const swapThird = order === 2 && !(writes(events[0]) & writes(third))
-      const swapBoth = swapSecond && (order === 1 || swapThird)
-      for (let start = 0; start <= 300; start += 60) {
-        events[0].day = start
-        for (let gap = 0; gap <= 90; gap += 30) {
-          second.day = start + gap
-          for (let last = 0; last <= (triple ? 90 : 0); last += 30) {
-            // Both offsets are measured from the first blow. Keep the output chronological.
-            if (triple) {
-              third.day = start + last
-              events[1] = last < gap ? third : second
-              events[2] = last < gap ? second : third
-            }
-            const duplicate = gap === 0 ? (last === 0 ? swapBoth : swapSecond) : last === 0 && swapThird
-            if (!duplicate && start + Math.max(gap, last) < H) {
-              const trial = run(events, sales)
-              if (trial.broke !== null && (!best || worse(trial, best, start, best.events[0].day))) {
-                const snapshot = { ...outcome(trial), broke: trial.broke }
-                if (minimal(events)) {
-                  best = { ...snapshot, indices: events.map(e => e.blow_index),
-                    events: snapshotEvents(events),
-                    chance: joint(indices, blows, alone) }
-                }
-              }
-            }
+    // Tried in the order of 13.8, by index; listed by day, and those of one day as named.
+    const orders = turns([...names].sort((a, b) => a - b)), triple = names.length === 3
+    const set = names.map(i => ({...adverse(blows[i]), blow_index: i}))
+    const tried = new Set<number>()
+    for (let start = 0; start <= 300; start += 60) {
+      for (let gap = 0; gap <= 90; gap += 30) {
+        for (let last = 0; last <= (triple ? 90 : 0); last += 30) {
+          for (const indices of orders) {
             if (++done % 32 === 0) yield { done, total }
+            if (start + Math.max(gap, last) >= H) continue
+            // Both offsets are measured from the first blow. The engine puts the blows
+            // of one day in order of index: the same days are the same schedule.
+            let key = 0
+            for (const event of set) {
+              const place = indices.indexOf(event.blow_index)
+              event.day = start + (place === 0 ? 0 : place === 1 ? gap : last)
+              key = key * 512 + event.day
+            }
+            if (tried.has(key)) continue
+            tried.add(key)
+            const events = [...set].sort((a, b) => a.day - b.day)
+            const trial = run(events, sales)
+            if (trial.broke === null || (best && !worse(trial, best, company.revenue_per_day))) continue
+            const snapshot = { ...outcome(trial), broke: trial.broke }
+            if (!minimal(events)) continue
+            best = { ...snapshot, indices: events.map(e => e.blow_index),
+              events: snapshotEvents(events), chance: joint(turns(names)[set.indexOf(events[0])], blows, alone) }
           }
         }
       }
@@ -225,7 +215,7 @@ export function* reverseSteps(company: Company, context: Context = {},
     for (let i = 0; i < survivors.length; i++) {
       for (let j = i + 1; j < survivors.length; j++) {
         const a = survivors[i], b = survivors[j]
-        const best = yield* search([[a, b], [b, a]])
+        const best = yield* search([a, b])
         if (best) {
           pairs.push(best)
           lethal.add(a * n + b)
@@ -243,7 +233,7 @@ export function* reverseSteps(company: Company, context: Context = {},
             done += tripleSlots
             continue
           }
-          const best = yield* search([[a,b,c], [b,a,c], [c,a,b]])
+          const best = yield* search([a, b, c])
           if (best) triples.push(best)
         }
       }

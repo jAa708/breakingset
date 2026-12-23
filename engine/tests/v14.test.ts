@@ -8,6 +8,7 @@ import { protect, reverse } from '../src/index.ts'
 import type { Company, Event, SimOptions, Simulation } from '../src/types.ts'
 import * as browser from '../browser/index.js'
 import { u } from '../src/rng.ts'
+import { comparisonInputs, randomCase } from '../cli.ts'
 
 const ones = Array(12).fill(1)
 const base: Company = {
@@ -143,4 +144,46 @@ test('13.5 both ledgers refuse the same bad inputs and accept the same good ones
 test('13.5 the search passes the same checks', () => {
   assert.throws(() => reverse({ ...base, cash: 2e15 }), RangeError)
   assert.throws(() => reverse(base, { systems_share: 1.2 }), RangeError)
+})
+
+test('13.8 the search is the one of the text, written again by brute force: starts, ties and limits', () => {
+  const source = JSON.parse(readFileSync(new URL('./fixtures/blows.json', import.meta.url), 'utf8'))
+  let hair = 0, hidden = 0, sets = 0, single = 0
+  // In 1 and 40 rounding prefers a later start; in 7, 16 and 20 the worst start hides the limit.
+  for (const p of [0, 1, 2, 7, 16, 20, 40]) {
+    const { company: c } = randomCase(413, p, 365), { context, library } = comparisonInputs(413, p, c, source), result = reverse(c, context, { library })
+    const most = (e: Event) => library.find(b => b.type === e.type)!.size?.max ?? 1
+    const run = createRunner(c, 365, { context }, true), close = (a: number, b: number) => 1e-9 * Math.max(Math.abs(b), c.revenue_per_day)
+    type Try = { broke: number | null; room: number; days: number[] }
+    const beats = (a: Try, b: Try) => a.broke !== b.broke ? (a.broke ?? Infinity) < (b.broke ?? Infinity) : a.room < b.room - close(a.room, b.room)
+    const go = (events: Event[]): Try => { const s = run(events, ones); return { broke: s.broke, room: s.min_room, days: [] } }
+    const pick = (list: Try[]) => list.reduce((best, t) => beats(t, best) ? t : best)
+    for (const x of result.alone) {
+      const list = Array.from({ length: 12 }, (_, i) => ({ ...go([{ ...x.event, day: 30 * i }]), days: [30 * i] })), best = pick(list)
+      assert.equal(x.event.day, best.days[0], `${p} ${x.event.type}`)
+      single++
+      // the start that the last bit would have chosen
+      if (list.some(t => t.broke === best.broke && t.room < best.room)) hair++
+      if (x.broke !== null || x.limit === null || x.limit === 0) {
+        const max = most(x.event)
+        const size_matters = !['supplier_fails', 'channel_closed'].includes(x.event.type) && !(x.event.type === 'customer_late' && c.customers.find(k => k.id === x.event.target)!.pays_in_days < 0)
+        if (x.limit === null && size_matters) for (const t of list) assert.equal(go([{ ...x.event, size: max, day: t.days[0] }]).broke, null, `${p} ${x.event.type} breaks on day ${t.days[0]}`)
+      } else {
+        const day = [x.event.day, ...list.map(t => t.days[0])].find(d => go([{ ...x.event, size: most(x.event), day: d }]).broke !== null)!
+        assert.notEqual(go([{ ...x.event, size: x.limit, day }]).broke, null, `${p} ${x.event.type}`)
+        if (day !== x.event.day) hidden++
+      }
+    }
+    for (const pair of result.pairs) {
+      const [a, b] = [...pair.indices].sort((x, y) => x - y), at = (i: number) => pair.events[pair.indices.indexOf(i)], list: Try[] = []
+      for (let start = 0; start <= 300; start += 60) for (let gap = 0; gap <= 90; gap += 30) for (const [x, y] of [[a, b], [b, a]]) {
+        const events = [{ ...at(x), day: start, blow_index: x }, { ...at(y), day: start + gap, blow_index: y }], late = events[1]
+        if (late.day >= 365 || (late.day > 330 && go([late]).broke !== null)) continue
+        list.push({ ...go(events), days: x === a ? [start, start + gap] : [start + gap, start] })
+      }
+      assert.deepEqual([at(a).day, at(b).day], pick(list).days, `${p}: ${pair.indices}`)
+      sets++
+    }
+  }
+  assert.ok(single > 100 && sets > 100 && hair > 1 && hidden > 3, `${single} blows, ${sets} pairs, ${hair} decided by the last bit, ${hidden} limits hidden by the worst start`)
 })

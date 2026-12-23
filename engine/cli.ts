@@ -173,7 +173,7 @@ function legacyInputs(seed: number, p: number, company: Company, source: readonl
   return {context, library}
 }
 
-function comparisonInputs(seed: number, p: number, company: Company, source: readonly BlowSpec[]) {
+export function comparisonInputs(seed: number, p: number, company: Company, source: readonly BlowSpec[]) {
   const random = (k: number) => u(seed, p, 25, k)
   const days = (k: number, span: number) => 1 + Math.floor(random(k) * span)
   const revenue = company.revenue_per_day
