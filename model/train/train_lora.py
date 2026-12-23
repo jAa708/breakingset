@@ -38,8 +38,10 @@ if last: s = torch.load(last / 'opt.pt', weights_only=False); opt.load_state_dic
 lr = lambda s: a.lr * min(1, (s + 1) / 60) * (.08 + .92 * .5 * (1 + math.cos(math.pi * min(1, s / max(1, total)))))
 inner = model.get_base_model(); body, head = inner.model, inner.lm_head; model.train(); t0 = time.time(); L = n = 0.; seen = 0; log = (run / 'log.jsonl').open('a')
 def save(step):
-    d = run / f'step-{step}'; model.save_pretrained(d); torch.save({'opt': opt.state_dict(), 'step': step}, d / 'opt.pt')
-    for old in sorted(run.glob('step-*'), key=lambda p: int(p.name.split('-')[1]))[:-2]: import shutil; shutil.rmtree(old)
+    room(.6); d = run / f'step-{step}'; model.save_pretrained(d); torch.save({'opt': opt.state_dict(), 'step': step}, d / 'opt.pt')
+    import shutil; every = sorted(run.glob('step-*'), key=lambda p: int(p.name.split('-')[1]))
+    for old in every[:-2]: shutil.rmtree(old)                             # only the last two, and the state of the optimiser only in the newest
+    for old in every[-2:-1]: (old / 'opt.pt').unlink(missing_ok=True)
 for step in range(start, total):
     for g in opt.param_groups: g['lr'] = lr(step)
     part = plan[step * a.accum:(step + 1) * a.accum]; count = sum(len(ex[j][1]) for b in part for j in b)
@@ -55,4 +57,4 @@ for step in range(start, total):
         d = {'step': step + 1, 'of': total, 'loss': round(L / n, 4), 'tok_s': int(seen / (time.time() - t0)), 'min': round((time.time() - t0) / 60, 1), 'left_min': round((time.time() - t0) / 60 / (step + 1 - start) * (total - step - 1), 1), 'gb': round(torch.cuda.max_memory_allocated() / 1e9, 2)}
         print(d, flush=True); log.write(json.dumps(d) + '\n'); log.flush(); L = n = 0.
     if (step + 1) % a.save == 0: save(step + 1)
-save(total); print('merging', flush=True); model = model.merge_and_unload(); model.config.use_cache = True; model.to(torch.bfloat16).save_pretrained(run / 'merged', safe_serialization=True); tok.save_pretrained(run / 'merged'); print('done', flush=True)
+save(total); [f.unlink() for f in run.glob('step-*/opt.pt')]; room(1.6); print('merging', flush=True); model = model.merge_and_unload(); model.config.use_cache = True; model.to(torch.bfloat16).save_pretrained(run / 'merged', safe_serialization=True); tok.save_pretrained(run / 'merged'); print('done', flush=True)

@@ -4,6 +4,10 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 WORK = pathlib.Path('WORKSHOP/modelo')
 EXAM = pathlib.Path('WORKSHOP/codex/examen/exam')
 SYSTEM = subprocess.run(['node', '--input-type=module', '-e', f"import {{SYSTEM}} from '{(HERE / 'src/prompt.js').as_uri()}'; process.stdout.write(SYSTEM)"], capture_output=True, text=True, encoding='utf8', check=True).stdout
+def room(gb=2, floor=26):
+    """stops before writing if the disk would be left with less than `floor` GB"""
+    import shutil; free = shutil.disk_usage(WORK).free / 1e9
+    if free - gb < floor: raise SystemExit(f'only {free:.1f} GB free: nothing written')
 def user_text(r): t = r['words'].strip(); return t + ('\n\nTABLE\n' + r['table'].strip() if r.get('table') and r['table'].strip() else '')
 def messages(r): return [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user_text(r)}]
 def prompt(tok, r): return tok.apply_chat_template(messages(r), tokenize=False, add_generation_prompt=True, enable_thinking=False)

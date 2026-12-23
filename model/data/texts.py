@@ -126,12 +126,17 @@ def compose(f, r):
 # ---------- the sheet for a language model that writes the whole message ----------
 LANGNAME = {'en': 'English', 'es': 'Spanish', 'pt': 'Portuguese', 'fr': 'French', 'de': 'German', 'hi': 'Hindi in Devanagari script', 'hg': 'Hinglish: Hindi mixed with English words, all in Latin letters, the way people type on WhatsApp'}
 STYLES = ['a voice note turned into text, with one interruption', 'a WhatsApp message, long and a bit messy', 'an email to an adviser, polite and orderly', 'somebody who changes the subject all the time', 'short dry sentences, a person in a hurry', 'an older person who tells small stories', 'spoken while driving or loading boxes', 'somebody good with numbers but bad at order', 'warm and chatty, first the people and then the money', 'grumpy, complains about paperwork', 'a daughter who writes for her father', 'notes joined into a paragraph', 'the partner who took over last month and reads from a notebook', 'very precise, a former accountant']
+WRONG = ['two digits were swapped', 'that was the old premises or the old contract', 'that was last year', 'you read the wrong line of the notebook', 'your partner or the bookkeeper has just told you otherwise', 'it included something that does not belong there', 'the paper was a draft', 'you mixed it up with another shop', 'it changed this month']
+SALES = ['total sales of the business', 'total sales, called the way this trade calls them (takings, fees, tickets, turnover, tuition, billing…)', 'everything the business sells or invoices', 'how much moves through the business in sales']
+CASH = ['money available today in the bank and the till', 'money free to use right now in the account', 'what is lying in the bank and could be spent today', 'the balance you have at hand']
 def sheet(f, r):
-    l = f['lang']; F = []; cell = lambda s: getattr(s, 'cell', False); Q = lambda s: f'«{s.text}»'; first, late = [], []
-    G = {'sales': 'total sales of the business', 'payroll': 'wages of the staff', 'rent': 'rent of the premises', 'other_fixed': 'other fixed costs (say that they are the other fixed costs or overheads)', 'owner': 'what the owner takes out for himself or herself', 'cash': 'money available today in the bank and the till'}
+    hint = f['hint'] = f.get('hint', False); l = f['lang']; F = []; cell = lambda s: getattr(s, 'cell', False); Q = lambda s: f'«{s.text}»'; first, late = [], []
+    G = {'sales': r.choice(SALES) if hint else 'total sales of the business', 'payroll': 'wages of the staff', 'rent': 'rent of the premises', 'other_fixed': 'other fixed costs (say that they are the other fixed costs or overheads)', 'owner': 'what the owner takes out for himself or herself', 'cash': r.choice(CASH) if hint else 'money available today in the bank and the till'}
     for k, g in G.items():
         if k not in f: continue
-        if f['fix'] and f['fix'][0] == k:
+        if hint and f['fix'] and f['fix'][0] == k:
+            why = r.choice(WRONG); F.append(f'{g}: the table shows another figure; say that the one there must not be used because {why}, without repeating it, and give the good one: {Q(f[k])}' if f.get('fix_in_table') else f'{g}: give {Q(f["fix"][1])}; {r.choice(["at once", "in the next sentence", "later on"])} make clear, in your own way, that {why}, and that the good one is {Q(f[k])}')
+        elif f['fix'] and f['fix'][0] == k:
             if f.get('fix_in_table'): F.append(f'{g}: the table has an old or mistyped figure; say so, without repeating it, and give the right one: {Q(f[k])}')
             else: F.append(f'{g}: first give {Q(f["fix"][1])} as if it were right; {r.choice(["straight away", "some sentences later"])} correct yourself: that was wrong or old, the right one is {Q(f[k])}')
         elif f['ask'] and f['ask'][0] == k: first.append(f'{g}: {Q(f[k])}'); late.append(f'{g}, said again as plain fact with another figure, without noticing and without any comment: {Q(f["ask"][1])}')
@@ -171,7 +176,7 @@ def sheet(f, r):
     if r.random() < .6: F.insert(r.randint(0, len(F)), f'how many we are at work: «{people}»')
     low = 60 + 9 * len(F); words = min(240, low + r.choice([0, 20, 40, 60]))
     p = f'''Write the message that the owner of a small company sends to an adviser who asked about the business. Language: {LANGNAME[l]}. Style: {r.choice(STYLES)}.
-The company: {f["business"]}, called {f["own_name"]}, in {f["place"]} (all invented). Near the beginning say in plain words what kind of business it is ({f["business"]}).
+The company: {f["business"]}, called {f["own_name"]}, in {f["place"]} (all invented). {("Do not name the kind of business (" + f["business"] + "). Let it show from what you do there: verbs, tools, products, the people who come.") if hint else ("Near the beginning say in plain words what kind of business it is (" + f["business"] + ").")}
 Facts to weave in, in this order. Every piece between «» must appear letter by letter (digits stay digits, words stay words), without the marks «», exactly once:
 ''' + '\n'.join(f'{i + 1}. {x}' for i, x in enumerate(F)) + f'''
 {"Add " + str(n) + " odd, concrete side remarks about something else (objects, people, weather), without money, percentages or lengths of time." if n else "No side remarks."}

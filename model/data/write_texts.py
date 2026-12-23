@@ -6,8 +6,9 @@ def draw(seed, langs=None, rich=None, tables=.3):
     r = random.Random(seed); ls = langs or list(W); l = r.choices(ls, [W[x] for x in ls])[0]; k = r.choices(['plain', 'disordered', 'contradiction', 'missing'], [30, 30, 24, 16])[0]
     f = company(r, l, k, rich or r.uniform(.5, 1.25), r.random() < tables); return f, r
 def clean(t): t = re.sub(r'<think>.*?</think>', '', t, flags=re.S).strip(); t = re.sub(r'^\s*[\(\[][^\n]{3,120}[\)\]]\s*\n', '', t); t = re.sub(r'«\s?|\s?»|\[\[|\]\]', '', t); return re.sub(r'\*\*|^#+ ', '', t, flags=re.M).strip().strip('"').strip()
-def local(prompt, seed, temp):
-    b = json.dumps({'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 900, 'temperature': temp, 'top_p': .95, 'seed': seed, 'chat_template_kwargs': {'enable_thinking': False}}).encode()
+JUDGE = 'Which sector is this business in? Choose one: ' + ', '.join(SECTORS) + '. Answer only with the sector, or with «unclear» if the message does not let you know.\n\nMESSAGE\n'
+def local(prompt, seed, temp, most=900):
+    b = json.dumps({'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': most, 'temperature': temp, 'top_p': .95, 'seed': seed, 'chat_template_kwargs': {'enable_thinking': False}}).encode()
     return json.load(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:18931/v1/chat/completions', b, {'Content-Type': 'application/json'}), timeout=600))['choices'][0]['message']['content']
 def many(a):
     import facts; from server35 import ask
@@ -30,7 +31,7 @@ def many(a):
         fh.flush(); failed.flush(); print(s0, 'ok', ok, 'bad', bad, flush=True)
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('n', type=int); a.add_argument('first', type=int); a.add_argument('--server', default='local'); a.add_argument('--langs'); a.add_argument('--par', type=int, default=8); a.add_argument('--temp', type=float, default=.9); a.add_argument('--many', type=int, default=0, help='35b only: messages per request'); a.add_argument('--aside', action='store_true', help='the examples kept aside: second sheet, reserved names'); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('n', type=int); a.add_argument('first', type=int); a.add_argument('--server', default='local'); a.add_argument('--langs'); a.add_argument('--par', type=int, default=8); a.add_argument('--temp', type=float, default=.9); a.add_argument('--many', type=int, default=0, help='35b only: messages per request'); a.add_argument('--hint', type=float, default=0, help='share of messages that only hint at the trade; a second question checks that it can still be known'); a.add_argument('--aside', action='store_true', help='the examples kept aside: second sheet, reserved names'); a = a.parse_args()
     if a.many: return many(a)
     out = pathlib.Path(a.out); done = {json.loads(l)['id'] for l in out.read_text(encoding='utf8').splitlines()} if out.exists() else set(); lock = threading.Lock(); q = queue.Queue(); st = {'ok': 0, 'bad': 0}
     author = 'gemma' if a.server == 'local' else 'qwen35b'
@@ -41,7 +42,7 @@ def main():
             try: s = q.get_nowait()
             except queue.Empty: return
             if f'{author}-{s}' in done: continue
-            try: f, r = draw(s, a.langs and a.langs.split(',')); p = sheet(f, r)
+            try: f, r = draw(s, a.langs and a.langs.split(',')); f['hint'] = r.random() < a.hint; p = sheet(f, r)
             except (LookupError, RuntimeError, ValueError, IndexError) as e: continue
             try:
                 if a.server == 'local': t = local(p, s, a.temp)
@@ -49,6 +50,7 @@ def main():
                     from server35 import ask
                     t = ask([{'role': 'user', 'content': p}], 900, a.temp, s)[0]
                 rec = record(f, clean(t), author, s); ok = True
+                if f['hint'] and local(JUDGE + clean(t), s, 0.0, 12).strip().lower().strip('.«»') != f['sector']: raise LookupError('the sector cannot be known')
             except LookupError as e: rec = {'id': f'{author}-{s}', 'missing': str(e), 'lang': f['lang'], 'text': clean(t)}; ok = False
             except Exception as e: print(repr(e)[:200], flush=True); continue
             with lock:

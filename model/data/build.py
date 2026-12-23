@@ -38,7 +38,7 @@ def main(out):
     G = set().union(*[grams(x['words']) for x in keep]) if keep else set(); names = {n.lower() for x in keep for g in ('customers', 'suppliers', 'loans') for c in x['key'][g] if (n := c.get('name'))}
     val = {json.loads(l)['id'] for l in (D / 'val.jsonl').read_text(encoding='utf8').splitlines()} if (D / 'val.jsonl').exists() else set()      # for decisions while training; never trained on
     train = []; drop = collections.Counter()
-    for f in ('composed', 'whole_gemma', 'whole_35b'):
+    for f in ('composed', 'composed2', 'whole_gemma', 'whole_gemma2', 'whole_35b'):
         for x in checked(f):
             if x['id'] in val: drop['validation'] += 1; continue
             if grams(x['words']) & G: drop['shares eight words in a row with one kept aside'] += 1; continue

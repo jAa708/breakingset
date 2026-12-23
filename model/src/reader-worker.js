@@ -1,4 +1,4 @@
-// The reader that runs inside the page. Module worker: new Worker('reader-worker.js', { type: 'module' }).
+// The reader that runs inside the page. Module worker, normally started through reader.js, which also starts it again if the graphics card is lost.
 // It downloads the model once (the browser keeps it), reads the words on the visitor's graphics card and never sends them anywhere:
 // after loading, this file makes no request at all.
 //
@@ -9,7 +9,7 @@
 //      { type: 'free' }                                     -> { type: 'freed' }
 //      { id, messages, … } (what ai/src/providers.ts sends) -> { id, text }   text: the Draft as JSON, with the narrow quotes, so that ai/src/verify.ts checks it again
 //      { id, stop: true }                                    -> the same as stop
-// codes: no-webgpu, no-adapter, no-f16, small-gpu, download, memory, failed
+// codes: no-webgpu, no-adapter, no-f16, small-gpu, download, memory, lost, failed. reader.js starts again by itself, once, after any reading that fails
 import { messages, userText } from './prompt.js';
 import { toDraft } from './draft.js';
 import { copyRule } from './copy.js';
@@ -27,7 +27,7 @@ async function check() {
   if (a.limits.maxStorageBufferBindingSize < NEED || a.limits.maxBufferSize < NEED) return { ok: false, code: 'small-gpu', message: 'This graphics card is too small for the model.', gpu };
   return { ok: true, gpu };
 }
-const codeOf = e => /memory|allocat|device.*lost|createBuffer/i.test(String(e?.message || e)) ? 'memory' : /fetch|network|404|load.*file|locate/i.test(String(e?.message || e)) ? 'download' : 'failed';
+const codeOf = e => /device.{0,20}lost|lost.{0,20}device|MapAsync|GPUDevice|instance dropped|external Instance|OrtRun/i.test(String(e?.message || e)) ? 'lost' : /memory|allocat|createBuffer/i.test(String(e?.message || e)) ? 'memory' : /fetch|network|404|load.*file|locate/i.test(String(e?.message || e)) ? 'download' : 'failed';
 
 async function load({ model: url, lib }) {
   const c = await check(); if (!c.ok) return say('error', c);
@@ -72,7 +72,7 @@ async function answer({ id, messages: m }) {
   try { const { text } = await write({ words, table }, true); const r = toDraft(text, { words, table }, { wide: false });
     for (const x of r.draft.suppliers) if ('only_source' in x) { const q = r.origin[`suppliers/${x.name}/only_source`]; if (q) x.only_source = { is: x.only_source, quote: q.exact }; else delete x.only_source; }
     postMessage({ id, text: JSON.stringify({ ...r.draft, conflicts: r.conflicts.map(c => ({ field: c.field, quotes: c.options.map(o => o.quote) })) }), lines: text }); }
-  catch (e) { postMessage({ id, error: String(e?.message || e).slice(0, 300) }); }
+  catch (e) { postMessage({ id, error: String(e?.message || e).slice(0, 300), code: codeOf(e) }); }
 }
 async function free() { try { await model?.dispose(); } catch { /* already gone */ } model = tok = null; }
 

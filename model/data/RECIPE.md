@@ -17,5 +17,16 @@ uses) checks that each quote is in the text, letter by letter, and that the numb
 from a reserved fifth of the lists. They are never trained on. They share the program that draws the facts, so they are easier than texts by a stranger: the
 exam in `ai-exam` (another author, sealed) is the test that counts.
 
-Seeds: composed 200000 on, Gemma 1000 on, Qwen4 35B 600001 on, kept aside 900001 on. `python test_say.py 4000` checks that the page's number reader reads back every way of writing a figure.
+**Two rounds.** First: 4,700 examples, two epochs. After reading its mistakes on the development cases, Gemma wrote more messages (`write_texts.py --hint 0.6`) where the trade is only hinted at, with a second
+question to the model to make sure the sector can still be known, and with other ways of correcting a figure. Second round: 6,923 examples in all (the few longer than 2,048 tokens are left out in both rounds), 1.25 epochs more, starting from the first adapter. 120 messages
+that neither round trained on (`val.jsonl`) decided between the two.
+
+```
+train_lora.py hf/Qwen3-0.6B data/train_v1.jsonl runs/q06_v1 --epochs 2 --lr 3e-4 --rank 64
+train_lora.py hf/Qwen3-0.6B data/train_v2.jsonl runs/q06_v2 --adapter runs/q06_v1/step-936 --epochs 1.25 --lr 2e-4 --rank 64
+export_onnx.py runs/q06_v2/merged web/models/Qwen3-0.6B-ONNX-OPT web/models/reader
+```
+The base weights and the first adapter were deleted to free disk; the merged model in half precision and the last adapter are kept in the workshop folder, with both training sets.
+
+Seeds: composed 200000 and 300000 on, Gemma 1000 and 20000 on, Qwen4 35B 600001 on, kept aside 900001 on. `python test_say.py 4000` checks that the page's number reader reads back every way of writing a figure.
 The exam's sealed cases were not opened. Its 12 development cases were read to learn the format and are only used to measure.

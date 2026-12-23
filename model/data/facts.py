@@ -341,7 +341,7 @@ def record(f, words, author, seed):
     if author != 'composed':
         if re.search(r'\[|\]|\{|\*\*|TABLE|«', words): raise LookupError('marks left in the text')
         stem = lambda t: {w[:5] for w in re.findall(r'[^\W\d_][\w\u0900-\u097f]*', t.lower()) if len(w) >= (3 if f['lang'] == 'hi' else 5)}
-        if f['business'] and not stem(f['business']) & stem(words) and stem(f['business']): raise LookupError('the trade is not said')
+        if not f.get('hint') and f['business'] and not stem(f['business']) & stem(words) and stem(f['business']): raise LookupError('the trade is not said')
         repair(f, words)
     lines = gold(f, words); return {'id': f'{author}-{seed}', 'lang': f['lang'], 'kind': f['kind'], 'author': author, 'words': words, 'table': f['table'], 'lines': lines, 'key': key(f, words), 'allowed': allowed(f)}
 

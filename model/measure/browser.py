@@ -10,12 +10,15 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--mute-audio', '--enable-unsafe-webgpu', '--force_high_performance_gpu'])
     try:
         pg = b.new_page(); pg.set_default_timeout(300000); pg.goto(a.url + 'blank.html')
-        load_s = pg.evaluate('''() => new Promise((ok, no) => { window.w2 = new Worker('/src/reader-worker.js', { type: 'module' }); w2.addEventListener('message', ({data: m}) => { if (m.type === 'ready') ok(m); if (m.type === 'error' && !m.id) no(m.message); }); w2.postMessage({ type: 'load', model: new URL('/reader/', location.href).href, lib: new URL('/lib/', location.href).href }); })'''); print('ready', load_s, flush=True)
+        load_s = pg.evaluate('''() => new Promise(async (ok, no) => { window.restarts = 0; const { Reader } = await import('/src/reader.js'); window.w2 = new Reader({ model: new URL('/reader/', location.href).href, lib: new URL('/lib/', location.href).href }); w2.addEventListener('message', ({data: m}) => { if (m.type === 'restarted') restarts++; }); w2.addEventListener('message', ({data: m}) => { if (m.type === 'ready') ok(m); if (m.type === 'error' && !m.id) no(m.message); }); w2.postMessage({ type: 'load' }); })'''); print('ready', load_s, flush=True)
         res = []; T = []
         for k in range(a.repeat):
             for r in rows:
                 m = pg.evaluate(JS, [r['words'], r.get('table') or '', not a.free]); T.append((m.get('seconds', 0), m.get('tokens', 0), m.get('first', 0)))
-                if k == 0: res.append({'id': r['id'], 'out': m.get('lines', ''), 'seconds': m.get('seconds'), 'tokens': m.get('tokens'), 'steered': m.get('steered'), 'error': m.get('message')})
+                if k == 0: res.append({'id': r['id'], 'out': m.get('lines', ''), 'seconds': m.get('seconds'), 'tokens': m.get('tokens'), 'steered': m.get('steered'), 'error': m.get('message')}); pathlib.Path(a.out).write_text('\n'.join(json.dumps(x, ensure_ascii=False) for x in res) + '\n', encoding='utf8')
+                if len(T) % 20 == 0: print(len(T), 'done, median', round(st.median(x[0] for x in T), 1), 's', flush=True)
+        restarts = pg.evaluate('restarts')
     finally: b.close()
-pathlib.Path(a.out).write_text('\n'.join(json.dumps(r, ensure_ascii=False) for r in res) + '\n', encoding='utf8'); s = [x[0] for x in T]; v = [x[1] / max(.01, x[0] - x[2]) for x in T]
-print(json.dumps({'n': len(rows), 'repeat': a.repeat, 'load_s': round(load_s['seconds'], 1), 'seconds_median': round(st.median(s), 1), 'seconds_best': round(min(s), 1), 'seconds_worst': round(max(s), 1), 'words_per_s_median': round(st.median(v), 1), 'tokens_median': st.median([x[1] for x in T])}))
+s = [x[0] for x in T]; v = [x[1] / max(.01, x[0] - x[2]) for x in T]
+report = {'n': len(rows), 'repeat': a.repeat, 'load_s': round(load_s['seconds'], 1), 'seconds_median': round(st.median(s), 1), 'seconds_best': round(min(s), 1), 'seconds_worst': round(max(s), 1), 'words_per_s_median': round(st.median(v), 1), 'tokens_median': st.median([x[1] for x in T]), 'steered': sum(r['steered'] or 0 for r in res), 'errors': sum(bool(r['error']) for r in res), 'restarts': restarts}
+print(json.dumps(report)); pathlib.Path(a.out).with_suffix('.timing.json').write_text(json.dumps(report), encoding='utf8')

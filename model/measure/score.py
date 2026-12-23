@@ -5,6 +5,7 @@ sys.dont_write_bytecode = True; sys.path.insert(0, str(EXAM)); import grade
 def run(which, answers, exact=False, errors=0, quiet=False, strict=False):
     if which == 'dev': cases = [{**c, 'key': json.loads((EXAM / f'dev/key/{c["id"]}.json').read_text(encoding='utf8'))} for c in dev_cases()]
     else: cases = load(which)
+    done = {r['id'] for r in load(answers)}; cases = [c for c in cases if c['id'] in done]          # a reader measured on fewer texts is scored on those
     tmp = pathlib.Path(tempfile.mkdtemp()); (tmp / 'c.jsonl').write_text('\n'.join(json.dumps(c, ensure_ascii=False) for c in cases), encoding='utf8')
     o = subprocess.run(['node', str(HERE / 'measure/drafts.mjs'), str(tmp / 'c.jsonl'), str(answers), str(tmp / 'out')] + (['--exact'] if exact else []) + (['--strict'] if strict else []), capture_output=True, text=True, encoding='utf8'); 
     if o.returncode: raise SystemExit(o.stderr)

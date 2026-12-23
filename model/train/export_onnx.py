@@ -16,6 +16,7 @@ def quantize(w, block=32, grid=21):
     rel = float((best.sum() / W.pow(2).sum()).sqrt()); return packed, S.half().cpu().numpy(), zp, rel
 
 def main(hf, template, out):
+    from common import room; room(.4)
     hf, template, out = map(pathlib.Path, (hf, template, out)); (out / 'onnx').mkdir(parents=True, exist_ok=True)
     f = safe_open(hf / 'model.safetensors', 'pt'); get = f.get_tensor
     m = onnx.load(template / 'onnx/model_q4f16.onnx', load_external_data=False); data = bytearray((template / 'onnx/model_q4f16.onnx_data').read_bytes()); init = {i.name: i for i in m.graph.initializer}; done = set()

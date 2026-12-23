@@ -12,7 +12,8 @@
 <label for="table">Table (optional, pasted from a sheet)</label><textarea id="table"></textarea><p><button id="go" disabled>Read</button> <button id="stop" class="light" disabled>Stop</button> <button id="free" class="light" disabled>Free the memory</button></p></div>
 <div><table id="out" aria-live="polite"></table><p id="notes"></p></div></div>
 <script type="module">
-const $ = id => document.getElementById(id), w = new Worker('/src/reader-worker.js', { type: 'module' }); const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+import { Reader } from '/src/reader.js';
+const $ = id => document.getElementById(id), w = new Reader({ model: new URL('/reader/', location.href).href, lib: new URL('/lib/', location.href).href }); const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const state = s => { $('state').textContent = s; }; window.log = [];
 const row = (k, v, q) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td><td>${q || ''}</td></tr>`, fmt = n => `${n.v.toLocaleString('en')} ${n.unit}`;
 function show(m) {
@@ -24,12 +25,13 @@ function show(m) {
   for (const p of d.existing_protections) R.push(row('protection', p.id, esc(p.quote))); $('out').innerHTML = R.join('');
   $('notes').textContent = [...m.conflicts.map(c => `Two figures for ${c.field}: ${c.options.map(fmt).join(' or ')}. Which one is right?`), m.rejected.length ? `${m.rejected.length} lines thrown away by the checks.` : ''].join(' ');
 }
-w.onmessage = ({ data: m }) => { if (m.type !== 'line') window.log.push(m);
-  if (m.type === 'check') { if (!m.ok) return state(m.message); state('Loading the model…'); $('bar').hidden = false; w.postMessage({ type: 'load', model: new URL('/reader/', location.href).href, lib: new URL('/lib/', location.href).href }); }
+w.addEventListener('message', ({ data: m }) => { if (m.type !== 'line') window.log.push(m);
+  if (m.type === 'check') { if (!m.ok) return state(m.message); state('Loading the model…'); $('bar').hidden = false; w.postMessage({ type: 'load' }); }
+  if (m.type === 'restarted') state('The graphics card had to start again. Reading…');
   if (m.type === 'progress') { $('bar').value = m.total ? m.loaded / m.total : 0; state(`Loading the model: ${(m.loaded / 1e6).toFixed(0)} of ${(m.total / 1e6).toFixed(0)} MB`); }
   if (m.type === 'ready') { $('bar').hidden = true; state(`Ready in ${m.seconds.toFixed(1)} s.`); $('go').disabled = $('free').disabled = false; }
   if (m.type === 'line') state(`Reading… ${m.tokens} pieces of words`); if (m.type === 'draft') { state(`Read in ${m.seconds.toFixed(1)} s, ${m.tokens} pieces of words written.`); $('go').disabled = false; $('stop').disabled = true; show(m); }
-  if (m.type === 'freed') { state('The memory is free again.'); $('go').disabled = $('free').disabled = true; } if (m.type === 'error') { state(`It could not run here: ${m.message}`); $('bar').hidden = true; } };
+  if (m.type === 'freed') { state('The memory is free again.'); $('go').disabled = $('free').disabled = true; } if (m.type === 'error') { state(`It could not run here: ${m.message}`); $('bar').hidden = true; if (m.id) { $('go').disabled = false; $('stop').disabled = true; } } });
 $('go').onclick = () => { $('go').disabled = true; $('stop').disabled = false; w.postMessage({ type: 'read', id: Date.now(), words: $('words').value, table: $('table').value }); }; $('stop').onclick = () => w.postMessage({ type: 'stop' }); $('free').onclick = () => w.postMessage({ type: 'free' });
 w.postMessage({ type: 'check' });
 </script></html>

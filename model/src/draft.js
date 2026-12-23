@@ -48,6 +48,15 @@ export function sentenceAround(text, a, b) {           // the sentence that hold
 // «is it the only source?» has no figure to check, so code looks for the sentence that says it, near the name of the supplier
 const ONLY = { true: /nobody else|no one else|only (?:one|source|supplier|place|they|from)|nowhere else|sole |exclusiv|impossible to (?:get|find)|nadie m[aá]s|[uú]nic[oa]|no hay otr|solo (?:ell|él|se)|mais ningu[eé]m|s[oó] (?:el[ea]|a|o|lá)|não há outr|em mais lado nenhum|personne d.autre|seule?s? |pas d.autre|nulle part|niemand sonst|einzige|nur (?:bei|von|er|sie|die|der)|nirgend|कोई और|और कोई|सिर्फ|केवल|इकलौत|एकमात्र|कहीं और|koi aur|aur koi|sirf|akela|kahin aur|\bonly\b/i,
   false: /another|second|others?\b|elsewhere|alternativ|somewhere else|otr[oa]s?\b|segund|outr[oa]s?\b|noutr|autres?\b|ailleurs|deuxi[eè]me|ander(?:e|er|en|swo)|zweite|woanders|दूसर|और भी|और जगह|कहीं और|do+sr|dusr|aur bhi|kahin aur|aur jagah/i };
+// things, jobs and ways of selling are named without the article: «les pots» -> «pots». Names of companies keep it.
+const ARTICLE = { en: /^(?:the|a|an|our|my)\s+/i, es: /^(?:el|la|los|las|un|una|nuestr[oa]s?)\s+/i, pt: /^(?:o|a|os|as|um|uma|noss[oa]s?)\s+/i, fr: /^(?:(?:les?|la|une?|des|du|notre|nos)\s+|l['’]\s*)/i, de: /^(?:der|die|das|den|dem|eine?[nmr]?|unsere?[nmr]?)\s+/i, hg: /^(?:hamar[aie]|humar[aie]|the)\s+/i, hi: /^हमार[ाीे]\s+/ };
+export const bare = (t, lang) => { const b = t.replace(ARTICLE[lang] || ARTICLE.en, ''); return b.length > 2 ? b : t; };
+
+// a protection is only taken if the sentence quoted talks about one: a literal quote about something else proves nothing
+const COVER = 'insur|assur|polic|p[oó]li[zc]a|ap[oó]lice|segur|versicher|cover|contrat|बीमा|be+ma|bima';
+const PROTECTS = { credit_insurance: new RegExp(COVER, 'i'), business_interruption: new RegExp(COVER, 'i'), cyber_cover: new RegExp(COVER + '|back-?ups?|copias?|c[oó]pias?|sauvegard|sicherung|बैकअप|cyber|cib|साइबर', 'i'),
+  price_contracts: /contra[ct]t?|vertrag|vertr[äa]g|fix|fij|fech|amarr|bloqu|करार|तय|rate/i, cross_training: /train|deputy|step in|entren|prepar|suplent|reemplaz|trein|substitu|form[ée]|relais|angelernt|eingearbeitet|vertret|सिखा|संभाल|तैयार|backup|banda/i,
+  spare_equipment: /spare|maintenance|second machine|repuesto|mantenim|reserva|manuten|suplente|entretien|secours|rechange|ersatz|wartung|reserve|रखरखाव|अतिरिक्त/i };
 function onlySaid(words, names, yes) {
   const S = []; for (let a = 0; a < words.length;) { const [x, y] = sentenceAround(words, a, Math.min(words.length, a + 1)); if (y > x) S.push([x, y]); a = Math.max(y, a) + 1; }
   const at = names.length ? names.map(n => S.findIndex(([x, y]) => n[0] >= x && n[0] < y)) : [0]; const order = S.map((_, i) => [Math.min(...at.map(k => i >= k ? i - k : 1.5 * (k - i))), i]).sort((p, q) => p[0] - q[0]);
@@ -58,11 +67,18 @@ function onlySaid(words, names, yes) {
 // alike, because it says nothing about reading. What is never forgiven is a quote or a name that is not in the text. strict = the layout as asked.
 const NOTHING = /^(?:[-—–]+|n\/?a|none|null|[-—–]*\s*\(?(?:not (?:stated|said|given|mentioned|specified|named|known|available|applicable|written)|none (?:named|stated|given|mentioned)|name not (?:stated|given|mentioned)|unknown|nothing said)\b[^)]*\)?)$/i, UNITS = [...PERIODS, ...LENGTHS, 'percent', 'money', 'times'];
 const asUnit = u => { u = (u || '').toLowerCase().replace(/^(?:per|a|an)\s+/, '').trim(); const m = { daily: 'day', weekly: 'week', monthly: 'month', quarterly: 'quarter', yearly: 'year', annual: 'year', annually: 'year', '%': 'percent' }[u] || u; return UNITS.includes(m) ? m : null; };
+// «- sales: period: month, quote: "90,000"» is the same line written with colons
+const FIELD = new Set(['sector', 'currency', 'best_months', 'worst_months', 'protection', ...Object.keys(SCALAR), ...Object.keys(GROUP), ...Object.values(GROUP).flatMap(g => Object.keys(g.f))]);
+function colons(l) {
+  const m = l.match(/^([-*•]\s+)?([a-z_ ]+?)\s*:\s*(.*)$/i), k = m && m[2].toLowerCase().trim().replace(/\s+/g, '_'); if (!m || !FIELD.has(k)) return l;
+  const v = m[3].split(/,?\s*\b(?:period|unit|quote|month numbers|months?|name|role|what is bought|yes or no)\s*:\s*/i).map(x => x.trim()).filter(Boolean);
+  const sub = m[1] && !(k in SCALAR) && !(k in GROUP) && !['sector', 'currency', 'best_months', 'worst_months', 'protection'].includes(k); return (sub ? '- ' : '') + [k, ...v].join(' | ');
+}
 export function parseLines(output, strict = false) {
   if (!strict) output = output.replace(/\*\*|`/g, '').replace(/^#+\s*/gm, '');
   const items = []; let group = null;
   for (const raw of output.replace(/<think>[\s\S]*?<\/think>/g, '').split('\n')) {
-    const l = raw.trim(); if (!l || /^(end|```.*)$/i.test(l)) continue;
+    let l = raw.trim(); if (!strict && !l.includes('|')) l = colons(l); if (!l || /^(end|```.*)$/i.test(l)) continue;
     const p = l.replace(/^[-*•]\s+/, '').split('|').map(x => x.trim()); let k = p[0].toLowerCase().replace(/\s+/g, '_').replace(/:$/, '');
     const sub = /^[-*•]\s/.test(l);
     if (!strict && sub && k === 'share' && (group?.kind === 'customer' || group?.kind === 'supplier' || group?.kind === 'small_customers')) k = 'amount';
@@ -125,17 +141,17 @@ export function toDraft(output, source, { wide = true, strict = false } = {}) {
       const read = readMonths(it.quote), said = [...new Set((it.unit.match(/\d+/g) || []).map(Number).filter(m => m >= 1 && m <= 12))].sort((a, b) => a - b), m = read.length ? read : said;
       if (m.length) d[it.kind] ??= m; continue;
     }
-    if (it.kind === 'protection') { const id = it.unit.toLowerCase(); if (!PROTECTIONS.includes(id)) no('protection', 'not in the list', it.unit); else if (!it.quote || !inSource(it.quote)) no('protection', 'the quote is not in the text', it.quote); else if (!d.existing_protections.some(p => p.id === id)) { const p = places(W, it.quote)[0]; d.existing_protections.push({ id, quote: p && wide ? words.slice(...sentenceAround(words, ...p)) : it.quote }); } continue; }
+    if (it.kind === 'protection') { const id = it.unit.toLowerCase(); if (!PROTECTIONS.includes(id)) no('protection', 'not in the list', it.unit); else if (!it.quote || !inSource(it.quote)) no('protection', 'the quote is not in the text', it.quote); else if (!d.existing_protections.some(p => p.id === id)) { const p = places(W, it.quote)[0], q = p ? words.slice(...sentenceAround(words, ...p)) : it.quote; if (!PROTECTS[id].test(q)) no('protection', 'the sentence does not speak of it', it.quote); else d.existing_protections.push({ id, quote: wide ? q : it.quote }); } continue; }
     if (it.kind in SCALAR) { put(d, it.kind, num(it.kind, SCALAR[it.kind], it), it.kind); continue; }
     const g = GROUP[it.kind], row = {}; let name = it.name.replace(/^["'«“]+|["'»”]+$/g, ''); if (!strict && name && !inSource(name) && / \(/.test(name)) name = name.replace(/ \(.*$/, ''); let path = g.one || g.list, near = null;
     if (g.key) {
       if (it.kind === 'loan' && (!name || name === '-')) path += '/-';
       else if (!name || !inSource(name)) { no(path, 'the name is not in the text', name); continue; }
-      else { row[g.key] = name; near = places(W, name); path += g.list ? '/' + name : ''; }
+      else { row[g.key] = it.kind === 'channel' || it.kind === 'key_person' ? bare(name, lang) : name; near = places(W, name); path += g.list ? '/' + name : ''; }
     }
     for (const s of it.sub) {
       const kind = g.f[s.field], p = path + '/' + s.field;
-      if (kind === 'text') { if (!strict) s.unit = s.unit.replace(/^["'«“]+|["'»”]+$/g, ''); if (s.unit && inSource(s.unit)) row[s.field] ??= s.unit; else no(p, 'not in the text', s.unit); }
+      if (kind === 'text') { if (!strict) s.unit = s.unit.replace(/^["'«“]+|["'»”]+$/g, ''); if (s.unit && inSource(s.unit)) row[s.field] ??= bare(s.unit, lang); else no(p, 'not in the text', s.unit); }
       else if (kind === 'yesno') { if (/^(yes|no)$/i.test(s.unit)) { const y = /^yes$/i.test(s.unit), q = onlySaid(words, near || [], y); if (q) origin[p] = { exact: q, in: 'words' }; row[s.field] ??= y; } else no(p, 'neither yes nor no', s.unit); }
       else put(row, s.field, num(p, kind, s, near), p);
     }
