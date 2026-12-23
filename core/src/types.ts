@@ -15,6 +15,11 @@
 //   count of pairs, the cells of the triangle that end without cash. BlowsNeeded.how: what was tried. Plan.credited. Level `estimated`.
 //   Progress `remedy` and `first-step`: they come before `plans`. FirstStep.first: 'bridge' or 'plan'. Job `plan-years`. Hole.missing. PlanItem.monday, .talk_to, .limit.
 //   average.hole and .bridge: a company that earns money over the year but runs short before its season. first_step can be null; for_main.bridge.
+//
+// VERSION 3 (23-Dec, after the second blind review, CHANGES_V3.md and REVIEW.md). What changed for the page:
+//   KeptApart.month and .months in the place of week and weeks.       ProtectionInfo.verdict: helps, harms, changes-little, changes-nothing; .judged.
+//   Hole.times.   BlowAlone.breaks_day.   BlowInfo.per_year_from.     Why.own.   Accounts.cash_days can be null.   Settings.costs_note.
+//   AverageYear.hole also with `repair`, and yearly_result always of the last day.   StoryFact.kind `short`.
 
 import type { Company, EventType } from '../../engine/src/types.ts'
 export type { Company, EventType }

@@ -1,4 +1,8 @@
-# The blind review of version 1: what was core's
+# The two blind reviews: what was core's
+
+The second one, of version 2, is below. This is the first.
+
+## Version 1
 
 A reader of another family of models read the code of version 1 and left 55 findings with their reproductions. These are the ones of `core/`. «There» = the same fault was still in version 2 when the review arrived; «gone» = the
 redesign had already removed it, and the test proves it. Tests: `core/tests/version2.test.ts` unless another file is named.
@@ -34,3 +38,50 @@ redesign had already removed it, and the test proves it. Tests: `core/tests/vers
 | R04 | There, a matter of convention | Said in the contract: the first day by which half of those years had run out | R02 and R04 |
 
 **Found on the way, with nobody's help but the tests:** the engine writes every year on the same arrays, so a year could be read after another one had been written over it. Fixed in `settle`, and said in the contract of `run`.
+
+## Version 2, reviewed on 23-Dec-2026
+
+A reader of another family of models read commit 8716635 blind and left 71 findings, 50 of them with a script. The decisions are in `CHANGES_V3.md` (D1 to D16). These are the 37 of `core/`, `engine/` and `data/`, and all of them were there. The 29 scripts among them pass without a change. Each row has its test in
+`core/tests/version3.test.ts`, by the number of the finding, unless another file is named; run on the core of before, 32 of its 33 tests fail (the other one keeps the page and the run without texts on the same dates).
+
+| Finding | What was wrong | What was done |
+|---|---|---|
+| 1 (D1) | The size of the wage cut looked at the whole year: a customer lost on day 130 changed the cash of day 119 by €9,900 | The engine asks for the cut once, on the day of the reaction, and the core answers with the blows that have begun and the sales up to that month. The same rule for the day on which costs come back. Test: every blow and every pair of the library in the six examples, equal cash until the blow comes |
+| 2 (D2) | The order in the list decided the accounts of two blows of one day | Every event carries its `blow_index`, also both halves of a blow made of two and what the core adds |
+| 3, 29 (D3) | A customer that somebody replaces was not replaced as the second half of a blow, nor for the referee of the AI | One constructor, `eventOf`, for the search, the random years, the stories, the referee and what the AI proposes |
+| 4, 5 (D4) | The reserve of the owners kept more than its target, and gave money back while nobody was being paid | A schedule payday by payday (`owner_keeps`), to the cent, only while the owners are paid. The price, the words and the books read the same list. It is said by month, not by week |
+| 6 (D5) | The line of the chart went over cash plus unused credit | It is cut there |
+| 7, 39, 40 (D5) | The result of a normal year stopped on the day on which it ran out, and a recovery was left out when there was something to repair | One run to the last day for the line, the hole, the recovery and the result |
+| 8 (D5) | Two cuts of the credit line left a wrong limit on the screen | The limit of each day comes from the engine |
+| 9, 70 (D5) | The second customer that leaves was charged a part of what was left; the sentence and its figure were two numbers | Customers are parts of their own and add up; what touches every sale multiplies; one number for both |
+| 10, 49 (D5) | The last invoice and the claim of the insurer did not follow the late payments, nor what a closed platform keeps | Both are read from the invoices one by one, with the same delays as the books |
+| 11 (D5) | «It buys a year» was written without trying it | The money is put in and the years are run: the sentence says what came out |
+| 12 (D5) | «It is never without money» of a company two days short | The hole counts every day under zero. «Runs out» keeps its ten days in a row. `Hole.times`: how many stretches |
+| 28 (D7) | The currency and the prices of an importer rose twice in one year | Two blows that cannot come together never do: one rule, `impossible`, for the triangle, the plans and the random years. The first one drawn stays |
+| 30 (D8) | A second supplier made a short stop longer | No protection lengthens or enlarges a blow: tested on every level of the six examples |
+| 31 (D5) | The costs that come back were the ones of a month without growth | The ones of that payday, and they are part of the ledger that decides whether the year gets through |
+| 32 (D8) | «It changes nothing» of a protection that sank years | Judged on every year: saved, sunk and the difference. «Helps» and «harms» only over 2 x sqrt(saved + sunk) |
+| 35 | Wages of 33%, 56% and 11% were refused: in binary they add up to a hair over one | The sum is allowed 1 + 1e-9, each part is not (`engine/tests/good_inputs.json`) |
+| 36 (D10) | Sales could fall by 200% | Shares, cuts and falls stop at 100% in the core, and the engine refuses more |
+| 37 (D10) | An edit of how often sales fall changed nothing | It is read off the sales. `per_year_from: 'sales'` tells the page to show it without an editor |
+| 38 (D6) | Pairs that break on dates between the ones tried were said to get through | Each blow on 36 days. Pairs on the calendar and then on the dates around their worst ones. What is not found is said as «on the dates tried» |
+| 41 (D9) | «Weak sales» of a company that runs short with normal ones | `why.own`, and «this company runs short in a normal year» |
+| 44 | Infinite days of bills | `cash_days` is null when there are no bills |
+| 45 (D14) | Shares were shown as typed | They leave `complete()` adding up to one |
+| 47 (D3) | An accepted proposal closed the first platform and not its own | The share is looked up by the platform that it names |
+| 48 (D8) | A fee on invoices, and a credit line that lends on them, did not know that the rest of the plan had already moved them | Each measure is priced on the company that the others leave: the same price is searched, charged and shown. The bank goes last |
+| 60, 61, 62 | A set without blows, 0 years or 10^50 of taxes went in | The first is the year without blows; the other two stop with a sentence |
+| 63 (D3) | The cap on a blow made of two was lost after an edit | It is applied after the edits. Only an edit of that very blow goes over it, and its assumption says so |
+| 64 | A proposal of a kind that the company does not have had no limit | It is held to the published case, and to what the company said of its computers, premises and people |
+| 65 (D8) | Invoice finance for nothing when nobody qualified | Not offered. A price that is not a number stops the program |
+| 69 | Seven tests of the engine needed files that are not in the repository | 1.2 MB of the old files travel in `engine/tests/pinned/`, copied and not calculated again |
+
+**Found on the way**
+- With the wage cut decided on the day, the count of years with a plan missed one year in two of 61 cases: a plan that brings the reaction forward can make that cut smaller. The bound now has that in it, and 653 counts are equal to running every year.
+- Two starts that leave the same room were told apart by the last bit, and once that hid the size that breaks a company (found by the author of the Python engine; ENGINE_SPEC 13.8).
+- «No protection of the list gets more years through» was said of a company that one of them helps, at more than the plans go up to. The ceiling, 2.5% of sales, is now said.
+
+**Left as it is, and said**
+- The last step of the slider is not always the best plan under the ceiling. With the reserve of the owners added, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure on the screen is the same.
+- Sets of three: the dates around are tried only for the 20 sets that come closest, among the 12 blows that leave least money.
+- The dates around a pair are not tried when, adding up what each blow takes alone on its worst dates, more than ten days of sales are left. In 105 companies that lost no pair.

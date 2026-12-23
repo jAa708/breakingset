@@ -1,0 +1,198 @@
+[
+ {
+  "file": "transport.json",
+  "currency": "EUR",
+  "got": 9447,
+  "needed": 2,
+  "pairs": 25,
+  "main": "Sales fall 34% and the fuel company gets 26% dearer: cash runs out on 29 July, 209 days after the first blow. It does not recover within the year: up to €81,200 is missing.",
+  "bridge": null,
+  "missing": 81182,
+  "plans": [
+   [
+    0,
+    9447,
+    ""
+   ],
+   [
+    710,
+    9586,
+    "credit_line@2=710"
+   ],
+   [
+    2400,
+    9621,
+    "credit_line@3=1100 + cross_training@1=1300"
+   ],
+   [
+    3700,
+    9681,
+    "credit_line@3=1100 + supplier_terms@1=2600"
+   ],
+   [
+    7800,
+    9705,
+    "credit_line@3=1100 + supplier_terms@2=5400 + cross_training@1=1300"
+   ],
+   [
+    32500,
+    9748,
+    "credit_line@3=1100 + supplier_terms@2=5400 + faster_collection@1=26000"
+   ]
+  ]
+ },
+ {
+  "file": "cleaning.json",
+  "currency": "GBP",
+  "got": 9514,
+  "needed": 2,
+  "pairs": 7,
+  "main": "The hospital group pays 47 days late and the bank cancels the credit line: cash runs out on 1 March, 59 days after the first blow. Short of £56,300 at worst, for 25 days. Then it recovers, from 2 June.",
+  "bridge": [
+   62000,
+   93
+  ],
+  "missing": 56338,
+  "plans": [
+   [
+    0,
+    9514,
+    ""
+   ],
+   [
+    27000,
+    9659,
+    "faster_collection@1=27000"
+   ],
+   [
+    27480,
+    9701,
+    "credit_line@3=480 + faster_collection@1=27000"
+   ]
+  ]
+ },
+ {
+  "file": "restaurant.json",
+  "currency": "MXN",
+  "got": 9687,
+  "needed": 1,
+  "pairs": 24,
+  "main": "The premises close for 90 days: cash runs out on 30 April, 29 days after it starts. Short of $785,000 at worst, for 149 days. Then it recovers, from 6 October.",
+  "bridge": [
+   870000,
+   159
+  ],
+  "missing": 785079,
+  "plans": [
+   [
+    0,
+    9687,
+    ""
+   ],
+   [
+    4800,
+    9748,
+    "supplier_terms@1=0 + liability_insurance@1=4800"
+   ],
+   [
+    26300,
+    9768,
+    "supplier_terms@2=0 + business_interruption@1=19000 + cross_training@1=7300"
+   ]
+  ]
+ },
+ {
+  "file": "seller.json",
+  "currency": "PLN",
+  "got": 9903,
+  "needed": 1,
+  "pairs": 20,
+  "main": "The currency falls and all it buys costs 30% more: cash runs out on 27 September, 89 days after it starts. Short of PLN 18,500 at worst, for 15 days. Then it recovers, from 30 October.",
+  "bridge": [
+   21000,
+   33
+  ],
+  "missing": 18507,
+  "plans": [
+   [
+    0,
+    9903,
+    ""
+   ],
+   [
+    7700,
+    9926,
+    "supplier_terms@1=7700"
+   ],
+   [
+    36800,
+    9966,
+    "supplier_terms@1=7700 + price_contracts@1=28000 + liability_insurance@1=1100"
+   ],
+   [
+    92800,
+    9990,
+    "supplier_terms@1=7700 + price_contracts@3=84000 + liability_insurance@1=1100"
+   ]
+  ]
+ },
+ {
+  "file": "bookshop.json",
+  "currency": "CAD",
+  "got": 1022,
+  "needed": 0,
+  "pairs": 65,
+  "main": "If nothing changes, cash runs out on 17 September.",
+  "bridge": null,
+  "missing": 0,
+  "plans": [
+   [
+    0,
+    1022,
+    ""
+   ],
+   [
+    2600,
+    1537,
+    "faster_collection@2=2600"
+   ],
+   [
+    5790,
+    1737,
+    "supplier_terms@1=4800 + faster_collection@1=990"
+   ],
+   [
+    7400,
+    1968,
+    "supplier_terms@1=4800 + faster_collection@2=2600"
+   ],
+   [
+    13600,
+    2445,
+    "supplier_terms@2=11000 + faster_collection@2=2600"
+   ],
+   [
+    19736,
+    2664,
+    "cash_reserve@1=0 + supplier_terms@2=11000 + faster_collection@2=2600"
+   ]
+  ]
+ },
+ {
+  "file": "laboratory.json",
+  "currency": "NZD",
+  "got": 9952,
+  "needed": 4,
+  "pairs": 0,
+  "main": "If nothing changes, it gets through the year and ends with more money than it started.",
+  "bridge": null,
+  "missing": 0,
+  "plans": [
+   [
+    0,
+    9952,
+    ""
+   ]
+  ]
+ }
+]

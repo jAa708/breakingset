@@ -3,12 +3,13 @@
 `core/` does not change `engine/`. Where the engine has no word for something, the core works it out before calling it, with a test. If both engines (`engine/` and `engine-check/`) learn it, that code goes away.
 
 **Taken over by the engine 1.3, and gone from the core:** the days until credit insurance pays, separate covers for premises and for computers, a cut of part of the credit line, a customer that is replaced, stock, wages that go with a customer, taxes,
-scheduled payments, costs that grow, and going on after running out.
+scheduled payments, costs that grow, and going on after running out. **By the engine 1.4:** what the owners leave in the company payday by payday (`owner_keeps`), the wage cut decided on the day of the reaction (`payroll_cut_on`), the credit limit of each day, and the
+order of the blows of one day.
 
 | # | Request | What the core does meanwhile | Where |
 |---|---|---|---|
-| 1 | **Wages are cut only as far as there is less work.** `can_cut.payroll` applies in full whatever the trouble: with a customer that pays late, a company fires a fifth of its people and goes on selling the same | the part to cut is worked out from the blows and the sales of that year (missing work, month by month, from the first month with less work to the end), in eighths of `can_cut.payroll`, and the engine is called with that figure | `model.ts`, `levelOf` |
-| 2 | **Costs go back to normal when the money is back.** After a reaction they stay cut until the end of the year, and a bad year ends richer than a good one | the year is run again with the savings paid back from the first month after the company has the money it started with. Only if that does not change whether, or when, it runs out | `model.ts`, `settle` |
+| 1 | **Wages are cut only as far as there is less work.** The engine 1.4 asks for the part to cut on the day of the reaction and does not say how large it is | the core works it out: work that is missing with the blows that have begun and the sales up to that month | `model.ts`, `cutOn` |
+| 2 | **Costs go back to normal when the money is back.** After a reaction they stay cut until the end of the year, and a bad year ends richer than a good one | on a payday with the money it started with, and enough for a month of whole costs, the year is run again with the savings paid back from the next payday on; if it falls under the threshold again, they are cut again. It decides whether the year gets through | `model.ts`, `run` |
 | 3 | A claim that is paid later than it arrives | the event is moved: day + 300 | `model.ts`, `translate` |
 | 4 | Invoice finance with recourse: when the customer goes bust, what it advanced goes back | one more payment, 30 days later: what the customer owed at its real term less what the engine already takes away | `model.ts`, `translate` |
 | 5 | A closed platform that holds the money it owes | a second event: that customer pays late, once | `model.ts`, `translate` |

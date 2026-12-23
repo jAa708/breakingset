@@ -1,6 +1,6 @@
 # core
 
-Joins the engine (`engine/src`, specification 1.3) with the real data (`data/`) and gives the page everything it shows. No packages, no network, TypeScript with erasable syntax.
+Joins the engine (`engine/src`, specification 1.4) with the real data (`data/`) and gives the page everything it shows. No packages, no network, TypeScript with erasable syntax.
 **The whole contract is [src/types.ts](src/types.ts)**: input, progress messages, result, worker messages.
 
 ```ts
@@ -24,8 +24,10 @@ const result = await runStressTest(company, context, { sales }, p => { /* p.kind
 - `blow` is always a position in `result.library`; each entry carries its name, yearly chance, bad case, sources, assumptions, and `same_measure`: whether its chance and its size measure the same thing.
 - `result.company` is the company as it was run and `result.filled` lists every number that nobody gave, with its source or the word assumption. Show them: a missing tax or a missing machine moves the result.
 - `average.accounts.text` asks «does it match your last accounts?». `accounts.bills_day` is the only meaning of «days of bills».
+- `average.hole` is there with or without `repair`: the days without money of the normal year, also when they are fewer than ten in a row. `yearly_result` is always the one of the last day. `accounts.cash_days` is null for a company without bills: say it in words.
 - `average.repair` is not null when the company does not pay for itself: the answer starts there (the monthly gap, four remedies with their amounts, `urgent`), not with the plans.
-- **A set of blows** has `hole` (how much, how many days, whether it recovers) and `bridge` (null when it does not recover). `money` goes on after the hole. Strong red only when `hole.recovers === null`.
+- `settings.costs_note` goes with the assumptions: how the wage cut is decided, and that it can be a little pessimistic.
+- **A set of blows** has `hole` (how much, how many days, in how many stretches, whether it recovers) and `bridge` (null when it does not recover). `money` goes on after the hole. Strong red only when `hole.recovers === null`.
 - **How often**: «both came in `set.came` of `set.came_of` years; `counts.pair_ran_out[a * m + b]` of them ran out», m = `library.length`; for one blow, `counts.came` and `counts.ran_out`. Those blows had any size: do not say it of the story, where both are at their worst size.
 - **One count of pairs**: the cells of the triangle that end without cash, the two together, whether or not one is enough: `blows.pairs_out`, `plan.pairs_left`, `first_step.pairs_before` and `pairs_after`. `plan.pairs_new`: cells that got through without the plan and do not with it. State `impossible`: the two cannot both count; leave it empty.
 - **The slider** is `plans.slider`: positions in `plans.plans`, more money and more years at each step. For a budget, the last one with `money <= budget`; more budget never gives fewer years. `no_pair` and `no_single` are marks apart, not steps: they do not count on a new credit line, so they can give fewer years for the same money.
@@ -37,15 +39,20 @@ const result = await runStressTest(company, context, { sales }, p => { /* p.kind
 - `hole.missing[t]`: what is missing on day t. `money` is 0 on those days.
 - What to do on Monday, whom to ask and the first warning are in each item of a plan (`monday`, `talk_to`, `limit`): they belong to the level that is bought. The ones of `protections` speak of all its levels.
 - `first_step` can be null: then the place to start is `for_main`, the remedy of the story, which may carry a `bridge` for what it leaves open. The first remedy of a hole that passes is `set.bridge`.
-- `blows.how` says which sizes, days and sets were tried. It goes beside the result: other days could give other results.
+- `blows.how` says which sizes, days and sets were tried. It goes beside the result: it is a search and not a proof, so what is not found is «none found on the dates tried».
+- `alone[i].breaks_at_text` names a day when the size that breaks it was found on another start than the one of the picture (`breaks_day`).
+- `library[i].per_year_from`: `sales` = read off the sales of the company; show it with its source and without an editor. `person`, `library` or `ai` for the others.
+- `protections[i].judged`: the level tried alone on every year, the years it saves and the years it sinks. `verdict` is `helps` or `harms` only when |saved - sunk| is over 2 x sqrt(saved + sunk), `changes-little` under it, `changes-nothing` when both are 0. Always print both figures (`reason` does).
+- `why.own`: the company runs short in a normal year. Then nothing is said of weak sales.
+- The price of an item of a plan is the one that it has inside that plan: a fee on invoices, or what a bank lends on them, depends on the other measures.
 - For the form, `data/sectors.json` has in `outside` what to ask with its typical value and source: tax by country, wages on top of the pay (to turn what people are paid into what they cost), usual payment terms, days of notice. By sector: `equipment` and `stock_days`.
 - `settings.crisis_note` goes beside the large figure, with `range.text`.
 - For any two blows on any days with any plan, `oneSet`: do not guess the result of a cell with other days from the triangle.
-- Facts for letters come from what the plan really buys: DISCOUNT and DISCOUNT_DAYS (also as DAYS_WANTED) only with level 1 of faster_collection, the discount, ADVANCE, ADVANCE_DAYS and RECOURSE only from level 2, invoice finance. A letter whose facts are missing is not offered.
+- Facts for letters come from what the plan really buys: DISCOUNT and DISCOUNT_DAYS (also as DAYS_WANTED) only with level 1 of faster_collection, the discount, and then CUSTOMER is the largest one that qualifies for it, ADVANCE, ADVANCE_DAYS and RECOURSE only from level 2, invoice finance. A letter whose facts are missing is not offered.
 - `portFromCore(company, context, sales)`: the engine port of `ai/src/engine-port.ts` over this core, plus `tryBlow(event)`. It gives the page's own answer. Proposals are cut at the case one in ten of the library (`used`, `cut`, `note`).
 - **A proposal of the AI with two events is one blow**: `oneBlow(toExtraBlows(p, library), p.later, p.fact.text)` gives one `ExtraBlow` with `also`. Give it to `extra_blows` as it is (`also` included wherever the options are copied, checked or put in a link, and in the text that makes its id). It has one chance a year, never over that of the rarer of the two in the library, one draw, one line in the triangle and in `why`, and it counts as one. `library[i].made_of` has the two halves, with `later`: say that it is made of two. In `set.events` it is one entry with `also`, and in the story two facts with the same `blow`.
 - While a number is being dragged: `{ parts: ['average', 'years'], years: 600 }`. On release, everything.
-- An empty currency, no sales or an amount over 10^15 throws a `RangeError` with a sentence that can be shown.
+- An empty currency, no sales, an amount over 10^15 or a number of years that is not between 1 and 200,000 throws a `RangeError` with a sentence that can be shown.
 - In a worker: `src/worker.ts` (messages `Job` and `Reply`). Arrays are transferred, not copied; a part already sent as progress is not sent again.
 
 ## Thousands of companies, no texts: `runPlain`
@@ -66,4 +73,4 @@ const r = runPlain(company, context, { sales, years: 300, seed: 1 })
 ## Checks
 
 From the root: `node --test core/tests/*.test.ts` · `node core/tools/cross_export.ts f.json` and `python -X utf8 core/tests/cross_check.py f.json` (against the Python engine) · `node core/tools/sanity.ts` (writes [SANITY.md](SANITY.md)) ·
-`node --single-threaded core/tools/speed.ts` · `node core/tools/try.ts data/examples/transport.json` (a result as text). What the engine lacks: [ENGINE_REQUESTS.md](ENGINE_REQUESTS.md). The blind review of version 1, one by one: [REVIEW.md](REVIEW.md).
+`node --single-threaded core/tools/speed.ts` · `node core/tools/try.ts data/examples/transport.json` (a result as text). What the engine lacks: [ENGINE_REQUESTS.md](ENGINE_REQUESTS.md). The two blind reviews, one by one: [REVIEW.md](REVIEW.md).

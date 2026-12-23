@@ -97,7 +97,7 @@ const holds = (ok: boolean, what: string) => { if (!ok) throw new Error('No long
 const win = (id: string) => wins.get(id)!, cost = (id: string) => win(id).price.length ? pct(median(win(id).price), 2) : '-'
 const mean = (k: 'small' | 'medium' | 'large') => avg(a.map((r) => r[k])), one = a.filter((r) => r.needed === 1).length, most = (k: (r: any) => number) => Math.max(...c.map(k))
 const clean = g.find((r) => r.n === 'Office cleaning')!
-holds(clean.start > 0.1 * clean.profit && /agree a bridge/.test(clean.first), 'the bridge goes first for the cleaning company'); holds(!f.installer.borrows && /already uses/.test(f.installer.line), 'the installer is not told to borrow'); holds(f.hers.short === 51962, 'the hand calculation'); holds(f.steady.pairs <= 2, 'one pair with its own sales')
+holds(clean.start > 0.1 * clean.profit && /agree a bridge/.test(clean.first), 'the bridge goes first for the cleaning company'); holds(!f.installer.borrows && /already uses/.test(f.installer.line), 'the installer is not told to borrow'); holds(f.hers.short === 51962, 'the hand calculation'); holds(f.steady.pairs === 3, 'three pairs with its own sales')
 holds(g.every((r) => !r.first || r.start < Math.max(0.5 * r.profit, 0) || r.profit < 0), 'no first step costs half of the profit')
 
 // ---- the document ---------------------------------------------------------------------------------------------------------------
@@ -151,6 +151,7 @@ table(['Company', 'The reviewer expected', 'Version 2'], [
 ])
 say(`- The cleaning company comes out harsher than expected until it types its own sales: contracts move less than the stretches of its sector, and the library has no cleaning company. The page asks for twelve months of sales, and it is worth it.`,
   `- The expected pair no longer breaks the cleaning company because a late customer is now 47 days late in the bad case, as measured, and not 73. The other half of it, the bank, is still in it.`,
+  `- With its own steady sales it has ${f.steady.pairs} pairs and not the one expected: since version 3 each pair is also looked for on the days around its worst ones.`,
   `- Version 1 said that the importer was fine, because goods were paid as they were sold.`, '',
   '## (f) Would an experienced person laugh at any plan? Does the main story hold for somebody of the trade?', '',
   'All the advice that the six examples give, as the page prints it. It was read line by line with those two questions.')
@@ -163,18 +164,39 @@ say('', '**What made us laugh, and was changed before this version**', '',
   '- *A cleaning contractor or a haulier that is told to buy liability insurance.* They have it. The examples say so.',
   '- *Start by paying £27,000 a year for a hole of 25 days.* When the first step takes more than a tenth of the profit and the story recovers by itself, the bridge goes first.',
   '- *Fuel «€14,700 dearer a month» for a haulier that has lost a third of its trips.* The story counts the fuel of the trips that are left.',
-  '- *A reserve of €359,000 borrowed and left in an account.* Reserves are savings, week by week.',
+  '- *A reserve of €359,000 borrowed and left in an account.* Reserves are savings, month by month.',
   '- *The currency and the factory both dearer, on the same boxes.* What is imported gets dearer once.', '',
   '**What a person of the trade could still object to**', '',
   `- Discounts are dear: 2% for paying in ten days costs the cleaning company ${moneyIn('GBP')(clean.start)} a year, ${pct(clean.start / clean.profit, 0)} of its profit. It is the published usual one; a smaller one agreed with the hospital alone would be cheaper. That is why its first step is the bridge, and the discount comes after.`,
   '- When the bank cancels a line it often turns it into a loan. Here it is claimed after 60 days, all of it above the new limit. It is the harsh version and the blow says so.',
   '- The bad case of the hospital is measured on large UK payers, averages over all their suppliers. For one supplier the delay can be longer.',
   '- The haulier has no clause on fuel: it puts almost half of a rise into its prices from the first day. Many have the clause, some customers refuse it, and some countries order it by law. Its story and its example say so.',
-  '- A dismissal costs one month of pay (in many countries more), on one day.', '',
-  '## What this cannot check', '',
+  '- A dismissal costs one month of pay (in many countries more), on one day.')
+// ---- (g) before and after the second blind review ----
+const old = json('core/tools/before_v3.json') as any[], NAME: Record<string, string> = Object.fromEntries(EXAMPLES.map((e) => [e.file, e.about.tab]))
+const WHY_: Record<string, string> = {
+  'transport.json': 'Five more pairs: all of them on the dates around the worst ones (finding 38); on the old dates there are still 25. Five years fewer: three because costs that come back are part of the ledger now (31), the rest from the wage cut (1). The step of €32,500 is gone: the bank no longer lends on invoices that a discount already turned into money, and that plan gives 9,687 now (48). The one of €7,800 still gives 9,705; the search leaves it out because it adds about 20 years of 10,000, its limit for another step.',
+  'cleaning.json': 'Of the 34 years fewer, 28 are the wage cut, decided with what is known that day and not with the rest of the year (1), and four the costs that come back (31). The two new pairs come from the finer dates (38). The discount and the credit line no longer count the same invoices twice (48). Two steps of its slider cost almost the same, £26,960 and £27,000, and the second is much better: the first one is of no use to anybody and could be left out.',
+  'restaurant.json': 'Fifteen years fewer: ten because costs that come back are part of the ledger (31), five from the wage cut (1). One new pair from the finer dates (38).',
+  'seller.json': 'Thirty more years, all of them because the currency and the prices of the same factory no longer rise twice in one year (28). One new pair from the finer dates (38).',
+  'bookshop.json': 'Three years fewer: costs that come back (31). The result of its normal year was the one of the day on which it ran out; now it is the one of the last day, 7,500 dollars worse (40).',
+  'laboratory.json': 'Nothing moves.',
+}
+const plansOf = (money: (x: number) => string, xs: [number, number][]) => xs.map(([m, y]) => `${money(m)}: ${y.toLocaleString('en-US')}`).join('; ')
+say('', '## (g) Before and after the second blind review (version 3)', '', 'The same six examples, 10,000 years. «Before» is commit 8716635. The reasons were measured by taking one correction away at a time.')
+table(['Company', 'Years that get through', 'Blows needed', 'Pairs that end without cash', 'Smallest set: day and missing money', 'Bridge', 'Steps of the slider: money in the first year and years'], old.flatMap((o) => {
+  const r = runNow(...(((e) => [e.company, e.context, { sales, focus: e.about.focus ?? undefined }]) (EXAMPLES.find((e) => e.file === o.file)!) as [Company, Context, Options])), b = r.blows!, m = b.main === null ? null : b.sets[b.main], money = moneyIn(o.currency), day = (t: string) => t.match(/on (\d+ \w+)/)?.[1] ?? '-'
+  const line = (label: string, v: { got: number; needed: number; pairs: number; day: string; missing: number; bridge: [number, number] | null; plans: [number, number][] }) => [`${NAME[o.file]}, ${label}`, v.got.toLocaleString('en-US'), v.needed === 4 ? 'none found' : v.needed, v.pairs, v.missing ? `${v.day}, ${money(v.missing)}` : v.day, v.bridge ? `${money(v.bridge[0])}, ${v.bridge[1]} days` : '-', plansOf(money, v.plans)]
+  return [line('before', { ...o, day: day(o.main), plans: o.plans.map((p: any) => [p[0], p[1]]) }), line('now', { got: r.years!.got_through, needed: b.needed, pairs: b.pairs_out.length, day: day(m?.text ?? r.average!.text), missing: Math.round(m?.hole.deepest ?? 0), bridge: m?.bridge ? [m.bridge.amount, m.bridge.days] : null, plans: r.plans!.slider.map((i) => [r.plans!.plans[i].money, r.plans!.plans[i].got_through]) })]
+}))
+for (const o of old) say(`- **${NAME[o.file]}.** ${WHY_[o.file]}`)
+say('', 'The smallest set of each company, its day and its missing money are the same as before: that part of each story does not change. The counts of pairs and the steps of the slider do.')
+
+say('', '## What this cannot check', '',
   '- The simulated share is not a probability of closing (CLAIMS.md): in the test with listed companies, where the simulation said 98%, 4.8% went bankrupt.',
   '- The year is 365 days. Taxes are paid in twelve parts, not when each country wants them. Sales tax only counts as what is owed on the first day.',
-  '- Pairs start on six days of the year and 0, 30, 60 or 90 days apart. Other days could break a company that gets through these.',
+  '- Dates: every blow alone starts on 36 days of the year; pairs on six days and 0, 30, 60 or 90 days apart, and then on the days around their worst ones. Other days could break a company that gets through these.',
+  '- The plans are found by a search on a sample of the years, and counted whole afterwards. The last step of the slider is not always the best under the ceiling of 2.5% of sales: with the reserve of the owners added, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure is the same.',
   '- The typical figures are averages of US tax returns and EU turnover: they are not a real company, and firms that close or do not file are missing from them.',
   `- Speed: the slowest of these ${companies} companies took ${(slowest / 1000).toFixed(1)} s with 2,000 years, on a busy computer.`, '')
 writeFileSync('core/SANITY.md', doc.join('\n'))
