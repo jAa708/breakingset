@@ -1,7 +1,8 @@
 """Answers of a model in transformers (greedy). usage: generate.py MODEL_DIR SET OUT.jsonl  where SET is dev or a jsonl file"""
-import sys, json, time, torch, pathlib
+import sys, json, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'train'))
 from common import *
+import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 def main(mdir, which, out, limit=None, bs=12):
     tok = AutoTokenizer.from_pretrained(mdir); tok.padding_side = 'left'; model = AutoModelForCausalLM.from_pretrained(mdir, dtype=torch.bfloat16, attn_implementation='sdpa').cuda().eval()

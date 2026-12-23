@@ -1,10 +1,10 @@
 """LoRA training on the graphics card. usage: train_lora.py BASE_DIR DATA.jsonl RUN_DIR [--epochs 3 --lr 2e-4 --rank 64 --tokens 7000]
 Saves a checkpoint every --save steps and continues from the last one if it is started again."""
-import argparse, math, random, time, json, pathlib, torch
+from common import *
+import argparse, math, random, time, torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import LoraConfig, get_peft_model, PeftModel
-from common import *
-a = argparse.ArgumentParser(); a.add_argument('base'); a.add_argument('data'); a.add_argument('run'); a.add_argument('--epochs', type=float, default=3); a.add_argument('--lr', type=float, default=2e-4); a.add_argument('--rank', type=int, default=64); a.add_argument('--tokens', type=int, default=7000); a.add_argument('--accum', type=int, default=2); a.add_argument('--save', type=int, default=400); a.add_argument('--seed', type=int, default=7); a.add_argument('--drop', type=float, default=.05); a.add_argument('--adapter'); a = a.parse_args()
+a = argparse.ArgumentParser(); a.add_argument('base'); a.add_argument('data'); a.add_argument('run'); a.add_argument('--epochs', type=float, default=3); a.add_argument('--lr', type=float, default=2e-4); a.add_argument('--rank', type=int, default=64); a.add_argument('--tokens', type=int, default=5600); a.add_argument('--accum', type=int, default=2); a.add_argument('--save', type=int, default=400); a.add_argument('--seed', type=int, default=7); a.add_argument('--drop', type=float, default=.05); a.add_argument('--adapter'); a = a.parse_args()
 torch.manual_seed(a.seed); R = random.Random(a.seed); run = pathlib.Path(a.run); run.mkdir(parents=True, exist_ok=True); torch.backends.cuda.matmul.allow_tf32 = True
 tok = AutoTokenizer.from_pretrained(a.base); data = load(a.data); ex = []
 for r in data:
@@ -25,6 +25,7 @@ plan = []; e = 0
 while e < math.ceil(a.epochs): b = batches(e); plan += b[:int(len(b) * min(1, a.epochs - e))]; e += 1
 total = len(plan) // a.accum
 model = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.bfloat16, attn_implementation='sdpa').cuda(); model.config.use_cache = False
+model.gradient_checkpointing_enable({'use_reentrant': False}); model.enable_input_require_grads(); torch.cuda.set_per_process_memory_fraction(.9)     # better an error than spilling to slow memory
 last = max(run.glob('step-*'), key=lambda p: int(p.name.split('-')[1]), default=None)
 targets = ['q_proj', 'k_proj', 'v_proj', 'o_proj', 'gate_proj', 'up_proj', 'down_proj'] + (['in_proj_qkvz', 'in_proj_a', 'in_proj_b', 'out_proj', 'in_proj'] if 'linear_attn' in str(model) else [])
 if last or a.adapter: model = PeftModel.from_pretrained(model, last or a.adapter, is_trainable=True)

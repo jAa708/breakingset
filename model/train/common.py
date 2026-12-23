@@ -1,4 +1,5 @@
-import json, pathlib, re, subprocess
+import json, os, pathlib, re, subprocess
+os.environ['USE_HUB_KERNELS'] = 'NO'            # transformers would otherwise fetch and run code of third parties
 HERE = pathlib.Path(__file__).resolve().parent.parent
 WORK = pathlib.Path('WORKSHOP/modelo')
 EXAM = pathlib.Path('WORKSHOP/codex/examen/exam')
