@@ -2,9 +2,9 @@
 // (commit 8716635) and fails there.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EXAMPLES, example, sales, near } from './helpers.ts'
+import { EXAMPLES, company as random, example, sales, near } from './helpers.ts'
 import type { Company, Context, ExtraBlow, Options } from '../src/types.ts'
-import { averageYear, blowsNeeded, oneSet, open, planYears, runNow, verdictOf } from '../src/run.ts'
+import { averageYear, blowsNeeded, oneSet, open, planYears, runNow, stepsOf, verdictOf } from '../src/run.ts'
 import { prepare, type State } from '../src/model.ts'
 import { bad, createDraw, throwLuck, type Played } from '../src/draw.ts'
 import { copy, offers } from '../src/protections.ts'
@@ -15,6 +15,7 @@ import { DATES, search } from '../src/sets.ts'
 import { portFromCore } from '../src/port.ts'
 import { facts } from '../src/facts.ts'
 import { runPlain } from '../src/plain.ts'
+import { moneyIn } from '../src/format.ts'
 
 const buyer = (id: string, share: number, days = 0, crowd = false) => ({ id, name: id, share, pays_in_days: days, crowd })
 const base: Company = {
@@ -267,4 +268,19 @@ test('13.8. of two starts that leave the same room the first one stays, and «no
     for (const p of pairs) assert.ok(p.events[0].day <= p.events[1].day)
   }
   assert.ok(ties > 5 && hidden > 0, `${ties} ${hidden}`)
+})
+test('the slider: two steps that print the same price are one, and what is only in the one taken out is not said to be in a plan', () => {
+  const print = moneyIn('GBP'), step = (money: number, got_through: number) => ({ money, got_through }), run = (xs: [number, number][], keep?: number) => { const all = xs.map(([m, g]) => step(m, g)); return stepsOf(all, print, keep === undefined ? undefined : all[keep]).map((p) => p.money) }
+  assert.deepEqual(run([[0, 10], [26960, 20], [27000, 30]]), [0, 27000]); assert.deepEqual(run([[0, 10], [26960, 30], [27000, 20]]), [0, 26960])          // more years
+  assert.deepEqual(run([[0, 10], [26960, 20], [27000, 20]]), [0, 26960])                                                                                // a tie: the cheaper
+  assert.deepEqual(run([[0, 10], [26900, 20], [27000, 30]]), [0, 26900, 27000])                                                                         // £26,900 and £27,000 are two prices
+  assert.deepEqual(run([[0, 10], [26960, 20], [27000, 30], [27040, 40], [30000, 50]]), [0, 27040, 30000]); assert.deepEqual(run([[0, 10], [0.2, 20]]), [0, 0.2])
+  assert.deepEqual(run([[0, 10], [26960, 20], [27000, 30]], 1), [0, 26960])                                                                             // where to start is always on the slider
+  const list = [...EXAMPLES.map((e) => [e.file, e.company, e.context, 10000] as const), ...Array.from({ length: 12 }, (_, i) => { const c = random(40 + i); return [`random ${40 + i}`, c.company, c.context, 1500] as const })]
+  for (const [name, c, x, years] of list) {
+    const P = runNow(c, x, { sales, years, parts: ['average', 'years', 'blows', 'plans'] }).plans!, printed = P.slider.slice(1).map((i) => moneyIn(c.currency)(P.plans[i].money)), offered = new Set([...P.slider, P.no_pair, P.no_single, P.first_step?.plan].flatMap((i) => i == null ? [] : P.plans[i].items.map((t) => t.protection)))
+    assert.equal(new Set(printed).size, printed.length, `${name}: ${printed}`); assert.equal(P.plans[P.slider[0]].items.length, 0, name)
+    if (P.first_step) assert.ok(P.slider.includes(P.first_step.plan), name)
+    for (const p of P.protections) assert.equal(p.verdict === 'in-a-plan', offered.has(p.id), `${name} ${p.id}`)
+  }
 })

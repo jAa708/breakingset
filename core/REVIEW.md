@@ -42,7 +42,7 @@ redesign had already removed it, and the test proves it. Tests: `core/tests/vers
 ## Version 2, reviewed on 23-Dec-2026
 
 A reader of another family of models read commit 8716635 blind and left 71 findings, 50 of them with a script. The decisions are in `CHANGES_V3.md` (D1 to D16). These are the 37 of `core/`, `engine/` and `data/`, and all of them were there. The 29 scripts among them pass without a change. Each row has its test in
-`core/tests/version3.test.ts`, by the number of the finding, unless another file is named; run on the core of before, 32 of its 33 tests fail (the other one keeps the page and the run without texts on the same dates).
+`core/tests/version3.test.ts`, by the number of the finding, unless another file is named; run on the core of before, 32 of its first 33 tests fail (the other one keeps the page and the run without texts on the same dates).
 
 | Finding | What was wrong | What was done |
 |---|---|---|
@@ -80,8 +80,9 @@ A reader of another family of models read commit 8716635 blind and left 71 findi
 - With the wage cut decided on the day, the count of years with a plan missed one year in two of 61 cases: a plan that brings the reaction forward can make that cut smaller. The bound now has that in it, and 653 counts are equal to running every year.
 - Two starts that leave the same room were told apart by the last bit, and once that hid the size that breaks a company (found by the author of the Python engine; ENGINE_SPEC 13.8).
 - «No protection of the list gets more years through» was said of a company that one of them helps, at more than the plans go up to. The ceiling, 2.5% of sales, is now said.
+- The slider of the cleaning company had two steps that print as £27,000. Two steps that print the same price are one now: the one that gets more years through or, if they tie, the cheaper. The company as it is today and the first step of the advice always stay. A measure that is only in a step taken out is judged on its own (core-v2.3.1).
 
 **Left as it is, and said**
-- The last step of the slider is not always the best plan under the ceiling. With the reserve of the owners added, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure on the screen is the same.
+- The last step of the slider is the best we found up to that price, by a search on a sample, and there can be another one above it. With the reserve of the owners added, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure on the screen is the same.
 - Sets of three: the dates around are tried only for the 20 sets that come closest, among the 12 blows that leave least money.
 - The dates around a pair are not tried when, adding up what each blow takes alone on its worst dates, more than ten days of sales are left. In 105 companies that lost no pair.

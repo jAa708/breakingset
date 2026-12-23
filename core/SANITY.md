@@ -198,7 +198,7 @@ The same six examples, 10,000 years. «Before» is commit 8716635. The reasons w
 | Refrigerated transport, before | 9,447 | 2 | 25 | 29 July, €81,200 | - | €0: 9,447; €710: 9,586; €2,400: 9,621; €3,700: 9,681; €7,800: 9,705; €32,500: 9,748 |
 | Refrigerated transport, now | 9,442 | 2 | 30 | 29 July, €81,200 | - | €0: 9,442; €360: 9,574; €710: 9,586; €1,100: 9,621; €3,700: 9,682 |
 | Office cleaning, before | 9,514 | 2 | 7 | 1 March, £56,300 | £62,000, 93 days | £0: 9,514; £27,000: 9,659; £27,500: 9,701 |
-| Office cleaning, now | 9,480 | 2 | 9 | 1 March, £56,300 | £62,000, 93 days | £0: 9,480; £160: 9,488; £480: 9,534; £27,000: 9,552; £27,000: 9,639 |
+| Office cleaning, now | 9,480 | 2 | 9 | 1 March, £56,300 | £62,000, 93 days | £0: 9,480; £160: 9,488; £480: 9,534; £27,000: 9,639 |
 | Restaurant, before | 9,687 | 1 | 24 | 30 April, $785,000 | $870,000, 159 days | $0: 9,687; $4,800: 9,748; $26,300: 9,768 |
 | Restaurant, now | 9,672 | 1 | 25 | 30 April, $785,000 | $870,000, 159 days | $0: 9,672; $4,800: 9,746; $48,300: 9,780 |
 | Lamp importer, before | 9,903 | 1 | 20 | 27 September, PLN 18,500 | PLN 21,000, 33 days | PLN 0: 9,903; PLN 7,700: 9,926; PLN 36,800: 9,966; PLN 92,800: 9,990 |
@@ -209,7 +209,7 @@ The same six examples, 10,000 years. «Before» is commit 8716635. The reasons w
 | Water laboratory, now | 9,952 | none found | 0 | - | - | $0: 9,952 |
 
 - **Refrigerated transport.** Five more pairs: all of them on the dates around the worst ones (finding 38); on the old dates there are still 25. Five years fewer: three because costs that come back are part of the ledger now (31), the rest from the wage cut (1). The step of €32,500 is gone: the bank no longer lends on invoices that a discount already turned into money, and that plan gives 9,687 now (48). The one of €7,800 still gives 9,705; the search leaves it out because it adds about 20 years of 10,000, its limit for another step.
-- **Office cleaning.** Of the 34 years fewer, 28 are the wage cut, decided with what is known that day and not with the rest of the year (1), and four the costs that come back (31). The two new pairs come from the finer dates (38). The discount and the credit line no longer count the same invoices twice (48). Two steps of its slider cost almost the same, £26,960 and £27,000, and the second is much better: the first one is of no use to anybody and could be left out.
+- **Office cleaning.** Of the 34 years fewer, 28 are the wage cut, decided with what is known that day and not with the rest of the year (1), and four the costs that come back (31). The two new pairs come from the finer dates (38). The discount and the credit line no longer count the same invoices twice (48). The slider had one more step, of £26,960, that printed the same price as the one of £27,000 and got 87 fewer years through: two steps that print the same price are one now.
 - **Restaurant.** Fifteen years fewer: ten because costs that come back are part of the ledger (31), five from the wage cut (1). One new pair from the finer dates (38).
 - **Lamp importer.** Thirty more years, all of them because the currency and the prices of the same factory no longer rise twice in one year (28). One new pair from the finer dates (38).
 - **Bookshop.** Three years fewer: costs that come back (31). The result of its normal year was the one of the day on which it ran out; now it is the one of the last day, 7,500 dollars worse (40).
@@ -222,6 +222,6 @@ The smallest set of each company, its day and its missing money are the same as 
 - The simulated share is not a probability of closing (CLAIMS.md): in the test with listed companies, where the simulation said 98%, 4.8% went bankrupt.
 - The year is 365 days. Taxes are paid in twelve parts, not when each country wants them. Sales tax only counts as what is owed on the first day.
 - Dates: every blow alone starts on 36 days of the year; pairs on six days and 0, 30, 60 or 90 days apart, and then on the days around their worst ones. Other days could break a company that gets through these.
-- The plans are found by a search on a sample of the years, and counted whole afterwards. The last step of the slider is not always the best under the ceiling of 2.5% of sales: with the reserve of the owners added, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure is the same.
+- The plans are found by a search on a sample of the years, and counted whole afterwards. A step of the slider is the best we found up to that price, and there can be a better one: with the reserve of the owners added to the last step, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure is the same.
 - The typical figures are averages of US tax returns and EU turnover: they are not a real company, and firms that close or do not file are missing from them.
 - Speed: the slowest of these 30 companies took 6.9 s with 2,000 years, on a busy computer.

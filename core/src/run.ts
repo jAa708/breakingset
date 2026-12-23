@@ -264,6 +264,18 @@ const wordsOf = (c: Company): Words => {
   }
 }
 
+/** Two steps that print the same price are one: the one that gets more years through stays and, if they tie, the cheaper. The first of the list is the company
+ *  as it is today, which is never taken out, and `keep` is the first step of the advice: it has to be found on the slider. */
+export function stepsOf<T extends { money: number; got_through: number }>(steps: readonly T[], print: (x: number) => string, keep?: T): T[] {
+  const out = steps.slice(0, 1)
+  for (const p of steps.slice(1)) {
+    const last = out[out.length - 1]
+    if (out.length < 2 || print(p.money) !== print(last.money)) { out.push(p); continue }
+    if (last !== keep && (p === keep || p.got_through > last.got_through || (p.got_through === last.got_through && p.money < last.money))) out[out.length - 1] = p
+  }
+  return out
+}
+
 /** What a protection does on its own, from the years it saves and the ones it sinks. They are the same years with and without it, so when it does nothing each
  *  one that changes is as likely to be of either kind: a difference under two standard deviations, 2 x sqrt(saved + sunk), is not told from chance. */
 export function verdictOf(saved: number, sunk: number): 'helps' | 'harms' | 'changes-little' | 'changes-nothing' {
@@ -323,7 +335,7 @@ export function* planning(k: Case, luck: Luck, base: Base, years: RandomYears, f
   // The steps of the slider: more money, more years. The first step stays when it can.
   const on: (Plan & { key: string })[] = [], kept = start_?.join()
   for (const p of plans) if (steps_.some((c) => c.join() === p.key)) { while (p.key === kept && on.length > 1 && on[on.length - 1].got_through >= p.got_through) on.pop(); if (!on.length || p.got_through > on[on.length - 1].got_through) on.push(p) }
-  for (const p of on) p.on_frontier = true
+  for (const p of stepsOf(on, say.money, on.find((p) => p.key === kept))) p.on_frontier = true
   const where = (c: Choice | null) => { const i = c ? plans.findIndex((p) => p.key === c.join()) : -1; return i < 0 ? null : i }
   if (first_step) first_step.plan = where(start_)!
   const slider = plans.flatMap((p, i) => p.on_frontier ? [i] : []), back_at = new Int8Array(base.n).fill(-1)
@@ -331,7 +343,7 @@ export function* planning(k: Case, luck: Luck, base: Base, years: RandomYears, f
   // 5. each protection on its own: its best level, on every year. What it saves, what it sinks and the difference are what is said of it.
   const protections: ProtectionInfo[] = [], ceiling = CEILING * k.company.revenue_per_day * 365, of = (v: number) => `${v.toLocaleString('en-US')} year${v === 1 ? '' : 's'}`
   for (const e of PROTECTIONS) {
-    const i = offers.findIndex((o) => o.entry === e), o = offers[i], no = cannot.find((c) => c.id === e.id), used = plans.some((p) => p.items.some((t) => t.protection === e.id))
+    const i = offers.findIndex((o) => o.entry === e), o = offers[i], no = cannot.find((c) => c.id === e.id), used = plans.some((p, n) => (p.on_frontier || n === where(holds[0]) || n === where(holds[1]) || n === first_step?.plan) && p.items.some((t) => t.protection === e.id))
     let judged: ProtectionInfo['judged'] = null
     if (o && !used) { let best = 0; o.levels.forEach((_, j) => { if ((alone.get(`${i},${j + 1}`) ?? 0) > (alone.get(`${i},${best + 1}`) ?? 0)) best = j }); const t = yield* count(zero.with(i, best + 1)); judged = { level: best + 1, saved: t.back, sunk: t.lost, got_through: t.got_through } }
     const levels = o?.levels.map((l, j) => { const t = counted.get(zero.with(i, j + 1).join()); return { name: l.name, what: l.what, price: l.price, price_next: l.price_next, ready_in: l.ready_in, got_through_alone: t?.got_through ?? alone.get(`${i},${j + 1}`) ?? years.got_through, estimated: !t } }) ?? []
