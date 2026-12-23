@@ -48,3 +48,5 @@ For each seed compare the best affordable survival at each of the 13 caps, inclu
 ## Checks with optimizations disabled
 
 For a separate check, an in-memory copy of `reverse.ts` called `createRunner` with baseline reuse disabled and visited even the duplicate tied schedules. Strict deep equality held on 18 exported stress companies and both 20-exposure benchmarks, covering 20 complete results.
+
+An in-memory copy of `protect.ts` kept the same greedy and local moves, used `createSampler` directly for every plan, settled every path at its actual annual cost, and bypassed both fee-range reuse and early elimination. This separate run took 221.5964 s for 3,746 × 2,000 = **7,492,000 simulations**. Node's `assert.deepEqual` confirmed identical complete output from the optimized search, including the levels, costs and survival of all 11 winners. The comparison checks implementation equivalence. Only the smaller problems above were enumerated exhaustively.

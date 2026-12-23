@@ -37,8 +37,21 @@ def main(hf, template, out):
         for a in ('q', 'k'): put(f'model.layers.{i}.attn.{a}_norm.layernorm.weight', half(f'model.layers.{i}.self_attn.{a}_norm.weight'))
     put(f'model.layers.{L}.final_norm_layernorm.weight', half('model.norm.weight'))
     left = [n for n in init if ('weight' in n) and n not in done and not n.endswith('shape')]; assert not left, left[:5]
-    onnx.save(m, out / 'onnx/model_q4f16.onnx'); (out / 'onnx/model_q4f16.onnx_data').write_bytes(data)
+    # pieces that any static host accepts: every tensor whole inside one file, no file over 85 MB
+    ext = [i for i in m.graph.initializer if i.external_data]; pieces = [bytearray()]
+    for t in ext:
+        e = {x.key: x.value for x in t.external_data}; b = data[int(e['offset']):int(e['offset']) + int(e['length'])]
+        if len(pieces[-1]) + len(b) > 85_000_000: pieces.append(bytearray())
+        while len(pieces[-1]) % 64: pieces[-1].append(0)
+        name = 'model_q4f16.onnx_data' + (f'_{len(pieces) - 1}' if len(pieces) > 1 else ''); del t.external_data[:]
+        for k, v in (('location', name), ('offset', str(len(pieces[-1]))), ('length', str(len(b)))): x = t.external_data.add(); x.key, x.value = k, v
+        pieces[-1] += b
+    for f0 in (out / 'onnx').glob('model_q4f16.onnx_data*'): f0.unlink()
+    onnx.save(m, out / 'onnx/model_q4f16.onnx')
+    for i, b in enumerate(pieces): (out / ('onnx/model_q4f16.onnx_data' + (f'_{i}' if i else ''))).write_bytes(b)
     for n in ('config.json', 'generation_config.json', 'tokenizer.json', 'tokenizer_config.json', 'chat_template.jinja'):
         if (template / n).exists(): shutil.copy(template / n, out / n)
+    c = json.loads((out / 'config.json').read_text()); c['transformers.js_config'] = {'use_external_data_format': {'model_q4f16.onnx': len(pieces)}, 'kv_cache_dtype': {'q4f16': 'float16'}, 'dtype': 'q4f16', 'device': 'webgpu'}; (out / 'config.json').write_text(json.dumps(c, indent=1))
+    print('files', [(x.name, round(x.stat().st_size / 1e6, 1)) for x in sorted((out / 'onnx').iterdir())])
     errs.sort(reverse=True); print('relative error of the 4-bit weights: worst', [(round(e, 3), n) for e, n in errs[:3]], 'mean', round(sum(e for e, _ in errs) / len(errs), 4)); print('MB', round(sum(x.stat().st_size for x in out.rglob('*') if x.is_file()) / 1e6, 1))
 if __name__ == '__main__': main(*sys.argv[1:4])
