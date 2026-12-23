@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+.claves/
+__pycache__/
+*.pyc
+datos/
+*.zip
+*.gguf
+*.safetensors
+.venv/
+.wrangler/
+.vercel/
+_interno/
