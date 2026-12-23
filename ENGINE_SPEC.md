@@ -206,3 +206,17 @@ days before (checked against a calculation written apart); money is conserved wi
 - `options.salesPath(p, out)`: fills the monthly multipliers of year p. The page uses it with `data/sales/`; the simple formula of section 5 stays as the default of the engine.
 - Two plans that save the same: the cheaper one, always.
 
+
+## 13. What v1.4 adds (after the second blind review)
+The defaults give v1.3.2 to the last bit, except where v1.3.2 failed an error check that it should have passed or passed one that it should have failed.
+- **13.1 `owner_keeps`** (list of amounts, default empty): on payday k (day `30 * k + 29`, k from 0) the owners take `max(0, owner_month - (owner_keeps[k] ?? 0))` instead of `owner_month`. It only counts while they are paid: from the day
+  management reacts they take nothing and nothing is kept. Each amount is finite, 0 or more, and at most `owner_month`; at most 12 amounts.
+- **13.2 The wage cut decided on the day.** `opts.payroll_cut_on(t)` (optional function, 0..1): it is called once, on the day `reacted`, before that day's one-off cost of the cut, and what it returns takes the place of `can_cut.payroll` in that
+  simulation. Without it, `can_cut.payroll`. The result carries `payroll_cut`, the part that was applied (null if management did not react). The Python program takes the same option; the comparison may also pass a fixed `can_cut.payroll` equal to
+  the `payroll_cut` of the other, which has to give the same accounts.
+- **13.3 `limit`**: the result carries, for every day, the credit limit at the end of the day, next to `drawn`.
+- **13.4 `blow_index`** of an event (integer, optional; default: its place in the list) decides every order of events of the same day in which the order changes the result, not only the attribution of claims: events are applied by `day`, then by
+  `blow_index`, then by their place in the list. The order of the list alone never changes a result when the indices are given.
+- **13.5 Checks.** A sum of shares passes up to `1 + 1e-9`; each share is 0..1 exactly. `demand_fall`, `credit_cut`, `customer_lost` and every `share` of an event: 0..1. Amounts of money, scheduled or not: finite and at most `1e15`; a charge of an
+  event, `size * revenue_per_day`, the same. `credit_cover`, `cyber_cover`, `interruption_cover`, `cyber_interruption_cover`: 0..1. Ids of customers, suppliers, channels and loans: unique, not empty. Both programs refuse the same companies:
+  a common file of at least 40 bad inputs, `engine/tests/bad_inputs.json`, that both read.
