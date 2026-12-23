@@ -1,4 +1,4 @@
-"""Sections 1 to 3 of ENGINE_SPEC.md v1.3: one company, one future.
+"""Sections 1 to 3 of ENGINE_SPEC.md v1.3.1: one company, one future.
 
 Reference path: plain Python, in the order of the text, no tricks. The numbers in the comments
 (1. to 10.) are the steps of section 3. Codes such as S4 are the decisions of section 8; 10.1 to 10.7 are the points of
@@ -223,14 +223,28 @@ def check_options(opts):
     return out
 
 
+def losses_until(events, customer_id, t):
+    """Losses of that customer up to day t, the latest one last (the later in the list if two fall on the same day)."""
+    return sorted((e for e in events if e["type"] == "customer_lost" and e["target"] == customer_id and e["day"] <= t),
+                  key=lambda e: e["day"])
+
+
 def place_kept(events, customer_id, t):
-    """10.4: part of the customer's place that is sold on day t, as told by the losses in `events`: 0 from the day it
-    is lost, `regain` from day + regain_days. Two losses of the same customer multiply."""
-    part = 1.0
-    for e in events:
-        if e["type"] == "customer_lost" and e["target"] == customer_id and e["day"] <= t:
-            part *= e["regain"] if t >= e["day"] + e["regain_days"] else 0.0
-    return part
+    """10.4 and section 11: part of the customer's place that is sold on day t. The latest loss decides: 0 from its day,
+    its `regain` from day + regain_days."""
+    losses = losses_until(events, customer_id, t)
+    if not losses:
+        return 1.0
+    latest = losses[-1]
+    return latest["regain"] if t >= latest["day"] + latest["regain_days"] else 0.0
+
+
+def wages_gone_with(events, customer_id, t, notice_days):
+    """10.3 and section 11: part of the wages of that customer that has left. They leave when the notice of any loss
+    ends, a new loss does not bring them back, and only the `regain` of the latest loss does."""
+    if not any(e["day"] + notice_days <= t for e in losses_until(events, customer_id, t)):
+        return 0.0
+    return 1 - place_kept(events, customer_id, t)
 
 
 def after_the_break(cash):
@@ -443,9 +457,8 @@ def simulate(company, events, sales_path, H=365, opts=None):
             payroll *= growth
             other_fixed *= growth
             wages_gone = 0.0                 # 10.3 and 10.4: wages of the lost customers whose notice has passed
-            told = [e for e in events if e["day"] + co["can_cut"]["notice_days"] <= t]
             for c in co["customers"]:
-                wages_gone += c["payroll_share"] * (1 - place_kept(told, c["id"], t))
+                wages_gone += c["payroll_share"] * wages_gone_with(events, c["id"], t, co["can_cut"]["notice_days"])
             payroll *= not_under_zero(1 - wages_gone)
             if reacted:
                 payroll *= not_under_zero(1 - co["can_cut"]["payroll"])
@@ -481,7 +494,7 @@ def simulate(company, events, sales_path, H=365, opts=None):
             cash -= above
             ledger["repaid"] += above
             drawn -= above
-            limit = min(limit, remains)      # a later cut is not undone (QUESTIONS.md, C1)
+            limit = min(limit, remains)      # section 11: a later cut is not undone
 
         # 8. Line of credit.
         if cash < 0:

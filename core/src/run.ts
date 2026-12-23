@@ -43,7 +43,7 @@ export function open(company: Company, context: Context = {}, options: Options =
 }
 
 const lowest = (m: Float32Array): [number, number] => { let k = 0; for (let t = 1; t < m.length; t++) if (m[t] < m[k]) k = t; return [m[k], k] }
-const daily = (r: Runner, events: readonly Played[], sales: ArrayLike<number>) => { const sim = r.run(events, sales), m = new Float32Array(H); r.money(events, sales, sim, m); return { sim, money: m } }
+const daily = (r: Runner, events: readonly Played[], sales: ArrayLike<number>) => { const { sim, back } = r.settle(events, sales, r.run(events, sales)), m = new Float32Array(H); r.money(events, sales, sim, m, 0, 1, back); return { sim, money: m, back } }
 const shown = (c: Company, e: Played): PlayedBlow => ({ blow: e.row, day: e.day, date: dateOf(c.start_day, e.day), size: e.size, duration: e.duration, share: e.share })
 const played = (rows: readonly Row[], blow: number, day: number): Played => { const b = rows[blow]; if (!b) throw new RangeError('Unknown blow'); return { row: blow, type: b.type, target: b.target, day, size: b.size.bad, duration: Math.max(1, Math.round(b.duration.bad)), share: b.bad_share, ...(b.regain > 0 ? { regain: b.regain, regain_days: b.regain_days } : {}) } }
 
@@ -77,12 +77,12 @@ export function* randomYears(k: Case, luck: Luck, chunk?: (c: YearsChunk) => voi
     const same = found.length || i < 0 ? undefined : quiet.get(i)
     if (same !== undefined && p >= 60) { all.copyWithin(p * POINTS, same * POINTS, (same + 1) * POINTS); ran_out[p] = ran_out[same]; recovers[p] = recovers[same]; room[p] = room[same]; cut[p] = cut[same] }     // same sales, no blow: the same year
     else {
-      const sim = r.run(found, sales)
-      r.money(found, sales, sim, all, p * POINTS, STEP)
+      const { sim, back } = r.settle(found, sales, r.run(found, sales))
+      r.money(found, sales, sim, all, p * POINTS, STEP, back)
       room[p] = sim.min_room; cut[p] = sim.reacted === null ? 0 : 1
-      if (sim.broke !== null) { ran_out[p] = sim.broke; const back = after.run(found, sales).recovered; recovers[p] = back !== null && back !== undefined && back < H ? 1 : 0 }
+      if (sim.broke !== null) { ran_out[p] = sim.broke; const day = after.run(found, sales).recovered; recovers[p] = day !== null && day !== undefined && day < H ? 1 : 0 }
       if (!found.length && i >= 0 && same === undefined) quiet.set(i, p)
-      if (p < 60) { const m = new Float32Array(H), again = r.run(found, sales); r.money(found, sales, again, m); examples.push({ year: p, ran_out: again.broke, events: found.map((e) => shown(k.company, e)), sales: Float32Array.from(sales), money: m }) }
+      if (p < 60) { const m = new Float32Array(H); r.money(found, sales, sim, m, 0, 1, back); examples.push({ year: p, ran_out: sim.broke, events: found.map((e) => shown(k.company, e)), sales: Float32Array.from(sales), money: m }) }
     }
     if (ran_out[p] < 0) got++; else passing += recovers[p]
     if (p % 32 === 31) yield
@@ -147,14 +147,14 @@ export function countsOf(k: Case, base: Base): Counts {
 
 /** The full story of a set of blows on given days. `came`: years of the random ones in which all of them came. */
 export function playSet(k: Case, state: State, events: Played[], came = 0, came_of = 0): BreakingSet {
-  const r = prepare(state, { keep: true }), { sim, money: m } = daily(r, events, state.flat), names = events.map((e) => k.names[e.row]), c = k.company, money = moneyIn(c.currency), broke = sim.broke
+  const r = prepare(state, { keep: true }), { sim, money: m, back } = daily(r, events, state.flat), names = events.map((e) => k.names[e.row]), c = k.company, money = moneyIn(c.currency), broke = sim.broke
   const hole = broke === null ? null : holeOf(c, sim), passes = hole !== null && hole.recovers !== null
   const bridge = hole && passes ? { amount: roundUp(hole.deepest * 1.1), days: hole.recovers! - hole.from, from_date: hole.from_date, to_date: hole.recovers_date!, text: `A bridge of ${money(roundUp(hole.deepest * 1.1))} from ${hole.from_date} to ${hole.recovers_date}: ${hole.recovers! - hole.from} days. Agree it before, with the bank, with a large supplier or with the customer that owes you.` } : null
   return {
     blows: events.map((e) => e.row), events: events.map((e) => shown(c, e)), ran_out: broke ?? -1, ran_out_date: broke === null ? '' : dateOf(c.start_day, broke), lasts: broke === null ? -1 : broke - events[0].day, came, came_of,
     hole: hole ?? { from: -1, from_date: '', days: 0, deepest: 0, deepest_day: -1, recovers: null, recovers_date: null, ends_with: sim.cash[H - 1] - sim.drawn[H - 1], text: 'It is never without money.' }, bridge,
-    proposed_by_ai: names.some(Boolean), story: tell(r, k.context, events, sim, m, names, hole), money: m,
-    only: events.length < 2 ? [] : events.map((e, i) => { const o = daily(prepare(state), [e], state.flat), [low, day] = lowest(o.money), when = o.sim.reacted; return { blow: e.row, money: o.money, lowest: low, lowest_day: day, text: `Only this: ${phrase(state, k.context, e, names[i])}. Lowest point, ${money(low)} on ${dateOf(c.start_day, day)}.${when !== null ? ` Costs are cut on ${dateOf(c.start_day, when)}, and that is why it can end the year with more money than a normal one.` : ''}` } }),
+    proposed_by_ai: names.some(Boolean), story: tell(r, k.context, events, sim, m, names, hole, back), money: m,
+    only: events.length < 2 ? [] : events.map((e, i) => { const o = daily(prepare(state), [e], state.flat), [low, day] = lowest(o.money), when = o.sim.reacted; return { blow: e.row, money: o.money, lowest: low, lowest_day: day, text: `Only this: ${phrase(state, k.context, e, names[i])}. Lowest point, ${money(low)} on ${dateOf(c.start_day, day)}.${when !== null ? ` Costs are cut on ${dateOf(c.start_day, when)}${o.back !== null ? `, and go back to normal on ${dateOf(c.start_day, o.back - 29)}` : ''}.` : ''}` } }),
     text: sentence(r, k.context, events, broke, names) + (hole ? ' ' + hole.text : ''),
   }
 }
@@ -324,7 +324,7 @@ function* full(k: Case, w: Workshop, choice: Choice, key: string, years: RandomY
       let now = sim.broke === null
       const owed = sim.broke === null ? sim.drawn[H - 1] : 0
       const m = new Float32Array(POINTS)
-      if (was !== now) run.money(events, w.salesOf(p), sim, m, 0, STEP)
+      if (was !== now) { const s = run.settle(events, w.salesOf(p), sim); run.money(events, w.salesOf(p), s.sim, m, 0, STEP, s.back) }
       const day = sim.broke ?? -1
       if (own !== choice) {                              // the parts that have nothing to do with this year must not be what saves it
         const id = own.join(), s = parts.get(id) ?? w.build(own)

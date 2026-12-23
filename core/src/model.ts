@@ -3,6 +3,9 @@
 //   - a claim is paid months after it arrives;
 //   - a platform that keeps what it owes while the account is closed: its payments arrive late;
 //   - invoice finance with recourse: the advance on a customer that goes bust is given back 30 days later.
+// And two things that every owner does and the engine, on its own, does not:
+//   - when cash runs short, wages are cut only as far as there is less work (`cutOf`): a customer that pays late still has to be served;
+//   - when the money is back, costs go back to normal (`settle`). That never changes whether a year gets through: only the money after it.
 // Then «money left» is read off the engine's cash and drawn credit.
 
 import { createRunner } from '../../engine/src/simulate.ts'
@@ -30,8 +33,14 @@ export function start(company: Company, rows: Row[], trend = 0, equipment = 0): 
 export interface Runner {
   state: State
   run(events: readonly Played[], sales: ArrayLike<number>): Simulation
+  /** Part of the wages that is cut when management reacts, in a year with these blows and these sales. */
+  cutOf(events: readonly Played[], sales: ArrayLike<number>): number
+  /** The same year with costs back to normal once the company has the money it started with. `back`: payday from which they are; null when they never are. */
+  settle(events: readonly Played[], sales: ArrayLike<number>, sim: Simulation): { sim: Simulation; back: number | null }
+  /** What `run` and `settle` send to the engine: for the check against the other program. */
+  sent(events: readonly Played[], sales: ArrayLike<number>, back?: number | null): { company: Company; events: readonly Event[] }
   /** Money left on day 0, step, 2 step... of the last simulation, written in `out` from `at`. */
-  money(events: readonly Played[], sales: ArrayLike<number>, sim: Simulation, out: Float32Array, at?: number, step?: number): void
+  money(events: readonly Played[], sales: ArrayLike<number>, sim: Simulation, out: Float32Array, at?: number, step?: number, back?: number | null): void
   /** Lowers `out` to the room (cash + unused credit) at the end of each of the 12 months of the last simulation, where it is lower. */
   lower(events: readonly Played[], sim: Simulation, out: Float64Array): void
 }
@@ -41,10 +50,38 @@ export interface RunOptions { days?: number; fixedSales?: boolean; keep?: boolea
  *  keep: go on after running out, to see the whole hole. */
 export function prepare(state: State, o: RunOptions = {}): Runner {
   const { days = H, fixedSales = false, keep = false } = o, c = state.company
-  const inner = createRunner(c, days, { protection_yearly: state.yearly, protection_one_off: state.one_off, keep_going: keep }, fixedSales)
+  const LEVELS = 8, runners: (ReturnType<typeof createRunner> | undefined)[] = []
+  const at_ = (level: number): Company => level === LEVELS ? c : { ...c, can_cut: { ...c.can_cut, payroll: c.can_cut.payroll * level / LEVELS } }
+  const inner = (level: number) => runners[level] ??= createRunner(at_(level), days, { protection_yearly: state.yearly, protection_one_off: state.one_off, keep_going: keep }, fixedSales)
   const total = c.customers.reduce((s, a) => s + a.share, 0), weight = c.season.reduce((s, a) => s + a, 0) / 12
   const holds = new Map(state.rows.filter((b) => b.holds).map((b) => [b.index, b.holds!])), waits = Math.max(0, ...state.rows.filter((b) => b.type === 'lawsuit').map((b) => b.wait))
   const seasonOn = (t: number) => c.season[Math.min(11, Math.floor((((t + c.start_day) % 365 + 365) % 365) / 30.4375))] / weight
+
+  // Work that is missing, month by month, from the first month with less work to the end of the year. What a lost customer takes in wages is counted
+  // apart (payroll_share), so here it only counts for the rest of its share.
+  const MONTH = 30.4375, months = Math.min(12, Math.ceil(days / MONTH)), missing = new Float64Array(12)
+  function levelOf(events: readonly Played[], sales: ArrayLike<number>): number {
+    if (!(c.can_cut.payroll > 0)) return LEVELS
+    for (let m = 0; m < months; m++) missing[m] = Math.min(1, sales[m])
+    for (const e of events) {
+      let part = 0, from = e.day, to = e.day + e.duration, after = 0
+      switch (e.type) {
+        case 'demand_fall': part = Math.min(1, e.size); break
+        case 'cyberattack': case 'key_person': case 'premises_stop': case 'channel_closed': part = e.share; break
+        case 'supplier_fails': { const s = c.suppliers.find((a) => a.id === e.target)!; part = s.stops_share; from += s.buffer_days; to = e.day + Math.max(e.duration, s.replace_days); break }
+        case 'customer_lost': { const a = c.customers.find((k) => k.id === e.target)!; part = Math.max(0, a.share / total - (a.payroll_share ?? 0)); to = Infinity; after = e.regain ?? 0; if (after) { to = from + (e.regain_days ?? 365) } break }
+      }
+      if (!(part > 0)) continue
+      for (let m = Math.max(0, Math.floor(from / MONTH)); m < months; m++) {
+        const a = m * MONTH, share = Math.max(0, Math.min(to, a + MONTH) - Math.max(from, a)) / MONTH, later = after && to < a + MONTH ? (a + MONTH - Math.max(to, a)) / MONTH * (1 - after) : 0
+        missing[m] *= 1 - part * Math.min(1, share + later)
+        if (!after && share <= 0) break
+      }
+    }
+    let sum = 0, count = 0
+    for (let m = 0; m < months; m++) { const v = 1 - missing[m]; if (v > 0.005 || count) { sum += Math.max(0, v); count++ } }
+    return count ? Math.min(LEVELS, Math.round(LEVELS * (sum / count) / c.can_cut.payroll)) : 0
+  }
 
   /** What a customer owes on a day, as the engine keeps it, with the term given: sales not yet due, moved by the delays. */
   function owes(id: string, day: number, term: number, events: readonly Event[], sales: ArrayLike<number>): number {
@@ -103,7 +140,23 @@ export function prepare(state: State, o: RunOptions = {}): Runner {
     const lower = c.line.limit * (1 - part), frozen = Math.max(lower, cut > 0 ? sim.drawn[cut - 1] : c.line.drawn)
     return (t) => (t < cut ? c.line.limit : t < cut + 60 ? frozen : lower) - sim.drawn[t]
   }
-  function money(events: readonly Played[], sales: ArrayLike<number>, sim: Simulation, out: Float32Array, at = 0, step = 1): void {
+  /** Costs that management takes away each month, and that come back when the money does. */
+  const savings = (cut: number) => c.payroll_month * cut + c.other_fixed_month * c.can_cut.other + c.owner_month + (c.tax_month ?? 0)
+  const again = (cut: number, back: number): Event[] => { const out: Event[] = []; for (let t = back; t < days; t += 30) out.push({ type: 'lawsuit', target: null, day: t, size: savings(cut) / c.revenue_per_day, duration: 1, share: 0 }); return out }
+  function settle(events: readonly Played[], sales: ArrayLike<number>, sim: Simulation): { sim: Simulation; back: number | null } {
+    if (sim.reacted === null || (sim.broke !== null && !keep)) return { sim, back: null }
+    const level = levelOf(events, sales), had = c.cash - c.line.drawn
+    let t = sim.reacted - sim.reacted % 30 + 29
+    if (t - sim.reacted < c.can_cut.lag_days) t += 30
+    for (; t < days; t += 30) if (sim.cash[t] - sim.drawn[t] >= had) break
+    const back = t + 30
+    if (back >= days) return { sim, back: null }
+    const then = inner(level)([...translate(events, sales), ...again(c.can_cut.payroll * level / LEVELS, back)], sales)
+    // A manager who sees that it would run out again leaves the costs where they are.
+    return then.broke === sim.broke && (then.recovered ?? null) === (sim.recovered ?? null) ? { sim: then, back } : { sim, back: null }
+  }
+  function money(events: readonly Played[], sales: ArrayLike<number>, sim: Simulation, out: Float32Array, at = 0, step = 1, back: number | null = null): void {
+    const cut = c.can_cut.payroll * levelOf(events, sales) / LEVELS, normal = back === null ? Infinity : back - 29
     const { cash, drawn, reacted, broke } = sim, end = keep ? days : broke ?? days, react = reacted ?? Infinity, unused = creditOf(events, sim), room = (t: number) => cash[t] + unused(t)
     const wages = events.filter((e) => e.type === 'staff_cost'), rates = events.filter((e) => e.type === 'rates_up'), gone = events.filter((e) => e.type === 'customer_lost').map((e) => ({ day: e.day + notice, back: e.regain ? e.day + (e.regain_days ?? 365) : Infinity, regain: e.regain ?? 0, share: c.customers.find((a) => a.id === e.target)?.payroll_share ?? 0 })).filter((g) => g.share > 0)
     let i = at
@@ -113,11 +166,12 @@ export function prepare(state: State, o: RunOptions = {}): Runner {
       if (!(now > 0)) { out[i] = 0; continue }
       const more = 1 + grow * Math.max(0, sales[Math.floor(t / 30.4375)] - 1.1)
       let staff = c.payroll_month * more, rate = c.line.rate_year
-      if (t >= react) staff *= 1 - c.can_cut.payroll
+      const less = t >= react && t < normal
+      if (less) staff *= 1 - cut
       for (const e of wages) if (t >= e.day && t < e.day + e.duration) staff *= 1 + e.size
       for (const e of rates) if (t >= e.day && t < e.day + e.duration) rate += e.size
       if (gone.length) { let left = 1; for (const g of gone) { if (t >= g.day) left -= g.share; if (t >= g.back) left += g.share * g.regain } staff *= Math.min(1, Math.max(0, left)) }
-      const month = staff + rent + c.other_fixed_month * more * (t >= react ? 1 - c.can_cut.other : 1) + (t >= react ? 0 : c.owner_month + (c.tax_month ?? 0)) + loanAt[Math.floor(t / 30)] + drawn[t] * rate / 12
+      const month = staff + rent + c.other_fixed_month * more * (less ? 1 - c.can_cut.other : 1) + (less ? 0 : c.owner_month + (c.tax_month ?? 0)) + loanAt[Math.floor(t / 30)] + drawn[t] * rate / 12
       // `ref`: what is really left on the next payday. When it is not enough, only what can be covered is set aside, so that the line reaches
       // zero on that day and not before. When there is some, the line is never under the straight one between both paydays: the money that pays
       // the bills may come at the end of the month.
@@ -134,7 +188,10 @@ export function prepare(state: State, o: RunOptions = {}): Runner {
       if (room < out[k]) out[k] = room
     }
   }
-  return { state, lower, run: (events, sales) => inner(translate(events, sales) as Event[], sales), money }
+  return {
+    state, lower, money, settle, run: (events, sales) => inner(levelOf(events, sales))(translate(events, sales) as Event[], sales), cutOf: (events, sales) => c.can_cut.payroll * levelOf(events, sales) / LEVELS,
+    sent: (events, sales, back = null) => { const level = levelOf(events, sales); return { company: at_(level), events: back === null ? translate(events, sales) : [...translate(events, sales), ...again(c.can_cut.payroll * level / LEVELS, back)] } },
+  }
 }
 
 /** A3. The hole of a year that was run with `keep`: how deep, how long, and whether it ends. */
@@ -145,6 +202,6 @@ export function holeOf(c: Company, sim: Simulation): Hole {
   const recovers = sim.recovered ?? null, passes = recovers !== null && recovers < H
   return {
     from, from_date: date(from), days, deepest, deepest_day, recovers: passes ? recovers : null, recovers_date: passes ? date(recovers) : null, ends_with,
-    text: passes ? `Short of ${money(deepest)} at worst, for ${days} days. Then it recovers, from ${date(recovers)}.` : `Short from ${date(from)}, and it does not recover: ${money(deepest)} missing by ${date(deepest_day)}.`,
+    text: passes ? `Short of ${money(deepest)} at worst, for ${days} days. Then it recovers, from ${date(recovers)}.` : `Short from ${date(from)} and it does not recover within the year: up to ${money(deepest)} is missing.`,
   }
 }

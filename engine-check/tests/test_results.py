@@ -320,6 +320,17 @@ class Protect(unittest.TestCase):
             self.assertLessEqual(p["survival"], best)
         self.assertEqual(found["best_for_budget"]["survival"], every["best_for_budget"]["survival"])
 
+    def test_ties_between_plans(self):
+        # Section 11: the cheaper, then fewer protections, then the order of the list. A cost of 15,000 on some day: 6,000 more
+        # of cash saves every path, and it can come from `big` (2), from `other` (2) or from `half` + `rest` (1 + 1).
+        shop = [{"id": "half", "levels": [{"cost": 1, "company": add("cash", 3000)}]},
+                {"id": "rest", "levels": [{"cost": 1, "company": add("cash", 3000)}]},
+                {"id": "big", "levels": [{"cost": 3, "company": add("cash", 6000)}, {"cost": 2, "company": add("cash", 6000)}]},
+                {"id": "other", "levels": [{"cost": 2, "company": add("cash", 6000)}]}]
+        args = (purse(), {}, only(("lawsuit", 50, 15.5, 15.5, [])), shop)
+        self.assertEqual(exact(*args, paths=30)["frontier"][-1]["plan"], [0, 0, 2, 0])
+        self.assertEqual(protect(*args, paths=30)["frontier"][-1]["plan"], [0, 0, 2, 0])
+
     def test_two_that_only_work_together(self):
         # P5. A cost of 18,000 early in every year (rate 50) against 10,000 + 100 a day. Each protection adds
         # 4,000: one leaves 14,000, not enough on the first days; both, 18,000. No single step improves anything.

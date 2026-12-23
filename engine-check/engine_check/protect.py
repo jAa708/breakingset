@@ -1,4 +1,4 @@
-"""Sections 6 and 9: the cheapest protection.
+"""Sections 6, 9 and 11: the cheapest protection.
 
 protections = [ { "id": "...", "levels": [ { "name", "cost": per year, "one_off": paid once (optional),
                   "company": f(company) -> company, "context": f(context) -> context, "blows": f(blows) -> blows } ] } ]
@@ -81,10 +81,14 @@ class Evaluator:
             self.known[plan] = (self.paths - broken) / self.paths
         return self.known[plan]
 
-    def score(self, plan):
-        """More survival first; between two that tie, the cheaper. A plan only replaces another with more survival: at
-        least one more path (section 9)."""
-        return (self.survival(plan), -self.cost(plan))
+    def order(self, plan):
+        """More survival first. Ties (section 11): the cheaper, then the one with fewer protections, then the order of the
+        list. A plan only replaces another with more survival: at least one more path (section 9)."""
+        return (-self.survival(plan),) + self.tie(plan)
+
+    def tie(self, plan):
+        taken = [(i, level) for i, level in enumerate(plan) if level]
+        return (self.cost(plan), len(taken), taken)
 
 
 def _within_two_changes(plan, protections):
@@ -112,7 +116,7 @@ def best_plan(evaluator, budget, start=None):
     def gain(candidate):
         more = evaluator.survival(candidate) - evaluator.survival(plan)
         money = evaluator.cost(candidate) - evaluator.cost(plan)
-        return (more / money if money > 0 else math.inf, more, -money)
+        return (-more / money if money > 0 else -math.inf,) + evaluator.tie(candidate)
 
     while True:                                              # greedy: a new protection or a higher level
         options = [plan[:i] + (level,) + plan[i + 1:] for i, p in enumerate(protections)
@@ -120,9 +124,9 @@ def best_plan(evaluator, budget, start=None):
         options = [o for o in options if affordable(o) and evaluator.survival(o) > evaluator.survival(plan)]
         if not options:
             break
-        plan = max(options, key=gain)
+        plan = min(options, key=gain)
     while True:
-        best = max((o for o in _within_two_changes(plan, protections) if affordable(o)), key=evaluator.score,
+        best = min((o for o in _within_two_changes(plan, protections) if affordable(o)), key=evaluator.order,
                    default=None)
         if best is None or evaluator.survival(best) <= evaluator.survival(plan):
             return plan
@@ -132,7 +136,7 @@ def best_plan(evaluator, budget, start=None):
 def _frontier(evaluator, plans):
     """P3: only the plans that no cheaper plan equals."""
     out = []
-    for plan in sorted(set(plans), key=lambda x: (evaluator.cost(x), -evaluator.survival(x), x)):
+    for plan in sorted(set(plans), key=lambda x: (evaluator.cost(x),) + evaluator.order(x)):
         if not out or evaluator.survival(plan) > out[-1]["survival"]:
             names = {p["id"]: p["levels"][level - 1].get("name", level)
                      for p, level in zip(evaluator.protections, plan) if level}
@@ -160,7 +164,7 @@ def protect(company, context, library, protections, paths=2000, seed=1, target=N
     plans = [(0,) * len(protections)]
     for i in range(steps + 1):                               # P3: 0 to the budget in 12 equal steps
         candidates = [best_plan(ev, most * i / steps), best_plan(ev, most * i / steps, plans[-1])]
-        plans.append(max(candidates, key=ev.score))          # what was good with less money still fits
+        plans.append(min(candidates, key=ev.order))          # what was good with less money still fits
     return _answer(ev, _frontier(ev, plans), target, budget)
 
 

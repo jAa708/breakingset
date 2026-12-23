@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from .simulate import (DAYS_PER_MONTH, INTERRUPTIONS, NAN, ONE_OFF, STOPS, InputError, after_the_break, check_company,
-                       check_events, check_options, not_under_zero, place_kept, round_half_up, season, sum_of)
+                       check_events, check_options, not_under_zero, round_half_up, season, sum_of, wages_gone_with)
 
 
 class Fast:
@@ -144,11 +144,10 @@ class Fast:
         for c in co["customers"]:
             own = by_customer.get(c["id"], [])
             share = np.full(H, c["share"])
-            for e in own:
+            for e in sorted(own, key=lambda x: x["day"]):    # the latest loss writes over the earlier ones
                 if e["type"] == "customer_lost":
-                    back = e["day"] + e["regain_days"]
-                    share[e["day"]:back] = 0.0
-                    share[back:] *= e["regain"]
+                    share[e["day"]:] = 0.0
+                    share[e["day"] + e["regain_days"]:] = c["share"] * e["regain"]
             buying += share
             if c["pays_in_days"] < 0:                        # 10.2: nothing owed, nothing to delay or erase
                 net += self.ahead[-c["pays_in_days"]] * level * ops * share
@@ -190,11 +189,9 @@ class Fast:
         return self._cash(net.tolist(), sales, events, cuts, dues, growth)
 
     def _payroll_kept(self, events, t):
-        """10.3 and 10.4: 1 less the wages of the lost customers whose notice has passed."""
-        told = [e for e in events if e["type"] == "customer_lost" and e["day"] + self.co["can_cut"]["notice_days"] <= t]
-        if not told:
-            return 1.0
-        return not_under_zero(1 - sum_of([c["payroll_share"] * (1 - place_kept(told, c["id"], t))
+        """10.3 and 10.4: 1 less the wages that have left."""
+        notice = self.co["can_cut"]["notice_days"]
+        return not_under_zero(1 - sum_of([c["payroll_share"] * wages_gone_with(events, c["id"], t, notice)
                                           for c in self.co["customers"]]))
 
     def _cash(self, net, sales, events, cuts, dues, growth):

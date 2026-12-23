@@ -1,0 +1,4 @@
+* text=auto eol=lf
+evidence/reader-exam/** -text
+*.png binary
+*.woff binary

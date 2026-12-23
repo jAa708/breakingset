@@ -414,25 +414,50 @@ class Additions(Hand):
         self.close(r["cash"][100], 700)
 
     def test_a_later_cut_is_not_undone(self):
-        # C1. Nothing drawn. 20 % on day 10: 16,000 remain. 50 % on day 40: 8,000. On day 70 the first one falls due: the
+        # Section 11. Nothing drawn. 20 % on day 10: 16,000 remain. 50 % on day 40: 8,000. On day 70 the first one falls due: the
         # limit stays at 8,000 and does not go back to 16,000. A cost of 20,000 on day 80 breaks: 5,000 + 8,000 < 20,000.
         c = idle(line={"limit": 20000, "drawn": 0, "rate_year": 0}, scheduled=[{"day": 80, "amount": 20000}])
         r = self.both(c, event("credit_cut", 10, size=0.2), event("credit_cut", 40, size=0.5))
         self.assertEqual((r["drawn"][80], r["broke"]), (8000, 80))
         self.close(r["cash"][80], -7000)
 
-    def test_two_losses_of_one_customer(self):
-        # C2: each loss acts by itself and they multiply. A sells 400 and has half of the wages. Lost on day 100 and again on
-        # day 200, never replaced: the wages of day 179 on stay gone, 7 payments (179, .., 359) x 3,000.
+    def with_wages(self):
         c = base()
-        c["customers"][0]["payroll_share"] = 0.5
-        one = self.both(base(), event("customer_lost", 100, "A"))
-        two = self.both(c, event("customer_lost", 100, "A"), event("customer_lost", 200, "A"))
+        c["customers"][0]["payroll_share"] = 0.5             # 3,000 a month
+        return c
+
+    def test_two_losses_wages_do_not_come_back(self):
+        # Section 11. Lost on day 100 and again on day 200, never replaced: the wages left on day 160 and stay gone, 7
+        # payments (179, 209, .., 359) x 3,000. What A owes is reduced each time: 12,000 x 0.5 on day 100, then nothing.
+        one = self.both(base(), event("customer_lost", 100, "A", size=0.5))
+        two = self.both(self.with_wages(), event("customer_lost", 100, "A", size=0.5), event("customer_lost", 200, "A", size=0.5))
         self.close(two["cash"][364] - one["cash"][364], 21000)
-        # Replaced by half after 50 days each time: 200 a day on days 150..199, nothing on 200..249, 100 a day from 250.
-        lost = lambda day: dict(event("customer_lost", day, "A"), regain=0.5, regain_days=50)
-        r = self.both(base(), lost(100), lost(200))
-        self.close(r["sales_total"], 365000 - 50 * 400 - 50 * 200 - 50 * 400 - 115 * 300)
+        self.close(two["ledger"]["erased"], 6000)
+
+    def test_two_losses_the_latest_decides_the_sales(self):
+        # Replaced by 0.5 after 50 days, and the second time by 0.25 after 20. A sells 200 a day on days 150..199, nothing on
+        # 200..219 and 100 a day from 220: 50 x 400 + 50 x 200 + 20 x 400 + 145 x 300 = 81,500 not sold.
+        first = dict(event("customer_lost", 100, "A"), regain=0.5, regain_days=50)
+        second = dict(event("customer_lost", 200, "A"), regain=0.25, regain_days=20)
+        r = self.both(base(), first, second)
+        self.close(r["sales_total"], 365000 - 81500)
+        # Wages: gone from day 160 (notice of the first), when half of the place is already back: 1,500 on day 179.
+        # From day 200 the place is empty: 3,000 on day 209. From day 220 a quarter is back: 2,250 on days 239, .., 359 (5).
+        w = self.both(self.with_wages(), first, second)
+        self.close(w["cash"][364] - r["cash"][364], 1500 + 3000 + 5 * 2250)
+
+    def test_two_losses_the_first_one_no_longer_brings_anything_back(self):
+        # The first would be replaced on day 250, but on day 200 it is lost again and that time for good: 265 x 400.
+        first = dict(event("customer_lost", 100, "A"), regain=1, regain_days=150)
+        r = self.both(self.with_wages(), first, event("customer_lost", 200, "A"))
+        self.close(r["sales_total"], 365000 - 265 * 400)
+        self.close(r["cash"][364] - self.both(base(), event("customer_lost", 100, "A"))["cash"][364], 21000)
+
+    def test_two_losses_owed_twice(self):
+        # B, 600 a day and 30 days: 18,000 owed on day 100, half erased. On day 110 it still owes days 110..129: 20 x 600
+        # x 0.5 = 6,000, half again: 3,000.
+        r = self.both(base(), event("customer_lost", 100, "B", size=0.5), event("customer_lost", 110, "B", size=0.5))
+        self.close(r["ledger"]["erased"], 9000 + 3000)
 
 
 class EverythingOn(Hand):

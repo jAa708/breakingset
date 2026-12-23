@@ -101,7 +101,7 @@ node engine/cli.ts --random 500 7                      # and with 8 and 9: the 1
 node engine/cli.ts --random-stress 6 7                 # and with 8 and 9
 node --test engine/tests/*.test.ts                     # 94 tests; two of them read the files above
 node --test core/tests/*.test.ts                       # 28
-node --test ai/tests/*.test.ts                         # 359
+node --test ai/tests/*.test.ts                         # 361
 node --test api/tests/*.test.ts                        # 18
 cd engine-check
 python -X utf8 -m unittest discover -s tests -t .      # 106

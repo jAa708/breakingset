@@ -41,7 +41,7 @@ export function phrase(s: State, x: { channels?: { id: string; name: string }[] 
   }
 }
 
-export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }, events: readonly Played[], sim: Simulation, left: MoneyLeft, names?: (string | undefined)[], hole?: Hole | null): StoryFact[] {
+export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }, events: readonly Played[], sim: Simulation, left: MoneyLeft, names?: (string | undefined)[], hole?: Hole | null, back: number | null = null): StoryFact[] {
   const s = r.state, c = s.company, money = moneyIn(c.currency), facts: StoryFact[] = [], rev = c.revenue_per_day
   const at = (day: number, kind: StoryKind, text: string, amount: number | null = null, blow: number | null = null) => {
     if (day < 0 || day >= H) return
@@ -115,7 +115,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     if (full >= 0) at(full, 'credit-full', `The credit line of ${money(c.line.limit)} is used up.`, c.line.limit)
   }
   if (sim.reacted !== null && sim.reacted <= end) {
-    const less = c.payroll_month * c.can_cut.payroll + c.other_fixed_month * c.can_cut.other + c.owner_month + (c.tax_month ?? 0)
+    const cut = r.cutOf(events, s.flat), less = c.payroll_month * cut + c.other_fixed_month * c.can_cut.other + c.owner_month + (c.tax_month ?? 0)
     at(sim.reacted, 'cuts', `Only now are costs cut: ${money(less)} a month less${c.owner_month > 0 ? ', the owner included' : ''}, and no machines are bought.${c.can_cut.payroll > 0 ? ` Letting people go costs ${money(c.payroll_month * c.can_cut.payroll)} that day.` : ''}`, less)
   }
   if (sim.broke !== null) {
