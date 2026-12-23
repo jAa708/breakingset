@@ -7,6 +7,7 @@ library = {
                "size": {"median", "bad", "max"}  or  [median, bad, max],
                "duration": {"median", "bad"}     or  [median, bad],
                "share": typical value or null,
+               "regain", "regain_days": only in customer_lost, optional (10.4),
                "travels_with": {"type": s, ...}  or  [ {"type": "...", "s": 0..1} ] } ] }      # this blow pulls those
 A bare list of blows is accepted too.
 """
@@ -53,7 +54,9 @@ def build_blows(company, context, library):
     blows = []
     for entry in library["blows"] if isinstance(library, dict) else library:
         kind = entry["type"]
-        size = _values(entry["size"], ("median", "bad", "max"), kind + " size") if entry.get("size") else [0.0, 0.0, 0.0]
+        size = [1.0 if kind == "credit_cut" else 0.0] * 3    # missing: the whole line in a credit cut
+        if entry.get("size"):
+            size = _values(entry["size"], ("median", "bad", "max"), kind + " size")
         duration = _values(entry["duration"], ("median", "bad"), kind + " duration") if entry.get("duration") else [1.0, 1.0]
         targets = []                                         # (id, share)
         if kind in PER_CUSTOMER:
@@ -75,14 +78,20 @@ def build_blows(company, context, library):
                 "typical_share": float(entry.get("share") or 0.0) if kind in CONTEXT_SHARE else None,
                 "rate": float(entry["rate"] if "rate" in entry else entry["r"]), "size": size, "duration": duration,
                 "travels_with": _travels(entry.get("travels_with")),
+                "regain": {k: entry[k] for k in ("regain", "regain_days") if kind == "customer_lost" and entry.get(k) is not None},
             })
     return blows
 
 
-def with_context(blows, context):
-    """The same blows, same indices, with the shares of another context (P2: a protection never removes a blow)."""
+def with_context(blows, context, known_channels=None):
+    """The same blows, same indices, with the shares of another context (P2: a protection never removes a blow). A channel
+    that only one of the two contexts knows is an error (section 9)."""
     context = check_context(context)
     channels = {ch["id"]: float(ch["share"]) for ch in context.get(CONTEXT_CHANNELS) or []}
+    unknown = set(channels) - set(known_channels) if known_channels is not None else set()
+    unknown |= {b["target"] for b in blows if b["type"] == "channel_closed"} - set(channels)
+    if unknown:
+        raise InputError(f"company_context: unknown channels {sorted(unknown, key=str)}")
     out = []
     for b in blows:
         share = b["share"]
@@ -90,7 +99,7 @@ def with_context(blows, context):
             given = context.get(CONTEXT_SHARE[b["type"]])
             share = b["typical_share"] if given is None else float(given)
         elif b["type"] == "channel_closed":
-            share = channels.get(b["target"], 0.0)
+            share = channels[b["target"]]
         out.append(dict(b, share=share))
     return out
 
@@ -127,7 +136,7 @@ def first_day(uniform, rate):
 
 def event_of(blow, day, size, duration):
     return {"type": blow["type"], "target": blow["target"], "day": day, "size": size,
-            "duration": duration, "share": blow["share"], "index": blow["index"]}
+            "duration": duration, "share": blow["share"], "index": blow["index"], **blow.get("regain", {})}
 
 
 def path_events(blows, seed, path, H=365):

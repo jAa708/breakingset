@@ -9,7 +9,7 @@ What the program refuses to do, how the code enforces it, and the test that prov
 | Put a figure of its own in your company | The model marks a piece of your text. Code finds that piece and reads the number in it. If the piece is not there, the field stays empty and is shown as missing | `ai/tests/hostile.test.ts`: «300 random answers: every figure that goes through can be read in the text» |
 | Choose between two figures that contradict each other | The field stays open and the page asks you | `ai/tests/hostile.test.ts`: «two figures for the same thing: the person decides, unless the owner already did» |
 | Write a figure in a letter or a summary, in digits or in words | It writes a hole such as `{{S1}}` and code fills it. A text with any other number is refused, asked for once more, and then replaced by one written by hand | `ai/tests/adviser.test.ts`: «summary in six languages and six letters: whole, and with no figure outside the facts» |
-| Say how often a blow happens | A proposal takes the frequency of the listed blow it resembles. Its size and length are cut to the range of that blow | `ai/tests/adversary.test.ts`: «the chance is the one of the library, never the one of the model» |
+| Say how often a blow happens | A proposal takes the frequency of the listed blow it resembles. The model does propose how hard and how long it hits, and code cuts both to the range of that blow | `ai/tests/adversary.test.ts`: «the chance is the one of the library, never the one of the model» |
 | Change your result by proposing a blow | The proposal is marked «proposed by the AI, judged by the engine» and counts only if you accept it | `web/tests/test_page.py`: «the blows of the AI do not change the reading» |
 
 ## It does not say more than it knows

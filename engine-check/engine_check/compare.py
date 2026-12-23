@@ -1,8 +1,12 @@
 """This engine against files written by the other one. NaN may come as null; fields not named here are ignored.
 
+Files of version 1.2 or before: in them the `size` of a `credit_cut` did nothing. --whole-cuts reads them as they were meant,
+with the whole line cut (size 1).
+
 --compare FILE: a list of
-  { company, events, sales_path (or salesPath), H?, opts: {H?, grace_days?},
-    result: { broke, reacted, min_cash, min_cash_day, min_room, min_room_day, sales_total, cash: [H], drawn: [H] } }
+  { company, events, sales_path (or salesPath), H?, opts: {H?, grace_days?, keep_going?},
+    result: { broke, reacted, min_cash, min_cash_day, min_room, min_room_day, sales_total, cash: [H], drawn: [H],
+              short_days, deepest, recovered (these three only with keep_going) } }
   Each case is run again with the line-by-line simulate.py.
 
 --compare-stress FILE: a list of
@@ -84,9 +88,20 @@ def path_of(case):
 # ---------------------------------------------------------------- one company, one future
 
 SERIES = ("cash", "drawn")
-AMOUNTS = ("min_cash", "min_room", "sales_total")
+AMOUNTS = ("min_cash", "min_room", "sales_total", "deepest")
+AFTER = ("short_days", "deepest", "recovered")               # only with keep_going
 LOWEST_DAY = {"min_cash_day": "cash", "min_room_day": "room"}
-FIELDS = SERIES + AMOUNTS + ("broke", "reacted") + tuple(LOWEST_DAY)
+FIELDS = SERIES + AMOUNTS + ("broke", "reacted", "short_days", "recovered") + tuple(LOWEST_DAY)
+
+
+def whole_cuts(case):
+    """A case of version 1.2 or before, as it was meant: every credit cut takes the whole line."""
+    if "events" in case:
+        case["events"] = [dict(e, size=1) if e["type"] == "credit_cut" else e for e in case["events"]]
+    for entry in case.get("library") or []:
+        if entry["type"] == "credit_cut":
+            entry["size"] = [1, 1, 1]
+    return case
 
 
 def compare_case(case):
@@ -96,9 +111,10 @@ def compare_case(case):
     ours = simulate(case["company"], case["events"], path_of(case), H, opts)
     floor = float(case["company"]["revenue_per_day"]) or 1.0
     found, largest, ties = [], 0.0, 0
-    absent = [f for f in FIELDS if f not in theirs]
+    absent = [f for f in FIELDS if f not in theirs and (f not in AFTER or f in ours)]
+    skip = absent + [f for f in AFTER if f not in ours]
     for field in SERIES:
-        if field in absent:
+        if field in skip:
             continue
         for day, (a, b) in enumerate(zip(as_list(theirs[field], H), ours[field])):
             d = difference(a, b, floor)
@@ -106,13 +122,13 @@ def compare_case(case):
             if d > TOLERANCE:
                 found.append((field, day, a, b, d))
     for field in AMOUNTS:
-        if field not in absent:
+        if field not in skip:
             d = difference(theirs[field], ours[field], floor)
             largest = max(largest, d)
             if d > TOLERANCE:
                 found.append((field, None, theirs[field], ours[field], d))
-    for field in ("broke", "reacted") + tuple(LOWEST_DAY):
-        if field in absent or theirs[field] == ours[field]:
+    for field in ("broke", "reacted", "short_days", "recovered") + tuple(LOWEST_DAY):
+        if field in skip or theirs[field] == ours[field]:
             continue
         if field in LOWEST_DAY and theirs[field] is not None and 0 <= theirs[field] <= ours["last_day"]:
             series = ours[LOWEST_DAY[field]]                 # two days with the same lowest value, but for rounding
@@ -136,12 +152,13 @@ def active_events(case, day):
             duration = math.inf
         if e["day"] <= day < e["day"] + max(duration, 1):
             out.append(f"{e['type']}({e.get('target')}, day {e['day']}, size {e.get('size')}, "
-                       f"duration {e.get('duration')}, share {e.get('share')})")
+                       f"duration {e.get('duration')}, share {e.get('share')}"
+                       + (f", regain {e['regain']} after {e.get('regain_days')}" if e.get("regain") else "") + ")")
     return "; ".join(out) or "none"
 
 
-def compare(path, say=print):
-    cases = load(path)
+def compare(path, say=print, old_cuts=False):
+    cases = [whole_cuts(c) if old_cuts else c for c in load(path)]
     largest, largest_case, ties, broke = 0.0, None, 0, 0
     different, errors, fields, absent = [], [], {}, {}
     for i, case in enumerate(cases):
@@ -356,8 +373,8 @@ def compare_reverse(report, note, theirs, ours, blows, floor):
             report.value(f"reverse: {group}, chance", where, pick(a[key], "chance_per_year", "chance"), b[key]["chance_per_year"], 1e-12)
 
 
-def compare_stress(path, say=print):
-    cases = load(path)
+def compare_stress(path, say=print, old_cuts=False):
+    cases = [whole_cuts(c) if old_cuts else c for c in load(path)]
     report, errors = Report(), []
     for i, case in enumerate(cases):
         note = f"case {i}"

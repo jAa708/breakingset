@@ -4,7 +4,7 @@
 
 import type { Simulation } from '../../engine/src/types.ts'
 import type { Runner } from './model.ts'
-import type { Row } from './library.ts'
+import { impossible, type Row } from './library.ts'
 import { bad, type Played } from './draw.ts'
 
 export interface Outcome { broke: number | null; min_room: number }
@@ -115,6 +115,7 @@ export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}
   for (let i = 0; i < left.length; i++) for (let j = i + 1; j < left.length; j++) {
     const a = left[i], b = left[j]
     if (o.stop !== undefined && out.pairs.length >= o.stop) return out
+    if (impossible(rows[a.row], rows[b.row])) continue
     if (o.skip !== undefined && low[a.row]!.every((v, m) => v + low[b.row]![m] - plain[m] > o.skip!)) continue
     const best = yield* worst([rows[a.row], rows[b.row]], 'pairs')
     if (best) { out.pairs.push(best); lethal.add(pairKey(a.row, b.row)) }
@@ -126,6 +127,7 @@ export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}
     for (let i = 0; i < short.length; i++) for (let j = i + 1; j < short.length; j++) for (let k = j + 1; k < short.length; k++) {
       const [a, b, c] = [short[i].row, short[j].row, short[k].row]
       if (o.first && out.triples.length) return out
+      if (impossible(rows[a], rows[b]) || impossible(rows[a], rows[c]) || impossible(rows[b], rows[c])) continue
       if (o.skip !== undefined && low[a]!.every((v, m) => v + low[b]![m] + low[c]![m] - 2 * plain[m] > 2 * o.skip!)) continue
       const best = yield* worst([rows[short[i].row], rows[short[j].row], rows[short[k].row]], 'triples')
       if (best) out.triples.push(best)

@@ -1,10 +1,108 @@
 [
  {
+  "file": "cleaning",
+  "name": "Larkfield Office Cleaning",
+  "sector": "professional services",
+  "currency": "GBP",
+  "country": "GB",
+  "place": "Reading, United Kingdom",
+  "people": 95,
+  "sales_year": 2650000,
+  "start": 0,
+  "season": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "shares": {
+   "payroll": 0.785,
+   "inputs": 0.05,
+   "other": 0.075,
+   "owner": 0.027,
+   "rent": 0.012
+  },
+  "cash": 105000,
+  "equipment_year": 22000,
+  "customers": [
+   {
+    "id": "hospital",
+    "name": "The hospital group",
+    "share": 0.27,
+    "pays_in_days": 60,
+    "crowd": false,
+    "payroll_share": 0.24
+   },
+   {
+    "id": "university",
+    "name": "The university",
+    "share": 0.13,
+    "pays_in_days": 45,
+    "crowd": false,
+    "payroll_share": 0.12
+   },
+   {
+    "id": "others",
+    "name": "Seventy offices",
+    "share": 0.6,
+    "pays_in_days": 32,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "products",
+    "name": "The cleaning products supplier",
+    "part": 1,
+    "paid_in_days": 30,
+    "stops_share": 0,
+    "buffer_days": 20,
+    "replace_days": 10
+   }
+  ],
+  "line": {
+   "limit": 120000,
+   "drawn": 40000,
+   "rate_year": 0.085
+  },
+  "can_cut": {
+   "payroll": 0.25,
+   "other": 0.3,
+   "lag_days": 30,
+   "notice_days": 30
+  },
+  "context": {
+   "systems_share": 0.05,
+   "key_person_share": 0.1,
+   "premises_share": 0,
+   "buys": {
+    "products": "cleaning products and paper"
+   }
+  },
+  "tab": "Office cleaning",
+  "line_under": "95 people, and one hospital group that pays in 60 days",
+  "lesson": "",
+  "shows": "",
+  "chosen": [],
+  "focus": [
+   "late_payment:hospital",
+   "credit_cut"
+  ]
+ },
+ {
   "file": "transport",
-  "name": "Costa Fría Transport",
+  "name": "Ballintubber Chilled Haulage",
   "sector": "transport",
   "currency": "EUR",
-  "place": "Valencia, Spain",
+  "place": "Cork, Ireland",
   "people": 18,
   "sales_year": 2600000,
   "start": 0,
@@ -13,7 +111,7 @@
    "inputs": 0.37,
    "other": 0.24
   },
-  "cash_days": 13,
+  "cash_days": 16,
   "customers": [
    {
     "id": "supermarket",
@@ -89,10 +187,7 @@
    "One customer with 30% of sales that pays in 60 days.",
    "One truck loan and a small credit line."
   ],
-  "focus": [
-   "late_payment:supermarket",
-   "input_price:fuel"
-  ]
+  "country": "IE"
  },
  {
   "file": "restaurant",
@@ -148,7 +243,8 @@
   ],
   "focus": [
    "premises_stop"
-  ]
+  ],
+  "country": "MX"
  },
  {
   "file": "bookshop",
@@ -231,6 +327,114 @@
    "payroll": 0,
    "other": 0.1,
    "lag_days": 30
+  },
+  "country": "CA"
+ },
+ {
+  "file": "seller",
+  "name": "Lampa i Spółka",
+  "sector": "retail",
+  "currency": "PLN",
+  "place": "Łódź, Poland",
+  "people": 8,
+  "sales_year": 6200000,
+  "start": 180,
+  "shares": {
+   "inputs": 0.6,
+   "payroll": 0.115,
+   "owner": 0.02,
+   "rent": 0.02,
+   "other": 0.19,
+   "other_variable": 0.7
+  },
+  "cash_days": 38,
+  "customers": [
+   {
+    "id": "payouts",
+    "name": "The marketplace",
+    "share": 0.7,
+    "pays_in_days": 14,
+    "crowd": true
+   },
+   {
+    "id": "own_shop",
+    "name": "Its own web shop",
+    "share": 0.3,
+    "pays_in_days": 3,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "factory",
+    "name": "The lamp factory in Asia",
+    "part": 0.78,
+    "stops_share": 0.6,
+    "replace_days": 90,
+    "buffer_days": 70,
+    "paid_in_days": 0,
+    "stock_days": 100
+   },
+   {
+    "id": "freight",
+    "name": "The freight and parcel company",
+    "part": 0.22,
+    "stops_share": 0.1,
+    "replace_days": 10,
+    "buffer_days": 0,
+    "paid_in_days": 30,
+    "stock_days": 0
+   }
+  ],
+  "context": {
+   "systems_share": 0.8,
+   "key_person_share": 0.1,
+   "premises_share": 0.5,
+   "imports_share": 0.78,
+   "channels": [
+    {
+     "id": "marketplace",
+     "name": "The marketplace",
+     "share": 0.7,
+     "paid_by": "payouts"
+    }
+   ],
+   "buys": {
+    "factory": "lamps",
+    "freight": "freight and parcels"
+   }
+  },
+  "tab": "Online lamp seller",
+  "line_under": "8 people, seven of every ten sales through one marketplace",
+  "lesson": "It gets through almost every random year, because an account closed for months is rare. But that one blow is enough on its own: the marketplace stops the sales and keeps the money it owes. A rare blow that ends the company is worth a small price.",
+  "shows": "Depends on a platform.",
+  "focus": [
+   "platform_closed:marketplace"
+  ],
+  "chosen": [
+   "Seven of every ten sales through one marketplace, which pays every two weeks.",
+   "Its other costs move with sales: commissions and parcels.",
+   "A part of what it buys comes from abroad."
+  ],
+  "country": "PL",
+  "season": [
+   1.1,
+   0.95,
+   0.9,
+   0.75,
+   0.65,
+   0.6,
+   0.65,
+   0.8,
+   1.05,
+   1.3,
+   1.6,
+   1.65
+  ],
+  "line": {
+   "limit": 300000,
+   "drawn": 0,
+   "rate_year": 0.095
   }
  },
  {
@@ -243,7 +447,7 @@
   "sales_year": 10400000,
   "start": 120,
   "shares": {
-   "payroll": 0.42,
+   "payroll": 0.46,
    "inputs": 0.14,
    "other": 0.2,
    "owner": 0.03
@@ -321,183 +525,7 @@
    "Payroll near the top of the range of its sector: it is work of people.",
    "Ninety days of cash, against 33 of the typical one.",
    "No customer over 14% of sales."
-  ]
- },
- {
-  "file": "textile",
-  "name": "Noyyal Knits",
-  "sector": "manufacturing",
-  "currency": "INR",
-  "place": "Tiruppur, India",
-  "people": 120,
-  "sales_year": 240000000,
-  "start": 200,
-  "cash_days": 10,
-  "customers": [
-   {
-    "id": "brand",
-    "name": "The clothing brand",
-    "share": 0.55,
-    "pays_in_days": 90,
-    "crowd": false
-   },
-   {
-    "id": "wholesaler",
-    "name": "The wholesaler",
-    "share": 0.18,
-    "pays_in_days": 45,
-    "crowd": false
-   },
-   {
-    "id": "others",
-    "name": "Small buyers",
-    "share": 0.27,
-    "pays_in_days": 25,
-    "crowd": true
-   }
   ],
-  "suppliers": [
-   {
-    "id": "yarn",
-    "name": "The yarn mill",
-    "part": 0.65,
-    "stops_share": 0.4,
-    "replace_days": 20,
-    "buffer_days": 40
-   },
-   {
-    "id": "dyes",
-    "name": "The dye house",
-    "part": 0.35,
-    "stops_share": 0.3,
-    "replace_days": 30,
-    "buffer_days": 15
-   }
-  ],
-  "line": {
-   "limit": 5000000,
-   "drawn": 0,
-   "rate_year": 0.105
-  },
-  "insurance": {
-   "credit_cover": 0.9,
-   "interruption_cover": 0.8,
-   "interruption_wait_days": 3,
-   "cyber_cover": 0
-  },
-  "context": {
-   "systems_share": 0.3,
-   "key_person_share": 0.05,
-   "premises_share": 1,
-   "in_place": [
-    "credit_insurance",
-    "business_interruption"
-   ],
-   "buys": {
-    "yarn": "cotton yarn",
-    "dyes": "fabric dyeing"
-   }
-  },
-  "tab": "Knitwear factory",
-  "line_under": "120 people, and its invoices are insured",
-  "lesson": "It pays for credit insurance and the policy works: the insurer pays nine tenths of what the brand owed. But it pays five months later, and the wages of the second month do not wait. Insurance answers the loss, not the calendar: beside it, it needs cash.",
-  "shows": "Is insured, and still runs out because the money comes late.",
-  "focus": [
-   "customer_fails:brand"
-  ],
-  "chosen": [
-   "More than half of its sales go to one brand that pays in 90 days (our choice).",
-   "Ten days of cash and a credit line of a week of sales.",
-   "Credit insurance of 90% and insurance for the days closed, already in place."
-  ],
-  "shares": {
-   "payroll": 0.19,
-   "inputs": 0.6,
-   "other": 0.1
-  }
- },
- {
-  "file": "seller",
-  "name": "Lampa i Spółka",
-  "sector": "retail",
-  "currency": "PLN",
-  "place": "Łódź, Poland",
-  "people": 8,
-  "sales_year": 6200000,
-  "start": 240,
-  "shares": {
-   "inputs": 0.6,
-   "payroll": 0.115,
-   "owner": 0.02,
-   "rent": 0.02,
-   "other": 0.19,
-   "other_variable": 0.7
-  },
-  "cash_days": 28,
-  "customers": [
-   {
-    "id": "payouts",
-    "name": "The marketplace",
-    "share": 0.7,
-    "pays_in_days": 14,
-    "crowd": true
-   },
-   {
-    "id": "own_shop",
-    "name": "Its own web shop",
-    "share": 0.3,
-    "pays_in_days": 3,
-    "crowd": true
-   }
-  ],
-  "suppliers": [
-   {
-    "id": "factory",
-    "name": "The lamp factory",
-    "part": 0.7,
-    "stops_share": 0.5,
-    "replace_days": 60,
-    "buffer_days": 50,
-    "paid_in_days": 30
-   },
-   {
-    "id": "parcels",
-    "name": "The packaging supplier",
-    "part": 0.3,
-    "stops_share": 0.05,
-    "replace_days": 10,
-    "paid_in_days": 14
-   }
-  ],
-  "context": {
-   "systems_share": 0.8,
-   "key_person_share": 0.1,
-   "premises_share": 0.5,
-   "imports_share": 0.15,
-   "channels": [
-    {
-     "id": "marketplace",
-     "name": "The marketplace",
-     "share": 0.7,
-     "paid_by": "payouts"
-    }
-   ],
-   "buys": {
-    "factory": "lamps",
-    "parcels": "packaging and parcels"
-   }
-  },
-  "tab": "Online lamp seller",
-  "line_under": "8 people, seven of every ten sales through one marketplace",
-  "lesson": "It gets through almost every random year, because an account closed for months is rare. But that one blow is enough on its own: the marketplace stops the sales and keeps the money it owes. A rare blow that ends the company is worth a small price.",
-  "shows": "Depends on a platform.",
-  "focus": [
-   "platform_closed:marketplace"
-  ],
-  "chosen": [
-   "Seven of every ten sales through one marketplace, which pays every two weeks.",
-   "Its other costs move with sales: commissions and parcels.",
-   "A part of what it buys comes from abroad."
-  ]
+  "country": "NZ"
  }
 ]

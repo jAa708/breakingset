@@ -1,6 +1,6 @@
 # What was tested, what came out and how to repeat it
 
-Three tests. Each one was written down before its answer was known, and the results are shown as they came out.
+Three tests. The rules of each one were written before its answer was known, and the results are shown as they came out.
 
 | Test | Question | Short answer |
 |---|---|---|
@@ -12,7 +12,7 @@ A shorter check on the simulated sales is [at the end](#the-simulated-sales).
 
 ## 1. Real bankruptcies
 
-**What was compared.** 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. 107 of them went bankrupt within twelve months of publishing. The settings were fixed on the accounts of 2017, 2018, 2019 and 2021. The test ran once, on those of 2022, 2023 and 2024. Only figures that were already public were used.
+**What was compared.** 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. 107 of them went bankrupt within twelve months of publishing. The settings were fixed on the accounts of 2017, 2018, 2019 and 2021. The test ran once, on those of 2022, 2023 and 2024. Only figures that were already public were used, with one exception. The history by quarters, which says how much a company's sales move, takes the last figure filed for each quarter, and some were corrected later.
 
 **What was tested is not the daily engine of the page.** Yearly accounts do not say who the customers are or when they pay. The test therefore uses a monthly version of the method, written for what those accounts do say: cash, monthly loss, debt that falls due, and trend. It has seven blows, and their sizes and frequencies are assumptions. The code is [motor.py](../evidence/failures/scripts/motor.py).
 
@@ -22,11 +22,12 @@ A shorter check on the simulated sales is [at the end](#the-simulated-sales).
 |---|---|---|
 | Months of cash at the current loss | 0.71 | 0.67 to 0.75 |
 | Altman score | 0.72 | 0.67 to 0.75 |
+| The same figures in one average year, with no chance at all | 0.76 | 0.73 to 0.80 |
 | **This method** | **0.78** | 0.75 to 0.81 |
-| The same method without random blows | 0.78 | 0.75 to 0.81 |
+| This method without random blows | 0.78 | 0.75 to 0.81 |
 | A regression trained on past bankruptcies | 0.82 | 0.77 to 0.85 |
 
-The advantage over the two simple rules is 0.07 and 0.06, and both intervals stay above zero. Among companies with sales of one million dollars or more the figures are 0.82 for this method, 0.74 for months of cash and 0.75 for the Altman score.
+The advantage over the two simple rules is 0.07 and 0.06, and both intervals stay above zero. Most of it is there with one average year: what works is putting cash, monthly loss, debt and trend in one account. Among companies with sales of one million dollars or more the figures are 0.82 for this method, 0.74 for months of cash and 0.75 for the Altman score.
 
 **Number of blows.** For each company, how many severe blows does it take to run out of cash, and how many of those companies went bankrupt within a year?
 
@@ -36,6 +37,8 @@ The advantage over the two simple rules is 0.07 and 0.06, and both intervals sta
 | One | 14 of 1,010 = 1.4% | 0.8% to 2.3% | 1.1% |
 | Two together | 1 of 393 = 0.25% | 0.04% to 1.4% | 0.36% |
 | More than two | 3 of 2,180 = 0.14% | 0.05% to 0.4% | 0.23% |
+
+This table was planned as a description. I moved it to the front after seeing it, so read it as a lead that two periods support, and not as the main result.
 
 **The bad news.**
 
@@ -47,9 +50,9 @@ The advantage over the two simple rules is 0.07 and 0.06, and both intervals sta
 - Of the 107 bankruptcies, one was a company that needed two blows together. Public accounts do not name the largest customer, so that part of the idea cannot be checked with them.
 - Small private companies, for whom the page is made, are not in this test.
 
-**One caught and one missed.** Tattooed Chef, frozen food, was on course to run out of cash with no blow at all. It filed for bankruptcy 52 days after its accounts were public. InVivo Therapeutics, medical implants, looked safe: none of its simulated years ran out. Eight days after its accounts were public its decisive clinical trial failed, and it filed eleven months later. These cases were chosen by hand after the test. They illustrate and prove nothing.
+**Two closed cases.** Tattooed Chef, frozen food, was on course to run out of cash with no blow at all, and ranked as riskier than 88% of the companies. It filed for bankruptcy 52 days after its accounts were public. InVivo Therapeutics, medical implants, looked safe: none of its simulated years ran out. Eight days after its accounts were public its decisive clinical trial failed, and it filed eleven months later. These cases were chosen by hand after the test. They illustrate and prove nothing.
 
-**Repeat it.** All the tables are in [resultados.md](../evidence/failures/resultados.md) and the rules, written before any result, in [notas.md](../evidence/failures/notas.md). The scripts 01 to 12 in [evidence/failures/scripts](../evidence/failures/scripts) go in order. The first ones download about 1.2 GB of public files from the United States regulator, so the data is not in the repository. Two more notes. The table of scores by company is not published, because it holds companies that are alive. And the test refuses to run twice; this repeats it once the result is saved:
+**Repeat it.** All the tables are in [resultados.md](../evidence/failures/resultados.md) and the rules, written before any result, in [notas.md](../evidence/failures/notas.md). The scripts 01 to 12 in [evidence/failures/scripts](../evidence/failures/scripts) go in order. The first ones download about a gigabyte of public files from the United States regulator, so the data is not in the repository. Three more notes. The notes carry the time at which each rule was written, but the first commit of this folder is later than the test, so git does not prove the order. The table of scores by company is not published, because it holds companies that are alive. And the test refuses to run twice; this repeats it once the result is saved:
 
 ```
 cd evidence/failures/scripts
@@ -101,7 +104,7 @@ By language:
 
 **The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses, so those columns are rough. The exam covers one model and one of the four jobs. The adversary, the adviser and the interviewer have tests on what they may not do, and no exam on how well they do it.
 
-**Repeat it.** The first command checks the seal. The other two grade the saved answers.
+**Repeat it.** The first command checks the seal. The other two grade the saved answers. On Windows, clone with `git clone -c core.autocrlf=false`: Git changes the ends of the lines otherwise, and then the seal does not match.
 
 ```
 cd evidence/reader-exam
@@ -112,12 +115,13 @@ python -X utf8 exam/grade.py --out answers/direct
 
 ## The simulated sales
 
-How often does a business lose more than 30% of its sales in a year? This was checked on bars and restaurants in Texas and on years that the library had never seen. The full set has 29,139 businesses with three years of sales or more.
+How often does a business lose more than 30% of its sales in a year? This was checked on 3,390 bars and restaurants of Texas that the library had never seen, in years it had never seen either. Their figure counts drinks and cover charge, not food.
 
 | | Years down more than 30% |
 |---|---|
 | Real businesses | 6.2% |
 | Simulated years | 5.1% |
+| A formula with 12 numbers | 5.8% |
 | Assuming that next year repeats this one | 0% |
 
-The simulated years are a little kinder than reality. It is not a forecast. The library that the page uses adds listed companies of Taiwan, car services of New York and liquor stores of Oregon, and takes the 400 nearest stretches where this check took 200 ([data/README.md](../data/README.md)). The scripts of this check are not in the repository, because its files hold addresses and names of businesses.
+The simulated years are a little kinder than reality, and the formula comes nearer on this measure. Real stretches were kept because over all the months they missed by less. This is not a forecast. The library that the page uses adds listed companies of Taiwan, car services of New York and liquor stores of Oregon, and takes the 400 nearest stretches where this check took 200 ([data/README.md](../data/README.md)). The study is in [evidence/sales](../evidence/sales/resultados.md). Its source files are not, because they hold addresses and names of businesses.

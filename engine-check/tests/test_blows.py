@@ -96,12 +96,28 @@ class Blows(unittest.TestCase):
 
     def test_another_context_keeps_the_list(self):
         blows = build_blows(bakery(), CONTEXT, LIBRARY)
-        other = with_context(blows, {"systems_share": 0.1, "channels": [{"id": "shop", "name": "", "share": 0.05}]})
+        channels = [{"id": "shop", "name": "", "share": 0.05}, {"id": "web", "name": "", "share": 0.8}]
+        other = with_context(blows, {"systems_share": 0.1, "channels": channels})
         self.assertEqual([b["index"] for b in other], [b["index"] for b in blows])
         share = {(b["type"], b["target"]): b["share"] for b in other}
         self.assertEqual(share["cyberattack", None], 0.1)
         self.assertEqual(share["premises_stop", None], 0.8)  # missing: typical value
-        self.assertEqual((share["channel_closed", "shop"], share["channel_closed", "web"]), (0.05, 0))
+        self.assertEqual((share["channel_closed", "shop"], share["channel_closed", "web"]), (0.05, 0.8))
+        with self.assertRaises(InputError):                  # section 9: a channel that is no longer there
+            with_context(blows, {"channels": channels[:1]})
+        with self.assertRaises(InputError):                  # or one that was not there
+            with_context(blows, {"channels": channels + [{"id": "new", "name": "", "share": 0.1}]}, ["shop", "web", "fair"])
+
+    def test_a_library_with_replacement_and_cuts(self):
+        library = {"blows": [
+            {"type": "customer_lost", "rate": 50, "size": [0.1, 0.2, 1], "duration": [1, 1], "regain": 0.4, "regain_days": 90},
+            {"type": "credit_cut", "rate": 50, "duration": [1, 1]}]}
+        for e in path_events(build_blows(base(), {}, library), 1, 0):
+            if e["type"] == "customer_lost":
+                self.assertEqual((e["regain"], e["regain_days"]), (0.4, 90))
+            else:
+                self.assertEqual(e["size"], 1)               # no size in the library: the whole line
+                self.assertNotIn("regain", e)
 
     def test_quantile(self):
         # z = 0 is the median; z = 1.28155 the case one in ten; far away, the maximum.

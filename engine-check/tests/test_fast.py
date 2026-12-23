@@ -43,6 +43,11 @@ class SameNumbers(unittest.TestCase):
             seen["whole"] += r["broke"] is None
         self.assertTrue(min(seen.values()) > 80, seen)
 
+    def test_random_companies_with_everything_on(self):
+        for seed in range(500):
+            company, events, path, opts = random_case(seed, hard=seed % 2 == 1, extras=True)
+            self.same(company, events, path, random.Random(seed).choice([365, 365, 250, 40]), opts, seed)
+
     def test_two_events_on_one_customer(self):
         events = [event("customer_late", 100, "A", size=20, duration=30), event("customer_late", 110, "A", 10, 30),
                   event("customer_lost", 125, "A", size=0.4), event("customer_late", 125, "A", 33, 5),

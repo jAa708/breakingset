@@ -15,11 +15,16 @@ export function facts(r: StressResult, plan?: number): Fact[] {
   if (worst) add('S3', 'blow most often behind the years that run out', lower(r.library[worst.blow].name))
   else if (main) add('S3', 'smallest set of blows that brings it down', list(main.blows.map((k) => lower(r.library[k].name))))
   if (chosen) {
-    add('S4', 'simulated years it would get through with the plan', `${chosen.of_100} of 100`); add('S5', 'price of the plan in the first year', cash(chosen.price)); if (chosen.sets_apart) add('APART', 'money borrowed and kept apart as a reserve, besides the price', cash(chosen.sets_apart)); add('S6', 'first measure of the plan', chosen.items[0] && P!.protections.find((p) => p.id === chosen.items[0].protection)?.monday)
+    add('S4', 'simulated years it would get through with the plan', `${chosen.of_100} of 100`); add('S5', 'price of the plan in the first year', cash(chosen.price)); if (chosen.kept_apart) { add('APART', 'money the owners keep apart every week as a reserve, besides the price', cash(chosen.kept_apart.week)); add('APART_WEEKS', 'weeks until the reserve is full', chosen.kept_apart.weeks) } if (chosen.back_with_debt) add('DEBT', 'what it ends owing on average in the years that come back thanks to the credit line', cash(chosen.owes_after)); add('S6', 'first measure of the plan', chosen.items[0] && P!.protections.find((p) => p.id === chosen.items[0].protection)?.monday)
     add('PLAN', 'what the plan holds', list(chosen.items.map((t) => t.what.charAt(0).toLowerCase() + t.what.slice(1)))); add('PRICE_NEXT', 'price of the plan in each following year', cash(chosen.price_next)); add('READY', 'days until the whole plan is in place', chosen.ready_in)
   }
   if (r.average) { add('AVERAGE', 'what happens if nothing changes and no blow falls', r.average.text); add('AVERAGE_DATE', 'date on which cash runs out if nothing changes', r.average.ran_out_date) }
   if (b) add('NEEDED', 'blows it takes to bring it down', ['none', 'one', 'two', 'three', 'more than three'][b.needed])
+  const range = r.range, hole = main?.hole
+  if (range) add('RANGE', 'the same count with the low and with the high chances of the library', range.text)
+  if (r.average?.repair) add('GAP', 'money missing every month of a normal year', cash(r.average.repair.gap_month))
+  if (r.average) add('PROFIT', 'profit before tax of a normal year, to compare with the accounts', cash(r.average.accounts.profit))
+  if (hole && hole.days > 0) { add('HOLE', 'what is missing on the worst day of that set of blows', cash(hole.deepest)); add('HOLE_DAYS', 'days without money', hole.days); add('HOLE_FROM', 'first day without money', hole.from_date); if (main!.bridge) add('BRIDGE', 'amount of the bridge to ask for', cash(main!.bridge.amount)) }
   if (main) { add('SET', 'the likeliest of the smallest sets of blows that bring it down', main.text); add('SET_DATE', 'date on which cash runs out with them', main.ran_out_date); add('SET_DAYS', 'days it lasts from the first blow', main.lasts) }
   add('COMPANY', 'name of the company', c.name); add('CASH', 'cash today', cash(c.cash)); add('SALES_MONTH', 'average sales a month', cash(c.revenue_per_day * 30.4375)); add('RENT', 'rent per month', cash(c.rent_month))
   const large = c.customers.filter((a) => !a.crowd).sort((a, z) => z.share - a.share)[0], key = [...c.suppliers].sort((a, z) => z.stops_share - a.stops_share)[0]
@@ -32,16 +37,17 @@ export function facts(r: StressResult, plan?: number): Fact[] {
     add('SUPPLIER', 'name of the supplier', who.name); add('SUPPLIER_DAYS_NOW', 'days the company takes to pay the supplier today', who.paid_in_days); add('SUPPLIER_DAYS_WANTED', 'days asked of the supplier', who.paid_in_days + more)
     add('INPUT', 'what is bought', r.context.buys?.[who.id]); add('BOUGHT', 'what is bought from them per month', cash(who.cost_rate * c.revenue_per_day * 30.4375))
   }
-  const line = chosen?.items.find((t) => t.protection === 'credit_line')
-  add('LIMIT', 'amount of the credit line to ask for', cash(line?.amount ?? c.revenue_per_day * 36.5))
+  const line = chosen?.items.find((t) => t.protection === 'credit_line'), most = Math.min(c.revenue_per_day * 36.5, 0.8 * c.revenue_per_day * c.customers.reduce((a, z) => a + z.share / total * Math.max(0, z.pays_in_days), 0))
+  add('LIMIT', 'amount of the credit line to ask for, the one it has included', cash(line?.amount ?? Math.max(c.line.limit, most)))
   if (chosen?.items.some((t) => t.protection === 'faster_collection')) add('DISCOUNT', 'discount offered for paying early', '2%')
   const policy = chosen?.items.find((t) => ['credit_insurance', 'business_interruption', 'cyber_cover', 'liability_insurance'].includes(t.protection))
   if (policy) {
     add('COVER', 'what the insurance should cover', inside(policy.what.charAt(0).toLowerCase() + policy.what.slice(1)))
     const margin = Math.max(0, 1 - c.other_variable_rate - c.suppliers.reduce((a, z) => a + z.cost_rate, 0)), year = c.revenue_per_day * 365, cover = PROTECTIONS.find((p) => p.id === policy.protection)!.levels[policy.level - 1].cover as number
-    const credit = c.customers.filter((a) => !a.crowd && a.share / total >= 0.05 && a.pays_in_days >= 7).sort((a, z) => z.share - a.share), insured = policy.protection === 'credit_insurance' && policy.level === 1 ? credit.slice(0, 1) : credit
-    // credit: what those customers owe on a normal day. Days closed: the income of a year that is insured. The others are bought by policy limit: the broker says.
-    if (policy.protection === 'credit_insurance') add('AMOUNT', 'amount to be insured', cash(insured.reduce((a, z) => a + z.share / total * z.pays_in_days, 0) * c.revenue_per_day))
+    const credit = c.customers.filter((a) => !a.crowd && a.share / total >= 0.05 && a.pays_in_days >= 7).sort((a, z) => z.share - a.share)
+    // credit: what customers on credit owe on a normal day, with the large ones by name: a broker needs who, how much a year and how many days.
+    // Days closed: the income of a year that is insured. The others are bought by policy limit: the broker says.
+    if (policy.protection === 'credit_insurance') { add('AMOUNT', 'amount to be insured', cash(c.customers.reduce((a, z) => a + (z.pays_in_days >= 7 ? z.share / total * z.pays_in_days : 0), 0) * c.revenue_per_day)); add('INSURED', 'large customers to insure: name, sales a year, days they take to pay', list(credit.map((z) => `${z.name}, ${cash(z.share / total * year)} a year, ${z.pays_in_days} days`))) }
     if (policy.protection === 'business_interruption') add('AMOUNT', 'amount to be insured', cash(margin * year * cover))
   }
   return out

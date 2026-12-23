@@ -3,14 +3,11 @@
  "about": {
   "tab": "Refrigerated transport",
   "line": "18 people, 10 trucks, one large supermarket",
-  "place": "Valencia, Spain",
+  "place": "Cork, Ireland",
   "people": 18,
   "shows": "Falls with two blows that it survives one by one.",
   "lesson": "It earns money every month and gets through each blow alone. Its largest customer pays late and fuel gets dearer in the same season: the wages of the third month are due before the money arrives. Ten days of bills kept apart are enough for that year. To be safe from any two blows it needs more: a larger reserve and insured invoices.",
-  "focus": [
-   "late_payment:supermarket",
-   "input_price:fuel"
-  ],
+  "focus": null,
   "note": "An invented company. No figure belongs to a real one.",
   "built_from": "Typical shares of the sector «Transport and storage» in data/sectors.json",
   "chosen": [
@@ -21,7 +18,7 @@
   ]
  },
  "company": {
-  "name": "Costa Fría Transport",
+  "name": "Ballintubber Chilled Haulage",
   "sector": "transport",
   "currency": "EUR",
   "start_day": 0,
@@ -40,7 +37,7 @@
    1.025,
    1.03
   ],
-  "cash": 86500,
+  "cash": 105000,
   "customers": [
    {
     "id": "supermarket",
@@ -72,6 +69,7 @@
     "paid_in_days": 15,
     "stops_share": 0,
     "buffer_days": 0,
+    "stock_days": 0,
     "replace_days": 5
    },
    {
@@ -81,6 +79,7 @@
     "paid_in_days": 30,
     "stops_share": 0.3,
     "buffer_days": 10,
+    "stock_days": 10,
     "replace_days": 30
    }
   ],
@@ -116,6 +115,9 @@
  },
  "context": {
   "people": 18,
+  "country": "IE",
+  "equipment_year": 145000,
+  "taxes_owed": 0,
   "systems_share": 0.35,
   "key_person_share": 0.12,
   "premises_share": 0.3,

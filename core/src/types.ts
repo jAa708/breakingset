@@ -1,6 +1,15 @@
 // What the core takes and gives. The page, the worker and the AI side read only this file.
 // Money is in the company's own currency. Days are integers, day 0 = the day the simulation starts.
 // «Runs out» = cannot pay its bills for ten days in a row (CLAIMS.md). A year either «gets through» or «runs out».
+//
+// VERSION 2 (23-Dec, after the first three readers). What changed for the page, by its letter in CHANGES_V2.md:
+//   A1  Company has the fields of the engine 1.3 (all optional); Context: country, tax_rate, taxes_owed, equipment_year. What nobody said is filled
+//       by core and listed in `filled`, each with its source. `average.accounts`: the line to compare with last year's accounts.
+//   A2  Options.regain (dial, default nothing).         A3  BreakingSet.hole and .bridge; `money` goes on after the hole.
+//   A4  BreakingSet.came and `counts` (new progress message). `per_year` and `once_in` are gone from the sets.
+//   A7  Plan.kept_apart (own savings) in the place of sets_apart. The slider goes by `money` = price + what is kept apart in the first year.
+//   A8  Plan.back_with_debt. A9 ProtectionInfo.limit.   A10 verdict `beyond-a-year`.   A11 average.repair.   A12 `range` (new progress message),
+//       why.behind. A13 settings.crisis_note.           A15 proposals are cut inside core.   Pairs that cannot happen: state `impossible`.
 
 import type { Company, EventType } from '../../engine/src/types.ts'
 export type { Company, EventType }
@@ -9,6 +18,10 @@ export type { Company, EventType }
 
 /** What the blows and the protections need to know and the Company does not hold. Everything is optional. */
 export interface Context {
+  country?: string            // two letters, «PL». Decides the tax rate and the kind of economy when they are not given
+  tax_rate?: number           // tax on profits, 0..1. Missing: the statutory rate of the country (OECD), or the average of the OECD
+  taxes_owed?: number         // sales tax and wage tax already collected and still owed today. It is paid on day 20. «If your cash includes tax you still owe, put it here»
+  equipment_year?: number     // machines, vehicles and works bought in a normal year. Missing: what the sector wears out in a year, and `filled` says so
   channels?: { id: string; name: string; share: number; paid_by?: string }[] // platforms it sells through, share of sales 0..1; paid_by = id of the customer that stands for its payments
   systems_share?: number      // share of sales that stops without computers
   key_person_share?: number   // share of sales that depends on one person
@@ -34,7 +47,7 @@ export interface ExtraBlow {
   per_year: number; size: { median: number; bad: number; max: number }; duration: { median: number; bad: number }; share?: number
 }
 
-export type Part = 'average' | 'years' | 'blows' | 'plans' | 'why'
+export type Part = 'average' | 'years' | 'range' | 'blows' | 'plans' | 'why'
 
 export interface Options {
   sales?: SalesLibrary         // from loadSales(). Missing: the simple formula of ENGINE_SPEC section 5, said in `settings.sales_from`
@@ -45,6 +58,7 @@ export interface Options {
   links?: 'all' | 'measured' | 'none'         // links between blows. default 'all'
   frequency?: 'by-company' | 'low' | 'high'   // which yearly chances. default 'by-company'
   crisis?: { per_year?: number }              // a common crisis like 2020. Missing = off. {} = our yearly chance
+  regain?: { part: number; days: number }     // A2. A lost customer is replaced: this part of its sales, after these days. default nothing in twelve months
   trend?: number               // sales of the whole sector move this much in the year, -0.05 = five percent less. default 0
   edits?: Record<string, BlowEdit>
   extra_blows?: ExtraBlow[]
@@ -61,11 +75,13 @@ export interface SalesLibrary { readonly kind: 'paths'; readonly n: number; read
 // result (the same object that comes back at the end), except `years-chunk`, which repeats a slice so that the drawing can start.
 
 export type Progress =
-  | { kind: 'start'; settings: Settings; library: BlowInfo[]; left_out: LeftOut[] }
+  | { kind: 'start'; settings: Settings; company: Company; filled: Filled[]; library: BlowInfo[]; left_out: LeftOut[] }
   | { kind: 'average'; average: AverageYear }                                   // under 300 ms
   | { kind: 'years-chunk'; chunk: YearsChunk }                                   // every 500 years or so
   | { kind: 'years'; years: RandomYears }
+  | { kind: 'range'; range: Range }                                              // A12: right after the years
   | { kind: 'blows'; blows: BlowsNeeded }
+  | { kind: 'counts'; counts: Counts }                                           // A4: after `blows`, in the same worker
   | { kind: 'plans-working'; done: number; total: number }                      // 0..1 = done / total, only for a bar
   | { kind: 'plans'; plans: Plans }
   | { kind: 'why'; why: Why }
@@ -82,14 +98,17 @@ export interface YearsChunk {
 // ----------------------------------------------------------------------------------------------- result
 
 export interface StressResult {
-  company: Company
+  company: Company             // as it was run: with what core filled in
   context: Context
+  filled: Filled[]             // A1. Numbers nobody gave: value, source, and whether it is an assumption
   settings: Settings
   library: BlowInfo[]          // every blow this company can suffer. All `blow` numbers below are positions in this list
   left_out: LeftOut[]          // blows and protections that do not apply, each with its reason
   average?: AverageYear        // a part is missing only when it was not asked for
   years?: RandomYears
+  range?: Range
   blows?: BlowsNeeded
+  counts?: Counts
   plans?: Plans
   why?: Why
   ms: Partial<Record<Part | 'total', number>>
@@ -102,12 +121,17 @@ export interface Settings {
   years: number; seed: number; grace_days: number
   links: 'all' | 'measured' | 'none'; frequency: 'by-company' | 'low' | 'high'
   crisis_per_year: number      // 0 = off
+  crisis_note: string          // A13. «Years like 2020 are not among them.»
+  regain: { part: number; days: number }
   sales_from: 'history' | 'sector' | 'formula'
   sales_note: string           // one sentence for the screen: whose stretches these are
   start_date: string           // «1 January», from company.start_day
   size: 'micro' | 'small' | 'medium' | 'large' | 'unknown'
   region: 'advanced' | 'emerging' | 'unknown'
 }
+
+/** A number that nobody gave. `field`: path of the company or the context («tax_month», «suppliers.0.stock_days»). */
+export interface Filled { field: string; name: string; value: number; unit: 'money a month' | 'money' | 'days' | 'share'; why: string; source: Source | null; assumption: boolean }
 
 export interface LeftOut { what: 'blow' | 'protection'; id: string; name: string; reason: string }
 
@@ -130,12 +154,14 @@ export interface BlowInfo {
   bad_value: number; bad_unit: SizeUnit
   confidence: { per_year: Confidence; size: Confidence; duration: Confidence }
   assumptions: string[]        // plain sentences; show them next to the sources
+  same_measure: string         // A5. Whether its chance and its size measure the same thing
+  wait_days: number            // A6. A claim is paid this many days after it arrives
   sources: Source[]
   in_years: boolean            // false: not drawn in the random years, because the real sales paths already hold it
   edited: boolean
   proposed_by_ai: boolean
 }
-export type SizeUnit = 'days late' | 'share of sales' | 'price rise' | 'cost rise' | 'days of sales' | 'points of interest' | 'days stopped' | 'none'
+export type SizeUnit = 'days late' | 'share of sales' | 'price rise' | 'cost rise' | 'days of sales' | 'points of interest' | 'days stopped' | 'part of the line' | 'none'
 
 /** Money left = cash + unused credit - the part of this month's fixed payments and loan payments already built up since the last
  *  payday. Paydays are every 30 days; on them it equals cash + unused credit. Never under 0. After running out it stays at 0.
@@ -151,13 +177,36 @@ export interface AverageYear {
   cash: Float32Array; drawn: Float32Array             // 365, straight from the engine
   lowest: number; lowest_day: number                  // of money left
   yearly_result: number        // cash at the end of the year, minus debt drawn, against the start
+  accounts: Accounts
+  repair: Repair | null        // A11. Only for a company that runs out, or loses money, with no blow
   text: string                 // «If nothing changes, cash runs out on 14 August.»
+}
+
+/** The normal year as an owner would find it in last year's accounts: «this says you earned €61,000: did you?». Money of one year. */
+export interface Accounts {
+  sales: number; purchases: number; wages: number; other_costs: number      // other_costs: rent, other fixed and other variable costs
+  owner: number; interest: number
+  profit: number               // before tax and before what the owner takes is left in: sales - all of the above
+  tax: number; equipment: number; loan_payments: number                     // what goes out after the profit
+  left: number                 // what stays in the company
+  bills_day: number            // everything it pays on an average day, suppliers included: the only meaning of «days of bills» in the product
+  cash_days: number            // today's cash in days of bills
+  text: string                 // «This says that you sell €4,200,000 a year and earn €126,000 before tax. Does it match your accounts?»
+}
+/** A11. What closes the gap of a company that runs out with no blow. Nothing here is in the library of protections. */
+export interface Repair {
+  gap_month: number            // money missing every month of a normal year
+  text: string                 // «Every month €4,100 more goes out than comes in.»
+  remedies: { id: 'longer_loan' | 'owner_money' | 'prices' | 'dearest_cost'; name: string; amount: number; unit: 'money a month' | 'money' | 'percent' | 'months'; text: string; enough: boolean }[]   // enough: the engine checked that with it alone cash does not run out in three years
+  urgent: string | null        // «Speak to your accountant this week…»: when cash runs out within twelve months
 }
 
 export interface RandomYears {
   n: number
   got_through: number          // how many of n
   of_100: number               // rounded, for the large number
+  recovers: Uint8Array         // n. 1 = it ran out and, with no help, had money again before the end of the year and until the end
+  passing: number              // how many of those
   money: Float32Array          // n x points. Year y, point i: money[y * points + i], day i * step
   ran_out: Int16Array          // n. Day it ran out, -1 = it got through
   still_going: Float32Array    // 365. Share of years that have not run out by that day
@@ -166,6 +215,18 @@ export interface RandomYears {
   examples: ExampleYear[]      // the first 60 years, in full
   blows_per_year: Float32Array // [k] = share of years with k blows
 }
+/** A12. The same years with every blow at its low and at its high yearly chance: other kinds of company and other places, all at once. */
+export interface Range { low: number; high: number; of_100: [number, number]; n: number; text: string }   // years got through. text: «95, between 88 and 97»
+
+/** A4. How often things came in the random years. Years with a blow of any size, on any day; «sales fall» = a whole year 10% under normal or worse. */
+export interface Counts {
+  n: number
+  came: Int32Array             // per blow of `library`: years in which it came
+  ran_out: Int32Array          // of those, years that ran out
+  pair_came: Int32Array        // library.length x library.length, symmetric: years in which both came
+  pair_ran_out: Int32Array
+}
+
 export interface ExampleYear {
   year: number; ran_out: number | null
   events: PlayedBlow[]
@@ -176,7 +237,7 @@ export interface PlayedBlow { blow: number; day: number; date: string; size: num
 
 export interface BlowsNeeded {
   needed: 0 | 1 | 2 | 3 | 4    // 4 = more than three: no set of up to three was found
-  text: string                 // «It takes two blows to bring it down.»
+  text: string                 // «With normal sales it takes two blows to leave it without cash.»
   alone: BlowAlone[]           // one per entry of `library`, same order
   pairs: PairCell[]            // the triangle: every a < b, in order (0,1) (0,2) (1,2) (0,3) ...
   sets: BreakingSet[]          // smallest first, then the likeliest. Every subset of a set gets through. Empty when needed is 0 or 4
@@ -193,30 +254,43 @@ export interface BlowAlone {
   breaks_at_text: string | null                       // «breaks it from 71 days late»
   money: MoneyLeft             // that year, 365
 }
-export interface PairCell { a: number; b: number; state: 'breaks' | 'gets-through' | 'one-is-enough'; set: number | null; lowest: number | null }
+export interface PairCell { a: number; b: number; state: 'breaks' | 'gets-through' | 'one-is-enough' | 'impossible'; set: number | null; lowest: number | null }
 
 export interface BreakingSet {
   blows: number[]              // in the order in which they fall
   events: PlayedBlow[]
   ran_out: number; ran_out_date: string
   lasts: number                // days from the first blow
-  per_year: number             // rough yearly chance of all of them in one year, from the same sources
-  once_in: string
+  came: number                 // A4. Of `came_of` random years, in how many all of them came, of any size. The page adds how many ran out from `counts`
+  came_of: number
+  hole: Hole
+  bridge: Bridge | null        // A3. The first remedy of a hole that passes. null when it does not recover
   proposed_by_ai: boolean
   story: StoryFact[]
-  money: MoneyLeft             // 365, with all the blows
-  only: { blow: number; money: MoneyLeft; lowest: number; lowest_day: number }[]   // the same days with only that blow: it gets through
+  money: MoneyLeft             // 365, with all the blows. It goes on after the hole: 0 while cash and credit are gone
+  only: { blow: number; money: MoneyLeft; lowest: number; lowest_day: number; text: string }[]   // the same days with only that blow: it gets through. text says when costs were cut to do it
   text: string                 // «The hotel pays late and, 30 days later, the oven stops: cash runs out on day 118.»
 }
-export type StoryKind = 'start' | 'blow' | 'unpaid' | 'invoices-late' | 'sales' | 'credit-used' | 'credit-full' | 'credit-due' | 'cuts' | 'insurance' | 'payday' | 'lowest' | 'short' | 'ran-out'
+/** A3. How deep, how long, and whether it ends. */
+export interface Hole {
+  from: number; from_date: string      // first day without money
+  days: number                 // days without money in the year, not always in a row
+  deepest: number; deepest_day: number // what is missing on the worst day, a positive number
+  recovers: number | null      // first day from which it has money until the end of the year; null: it does not recover
+  recovers_date: string | null
+  ends_with: number            // cash minus debt on the last day of the year
+  text: string                 // «Short of €25,000 for 22 days, then it recovers.» or «Short from 31 March and it does not recover: €210,000 are missing in December.»
+}
+export interface Bridge { amount: number; days: number; from_date: string; to_date: string; text: string }   // «A bridge of €26,000 from 31 March to 25 April…»
+export type StoryKind = 'start' | 'blow' | 'unpaid' | 'invoices-late' | 'sales' | 'credit-used' | 'credit-full' | 'credit-due' | 'cuts' | 'wages-stop' | 'insurance' | 'payday' | 'lowest' | 'short' | 'ran-out' | 'deepest' | 'recovers'
 export interface StoryFact { day: number; date: string; kind: StoryKind; text: string; cash: number; money: number; amount: number | null; blow: number | null }
 
 export interface Plans {
-  plans: Plan[]                // by price. plans[0] costs nothing: the company as it is. The slider shows the last one within the budget
+  plans: Plan[]                // by `money`. plans[0] costs nothing: the company as it is. The slider shows the last one within the budget
   no_single: number | null     // position of the cheapest plan with which no blow breaks it alone. 0 when it already holds. null: not found
   no_pair: number | null       // position of the cheapest plan with which no two blows break it: the mark on the slider. Neither mark counts on a new credit line
   first_step: FirstStep | null // where to start: closes many pairs for little money. null when no pair, or not even one blow, is needed
-  for_main: { items: PlanItem[]; price: number; price_next: number; sets_apart: number; lowest: number; text: string } | null   // cheapest plan that gets through the year of blows.main
+  for_main: { items: PlanItem[]; price: number; price_next: number; kept_apart: KeptApart | null; money: number; lowest: number; text: string } | null   // cheapest plan that gets through the year of blows.main
   back_at: Int8Array           // n. First plan with which that year gets through; 0 = it already did; -1 = none
   protections: ProtectionInfo[]
   text: string
@@ -225,13 +299,15 @@ export interface Plans {
 export interface FirstStep { plan: number; pairs_before: number; pairs_after: number; singles_before: number; singles_after: number; text: string }
 export interface Plan {
   items: PlanItem[]
-  price: number                // first year: one-off + yearly, interest included, money borrowed or set aside not included
+  money: number                // the slider: price + what is kept apart in the first year. Money that cannot be used for anything else that year
+  price: number                // first year: one-off + yearly. What is gone
   price_next: number           // each following year
   on_frontier: boolean         // no cheaper plan gets more years through
   got_through: number; of_100: number
   back: number; lost: number   // years that now get through; years that only now run out, because the plan has a price
-  sets_apart: number           // money borrowed and kept apart as a reserve. It is not in the price: say both («€24,000, and €130,000 borrowed and kept apart»)
-  owes_after: number           // borrowed money still owed at the end, on average, in the years it brings back (credit line and borrowed reserve)
+  kept_apart: KeptApart | null // A7. Own savings. Never borrowed. Say it apart from the price
+  back_with_debt: number       // A8. Of the years it brings back, how many end owing money on the new credit line
+  owes_after: number           // what those owe at the end, on average
   through: Uint8Array          // n. 1 = that year gets through
   changed: Int32Array          // years whose outcome changes against plans[0]
   changed_money: Float32Array  // changed.length x points, same layout as RandomYears.money
@@ -241,14 +317,19 @@ export interface Plan {
   pairs_left: [number, number][]                      // pairs that still break it
   ready_in: number             // days until everything is in place. The years are simulated with the plan already in place
 }
+/** A7. «€600 a week that the owners do not take, until there are €66,000: full in 110 weeks.» */
+export interface KeptApart { week: number; target: number; days_of_bills: number; weeks: number; first_year: number; text: string }
 export interface PlanItem { protection: string; level: number; name: string; price: number; price_next: number; what: string; amount: number | null }   // amount: money it puts within reach (reserve, credit line)
 
 export interface ProtectionInfo {
   id: string; name: string; plain: string
   levels: { name: string; what: string; price: number; price_next: number; ready_in: number; got_through_alone: number }[]  // years of n with only this
-  verdict: 'in-a-plan' | 'not-worth-it-here' | 'does-not-help' | 'cannot-be-used'
+  verdict: 'in-a-plan' | 'helps-less' | 'beyond-a-year' | 'does-not-help' | 'cannot-be-used'
+                               // beyond-a-year: does not show in twelve months; still sound for other reasons, and `reason` says which
   reason: string               // why, in one sentence
   monday: string; talk_to: string
+  limit: string                // A9. The first warning of the list, to print under «On Monday»
+  limits: string[]             // all of them
   waits: string | null         // «The money arrives about 150 days after the invoice was due.»
   confidence: 'high' | 'medium' | 'low'
   proxy: string | null         // the price was measured on something else: say this when it is in the plan
@@ -260,7 +341,8 @@ export interface Why {
   examined: number; ran_out: number
   need: [number, number, number, number]              // of the years that ran out: share that needed 0 (sales alone), 1, 2, 3 or more blows
   causes: { blows: number[]; count: number; share: number; text: string }[]           // smallest causes, most frequent first
-  by_blow: { blow: number; share: number }[]          // share of those years whose smallest cause holds this blow
+  behind: { blow: number | null; name: string; share: number }[]       // A12. The list to print: «Weak sales, no blow» first (blow null), then each blow. They add up to more than 100%: a year can hold two
+  by_blow: { blow: number; share: number }[]          // the same without the first line
   text: string
 }
 

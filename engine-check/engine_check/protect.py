@@ -1,4 +1,4 @@
-"""Section 6: the cheapest protection.
+"""Sections 6 and 9: the cheapest protection.
 
 protections = [ { "id": "...", "levels": [ { "name", "cost": per year, "one_off": paid once (optional),
                   "company": f(company) -> company, "context": f(context) -> context, "blows": f(blows) -> blows } ] } ]
@@ -40,7 +40,7 @@ class Evaluator:
         return math.fsum(l.get("one_off") or 0.0 for l in self.levels(plan))
 
     def cost(self, plan):
-        """What the first year costs: this is what is compared with the budget (QUESTIONS.md, P6)."""
+        """First-year cost, what the budget looks at (section 9)."""
         return self.yearly(plan) + self.one_off(plan)
 
     def changed(self, plan):
@@ -51,14 +51,14 @@ class Evaluator:
                 company = level["company"](company)
             if level.get("context"):
                 context = level["context"](context)
-        blows = with_context(self.blows, context)
+        blows = with_context(self.blows, context, [ch["id"] for ch in self.context.get("channels") or []])
         for level in self.levels(plan):
             if level.get("blows"):
                 blows = level["blows"](blows)
         if [b["index"] for b in blows] != [b["index"] for b in self.blows]:
             raise InputError("a protection never removes a blow: set its rate to 0")
-        company["rent_month"] += self.yearly(plan) / 12      # P1: paid with the rent, management cannot cut it
-        opts = dict(self.opts or {})
+        opts = dict(self.opts or {})                         # P1 and section 9: paid, but out of fixed_day and opening_room
+        opts["protection_month"] = (opts.get("protection_month") or 0.0) + self.yearly(plan) / 12
         opts["one_off_day_0"] = (opts.get("one_off_day_0") or 0.0) + self.one_off(plan)
         return company, opts, blows
 
@@ -82,7 +82,8 @@ class Evaluator:
         return self.known[plan]
 
     def score(self, plan):
-        """More survival first, then less cost."""
+        """More survival first; between two that tie, the cheaper. A plan only replaces another with more survival: at
+        least one more path (section 9)."""
         return (self.survival(plan), -self.cost(plan))
 
 
@@ -123,7 +124,7 @@ def best_plan(evaluator, budget, start=None):
     while True:
         best = max((o for o in _within_two_changes(plan, protections) if affordable(o)), key=evaluator.score,
                    default=None)
-        if best is None or evaluator.score(best) <= evaluator.score(plan):
+        if best is None or evaluator.survival(best) <= evaluator.survival(plan):
             return plan
         plan = best
 

@@ -55,6 +55,7 @@
     "paid_in_days": 9,
     "stops_share": 0.2,
     "buffer_days": 11,
+    "stock_days": 11,
     "replace_days": 7
    },
    {
@@ -64,6 +65,7 @@
     "paid_in_days": 9,
     "stops_share": 0.25,
     "buffer_days": 11,
+    "stock_days": 11,
     "replace_days": 10
    }
   ],
@@ -92,6 +94,9 @@
  },
  "context": {
   "people": 14,
+  "country": "MX",
+  "equipment_year": 185000,
+  "taxes_owed": 0,
   "systems_share": 0.2,
   "key_person_share": 0.2,
   "premises_share": 1,

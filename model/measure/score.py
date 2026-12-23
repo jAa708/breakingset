@@ -2,11 +2,11 @@
 import sys, json, subprocess, pathlib, tempfile, argparse, collections
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'train')); from common import *
 sys.dont_write_bytecode = True; sys.path.insert(0, str(EXAM)); import grade
-def run(which, answers, exact=False, errors=0, quiet=False):
+def run(which, answers, exact=False, errors=0, quiet=False, strict=False):
     if which == 'dev': cases = [{**c, 'key': json.loads((EXAM / f'dev/key/{c["id"]}.json').read_text(encoding='utf8'))} for c in dev_cases()]
     else: cases = load(which)
     tmp = pathlib.Path(tempfile.mkdtemp()); (tmp / 'c.jsonl').write_text('\n'.join(json.dumps(c, ensure_ascii=False) for c in cases), encoding='utf8')
-    o = subprocess.run(['node', str(HERE / 'measure/drafts.mjs'), str(tmp / 'c.jsonl'), str(answers), str(tmp / 'out')] + (['--exact'] if exact else []), capture_output=True, text=True, encoding='utf8'); 
+    o = subprocess.run(['node', str(HERE / 'measure/drafts.mjs'), str(tmp / 'c.jsonl'), str(answers), str(tmp / 'out')] + (['--exact'] if exact else []) + (['--strict'] if strict else []), capture_output=True, text=True, encoding='utf8'); 
     if o.returncode: raise SystemExit(o.stderr)
     S = []; bad = []; fields = collections.Counter(); hit = collections.Counter(); inv = collections.Counter()
     for c in cases:
@@ -27,4 +27,4 @@ def run(which, answers, exact=False, errors=0, quiet=False):
         for b in bad[:errors]: print('  ', ' | '.join(b))
     return out
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('set'); a.add_argument('answers'); a.add_argument('--exact', action='store_true'); a.add_argument('--errors', type=int, default=0); a = a.parse_args(); run(a.set, a.answers, a.exact, a.errors)
+    a = argparse.ArgumentParser(); a.add_argument('set'); a.add_argument('answers'); a.add_argument('--exact', action='store_true'); a.add_argument('--strict', action='store_true', help='refuse any layout that is not the one asked'); a.add_argument('--errors', type=int, default=0); a = a.parse_args(); run(a.set, a.answers, a.exact, a.errors, strict=a.strict)

@@ -11,7 +11,7 @@ function same(a, b, path) {
   return a === b || typeof a === 'string' && typeof b === 'string' && sq(a) === sq(b) ? null : `${path}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`;
 }
 for (const l of fs.readFileSync(inp, 'utf8').split('\n')) {
-  if (!l.trim()) continue; n++; const r = JSON.parse(l), d = toDraft(r.lines, { words: r.words, table: r.table });
+  if (!l.trim()) continue; n++; const r = JSON.parse(l), d = toDraft(r.lines, { words: r.words, table: r.table }, { strict: process.env.STRICT === "1" });
   if (d.rejected.length) { bad(r, `rejected: ${JSON.stringify(d.rejected[0])}`); continue; }
   for (const g of ['customers', 'suppliers']) r.key[g] = r.key[g].filter(x => x.amount); const e = same(d.draft, r.key, ''); if (e) { bad(r, 'value: ' + e); continue; }
   let rest = r.words; for (const t of [...r.allowed].sort((a, b) => b.length - a.length)) { const i = rest.toLowerCase().indexOf(t.toLowerCase()); if (i >= 0) rest = rest.slice(0, i) + ' … ' + rest.slice(i + t.length); }

@@ -4,14 +4,14 @@
 // The search works on a sample of the years that ran out and of those that got through by little; every plan that is shown is then run on all the years.
 
 import type { State } from './model.ts'
-import { H, prepare } from './model.ts'
+import { prepare } from './model.ts'
 import { copy, type Offer } from './protections.ts'
 import { createDraw, type Luck, type Played } from './draw.ts'
 import type { SalesPaths } from './sales.ts'
 import { search } from './sets.ts'
 
-/** What each year did as it is: day it ran out or -1, lowest room, whether costs were cut, and its blows. */
-export interface Base { n: number; ran_out: Int16Array; room: Float32Array; cut: Uint8Array; events: (Played[] | null)[] }
+/** What each year did as it is: day it ran out or -1, lowest room, whether costs were cut, whether its sales were a tenth under normal all year, and its blows. */
+export interface Base { n: number; ran_out: Int16Array; room: Float32Array; cut: Uint8Array; fell: Uint8Array; events: (Played[] | null)[] }
 export type Choice = Uint8Array                        // one entry per offer: 0 = without it, k = its level k
 export interface Judged { choice: Choice; price: number; score: number }
 
@@ -26,7 +26,10 @@ export class Workshop {
     choice.forEach((k, i) => { if (k) this.offers[i].levels[k - 1].apply(s) })
     return s
   }
-  price(choice: Choice): number { let p = 0; choice.forEach((k, i) => { if (k) p += this.offers[i].levels[k - 1].price }); return p }
+  /** What it takes in the first year: the price and what is kept apart. Plans are compared by this. */
+  price(choice: Choice): number { let p = 0; choice.forEach((k, i) => { if (k) p += this.offers[i].levels[k - 1].money }); return p }
+  /** What is gone in the first year. */
+  cost(choice: Choice): number { let p = 0; choice.forEach((k, i) => { if (k) p += this.offers[i].levels[k - 1].price }); return p }
   next(choice: Choice): number { let p = 0; choice.forEach((k, i) => { if (k) p += this.offers[i].levels[k - 1].price_next }); return p }
   salesOf(p: number): Float64Array { this.paths.fill(p, this.sales); return this.sales }
   /** The part of a plan that has something to do with these blows: what answers one of them, and what brings cash. The rest only costs money, and
@@ -38,7 +41,7 @@ export class Workshop {
   }
   idsOf(events: readonly Played[] | null): Set<string> { return new Set((events ?? []).map((e) => this.base.rows[e.row].id)) }
   /** More cash or credit can make management react later, and lose months of cuts (ENGINE_SPEC, S14): years with cuts are run again. */
-  later(s: State): boolean { const a = s.company, b = this.base.company; return a.cash + a.line.limit > b.cash + b.line.limit }
+  later(s: State): boolean { const a = s.company, b = this.base.company; return a.cash + a.line.limit > b.cash + b.line.limit || a.owner_month < b.owner_month }
   /** Whether the blows of the year have to be drawn again: only when a chance, a size, a length or a share changed. */
   redraws(s: State): boolean { return JSON.stringify(s.rows) !== JSON.stringify(this.base.rows) }
 
@@ -47,11 +50,12 @@ export class Workshop {
    *  tests/plans.test.ts runs plans on every year and checks that no year is missed. */
   slack(choice: Choice, s: State): number {
     const c = this.base.company, moved = Math.abs(s.company.other_variable_rate - c.other_variable_rate) * c.revenue_per_day * 365
-    const own = s.company.cash - c.cash - s.company.loans.slice(c.loans.length).reduce((a, l) => a + l.balance, 0)
+    const own = s.company.cash - c.cash
     const trigger = (k: typeof c) => Math.min((k.payroll_month + k.rent_month + k.other_fixed_month + k.owner_month) * 30 / 30.4375, 0.5 * (k.cash + k.line.limit - k.line.drawn))
     // more cash or more credit makes management react earlier (ENGINE_SPEC, step 9): that year pays for letting people go
     const letting_go = c.payroll_month * c.can_cut.payroll, sooner = trigger(s.company) > trigger(c) * 1.0001
-    return this.price(choice) * 1.02 + 0.35 * moved + 0.5 * Math.max(0, own) + (sooner ? letting_go : Math.max(0, letting_go - trigger(c))) + 0.02 * c.revenue_per_day * 30
+    const again = (s.company.scheduled ?? []).slice((c.scheduled ?? []).length).reduce((a, k) => a + k.amount, 0)     // a full reserve: the owners take their money again
+    return this.cost(choice) * 1.02 + again + 0.35 * moved + 0.5 * Math.max(0, own) + (sooner ? letting_go : Math.max(0, letting_go - trigger(c))) + 0.02 * c.revenue_per_day * 30
   }
 }
 
@@ -222,7 +226,7 @@ export function* unbroken(w: Workshop, size: 1 | 2, known: Played[][], allowed: 
   for (let round = 0; round < 25; round++) {
     const c = yield* cheapest()
     if (!c) return null
-    const state = w.build(c), run = prepare(state, H, true), steps = search(run, state.rows, { first: true, skip: skipOver(state), stop: 8, pairs: size === 2 })
+    const state = w.build(c), run = prepare(state, { fixedSales: true }), steps = search(run, state.rows, { first: true, skip: skipOver(state), stop: 8, pairs: size === 2 })
     let n = steps.next()
     while (!n.done) { yield tried; n = steps.next() }
     const s = n.value, bad = [...(s.base.broke !== null ? [[]] : []), ...s.alone.filter((a) => a?.broke != null).map((a) => [a!.event]), ...s.pairs.map((p) => p.events)]

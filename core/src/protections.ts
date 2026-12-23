@@ -1,20 +1,23 @@
 // data/protections.json made to measure for one company: what each level changes, what it costs in the first year and in the next ones.
 // Every price is worked out from the company's own figures; the numbers of each level are in the JSON file.
 
-import type { Company, Context, ProtectionInfo } from './types.ts'
+import type { Accounts, Company, Context, KeptApart, ProtectionInfo } from './types.ts'
 import type { State } from './model.ts'
 import { convert, keyPay, sizeClass, type Row } from './library.ts'
 import FILE from '../../data/protections.json' with { type: 'json' }
-import { inside, moneyIn, percent, price } from './format.ts'
+import { inside, moneyIn, percent, price, round3 } from './format.ts'
+import { usualTerms } from './complete.ts'
 
 interface Entry {
-  id: string; name: string; plain: string; monday: string; talk_to: string; needs: string; cannot: string | null; ready_in: number; waits: string | null; numbers: Record<string, any>
+  id: string; name: string; plain: string; monday: string; talk_to: string; needs: string; cannot: string | null; ready_in: number; waits: string | null; beyond: string | null; limits: string[]; numbers: Record<string, any>
   levels: ({ name: string; what: string } & Record<string, any>)[]; confidence: 'high' | 'medium' | 'low'; proxy: string | null; assumptions: string[]; sources: ProtectionInfo['sources']
 }
 export const PROTECTIONS = FILE.protections as unknown as Entry[]
 
 export interface Level {
   name: string; what: string; price: number; price_next: number; ready_in: number
+  kept: KeptApart | null                               // own savings: not a price, but money that cannot be used
+  money: number                                        // what it takes in the first year: price + what is kept apart. Plans are compared by this
   amount: number | null                                // money it puts within reach: the reserve, or the credit line in all
   bank: boolean                                        // it is a promise of the bank
   apply(s: State): void                                // on a private copy
@@ -26,16 +29,14 @@ const sum = <T>(xs: readonly T[], f: (x: T) => number) => xs.reduce((s, x) => s 
 export function copy(s: State): State {
   return {
     ...s, company: { ...s.company, customers: s.company.customers.map((a) => ({ ...a })), suppliers: s.company.suppliers.map((a) => ({ ...a })), loans: s.company.loans.slice(), line: { ...s.company.line }, insurance: { ...s.company.insurance } },
-    rows: s.rows.map((b) => ({ ...b, size: { ...b.size }, duration: { ...b.duration } })), extras: { ...s.extras, credit: new Map(s.extras.credit), finance: new Map(s.extras.finance) },
+    rows: s.rows.map((b) => ({ ...b, size: { ...b.size }, duration: { ...b.duration } })), finance: new Map(s.finance),
   }
 }
 
-/** `surplus`: what a normal year leaves (the average year, cash minus debt). It decides what a lender would give. */
-export function offers(c: Company, x: Context, surplus: number, within = Infinity): { offers: Offer[]; cannot: { id: string; reason: string }[] } {
+/** `a`: the accounts of a normal year. They say what a bank would look at, and what the owners take. */
+export function offers(c: Company, x: Context, a: Accounts, within = Infinity): { offers: Offer[]; cannot: { id: string; reason: string }[] } {
   const out: Offer[] = [], cannot: { id: string; reason: string }[] = [], money = moneyIn(c.currency)
   const year = c.revenue_per_day * 365, total = sum(c.customers, (a) => a.share), rate = sum(c.suppliers, (a) => a.cost_rate), buys = year * rate
-  const fixed = c.payroll_month + c.rent_month + c.other_fixed_month + c.owner_month + sum(c.loans, (l) => l.payment_month)
-  const outflow = c.revenue_per_day * (rate + c.other_variable_rate) + fixed / 30.4375
   const margin = Math.max(0, 1 - rate - c.other_variable_rate)
   const large = c.customers.filter((a) => !a.crowd && a.share / total >= 0.05).sort((a, b) => b.share - a.share), credit = large.filter((a) => a.pays_in_days >= 7)
   // An amount printed in dollars or pounds. Without a known currency it is left out of the price and said in the notes.
@@ -45,35 +46,43 @@ export function offers(c: Company, x: Context, surplus: number, within = Infinit
   for (const e of PROTECTIONS) {
     const n = e.numbers, levels: Level[] = []
     let answers: string[] | null = null, reason: string | null = null
-    const add = (i: number, once: number, yearly: number, apply: (s: State) => void, o: { next?: number; first?: number; what?: string; charge?: boolean; amount?: number; name?: string } = {}) => {
+    const add = (i: number, once: number, yearly: number, apply: (s: State) => void, o: { next?: number; first?: number; what?: string; charge?: boolean; amount?: number; name?: string; kept?: KeptApart } = {}) => {
       const l = e.levels[i], first = price(o.first ?? once + yearly), next = price(o.next ?? yearly)
       // What is charged is what is shown: the rounded price. When the cost already runs through the books (interest, dearer staff) nothing is added.
       const charge = o.charge ?? true, day0 = charge ? Math.min(first, price(once)) : 0
-      levels.push({ name: o.name ?? l.name, what: o.what ?? l.what, price: first, price_next: next, ready_in: e.ready_in, amount: o.amount ?? null, bank: e.id === 'credit_line', apply(s) { apply(s); if (charge) { s.one_off += day0; s.yearly += first - day0 } } })
+      levels.push({ name: o.name ?? l.name, what: o.what ?? l.what, price: first, price_next: next, ready_in: e.ready_in, amount: o.amount ?? null, kept: o.kept ?? null, money: first + (o.kept?.first_year ?? 0), bank: e.id === 'credit_line', apply(s) { apply(s); if (charge) { s.one_off += day0; s.yearly += first - day0 } } })
     }
     switch (e.id) {
       case 'cash_reserve': {
-        const r = n.loan_rate / 12, k = n.months, pays = (X: number) => X * r / (1 - (1 + r) ** -k), most = Math.max(0, surplus) / 12 / n.covers / pays(1) / outflow
+        const owner = c.owner_month * 12
         let before = 0
         e.levels.forEach((l, i) => {
-          const days = Math.min(l.days, Math.floor(most)), X = days * outflow, p = pays(X)
-          if (days < n.least_days || days <= before * 1.15) return
-          before = days
-          const interest = (from: number) => { let b = X, s = 0; for (let m = 0; m < from + 12; m++) { if (m >= from) s += b * r; b -= p - b * r } return s }
-          add(i, 0, 0, (s) => { s.company.cash += X; s.company.loans.push({ id: 'reserve', balance: X, payment_month: p, months_left: k }) },
-            { name: `${days} days of bills`, first: interest(0) - X * n.deposit_rate, next: Math.max(0, interest(12) - X * n.deposit_rate), charge: false, amount: X, what: `${money(X)} kept apart, ${days} days of bills, borrowed over three years (${money(p)} a month)` })
+          const week = round3(l.part * owner / 52), days = Math.min(l.days, Math.floor(week * n.weeks_most / a.bills_day))
+          if (days < 3 || week * 52 < 1.2 * before) return
+          const target = round3(days * a.bills_day), weeks = Math.ceil(target / week), first_year = Math.min(target, week * 52), full = Math.floor(weeks * 7 / 30)
+          before = first_year
+          const kept: KeptApart = { week, target, days_of_bills: days, weeks, first_year, text: `${money(week)} a week that the owners do not take, until there are ${money(target)}, ${days} days of bills: full in ${weeks} weeks` }
+          add(i, 0, 0, (s) => {
+            const takes = s.company.owner_month
+            s.company.owner_month = takes * (1 - l.part)
+            // once it is full, the owners take it all again
+            if (full < 12) s.company.scheduled = [...(s.company.scheduled ?? []), ...Array.from({ length: 12 - full }, (_, k) => ({ day: 30 * (full + k) + 29, amount: takes * l.part }))]
+          }, { name: `${days} days of bills`, charge: false, amount: target, kept, what: kept.text })
         })
         if (!levels.length) reason = e.cannot
         break
       }
       case 'credit_line': {
+        const owed = sum(c.customers, (k) => k.share / total * Math.max(0, k.pays_in_days)) * c.revenue_per_day, most = Math.min(n.of_invoices * owed, n.of_sales * year), free = most - c.line.limit, rate_ = c.line.limit > 0 || c.line.drawn > 0 ? c.line.rate_year : n.rate
+        if (c.line.limit > 0 && c.line.drawn / c.line.limit > n.too_used) { reason = `It already uses ${percent(c.line.drawn / c.line.limit)} of the line it has: a bank would hardly give more now.`; break }
+        if (a.profit <= 0) { reason = 'It loses money in a normal year: we assume that a bank says no.'; break }
         e.levels.forEach((l, i) => {
-          const L = l.share * year - c.line.limit, fee = Math.min(amount(n.fee_max) || Infinity, Math.max(amount(n.fee_min), n.fee * L))
-          if (L < 0.01 * year || surplus <= 0) return
-          add(i, 0, fee, (s) => { s.company.line = { ...s.company.line, limit: s.company.line.limit + L, rate_year: Math.max(s.company.line.limit > 0 ? s.company.line.rate_year : 0, n.rate) }; for (const b of s.rows) if (b.type === 'credit_cut' || b.type === 'rates_up') b.off = false },
-            { amount: c.line.limit + L, what: `${money(L)} of ${c.line.limit > 0 ? 'more ' : ''}credit agreed before you need it; what you use costs 9% a year` })
+          const L = round3(l.part * free)
+          if (L < 0.005 * year) return
+          add(i, 0, Math.max(amount(n.fee_min), n.fee * L), (s) => { s.company.line = { ...s.company.line, limit: s.company.line.limit + L, rate_year: rate_ }; for (const b of s.rows) if (b.type === 'credit_cut' || b.type === 'rates_up') b.off = false },
+            { amount: c.line.limit + L, name: `${money(c.line.limit + L)} in all`, what: `${money(L)} of ${c.line.limit > 0 ? `more credit, ${money(c.line.limit + L)} in all,` : 'credit'} agreed before you need it, if your bank says yes; what you use costs ${Number((rate_ * 100).toFixed(1))}% a year` })
         })
-        if (!levels.length) reason = e.cannot
+        if (!levels.length) reason = c.line.limit >= most ? `Its line already reaches ${money(most)}, the most we assume a bank gives it.` : e.cannot
         break
       }
       case 'customer_cap': {
@@ -105,8 +114,14 @@ export function offers(c: Company, x: Context, surplus: number, within = Infinit
         break
       }
       case 'supplier_terms': {
-        if (rate < 0.05) { reason = 'It buys too little for the terms to matter.'; break }
-        e.levels.forEach((l, i) => add(i, 0, l.price * buys, (s) => { s.company.cash += l.days * rate * c.revenue_per_day; for (const a of s.company.suppliers) a.paid_in_days += l.days }, { what: `${l.what}: ${money(l.days * rate * c.revenue_per_day)} stays with you once, not every year` }))
+        const large_ = c.suppliers.filter((k) => k.cost_rate >= n.from_share), usual = usualTerms(c.sector)
+        if (!large_.length) { reason = 'It buys too little from any supplier for the terms to matter.'; break }
+        const ids = new Set(large_.map((k) => k.id)), per_day = sum(large_, (k) => k.cost_rate) * c.revenue_per_day
+        e.levels.forEach((l, i) => {
+          // inside the usual term it costs nothing; the days beyond it do: the published prices are for 15 and for 30 days
+          const cost = sum(large_, (k) => { const over = Math.min(l.days, Math.max(0, k.paid_in_days + l.days - Math.max(usual, k.paid_in_days))); return k.cost_rate * year * (over <= 15 ? n.per_15 * over / 15 : n.per_15 + (n.per_30 - n.per_15) * (over - 15) / 15) })
+          add(i, 0, cost, (s) => { s.company.cash += l.days * per_day; for (const k of s.company.suppliers) if (ids.has(k.id)) k.paid_in_days += l.days }, { what: `${l.what}${cost > 0 ? '' : ', still inside the usual term'}: ${money(l.days * per_day)} stays with you once, not every year` })
+        })
         break
       }
       case 'faster_collection': {
@@ -123,7 +138,7 @@ export function offers(c: Company, x: Context, surplus: number, within = Infinit
             const t = sum(s.company.customers, (a) => a.share)
             for (const a of s.company.customers) if (ids.has(a.id)) {
               const then = Math.round(part * soon + (1 - part) * a.pays_in_days)
-              if (l.kind !== 'discount') s.extras.finance.set(a.id, { advance: n.advance, days: a.pays_in_days, recourse: l.kind === 'finance' })
+              if (l.kind !== 'discount') s.finance.set(a.id, { advance: n.advance, days: a.pays_in_days, recourse: l.kind === 'finance' })
               s.company.cash += a.share / t * c.revenue_per_day * (a.pays_in_days - then); a.pays_in_days = then
             }
             for (const b of s.rows) if (b.type === 'customer_late' && ids.has(b.target!)) b.size = { median: b.size.median * (1 - part), bad: b.size.bad * (1 - part), max: b.size.max * (1 - part) }
@@ -134,24 +149,22 @@ export function offers(c: Company, x: Context, surplus: number, within = Infinit
       case 'credit_insurance': {
         if (!credit.length) { reason = e.cannot; break }
         answers = ['customer_fails']
-        e.levels.forEach((l, i) => {
-          const who = l.who === 'largest' ? credit.slice(0, 1) : credit, sales = sum(who, (a) => a.share) / total * year
-          add(i, 0, Math.max(amount(n.min), (l.rate ?? n.rate) * sales), (s) => { for (const a of who) s.extras.credit.set(a.id, l.cover) }, { what: l.who === 'largest' ? `80% of what ${inside(who[0].name)} owes, paid about 150 days after it stops paying` : `${l.what}, paid about 150 days after they stop paying` })
-        })
+        const insured = sum(c.customers, (k) => k.pays_in_days >= 7 ? k.share : 0) / total * year
+        e.levels.forEach((l, i) => add(i, 0, Math.max(amount(n.min), (l.rate ?? n.rate) * insured), (s) => { s.company.insurance.credit_cover = Math.max(s.company.insurance.credit_cover, l.cover); s.company.insurance.credit_wait_days = n.wait_days }, { what: `${percent(l.cover)} of what customers on credit owe, paid about ${n.wait_days} days after one stops paying` }))
         break
       }
       case 'business_interruption': {
         const row = (x.premises_share ?? 1) >= 0.1
         if (!row || margin <= 0) { reason = e.cannot; break }
         answers = ['premises_stop']
-        e.levels.forEach((l, i) => add(i, 0, Math.max(amount(n.min), n.rate * margin * year * l.cover), (s) => { s.extras.closed = Math.max(s.extras.closed, l.cover); s.extras.closed_wait = n.wait_days }))
+        e.levels.forEach((l, i) => add(i, 0, Math.max(amount(n.min), n.rate * margin * year * l.cover), (s) => { s.company.insurance.interruption_cover = Math.max(s.company.insurance.interruption_cover, l.cover); s.company.insurance.interruption_wait_days = n.wait_days }))
         break
       }
       case 'cyber_cover':
         answers = ['cyberattack']
         e.levels.forEach((l, i) => add(i, 0, amount(n.computer) * people + (l.rate ? Math.max(amount(n.min), l.rate * year) : 0), (s) => {
           for (const b of s.rows) if (b.type === 'cyberattack') { b.size = { median: b.size.median * n.cost_x, bad: b.size.bad * n.cost_x, max: b.size.max * n.cost_x }; b.duration = { median: b.duration.median * n.days_x, bad: b.duration.bad * n.days_x } }
-          s.extras.cyber_cost = Math.max(s.extras.cyber_cost, l.cover); s.extras.cyber_income = Math.max(s.extras.cyber_income, l.income)
+          const t = s.company.insurance; t.cyber_cover = Math.max(t.cyber_cover, l.cover); t.cyber_interruption_cover = Math.max(t.cyber_interruption_cover ?? 0, l.income)
         }))
         break
       case 'price_contracts': {

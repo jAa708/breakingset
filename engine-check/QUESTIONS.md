@@ -1,43 +1,48 @@
-# Open questions on ENGINE_SPEC.md v1.1
+# Open questions on ENGINE_SPEC.md v1.3
 
-Section 8 closed the questions on version 1.0 and the code follows it. Only what is still open is here. Each entry: what the text leaves open ·
-**Read:** what this engine does · **Other:** the alternative and how much it changes.
+Sections 8 and 9 closed the earlier questions and the code follows them. Only what is still open is here. Each entry: what the text leaves open ·
+**Read:** what this engine does · **Other:** the alternative and how much it changes. "Base" is the company of `tests/hand.md`.
 
-## Seen in the comparison with the other program
+## To decide: the two engines differ here
 
-- **V7. Where does the bisection of `limit` start?** The text says 24 steps "up to `max`". **Read:** always between 0 and `max`. **Other:** between 0 and
-  the bad size when the bad size already breaks it. This is what the numbers of the other program show: all its 43 limits above 0 come out bit by bit that way,
-  29 of 43 with this reading. The difference is under one step (`max / 2^24`): 2.5000012 against 2.5000048 days in the largest. `--compare-stress` lists
-  it apart and does not count it. No effect on what a person reads; one line in the text would close it.
+- **C2. Two losses of the same customer.** It can happen in the product: `customer_loss` and `customer_fails` of `data/blows.json` both take the same customers away.
+  **Read:** each loss acts by itself, with its own notice and its own replacement, and they multiply (section 2: effects of the same kind multiply).
+  **Other**, what the numbers of the other program show: the latest loss replaces the earlier ones, for sales and for wages. It explains every difference: 128 of the
+  1,500 cases of `ts_11`, `ts_12` and `ts_13` differ, all with two losses of one customer, and with that reading 1,500 of 1,500 match.
+  - Without replacement the sales are the same (0). Wages are not: Base with half of the wages in A, lost on day 100 and again on day 200. The wages that left on day 160 come
+    back on day 200, until the notice of the second loss ends on day 260: payments of days 209 and 239, 6,000 more to pay, for a customer that was already gone.
+  - With replacement by half after 50 days each time: here its place sells 100 a day from day 250 (half of the half); in the other, 200.
+  - One way to close it: "sales follow the latest loss; wages that have left do not come back because of a new loss".
 
-## Protections (nothing of the other program to compare with yet)
+## Changed after seeing the numbers of the other program
 
-- **P1b. Does the yearly cost of a protection count in the fixed costs of step 9?** **Read:** yes, it is added to the rent, so `30 * fixed_day` grows. **Other:**
-  "base values", without it. 19,500 a year move the threshold by 1,602 (30 x 1,625 / 30.4375); a company may react on another day.
-- **P1c. Does the one-off cost change the opening cash?** **Read:** no: it is one more one-off cost of day 0; `opening_room` and the cash above which the line is
-  repaid are those of before paying. **Other:** `company.cash` less the cost: with 1,000, half of it (500) less in `react_below`, and the line
-  starts to be repaid with 1,000 less in cash.
-- **P6. What is compared with the budget when a protection has both costs?** **Read:** the first year, yearly + one-off. **Other:** only the yearly cost: a plan of
-  1,500 a year + 1,000 once would fit in a budget of 2,000.
-- **P2b. Customer whose share falls under 5 % (or rises over it) because of a protection.** **Read:** the list of blows is the one with no protection: the
-  first keeps its blows, the second gets none. A channel that disappears from the context keeps its blow with share 0. **Other:** new blows at
-  the end of the list.
-- **P5b. When does a change "improve"?** **Read:** more survival, or the same survival for less money. In the greedy part, a protection that is free and adds survival goes first,
-  and raising the level of one already taken also counts as an addition. **Other:** only more survival: the frontier may keep money that buys nothing.
+- **C1. Two cuts of the line that overlap.** The text: on `day + 60` "the limit becomes `limit * (1 - size)`". Read word by word, the first cut undoes the second: 20 % on day 10 (16,000 remain of 20,000) and 50 % on day 40 (8,000) would put the
+  limit back to 16,000 on day 70. **Read:** the limit never goes up on that day (8,000). It was the literal one until the comparison: 45 of the 314 cases with two cuts, and without two losses, differed; now none.
 
-## Small
+- **D1, closed.** The first files 7, 8 and 9 had credit cuts with a random `size` that v1.2 ignored. The old rule is size 1, and the files made again by the other program say so. On them, as
+  written, this engine is identical to its own v1.2 to the last bit in 1,500 of 1,500 cases, line by line and fast. `--whole-cuts` is for files older than that.
 
-- **S3b.** The target of `channel_closed` cannot be checked in `simulate`: channels are in the context, not in the company. **Read:** any name is accepted. **Other:** an
-  error needs the context as one more argument.
-- **V8.** Which 12 blows go to the triples when several tie in room. **Read:** the lowest index first.
-- **B1.** Format of `data/blows.json`. **Read:** the one in the files of the other program (`r`, `travels_with` as a table), and `rate` or a list too. **Of
-  `data/sales_model.json` nothing is known yet:** the temporary model of section 5 is the only one here.
+## Section 10, small
+
+- **N1. Sum of `payroll_share`.** **Read:** an error above 1 + 1e-9, because 0.3 + 0.6 + 0.1 may pass 1 by rounding. **Other:** above 1 exactly.
+- **N2. `recovered` and `short_days`.** **Read:** "0 or more" is `cash >= -1e-9`, the same line that counts a short day. They are returned only with `keep_going`; `min_cash`, `min_room`,
+  `sales_total` and `reacted` then look at all the days, also after the break. **Other:** cash exactly 0 or more.
+- **N3. A negative amount in `scheduled`** (a payment to receive, such as a tax refund). **Read:** an error, like any negative input. **Other:** money that comes in.
+- **N4. Null in an optional field.** **Read:** its default (`regain_days` null = 365, `size` of `credit_cut` null = 1). **Other:** 0, as section 8 says of size, share and duration.
+- **N5. A customer that pays in advance and is lost.** **Read:** what it paid for later days is not given back, and those days still count as not sold. **Other:** a refund: Base, A paying 60 days ahead and
+  lost on day 200, 24,000 more to pay.
+- **N6. Names in the library for the replacement.** **Read:** `regain` and `regain_days` in the entry of `customer_lost`.
+
+## Results and protections
+
+- **U1. "Unknown channel id in the context: error".** `simulate` does not see the context, so it accepts any name in `channel_closed`. **Read:** the error comes when a protection gives a context that has lost a
+  channel of the list, or has a new one. **Other:** a lost channel keeps its blow with share 0.
+- **P5b. Two plans with the same survival.** An improvement needs one more path; **Read:** between two candidates that improve the same, the cheaper; a plan is never changed only to save money, and the frontier leaves out the
+  dearer one. In the greedy part, raising a level already taken counts as an addition.
+- **V3b.** `credit_cut` now has a size, so its `limit` is looked for: the smallest part of the line whose cut breaks the company.
+- **M1.** `data/sales_model.json` (`ar1` or `table`): `data/README.md` does not define it yet. Only the temporary model of section 5 is here.
 
 ## What the comparison does not reach
 
-Breaking this engine on purpose, one rule at a time (40 changes), shows which rules the files of the other program can see. Some are seen by few cases:
-insurance with a negative margin (S15) by 3 of 1,500, short of cash at the end (S12) by 4 of the 500 of `ts_7.json`. Not seen at all:
-
-- a pair between two suppliers (B7): the companies of `ts_stress_*.json` have one supplier at most;
-- the choice of 12 blows for the triples: those companies have 5 or 6 blows;
-- a context with missing names (B2), and `protect` and `exact`, which are not in the files.
+`protect` and `exact` (not in the files), pairs between two suppliers (B7), the choice of 12 blows for the triples (those companies have 5 or 6), a context with missing names (B2), and `stress`, `why` and `reverse` with the
+fields of section 10: the files `ts_stress_*` do not have them.

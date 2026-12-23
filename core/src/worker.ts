@@ -30,7 +30,7 @@ export function attach(port: Port): void {
       switch (job.op) {
         case 'run': {
           running = id
-          const again = new Set(['average', 'years', 'blows', 'why', 'plans'])
+          const again = new Set(['average', 'years', 'range', 'blows', 'counts', 'why', 'plans'])
           const r = await runStressTest(job.company, job.context, { ...options, cancelled: () => turn !== mine }, (p: Progress) => { if (turn === mine) send({ id, type: 'progress', progress: p }, p.kind !== 'years-chunk') })
           if (turn !== mine) return
           running = null

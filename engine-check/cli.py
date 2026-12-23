@@ -3,6 +3,7 @@
   python -X utf8 cli.py case.json                {company, events, sales_path?, H?, opts?}  -> daily cash
   python -X utf8 cli.py --compare FILE           one company, one future: cases written by the other engine
   python -X utf8 cli.py --compare-stress FILE    many paths, why and reverse written by the other engine
+      --whole-cuts    for files of version 1.2 or before, where the size of a credit cut did nothing
 
 The exact shape of the two files is at the top of engine_check/compare.py. Exit code 0 = everything matches.
 """
@@ -22,7 +23,9 @@ def show(path):
     for day in range(r["last_day"] + 1):
         print(f"{day}\t{r['cash'][day]:.6f}\t{r['drawn'][day]:.6f}")
     print(f"# broke: {r['broke']}  reacted: {r['reacted']}  min_cash: {r['min_cash']:.6f} on day {r['min_cash_day']}  "
-          f"min_room: {r['min_room']:.6f} on day {r['min_room_day']}  sales_total: {r['sales_total']:.6f}")
+          f"min_room: {r['min_room']:.6f} on day {r['min_room_day']}  sales_total: {r['sales_total']:.6f}"
+          + (f"  short_days: {r['short_days']}  deepest: {r['deepest']:.6f}  recovered: {r['recovered']}"
+             if "short_days" in r else ""))
     return 0
 
 
@@ -31,11 +34,12 @@ def main(argv=None):
     parser.add_argument("case", nargs="?", help="JSON with one company and its events")
     parser.add_argument("--compare", metavar="FILE", help="cases of the other engine")
     parser.add_argument("--compare-stress", metavar="FILE", help="paths, why and reverse of the other engine")
+    parser.add_argument("--whole-cuts", action="store_true", help="the size of a credit cut counts as 1")
     args = parser.parse_args(argv)
     if args.compare:
-        return compare(args.compare)
+        return compare(args.compare, old_cuts=args.whole_cuts)
     if args.compare_stress:
-        return compare_stress(args.compare_stress)
+        return compare_stress(args.compare_stress, old_cuts=args.whole_cuts)
     if not args.case:
         parser.error("give a case, --compare FILE or --compare-stress FILE")
     return show(args.case)

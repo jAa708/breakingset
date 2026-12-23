@@ -10,7 +10,7 @@ ALONE_STARTS = tuple(range(0, 331, 30))
 FIRST_STARTS = tuple(range(0, 301, 60))
 GAPS = (0, 30, 60, 90)
 # V3: types whose effect does not depend on `size`: a smallest size has no meaning.
-NO_SIZE = ("supplier_fails", "credit_cut", "channel_closed")
+NO_SIZE = ("supplier_fails", "channel_closed")
 
 
 def badness(result):
@@ -55,18 +55,23 @@ def triple_chance(a, b, c):
 
 
 def smallest_size(engine, blow, start):
-    """Bisection of 24 steps between 0 and max. None if not even max breaks it; 0 if it breaks with size 0 (V3)."""
+    """Bisection of 24 steps (section 9): between 0 and the bad size if that one breaks it, between the bad size and max if
+    only max does. None if not even max breaks it; 0 if it breaks with size 0 (V3)."""
     if blow["type"] in NO_SIZE:
         return None
 
     def breaks(size):
         return engine.run([bad_event(blow, start, size)], ones(engine.H))["broke"] is not None
 
-    low, high = 0.0, blow["size"][2]
-    if not breaks(high):
+    bad, high = min(blow["size"][1], blow["size"][2]), blow["size"][2]
+    if breaks(bad):
+        low, high = 0.0, bad
+        if breaks(low):
+            return 0.0
+    elif breaks(high):
+        low = bad
+    else:
         return None
-    if breaks(low):
-        return 0.0
     for _ in range(24):
         middle = (low + high) / 2
         if breaks(middle):

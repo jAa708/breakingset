@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 import cli
-from tests.helpers import CONTEXT, LIBRARY, bakery, base, event, random_case, run
+from tests.helpers import CONTEXT, LIBRARY, ONES, bakery, base, event, random_case, run
 from engine_check.blows import build_blows, path_events, sales_path
 from engine_check.protect import Evaluator, exact, protect
 from engine_check.reverse import pair_chance, reverse, triple_chance
@@ -134,6 +134,22 @@ class Reverse(unittest.TestCase):
         self.assertEqual((a["start"], a["broke"]), (0, None))
         self.assertAlmostEqual(a["min_cash"], 0)
         self.assertAlmostEqual(a["min_room"], 7000)
+
+    def test_limit_between_bad_and_max(self):
+        # Breaks from 11 on (test_alone_and_limit). Bad 5 does not and max 20 does: 24 steps between 5 and 20.
+        library = {"blows": [{"type": "lawsuit", "rate": 0.1, "size": [2, 5, 20], "duration": [1, 1]}]}
+        a = reverse(purse(), {}, library)["alone"][0]
+        self.assertIsNone(a["broke"])
+        self.assertTrue(0 < a["limit"] - 11 <= 15 / 2 ** 24, a["limit"])
+
+    def test_limit_of_a_credit_cut(self):
+        # 10,000 drawn of 20,000 and 6,000 in cash, nothing else: on day 60 what is above 20,000 x (1 - size) is paid. It
+        # breaks when that passes 6,000: size 0.8. Cut whole, on day 60 at the earliest: the start on day 0.
+        c = purse(revenue_per_day=0, cash=6000, line={"limit": 20000, "drawn": 10000, "rate_year": 0})
+        library = {"blows": [{"type": "credit_cut", "rate": 0.1, "size": [0.5, 1, 1], "duration": [1, 1]}]}
+        a = reverse(c, {}, library)["alone"][0]
+        self.assertEqual((a["start"], a["broke"]), (0, 60))
+        self.assertAlmostEqual(a["limit"], 0.8, places=6)
 
     def test_limit_without_size(self):
         # V3: a supplier that fails has no size: null, even if it breaks the company.
@@ -266,11 +282,29 @@ class Protect(unittest.TestCase):
     def test_cost_is_paid(self):
         ev = Evaluator(bakery(), CONTEXT, LIBRARY, shop(), paths=1)
         company, opts, _ = ev.changed((1, 0, 0, 1, 0))
-        self.assertEqual(company["rent_month"], 7000 + 4500 / 12)
-        self.assertEqual(opts["one_off_day_0"], 1000)
+        self.assertEqual((company["rent_month"], opts["protection_month"], opts["one_off_day_0"]), (7000, 4500 / 12, 1000))
         self.assertEqual(company["cash"], 120000)
         self.assertEqual((ev.yearly((1, 0, 0, 1, 0)), ev.cost((1, 0, 0, 1, 0))), (4500, 5500))
         self.assertEqual(ev.company, bakery())               # the original is not touched
+
+    def test_the_cost_is_out_of_the_threshold(self):
+        # Section 9. No sales, 12,000 a month and 24,100 of cash: it reacts under 11,827.5 (30 days of fixed costs; half of
+        # the room is 12,050). A cost of 100 on day 0 and 100 a month leave 11,900 on day 29 and the threshold where it was.
+        c = base(revenue_per_day=0, cash=24100, can_cut={"payroll": 0, "other": 0, "lag_days": 0})
+        self.assertIsNone(run(c, H=30)["reacted"])
+        r = run(c, H=59, opts={"one_off_day_0": 100, "protection_month": 100})
+        self.assertAlmostEqual(r["cash"][0], 24000)
+        self.assertAlmostEqual(r["cash"][29], 11900)
+        self.assertIsNone(r["reacted"])                      # 11,900 > 11,827.5; with the 100 inside it would be 11,926
+        r = run(c, H=59, opts={"one_off_day_0": 100, "protection_month": 200})
+        self.assertEqual(r["reacted"], 30)
+
+    def test_same_survival_is_not_an_improvement(self):
+        # A free change that adds nothing is not taken, nor a cheaper plan with the same survival searched for: the frontier
+        # keeps the plan with nothing.
+        useless = [{"id": "x", "levels": [{"cost": 0, "company": add("cash", 0)}, {"cost": 5, "company": add("cash", 1)}]}]
+        r = protect(purse(), {}, only(("lawsuit", 2, 15, 15, [])), useless, paths=20)
+        self.assertEqual([p["plan"] for p in r["frontier"]], [[0]])
 
     def test_search_against_all_the_plans(self):
         args = (bakery(cash=30000, payroll_month=39000), CONTEXT, LIBRARY, shop())
@@ -390,6 +424,35 @@ class CommandLine(unittest.TestCase):
             code, text = self.call(cases, "--compare")
             self.assertEqual(code, 1, field)
             self.assertIn(f"case 1: {field}", text)
+
+    def test_with_everything_on(self):
+        cases = []
+        for seed in range(30):
+            company, events, path, opts = random_case(seed, hard=True, extras=True)
+            opts = {"H": 365, "grace_days": opts["grace_days"], "keep_going": opts["keep_going"]}
+            r = simulate(company, events, path, 365, opts)
+            for key in ("ledger", "last_day", "room"):
+                r.pop(key)
+            cases.append(as_json({"company": company, "events": events, "salesPath": path, "opts": opts, "result": r}))
+        code, text = self.call(cases, "--compare")
+        self.assertEqual(code, 0, text)
+        self.assertNotIn("not compared", text)
+        i = next(i for i, c in enumerate(cases) if c["opts"]["keep_going"] and c["result"]["short_days"])
+        for field in ("short_days", "deepest", "recovered"):
+            wrong = copy.deepcopy(cases)
+            wrong[i]["result"][field] = 12345678
+            code, text = self.call(wrong, "--compare")
+            self.assertEqual(code, 1)
+            self.assertIn(f"case {i}: {field}", text)
+
+    def test_files_of_before_with_a_size_in_the_cuts(self):
+        c = base(cash=5000, revenue_per_day=0, payroll_month=0, rent_month=0, other_fixed_month=0, owner_month=0,
+                 line={"limit": 20000, "drawn": 10000, "rate_year": 0.12})
+        r = simulate(c, [event("credit_cut", 10)], ONES)
+        case = as_json({"company": c, "events": [event("credit_cut", 10, size=0.3)], "sales_path": ONES, "opts": {},
+                        "result": {k: r[k] for k in ("broke", "cash", "drawn")}})
+        self.assertEqual(self.call([case], "--compare")[0], 1)
+        self.assertEqual(self.call([case], "--whole-cuts", "--compare")[0], 0)
 
     def test_an_unknown_option_is_not_ignored(self):
         cases = self.cases(2)

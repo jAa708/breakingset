@@ -1,0 +1,112 @@
+{
+ "invented": true,
+ "about": {
+  "tab": "Office cleaning",
+  "line": "95 people, and one hospital group that pays in 60 days",
+  "place": "Reading, United Kingdom",
+  "people": 95,
+  "shows": "",
+  "lesson": "",
+  "focus": [
+   "late_payment:hospital",
+   "credit_cut"
+  ],
+  "note": "An invented company. No figure belongs to a real one.",
+  "built_from": "Typical shares of the sector «Professional services» in data/sectors.json",
+  "chosen": []
+ },
+ "company": {
+  "name": "Larkfield Office Cleaning",
+  "sector": "professional services",
+  "currency": "GBP",
+  "start_day": 0,
+  "revenue_per_day": 7250,
+  "season": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "cash": 105000,
+  "customers": [
+   {
+    "id": "hospital",
+    "name": "The hospital group",
+    "share": 0.27,
+    "pays_in_days": 60,
+    "crowd": false,
+    "payroll_share": 0.24
+   },
+   {
+    "id": "university",
+    "name": "The university",
+    "share": 0.13,
+    "pays_in_days": 45,
+    "crowd": false,
+    "payroll_share": 0.12
+   },
+   {
+    "id": "others",
+    "name": "Seventy offices",
+    "share": 0.6,
+    "pays_in_days": 32,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "products",
+    "name": "The cleaning products supplier",
+    "cost_rate": 0.05,
+    "paid_in_days": 30,
+    "stops_share": 0,
+    "buffer_days": 20,
+    "stock_days": 20,
+    "replace_days": 10
+   }
+  ],
+  "other_variable_rate": 0.019,
+  "payroll_month": 175000,
+  "rent_month": 2650,
+  "other_fixed_month": 12500,
+  "owner_month": 5950,
+  "loans": [],
+  "line": {
+   "limit": 120000,
+   "drawn": 40000,
+   "rate_year": 0.085
+  },
+  "can_cut": {
+   "payroll": 0.25,
+   "other": 0.3,
+   "lag_days": 30,
+   "notice_days": 30
+  },
+  "insurance": {
+   "credit_cover": 0,
+   "interruption_cover": 0,
+   "interruption_wait_days": 3,
+   "cyber_cover": 0
+  }
+ },
+ "context": {
+  "people": 95,
+  "country": "GB",
+  "equipment_year": 22000,
+  "taxes_owed": 0,
+  "systems_share": 0.05,
+  "key_person_share": 0.1,
+  "premises_share": 0,
+  "buys": {
+   "products": "cleaning products and paper"
+  }
+ }
+}

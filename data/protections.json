@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23",
+ "version": "2026-12-23b",
  "reads": "Levels go from less to more. Price of the first year = what is paid once + what is paid every year. The simulation charges the once on day 0 and the yearly in twelve parts with the rent. `cannot` = why it is left out for a company that cannot use it. `proxy` = the price was measured on something else.",
  "money": {
   "per_dollar": {
@@ -92,59 +92,54 @@
  "protections": [
   {
    "id": "cash_reserve",
-   "name": "Cash reserve",
-   "plain": "Money kept in a separate account that covers a set number of days of bills if nothing comes in.",
-   "monday": "Open a second business savings account and set an automatic weekly transfer into it until it holds the number of days of bills you chose.",
-   "talk_to": "Your bank's business adviser, and whoever does your bookkeeping",
+   "name": "Cash reserve, from your own savings",
+   "plain": "Part of what the owners take stays in the company every week, in a separate account, until it covers a number of days of bills.",
+   "monday": "Open a second account for the company and set the weekly transfer. Write down who can touch it, and for what.",
+   "talk_to": "Your partners, and whoever does your bookkeeping",
    "needs": "always",
-   "cannot": "In a normal year it does not earn enough to pay back a loan for a reserve.",
-   "ready_in": 30,
-   "waits": null,
+   "cannot": "The owners take nothing out of it: there is nothing to leave inside. What a normal year leaves is already counted as staying in the company.",
+   "ready_in": 7,
+   "waits": "It fills week by week.",
    "answers": "all: it buys days and repairs none",
    "changes": [
-    "company.cash",
-    "company.loans"
+    "company.owner_month"
    ],
-   "how": "Never more than a loan whose payments the surplus of a normal year covers 1.25 times: without that limit, borrowed money would win every search, because one year is too short to see it paid back. A loan of {days} days of bills over 36 months at 7.2% (median variable rate of new small-business term loans), kept in an account that pays 0.64%. cash += amount; a loan with its monthly payment is added. Price = interest paid minus interest earned; the money itself is not a price, but it has to be paid back out of every month.",
+   "how": "Own savings, never a loan. Each week part of what the owners take stays in the company, until there are {days} days of bills; then they take it all again. While it fills, the company only has what it has saved. What a normal year leaves is already in the simulation, so it is not counted twice.",
    "numbers": {
-    "loan_rate": 0.072,
-    "deposit_rate": 0.0064,
-    "months": 36,
-    "covers": 1.25,
-    "least_days": 5
+    "weeks_most": 156,
+    "weigh": 1.0
    },
    "levels": [
     {
-     "name": "10 days",
-     "what": "10 days of bills in a separate account",
-     "days": 10
+     "name": "10 days of bills",
+     "what": "A quarter of what the owners take, every week, until there are 10 days of bills",
+     "days": 10,
+     "part": 0.25
     },
     {
-     "name": "20 days",
-     "what": "20 days of bills in a separate account",
-     "days": 20
+     "name": "20 days of bills",
+     "what": "Half of what the owners take, every week, until there are 20 days of bills",
+     "days": 20,
+     "part": 0.5
     },
     {
-     "name": "35 days",
-     "what": "35 days of bills in a separate account",
-     "days": 35
-    },
-    {
-     "name": "60 days",
-     "what": "60 days of bills in a separate account",
-     "days": 60
+     "name": "30 days of bills",
+     "what": "Three quarters of what the owners take, every week, until there are 30 days of bills",
+     "days": 30,
+     "part": 0.75
     }
    ],
    "confidence": "high",
    "proxy": null,
+   "beyond": null,
    "assumptions": [
-    "The money is borrowed over three years. If it is yours, it costs less and nothing has to be paid back.",
-    "36 months, and the 1.25 times that lenders usually ask for: ours, no source opened."
+    "The owners can live with less for that time.",
+    "If you already have the money outside the company, putting it in is quicker: change the cash of today."
    ],
    "limits": [
+    "It takes months to fill: in the first ones it protects little.",
     "It buys time and does not repair the loss that caused the fall.",
-    "Deposits above the national guarantee limit are exposed to the bank itself.",
-    "The first use of it leaves the company without cover until it is refilled."
+    "Once used, it has to be filled again."
    ],
    "sources": [
     {
@@ -179,62 +174,63 @@
   },
   {
    "id": "credit_line",
-   "name": "Committed credit line",
-   "plain": "A bank agrees in writing to lend up to a limit whenever you ask, before you need it.",
-   "monday": "Ask your bank for a business line of credit with a written end date, and ask which conditions would let them cancel or freeze it.",
-   "talk_to": "Your bank's business lending officer",
-   "needs": "always",
-   "cannot": "Its credit line already reaches a tenth of yearly sales, or it loses money in a normal year: we assume a bank says no.",
-   "ready_in": 30,
+   "name": "Credit line agreed in advance",
+   "plain": "A bank agrees to lend up to a limit when you ask, before you need it.",
+   "monday": "Ask your bank how much it would lend against what your customers owe you, what it costs to open and to keep unused, what you have to sign, and when it can cut it.",
+   "talk_to": "Your bank's business lending officer. Ask a second bank too",
+   "needs": "customers that owe it money",
+   "cannot": "Banks usually lend against what customers owe, and there is too little of it here, or the company loses money in a normal year.",
+   "ready_in": 45,
    "waits": null,
    "answers": "most of them, as debt",
    "changes": [
     "company.line.limit",
     "company.line.rate_year"
    ],
-   "how": "The limit goes up to a share of yearly sales, counting the credit it already has. What is drawn pays 9% a year (prime + 1.75) and is paid back when there is cash. The bank may close it: the blow «credit cut» is switched on with the same chance as for any line, and it is pulled by a lost customer, a late one, the key person and, in the random years, three months of sales under 80%.",
+   "how": "A line agreed before it is needed. In all, with the one it has, at most 80% of what customers owe on a normal day and never more than 10% of yearly sales. It costs between 0.2% and 1% a year of the limit, 0.6% here, plus interest on what is used: the rate of the company's own line, or 9% when it has none (put yours). The bank may cut it: the blow «bank cuts credit» is switched on, and a lost customer, a late one, the key person and three weak months pull it.",
    "numbers": {
-    "fee": 0.0025,
+    "fee": 0.006,
+    "fee_low": 0.002,
+    "fee_high": 0.01,
     "fee_min": {
      "amount": 200,
      "currency": "USD"
     },
-    "fee_max": {
-     "amount": 750,
-     "currency": "USD"
-    },
-    "rate": 0.09
+    "rate": 0.09,
+    "of_invoices": 0.8,
+    "of_sales": 0.1,
+    "too_used": 0.5
    },
    "levels": [
     {
-     "name": "3% of yearly sales",
-     "what": "Credit of 3% of yearly sales in all, agreed now",
-     "share": 0.03
+     "name": "A third of what a bank may give",
+     "what": "A credit line agreed in advance",
+     "part": 0.3333333333333333
     },
     {
-     "name": "6% of yearly sales",
-     "what": "Credit of 6% of yearly sales in all, agreed now",
-     "share": 0.06
+     "name": "Two thirds of what a bank may give",
+     "what": "A credit line agreed in advance",
+     "part": 0.6666666666666666
     },
     {
-     "name": "10% of yearly sales",
-     "what": "Credit of 10% of yearly sales in all, agreed now",
-     "share": 0.1
+     "name": "All that a bank may give",
+     "what": "A credit line agreed in advance",
+     "part": 1.0
     }
    ],
    "confidence": "high",
    "proxy": null,
+   "beyond": null,
    "assumptions": [
-    "The bank says yes, if the company does not lose money in a normal year.",
-    "A tenth of yearly sales is the most we assume a bank gives: no source found.",
-    "Price shown: the yearly fee. Interest is paid only on what is used, and the simulation does charge it.",
-    "The plan marked «no two blows» does not count on this line: three in four credit lines of small US firms last a year or less, and the bank keeps the last word (New York Fed, Staff Report 942)."
+    "The bank says yes. Many will offer less, will look at two or three years of accounts, and will review it every year.",
+    "80% of what customers owe is what lenders advance on invoices (British Business Bank: 80% to 90%); 10% of sales as a ceiling is ours.",
+    "The marks «no blow» and «no two blows» do not count on it: three in four credit lines of small US firms last a year or less, and the bank keeps the last word (New York Fed, Staff Report 942)."
    ],
    "limits": [
-    "It is debt: it moves the problem forward and adds interest.",
-    "Small firms get much shorter lines, which expire more often and need more collateral, so the lender keeps more say in a crisis.",
-    "Usually needs a personal guarantee (Chase: every owner of 20% or more).",
-    "Rates are variable, so it makes a rise in rates worse."
+    "The owners usually have to sign for it: if the company cannot pay it back, they do.",
+    "It is debt. It moves the problem forward and adds interest.",
+    "The bank can cut it or not renew it, more often when things go badly.",
+    "Ask also for the fee to open it and the charge on what you do not use."
    ],
    "sources": [
     {
@@ -322,6 +318,7 @@
    ],
    "confidence": "low",
    "proxy": "The yearly cost is an ordinary marketing budget; it was not measured as the cost of replacing a large customer.",
+   "beyond": "Depending less on one customer costs now and pays in later years: the day it leaves hurts less, and until then you can say no to its terms.",
    "assumptions": [
     "The new customers are found, and pay like the small ones you have."
    ],
@@ -415,6 +412,7 @@
    ],
    "confidence": "medium",
    "proxy": "The price rise comes from US import prices when purchases changed country, not from firms that added a supplier at home.",
+   "beyond": "Knowing a second supplier costs now and pays in later years: you have prices to compare, and somebody to call when the first one stops.",
    "assumptions": [
     "It takes 14 days for the second supplier to raise its volume."
    ],
@@ -469,36 +467,38 @@
     "company.suppliers.paid_in_days",
     "company.cash"
    ],
-   "how": "paid_in_days += days, and the cash of those days is added once, on day 0: it is not a yearly gain. When purchases shrink the gain goes back, because the older and larger bills still fall due. Price: 2% of the purchases for 15 days (the early discount given up), 6.5% for 30 (middle of 5% to 8%), and the part that corresponds for 7.",
-   "numbers": {},
+   "how": "paid_in_days += days for each supplier of 5% of sales or more, and the cash of those days is added once, on day 0: it is not a yearly gain. When purchases shrink the gain goes back, because the older and larger bills still fall due. Price: nothing while the new term stays inside the usual one (30 days, or what the sector takes if it is longer); beyond it, 2% of those purchases for 15 days (the early discount given up) and 6.5% for 30.",
+   "numbers": {
+    "per_15": 0.02,
+    "per_30": 0.065,
+    "from_share": 0.05
+   },
    "levels": [
     {
      "name": "7 days more",
-     "what": "Pay suppliers 7 days later",
-     "days": 7,
-     "price": 0.0093
+     "what": "Agree with your large suppliers to pay 7 days later",
+     "days": 7
     },
     {
      "name": "15 days more",
-     "what": "Pay suppliers 15 days later",
-     "days": 15,
-     "price": 0.02
+     "what": "Agree with your large suppliers to pay 15 days later",
+     "days": 15
     },
     {
      "name": "30 days more",
-     "what": "Pay suppliers 30 days later",
-     "days": 30,
-     "price": 0.065
+     "what": "Agree with your large suppliers to pay 30 days later",
+     "days": 30
     }
    ],
    "confidence": "medium",
    "proxy": "The typical cost is the early-payment discount given up; it is zero for a company that never took one.",
+   "beyond": null,
    "assumptions": [
-    "Every supplier says yes, and keeps it when things go badly. They often go back to payment in advance when they hear bad news."
+    "The large suppliers say yes. Ask while you pay on time."
    ],
    "limits": [
+    "A supplier that hears bad news can go back to payment in advance, exactly when you need the days.",
     "It gives cash once, not every year.",
-    "A supplier who hears bad news can go back to payment in advance, exactly when you need the days.",
     "Many countries set a legal maximum for payment between companies: check yours.",
     "It passes your risk to a supplier you may depend on."
    ],
@@ -568,6 +568,7 @@
    ],
    "confidence": "high",
    "proxy": null,
+   "beyond": null,
    "assumptions": [
     "Half of the invoices take the discount: no source gives the share.",
     "The advance is given back 30 days after a customer goes bust."
@@ -633,7 +634,7 @@
    "changes": [
     "events"
    ],
-   "how": "When a customer goes bust, the insurer pays the insured part of what it owed 150 days later (90 before claiming + 60 to pay). Price: 0.35% of the insured sales, never under 3,000 pounds.",
+   "how": "When a customer goes bust, the insurer pays the insured part of what it owed 150 days later (90 before claiming + 60 to pay). Price: 0.35% of all the sales on credit, never under 3,000 pounds: insurers want all your customers, not only the one that worries you.",
    "numbers": {
     "rate": 0.0035,
     "min": {
@@ -644,29 +645,28 @@
    },
    "levels": [
     {
-     "name": "Largest customer, 80%",
-     "what": "80% of what your largest customer owes",
-     "cover": 0.8,
-     "who": "largest"
+     "name": "80% of each invoice",
+     "what": "80% of what customers on credit owe",
+     "cover": 0.8
     },
     {
-     "name": "Large customers, 90%",
-     "what": "90% of what your large customers owe",
-     "cover": 0.9,
-     "who": "named"
+     "name": "90% of each invoice",
+     "what": "90% of what customers on credit owe",
+     "cover": 0.9
     },
     {
-     "name": "Large customers, 95%",
-     "what": "95% of what your large customers owe, at the highest published price",
+     "name": "95% of each invoice",
+     "what": "95% of what customers on credit owe, at the highest published price",
      "cover": 0.95,
-     "who": "named",
      "rate": 0.01
     }
    ],
    "confidence": "high",
    "proxy": null,
+   "beyond": null,
    "assumptions": [
-    "The wait is that of the US export agency; private insurers may differ."
+    "The wait is that of the US export agency; private insurers may differ.",
+    "0.35% is the usual price when all customers are insured. For one, ask: it usually costs more, or they say no."
    ],
    "limits": [
     "It pays invoices already issued, not the future sales of the customer you lost.",
@@ -751,6 +751,7 @@
    ],
    "confidence": "medium",
    "proxy": "Two package quotes for very small shops, used for all sizes.",
+   "beyond": null,
    "assumptions": [
     "The money arrives 45 days after each day closed: no source gives this time."
    ],
@@ -856,6 +857,7 @@
    ],
    "confidence": "medium",
    "proxy": "Premiums are printed in dollars; the share of sales comes from one reference profile of 500,000 dollars in sales.",
+   "beyond": null,
    "assumptions": [
     "The days shrink as much as the share of firms still down after a week.",
     "One computer per person; eight when you do not say how many people work there."
@@ -974,6 +976,7 @@
    ],
    "confidence": "low",
    "proxy": "The cost of a fixed price was measured on household electricity, not on business purchases.",
+   "beyond": null,
    "assumptions": [
     "The supplier keeps its word at a loss.",
     "An index clause in your own sales contracts costs nothing and does the same; it is not offered because your customers have to accept it."
@@ -1064,6 +1067,7 @@
    ],
    "confidence": "low",
    "proxy": "The extra was measured on agency staff only; space, machines and production have no source here.",
+   "beyond": null,
    "assumptions": [
     "The change itself costs nothing: ending contracts or jobs depends on national law."
    ],
@@ -1141,6 +1145,7 @@
    ],
    "confidence": "low",
    "proxy": null,
+   "beyond": null,
    "assumptions": [
     "How much a trained second person saves (30, 50 or 80%) has no source.",
     "The key person earns 1.5 times the average pay."
@@ -1226,6 +1231,7 @@
    ],
    "confidence": "medium",
    "proxy": "Contract prices were measured on medical imaging and printing machines.",
+   "beyond": "Looking after the machine costs now and pays in later years: it lasts longer and stops less.",
    "assumptions": [
     "A third of closures come from the machine itself: ours. No source tells how often a small company's machine stops it."
    ],
@@ -1316,6 +1322,7 @@
    ],
    "confidence": "medium",
    "proxy": null,
+   "beyond": "Selling somewhere else too costs now and pays in later years: the platform changes its rules or its fees, and you have where to go.",
    "assumptions": [
     "What moves saves the commission of the first platform, but those customers have to be won again: both are taken as equal, so the price is one commission."
    ],
@@ -1397,6 +1404,7 @@
    ],
    "confidence": "low",
    "proxy": "One seller's average price in the United States, for all kinds of small firms.",
+   "beyond": null,
    "assumptions": [
     "Which part of the claims it answers (30, 50 or 70%) is ours: the published chance is about claims by staff, which this policy does not pay."
    ],

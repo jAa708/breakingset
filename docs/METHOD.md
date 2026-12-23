@@ -30,7 +30,7 @@ There is no random generator with a memory. Each random number is a function of 
 
 ## 4. The breaking set, with no luck
 
-The second question is how much it takes to bring the company down. Here nothing is random. Sales are flat, and every blow comes in its bad case.
+The second question is how much it takes to bring the company down. Here nothing is random. Sales are normal all year, and every blow comes in its bad case. That is why the two answers can look different: in the example two blows are needed with normal sales, yet more than half of the random years that ran out needed no blow, only weak sales.
 
 1. Each blow alone, starting on 12 different days of the year.
 2. If the company survives a blow alone, that blow goes on to the pairs. Every pair is tried in both orders, on six starting days and with 0, 30, 60 or 90 days between the two. That makes 40 different calendars for each pair.
@@ -48,12 +48,12 @@ There are 15 protections with three or four levels each. A protection changes th
 
 **For the slider.** The search adds, step by step, the level that brings back most years for each unit of money, and then tries to take things away. It works on a sample of up to 400 years that ran out and 150 that nearly did. Every plan shown is then run on all the years that it can change.
 
-**For the mark «safe from two».** The search looks for the cheapest plan that stops every breaking set known so far. It then looks for any blow or pair that still breaks the company with that plan. What it finds joins the list, and it starts again until nothing breaks it.
+**For any two blows.** The search looks for the cheapest plan that stops every breaking set known so far. It then looks for any blow or pair that still breaks the company with that plan. What it finds joins the list, and it starts again until nothing breaks it.
 
 Three rules keep the answer honest. The reasons, and what went wrong without them, are in [core/SANITY.md](../core/SANITY.md).
 
 - Borrowed money has limits. A year ends before a loan is paid back, so a loan of any size won every search. Now its payments must fit in what a normal year leaves, and the page says how much is borrowed and still owed.
-- The mark «safe from two» does not count on new bank credit, because the bank can withdraw it.
+- The plan for any two blows does not count on new bank credit, because the bank can withdraw it.
 - A plan gets credit only for years that hold a blow it answers, unless it brings cash. Otherwise a cost could save a year by accident, because the owner would react sooner.
 
 **How good the search is.** Neither search tries every plan. The engine has a search of the same kind, and that one was compared with trying every plan in 30 small invented problems: it matched the best in 386 of 390 budgets, and the largest miss was 1 year of 64. The two searches that the page uses were written later, for the real data, and have not been put through that comparison.
@@ -61,6 +61,7 @@ Three rules keep the answer honest. The reasons, and what went wrong without the
 ## 6. What is not in the model
 
 - Taxes are not a separate payment. They count only if you put them among the other bills.
+- Goods bought long before they are sold. Purchases follow the sales of the same day.
 - Lost customers are not won back within the year.
 - After a closure, sales return in one day. In reality they come back slowly.
 - An owner who puts in money, renegotiates a debt or sells a truck.

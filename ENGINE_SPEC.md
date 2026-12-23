@@ -1,4 +1,4 @@
-# Engine specification, v1.3
+# Engine specification, v1.3.1
 
 Two programs are written from this text by two different authors who do not see each other's code: `engine/` (TypeScript, runs in
 the browser) and `engine-check/` (Python). They must agree on every cash balance to 1e-6 relative. If a rule here is ambiguous, stop and
@@ -188,4 +188,12 @@ a one-off cost; several on one day add up; those with `day >= H` are ignored.
 
 **Tests besides those of section 7:** defaults give v1.2 to the last bit on the 1,500 cases; one hand calculation for each of 10.1 to 10.7; an importer that sells 60 % between September and December and pays its goods 100
 days before (checked against a calculation written apart); money is conserved with everything on.
+
+## 11. Decisions of v1.3.1
+- **The same customer lost twice.** Sales follow the latest loss (its `regain` and `regain_days` replace the earlier ones). Wages that have left do not come back because of a new loss: from day `d + notice_days` of any
+  loss they are gone, and they return only with a `regain` of the latest loss. What is owed is reduced by each loss, one after another.
+- **Two credit cuts that overlap:** the first one falling due never raises the limit again.
+- **Refunds** to customers that paid in advance do not exist. A negative amount in `scheduled` is an error. `recovered` as in 10.7. Unknown channel id: error (section 9). Ties between plans: the cheaper, then the one with
+  fewer protections, then the order of the list.
+- Input of the comparison of whole results: `{ company, context, library, protections, opts, stress, why, reverse, protect }`.
 

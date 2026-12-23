@@ -1,5 +1,22 @@
 # core
 
+> **Version 2 is being built (23-Dec, morning).** [src/types.ts](src/types.ts) is already the contract of version 2: its first lines list what changes for the page. Until this note goes, texts and plans still move; the numbers of `runPlain` no longer do, except for new sources.
+
+## Thousands of companies, no texts: `runPlain`
+
+```ts
+import { readFileSync } from 'node:fs'
+import { runPlain, loadSales } from './core/src/index.ts'          // Node 26 runs it as it is, from the root of the project
+const sales = loadSales(readFileSync('data/sales/library.json', 'utf8'))      // once; the same sales paths as the page
+const r = runPlain(company, context, { sales, years: 300, seed: 1 })
+// { average_runs_out_day: 163 | null, through_share: 0.94, blows_needed: 0 | 1 | 2 | 3, smallest_room: 41200 }
+```
+
+- `company` and `context` are the ones of [src/types.ts](src/types.ts). What is missing is filled in as on the page (tax by `context.country`, machines by sector, stock from `buffer_days`): put `tax_month: 0`, `context.equipment_year: 0` or `context.taxes_owed: 0` when the accounts say it is nothing.
+- `average_runs_out_day`: normal sales and no blow. `smallest_room`: the least cash plus unused credit of that same year. `blows_needed`: 3 = more than two. `through_share`: of `years` random years (300 if missing).
+- `parts: ['years']` leaves the search of blows out (`blows_needed: null`): several times faster. `average_runs_out_day` and `smallest_room` always come.
+- An impossible company (shares that do not add up, negative sales) throws a `RangeError` or a `TypeError`: catch it and count it.
+
 Joins the engine (`engine/src`) with the real data (`data/`) and gives the page everything it shows. No packages, no network, TypeScript with erasable syntax.
 **The whole contract is [src/types.ts](src/types.ts)**: input, progress messages, result, worker messages.
 

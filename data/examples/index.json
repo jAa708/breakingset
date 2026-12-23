@@ -2,11 +2,19 @@
  "note": "Six invented companies, in the order of the tabs. The first one is on the first screen.",
  "examples": [
   {
+   "file": "cleaning.json",
+   "name": "Larkfield Office Cleaning",
+   "tab": "Office cleaning",
+   "line": "95 people, and one hospital group that pays in 60 days",
+   "place": "Reading, United Kingdom",
+   "people": 95
+  },
+  {
    "file": "transport.json",
-   "name": "Costa Fría Transport",
+   "name": "Ballintubber Chilled Haulage",
    "tab": "Refrigerated transport",
    "line": "18 people, 10 trucks, one large supermarket",
-   "place": "Valencia, Spain",
+   "place": "Cork, Ireland",
    "people": 18
   },
   {
@@ -26,28 +34,20 @@
    "people": 4
   },
   {
-   "file": "laboratory.json",
-   "name": "Kahawai Water Labs",
-   "tab": "Water laboratory",
-   "line": "60 people, three hundred customers, three months of cash",
-   "place": "Auckland, New Zealand",
-   "people": 60
-  },
-  {
-   "file": "textile.json",
-   "name": "Noyyal Knits",
-   "tab": "Knitwear factory",
-   "line": "120 people, and its invoices are insured",
-   "place": "Tiruppur, India",
-   "people": 120
-  },
-  {
    "file": "seller.json",
    "name": "Lampa i Spółka",
    "tab": "Online lamp seller",
    "line": "8 people, seven of every ten sales through one marketplace",
    "place": "Łódź, Poland",
    "people": 8
+  },
+  {
+   "file": "laboratory.json",
+   "name": "Kahawai Water Labs",
+   "tab": "Water laboratory",
+   "line": "60 people, three hundred customers, three months of cash",
+   "place": "Auckland, New Zealand",
+   "people": 60
   }
  ]
 }

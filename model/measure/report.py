@@ -11,7 +11,9 @@ for key, which, title in SETS:
     if not tab: continue
     out += [f'### {title}', '', '| Reader | Right [95 %] | Invented [95 %] | Wrong | Traps noticed | Seconds, median |', '|---|---|---|---|---|---|']
     for n, p, t in tab: a = t[0]; out.append(f'| {n} | {a["right"]} | {a["invented"]} | {a["wrong"].split(" ")[0]} | {a["traps"]} | {sec(p)} |')
-    out += ['', f'{tab[0][2][0]["n"]} texts, {tab[0][2][0]["fields"]} fields.', '']
+    out += ['', f'{tab[0][2][0]["n"]} texts, {tab[0][2][0]["fields"]} fields.', '', 'The same answers with the strict parser, which refuses any layout but the one asked:', '', '| Reader | Right | Invented |', '|---|---|---|']
+    for n, q in res: a = run(str(which), q, quiet=True, strict=True)[0]; out.append(f'| {n} | {a["right"]} | {a["invented"]} |')
+    out.append('')
     if key == 'aside':
         g = [r['group'] for r in tab[0][2] if r['group'] != 'all']; out += ['Right, by group:', '', '| Group | Texts | ' + ' | '.join(re.sub(r'\*\*', '', n).split(',')[0] + (' (' + n.split(', ')[-1].replace('*', '') + ')' if 'Chrome' in n else '') for n, _, _ in tab) + ' |', '|---|---|' + '---|' * len(tab)]
         for x in g: out.append(f'| {LANG.get(x, x)} | ' + str(next(r['n'] for r in tab[0][2] if r['group'] == x)) + ' | ' + ' | '.join(next((r['right'].split(' ')[0] + ' (invented ' + r['invented'].split(' ')[0] + ')' for r in t if r['group'] == x), '—') for _, _, t in tab) + ' |')

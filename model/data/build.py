@@ -33,11 +33,14 @@ def main(out):
     for x in aside: by[x['lang']].append(x)
     for l, n in want.items(): keep += sorted(by[l], key=lambda x: x['id'])[:n]
     for x in keep: x.pop('allowed', None)
+    if (D / 'aside_final.jsonl').exists(): keep = [json.loads(l) for l in (D / 'aside_final.jsonl').read_text(encoding='utf8').splitlines()]      # frozen on 23-Dec, before any trained model was measured
     (D / 'aside.jsonl').write_text('\n'.join(json.dumps(x, ensure_ascii=False) for x in keep) + '\n', encoding='utf8')
     G = set().union(*[grams(x['words']) for x in keep]) if keep else set(); names = {n.lower() for x in keep for g in ('customers', 'suppliers', 'loans') for c in x['key'][g] if (n := c.get('name'))}
+    val = {json.loads(l)['id'] for l in (D / 'val.jsonl').read_text(encoding='utf8').splitlines()} if (D / 'val.jsonl').exists() else set()      # for decisions while training; never trained on
     train = []; drop = collections.Counter()
     for f in ('composed', 'whole_gemma', 'whole_35b'):
         for x in checked(f):
+            if x['id'] in val: drop['validation'] += 1; continue
             if grams(x['words']) & G: drop['shares eight words in a row with one kept aside'] += 1; continue
             if any((c.get('name') or '').lower() in names for g in ('customers', 'suppliers', 'loans') for c in x['key'][g]): drop['shares a name with one kept aside'] += 1; continue
             train.append({k: x[k] for k in ('id', 'lang', 'kind', 'author', 'words', 'table', 'lines')})

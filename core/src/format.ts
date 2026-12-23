@@ -43,6 +43,8 @@ export function onceIn(chance: number): string {
   return 'less than once in 1,000 years'
 }
 
+/** Three significant figures: the amounts of a plan are the ones that are printed. */
+export const round3 = (x: number): number => { if (!(x > 0)) return 0; const k = 10 ** (Math.floor(Math.log10(x)) - 2); return Math.round(x / k) * k }
 /** «a», «a and b», «a, b and c» */
 export const list = (xs: string[]): string => xs.length < 2 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
 /** Prices are estimates: two significant figures, rounded up. */

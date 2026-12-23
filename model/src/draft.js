@@ -1,7 +1,7 @@
 // From the lines the model writes to the Draft of AI_SPEC.md. Code does everything that can be checked:
 // each quote must be in the source, the number is read from the quote (the model never writes one), names must be in the source,
 // two different figures for the same field are taken out and asked. Nothing here guesses.
-import { readNumber, readMonths, detectLanguage, PERIODS, LENGTHS } from './numbers.js';
+import { readNumber, readNumbers, readMonths, detectLanguage, PERIODS, LENGTHS } from './numbers.js';
 import { SECTORS, PROTECTIONS } from './prompt.js';
 
 const MONEY = PERIODS, SHARE = [...PERIODS, 'percent'];
@@ -54,12 +54,20 @@ function onlySaid(words, names, yes) {
   for (const [d, i] of order) if (d <= 4 && ONLY[yes].test(words.slice(...S[i]))) return words.slice(...S[i]); return null;
 }
 
-export function parseLines(output) {
+// Other models know the fields but not the exact layout: bold marks, the figure where the unit goes, «(not stated)». That is forgiven, for every model
+// alike, because it says nothing about reading. What is never forgiven is a quote or a name that is not in the text. strict = the layout as asked.
+const NOTHING = /^(?:[-—–]+|n\/?a|none|null|[-—–]*\s*\(?(?:not (?:stated|said|given|mentioned|specified|named|known|available|applicable|written)|none (?:named|stated|given|mentioned)|name not (?:stated|given|mentioned)|unknown|nothing said)\b[^)]*\)?)$/i, UNITS = [...PERIODS, ...LENGTHS, 'percent', 'money', 'times'];
+const asUnit = u => { u = (u || '').toLowerCase().replace(/^(?:per|a|an)\s+/, '').trim(); const m = { daily: 'day', weekly: 'week', monthly: 'month', quarterly: 'quarter', yearly: 'year', annual: 'year', annually: 'year', '%': 'percent' }[u] || u; return UNITS.includes(m) ? m : null; };
+export function parseLines(output, strict = false) {
+  if (!strict) output = output.replace(/\*\*|`/g, '').replace(/^#+\s*/gm, '');
   const items = []; let group = null;
   for (const raw of output.replace(/<think>[\s\S]*?<\/think>/g, '').split('\n')) {
     const l = raw.trim(); if (!l || /^(end|```.*)$/i.test(l)) continue;
-    const p = l.replace(/^[-*•]\s+/, '').split('|').map(x => x.trim()), k = p[0].toLowerCase().replace(/\s+/g, '_').replace(/:$/, '');
+    const p = l.replace(/^[-*•]\s+/, '').split('|').map(x => x.trim()); let k = p[0].toLowerCase().replace(/\s+/g, '_').replace(/:$/, '');
     const sub = /^[-*•]\s/.test(l);
+    if (!strict && sub && k === 'share' && (group?.kind === 'customer' || group?.kind === 'supplier' || group?.kind === 'small_customers')) k = 'amount';
+    if (!strict && p.length > 1 && p.slice(1).every(x => NOTHING.test(x)) && !(k === 'loan' && p[1] === '-')) { if (k in GROUP && !sub) group = null; continue; }   // «rent | (not stated)» says nothing
+    if (!strict && p.length > 3) { const i = p.findIndex((x, j) => j > 0 && asUnit(x)); if (i > 1) p.splice(1, i - 1); }                                              // «amount | 150m shillings | month | quote»
     if (!sub && k in GROUP) { group = { kind: k, name: p[1] || '', sub: [] }; items.push(group); continue; }
     if (group && k in GROUP[group.kind].f && (sub || !(k in SCALAR))) { group.sub.push({ field: k, unit: p[1] || '', quote: p.slice(2).join(' | ') }); continue; }
     if (k in SCALAR || ['sector', 'currency', 'best_months', 'worst_months', 'protection'].includes(k)) { items.push({ kind: k, unit: p[1] || '', quote: p.slice(2).join(' | ') }); group = null; }
@@ -68,16 +76,29 @@ export function parseLines(output) {
   return items;
 }
 
-export function toDraft(output, source, { wide = true } = {}) {
+export function toDraft(output, source, { wide = true, strict = false } = {}) {
   const words = source.words || '', cells = parseCsv(source.table).flatMap((r, i) => r.map((c, j) => ({ c, i, j }))).filter(x => x.c), W = index(words), C = cells.map(x => ({ ...x, ix: index(x.c) }));
   const lang = detectLanguage(words + ' ' + cells.map(x => x.c).join(' ')), rejected = [], conflicts = [], origin = {}, mentioned = [];
   const no = (field, why, quote) => { rejected.push({ field, why, quote }); return null; };
   const inSource = s => places(W, s).length > 0 || C.some(x => places(x.ix, s).length);
   const num = (field, units, it, near) => {
-    const quote = (it.quote || '').replace(/^["'«“]+|["'»”]+$/g, ''); let unit = (it.unit || '').toLowerCase().trim();
+    let quote = (it.quote || '').replace(/^["'«“]+|["'»”]+$/g, ''); let unit = (it.unit || '').toLowerCase().trim();
     if (unit.endsWith('s') && !units.includes(unit) && units.includes(unit.slice(0, -1))) unit = unit.slice(0, -1); if (!units.includes(unit) && units.includes(unit + 's')) unit += 's';
-    if (!units.includes(unit)) { if (units.length === 1) unit = units[0]; else return no(field, 'unit not understood: ' + it.unit, quote); }
+    let q0 = quote;
+    if (!units.includes(unit)) {
+      const u = strict ? null : asUnit(unit);
+      if (u && units.includes(u)) unit = u; else if (units.length === 1) unit = units[0];
+      else if (!strict && q0) {                             // no unit given: the words of the quote say it
+        const n = readNumbers(q0, lang).filter(x => !x.weak || x.percent || x.time), g = units === LENGTHS ? n.find(x => x.time && x.time !== 'quarter') : n.find(x => x.percent && units.includes('percent')) || n.find(x => x.time && !x.percent);
+        if (!g) return no(field, 'unit not understood: ' + it.unit, quote); unit = units === LENGTHS ? g.time + 's' : g.percent ? 'percent' : g.time;
+      } else return no(field, 'unit not understood: ' + it.unit, quote);
+    }
     if (!quote) return no(field, 'no quote');
+    if (!strict && !places(W, quote).length && !C.some(x => places(x.ix, quote).length)) {   // a whole row of the table quoted: the cell with the figure
+      const parts = quote.split(/[,;|\t]/).map(x => squash(x).trim()).filter(Boolean), row = parts.length > 1 && [...new Set(C.map(x => x.i))].find(i => parts.every(t => C.some(x => x.i === i && squash(x.c).includes(t))));
+      if (row !== false && row !== undefined) { const c = C.find(x => x.i === row && x.j > 0 && readNumber(x.c, unit, lang)); if (c) it = { ...it, quote: c.c }; }
+    }
+    quote = (it.quote || '').replace(/^["'«“]+|["'»”]+$/g, '');
     const here = places(W, quote), cell = C.find(x => squash(x.c) === squash(quote)) || (!here.length && C.find(x => places(x.ix, quote).length));
     if (!here.length && !cell) return no(field, 'the quote is not in the text', quote);
     const n = readNumber(quote, unit, lang) || (cell && !here.length ? readNumber(cell.c, unit, lang) : null);
@@ -95,7 +116,7 @@ export function toDraft(output, source, { wide = true } = {}) {
   const same = (a, b) => a && b && a.unit === b.unit && Math.abs(a.v - b.v) <= 1e-9 * Math.max(1, Math.abs(a.v));
   const put = (obj, key, val, path) => { if (!val) return; if (obj[key] === undefined && !conflicts.some(c => c.field === path)) obj[key] = val; else if (!same(obj[key], val)) { const c = conflicts.find(c => c.field === path); if (c) c.options.push(val); else { conflicts.push({ field: path, options: [obj[key], val] }); delete obj[key]; } } };
   const d = { customers: [], suppliers: [], loans: [], channels: [], existing_protections: [] };
-  for (const it of parseLines(output)) {
+  for (const it of parseLines(output, strict)) {
     if (it.kind === '?') { rejected.push({ field: '?', why: 'line not understood', quote: it.raw }); continue; }
     if (it.kind === 'sector') { const s = it.unit.toLowerCase(); if (SECTORS.includes(s)) d.sector ??= s; else no('sector', 'not in the list', it.unit); continue; }
     if (it.kind === 'currency') { const c = it.unit.toUpperCase().slice(0, 3); if (/^[A-Z]{3}$/.test(c) && new RegExp(`(?<![A-Za-z])${c}(?![A-Za-z])`).test(words + ' ' + (source.table || ''))) d.currency ??= c; else no('currency', 'the code is not written in the text', it.unit); continue; }
@@ -106,7 +127,7 @@ export function toDraft(output, source, { wide = true } = {}) {
     }
     if (it.kind === 'protection') { const id = it.unit.toLowerCase(); if (!PROTECTIONS.includes(id)) no('protection', 'not in the list', it.unit); else if (!it.quote || !inSource(it.quote)) no('protection', 'the quote is not in the text', it.quote); else if (!d.existing_protections.some(p => p.id === id)) { const p = places(W, it.quote)[0]; d.existing_protections.push({ id, quote: p && wide ? words.slice(...sentenceAround(words, ...p)) : it.quote }); } continue; }
     if (it.kind in SCALAR) { put(d, it.kind, num(it.kind, SCALAR[it.kind], it), it.kind); continue; }
-    const g = GROUP[it.kind], name = it.name.replace(/^["'«“]+|["'»”]+$/g, ''), row = {}; let path = g.one || g.list, near = null;
+    const g = GROUP[it.kind], row = {}; let name = it.name.replace(/^["'«“]+|["'»”]+$/g, ''); if (!strict && name && !inSource(name) && / \(/.test(name)) name = name.replace(/ \(.*$/, ''); let path = g.one || g.list, near = null;
     if (g.key) {
       if (it.kind === 'loan' && (!name || name === '-')) path += '/-';
       else if (!name || !inSource(name)) { no(path, 'the name is not in the text', name); continue; }
@@ -114,7 +135,7 @@ export function toDraft(output, source, { wide = true } = {}) {
     }
     for (const s of it.sub) {
       const kind = g.f[s.field], p = path + '/' + s.field;
-      if (kind === 'text') { if (s.unit && inSource(s.unit)) row[s.field] ??= s.unit; else no(p, 'not in the text', s.unit); }
+      if (kind === 'text') { if (!strict) s.unit = s.unit.replace(/^["'«“]+|["'»”]+$/g, ''); if (s.unit && inSource(s.unit)) row[s.field] ??= s.unit; else no(p, 'not in the text', s.unit); }
       else if (kind === 'yesno') { if (/^(yes|no)$/i.test(s.unit)) { const y = /^yes$/i.test(s.unit), q = onlySaid(words, near || [], y); if (q) origin[p] = { exact: q, in: 'words' }; row[s.field] ??= y; } else no(p, 'neither yes nor no', s.unit); }
       else put(row, s.field, num(p, kind, s, near), p);
     }

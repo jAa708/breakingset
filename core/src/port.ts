@@ -5,7 +5,7 @@ import type { EnginePort, AimedBlow, LibraryBlow } from '../../ai/src/engine-por
 import type { Company, Context, EventType, Options, SalesLibrary } from './types.ts'
 import { open, survival, type Case } from './run.ts'
 import { prepare, type Runner } from './model.ts'
-import { LIBRARY } from './library.ts'
+import { LIBRARY, inRange } from './library.ts'
 import { active, schedules, type Outcome } from './sets.ts'
 import { bad, type Played } from './draw.ts'
 import { dateOf, moneyIn } from './format.ts'
@@ -13,7 +13,8 @@ import { dateOf, moneyIn } from './format.ts'
 export interface ProposedEvent { type: EventType; target: string | null; day?: number; size: number; duration: number; share: number }
 /** What the engine says of a proposal. `day` = its worst day to start; `left` = cash and unused credit at the lowest point. */
 export interface Verdict { got_through: boolean; day: number; ran_out: number | null; ran_out_date: string | null; left: number; text: string }
-export interface Tried { alone: Verdict; with_each: (Verdict & { id: string; name: string; days: [number, number] })[] }   // days: of the proposal and of the other blow
+/** `used`: the event as it was run. A15: size and days are cut at the case one in ten of the library, a claim at a month of sales; `cut` says so. */
+export interface Tried { used: ProposedEvent; cut: boolean; note: string; alone: Verdict; with_each: (Verdict & { id: string; name: string; days: [number, number] })[] }   // days: of the proposal and of the other blow
 export interface CorePort extends EnginePort {
   /** One proposed event, alone and with every blow of the library that the company survives alone, each at its bad case. The ones that break it first. */
   tryBlow(event: ProposedEvent): Tried
@@ -49,8 +50,15 @@ export function portFromCore(company: Company, context: Context = {}, sales?: Sa
     library.set(b.id, { id: b.id, type: b.type, name: first(LIBRARY.find((e) => e.id === b.id)?.name ?? i.name), rate: i.per_year, size: { ...b.size }, duration: { ...b.duration }, ...(i.share ? { share: i.share.typical } : {}) })
   }
 
-  function tryBlow(event: ProposedEvent): Tried {
-    check(home.company, home.context, event)
+  /** The event inside the range of the library. */
+  const cutTo = (k: Case, e: ProposedEvent): { event: ProposedEvent; cut: boolean } => {
+    const r = inRange(k.rows, e.type, e.target, { median: e.size, bad: e.size, max: e.size }, { median: e.duration, bad: e.duration })
+    return { event: { ...e, size: r.size.bad, duration: r.duration.bad }, cut: r.cut }
+  }
+
+  function tryBlow(proposed: ProposedEvent): Tried {
+    check(home.company, home.context, proposed)
+    const { event, cut } = cutTo(mine.k, proposed)
     const { k, run } = mine, money = moneyIn(k.company.currency), flat = k.state.flat
     const verdict = (o: Outcome, day: number): Verdict => {
       const left = Math.max(0, o.min_room)
@@ -66,14 +74,14 @@ export function portFromCore(company: Company, context: Context = {}, sales?: Sa
       with_each.push({ ...verdict(both.o, own.day), id: b.key, name: k.infos[b.index].name, days: [own.day, other.day] })
     }
     with_each.sort((a, b) => (a.ran_out ?? 1e6 + a.left) - (b.ran_out ?? 1e6 + b.left))
-    return { alone, with_each }
+    return { used: event, cut, note: 'Size and days proposed by the AI, inside the range of the library.', alone, with_each }
   }
 
   return {
     library: [...library.values()],
     simulate: (c, events, x) => {
       const { k, run } = at(c, x ?? home.context)
-      const s = run.run(events.map((e) => played(k, e, e.day)).sort((a, b) => a.day - b.day), k.state.flat)
+      const s = run.run(events.map((e) => played(k, cutTo(k, e).event, e.day)).sort((a, b) => a.day - b.day), k.state.flat)
       return { broke: s.broke, min_room: s.min_room, min_room_day: s.min_room_day }
     },
     survival: (c, x, o) => survival(c, x, { ...options, sales, years: o.paths, seed: o.seed }),

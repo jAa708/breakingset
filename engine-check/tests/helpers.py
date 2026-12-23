@@ -40,7 +40,8 @@ def idle(**changes):
     return base(**empty)
 
 
-def event(kind, day, target=None, size=0.0, duration=1, share=0.0):
+def event(kind, day, target=None, size=None, duration=1, share=0.0):
+    """No size = 0, and the whole line in a credit cut."""
     return {"type": kind, "target": target, "day": day, "size": size, "duration": duration, "share": share}
 
 
@@ -144,7 +145,32 @@ def random_events(rng, company, how_many=8, H=365):
     return events
 
 
-def random_case(seed, hard=False):
+def add_extras(rng, company, events):
+    """Section 10 and the additions of the third round, some in each case."""
+    month = company["revenue_per_day"] * 30.4375
+    some = lambda value, otherwise=0: value if rng.random() < 0.6 else otherwise
+    left = 1.0
+    for c in company["customers"]:
+        if rng.random() < 0.3:
+            c["pays_in_days"] = -rng.choice([1, 15, 60, 180])
+        c["payroll_share"] = some(rng.uniform(0, left))
+        left -= c["payroll_share"]
+    for s in company["suppliers"]:
+        s["stock_days"] = some(rng.choice([1, 20, 100, 365]))
+    company["grow_costs"] = some(rng.random())
+    company["tax_month"] = some(month * rng.uniform(0, 0.05))
+    company["scheduled"] = [{"day": rng.randint(0, 370), "amount": month * rng.uniform(0, 0.3)} for _ in range(rng.randint(0, 3))]
+    company["can_cut"]["notice_days"] = rng.choice([0, 30, 60, 150])
+    company["insurance"]["credit_wait_days"] = rng.choice([0, 30, 90, 200])
+    company["insurance"]["cyber_interruption_cover"] = rng.choice([0, 0.4, 0.9])
+    for e in events:
+        if e["type"] == "customer_lost" and rng.random() < 0.7:
+            e["regain"], e["regain_days"] = rng.random(), rng.choice([0, 20, 90, 365])
+    return {"grace_days": rng.choice([3, 10, 20]), "keep_going": rng.random() < 0.5,
+            "one_off_day_0": some(month * 0.05), "protection_month": some(month * 0.01)}
+
+
+def random_case(seed, hard=False, extras=False):
     """`hard`: little cash, a short line and a large payroll, so that many get into trouble."""
     rng = random.Random(seed)
     company = random_company(rng)
@@ -153,4 +179,7 @@ def random_case(seed, hard=False):
         company["payroll_month"] *= 2.5
         for key in ("limit", "drawn"):
             company["line"][key] *= 0.3
-    return company, random_events(rng, company), [rng.uniform(0.6, 1.4) for _ in range(12)]
+    events, path = random_events(rng, company), [rng.uniform(0.6, 1.4) for _ in range(12)]
+    if extras:
+        return company, events, path, add_extras(rng, company, events)
+    return company, events, path

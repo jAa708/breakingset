@@ -8,7 +8,7 @@ import type { EventType } from './types.ts'
 import type { Row } from './library.ts'
 import { CRISIS } from './library.ts'
 
-export interface Played { row: number; type: EventType; target: string | null; day: number; size: number; duration: number; share: number }
+export interface Played { row: number; type: EventType; target: string | null; day: number; size: number; duration: number; share: number; regain?: number; regain_days?: number }
 
 /** The uniform numbers of a year are the same for every plan: they are kept once. */
 export interface Luck { first: Float64Array; count: number; years: number; seed: number }
@@ -43,7 +43,9 @@ export function createDraw(rows: readonly Row[], luck: Luck, H = 365) {
       if (a < 0) return out
       T[a] = -1
       const b = rows[a]
+      if (b.type === 'customer_lost' && out.some((e) => e.type === 'customer_lost' && e.target === b.target)) continue       // it cannot leave twice
       out.push({
+        ...back(b),
         row: a, type: b.type, target: b.target, day, share: b.share, size: quantile(b.size.median, b.size.bad, b.size.max, z(u(seed, p, 2, a))),
         duration: Math.max(1, Math.round(quantile(b.duration.median, b.duration.bad, Number.MAX_SAFE_INTEGER, z(u(seed, p, 3, a))))),
       })
@@ -53,4 +55,5 @@ export function createDraw(rows: readonly Row[], luck: Luck, H = 365) {
 }
 
 /** A blow at its bad case on a given day. */
-export const bad = (b: Row, day: number): Played => ({ row: b.index, type: b.type, target: b.target, day, size: b.size.bad, duration: Math.max(1, Math.round(b.duration.bad)), share: b.bad_share })
+const back = (b: Row) => b.regain > 0 ? { regain: b.regain, regain_days: b.regain_days } : {}
+export const bad = (b: Row, day: number): Played => ({ ...back(b), row: b.index, type: b.type, target: b.target, day, size: b.size.bad, duration: Math.max(1, Math.round(b.duration.bad)), share: b.bad_share })

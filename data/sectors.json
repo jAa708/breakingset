@@ -1,6 +1,6 @@
 {
- "version": "2026-12-23",
- "reads": "Typical share of costs over sales and typical days, by sector. Used only for what the owner does not say, always shown as typical and always open to change. low and high are the span the interviewer tries. \"assumption\": true = no source was found. \"range\": \"assumption\" = the typical value has a source, the span around it does not.",
+ "version": "2026-12-23b",
+ "reads": "Typical share of costs over sales and typical days, by sector. Used only for what the owner does not say, always shown as typical and always open to change. low and high are the span the interviewer tries. \"assumption\": true = no source was found. \"range\": \"assumption\" = the typical value has a source, the span around it does not. · Version 2: `equipment` by sector, and `outside`: taxes, wages on top of the pay, usual terms.",
  "limits": "Tax and bank data of the United States and turnover of the European Union: averages of many firms, not of yours. In other countries wages and terms differ.",
  "sources": {
   "irs61": {
@@ -57,6 +57,42 @@
    "year": 2024,
    "geography": "European Union (27)",
    "covers": "all enterprises; shown next to the payroll share as a second look",
+   "opened": "2026-12-23"
+  },
+  "tax_rates": {
+   "title": "Corporate Tax Rates around the World, 2025, table of statutory rates",
+   "publisher": "Tax Foundation, from the OECD corporate income tax statutory rates, PwC and Bloomberg Tax",
+   "url": "https://taxfoundation.org/data/all/global/corporate-tax-rates-by-country-2025/",
+   "year": 2025,
+   "geography": "world",
+   "covers": "top statutory rates, national and local together",
+   "opened": "2026-12-23"
+  },
+  "eurostat_wages": {
+   "title": "EU hourly labour costs ranged from €12 to €57 in 2025",
+   "publisher": "Eurostat",
+   "url": "https://ec.europa.eu/eurostat/product?code=ddn-20260331-2",
+   "year": 2025,
+   "geography": "European Union",
+   "covers": "share of non-wage costs in labour costs",
+   "opened": "2026-12-23"
+  },
+  "bls_ecec": {
+   "title": "Employer Costs for Employee Compensation, September 2026",
+   "publisher": "US Bureau of Labor Statistics",
+   "url": "https://www.bls.gov/news.release/ecec.nr0.htm",
+   "year": 2026,
+   "geography": "United States",
+   "covers": "private industry",
+   "opened": "2026-12-23"
+  },
+  "eu_late": {
+   "title": "Directive 2011/7/EU on combating late payment, article 3",
+   "publisher": "European Union (legislation.gov.uk copy)",
+   "url": "https://www.legislation.gov.uk/eudr/2011/7/article/3",
+   "year": 2011,
+   "geography": "European Union",
+   "covers": "30 days when the contract sets no date; 60 at most unless agreed",
    "opened": "2026-12-23"
   }
  },
@@ -172,6 +208,21 @@
     "source": "eurostat_sts",
     "how": "average of 2023-2025, sts_setu_m, NACE I56, EU, calendar adjusted; January to December",
     "hemisphere": "north"
+   },
+   "equipment": {
+    "typical": 0.019,
+    "low": 0.008,
+    "high": 0.035,
+    "source": "irs61",
+    "how": "depreciation, «Food services and drinking places», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "retail": {
@@ -285,6 +336,21 @@
     "source": "eurostat_sts",
     "how": "average of 2023-2025, sts_trtu_m, NACE G47, EU, calendar adjusted; January to December",
     "hemisphere": null
+   },
+   "equipment": {
+    "typical": 0.008,
+    "low": 0.003,
+    "high": 0.015,
+    "source": "irs61",
+    "how": "depreciation, «Retail trade», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "software": {
@@ -397,6 +463,21 @@
     "source": "eurostat_sts",
     "how": "average of 2023-2025, sts_setu_m, NACE J62, EU, calendar adjusted; January to December",
     "hemisphere": null
+   },
+   "equipment": {
+    "typical": 0.009,
+    "low": 0.004,
+    "high": 0.017,
+    "source": "irs61",
+    "how": "depreciation, «Professional, scientific, and technical services», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "manufacturing": {
@@ -510,6 +591,21 @@
     "source": "eurostat_sts",
     "how": "average of 2023-2025, sts_intv_m, NACE C, EU, calendar adjusted; January to December",
     "hemisphere": null
+   },
+   "equipment": {
+    "typical": 0.021,
+    "low": 0.008,
+    "high": 0.037,
+    "source": "irs61",
+    "how": "depreciation, «Manufacturing», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "construction": {
@@ -623,6 +719,21 @@
     "source": "eurostat_sts",
     "how": "average of 2023-2025, sts_copr_m, NACE F, EU, calendar adjusted; January to December",
     "hemisphere": "north"
+   },
+   "equipment": {
+    "typical": 0.016,
+    "low": 0.006,
+    "high": 0.028,
+    "source": "irs61",
+    "how": "depreciation, «Construction», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "transport": {
@@ -736,6 +847,21 @@
     "source": "eurostat_sts",
     "how": "average of 2023-2025, sts_setu_m, NACE H49, EU, calendar adjusted; January to December",
     "hemisphere": null
+   },
+   "equipment": {
+    "typical": 0.056,
+    "low": 0.022,
+    "high": 0.101,
+    "source": "irs61",
+    "how": "depreciation, «Truck transportation», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "health services": {
@@ -849,6 +975,21 @@
     "assumption": true,
     "how": "flat: no monthly series was found",
     "hemisphere": null
+   },
+   "equipment": {
+    "typical": 0.013,
+    "low": 0.005,
+    "high": 0.024,
+    "source": "irs61",
+    "how": "depreciation, «Offices of health practitioners and outpatient care centers», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "education": {
@@ -961,6 +1102,21 @@
     "assumption": true,
     "how": "lower in the summer holidays; no monthly series was found for private education",
     "hemisphere": "north"
+   },
+   "equipment": {
+    "typical": 0.024,
+    "low": 0.009,
+    "high": 0.042,
+    "source": "irs61",
+    "how": "depreciation, «Educational services», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "tourism": {
@@ -1074,6 +1230,21 @@
     "source": "eurostat_sts",
     "how": "average of 2023-2025, sts_setu_m, NACE I55, EU, calendar adjusted; January to December",
     "hemisphere": "north"
+   },
+   "equipment": {
+    "typical": 0.084,
+    "low": 0.034,
+    "high": 0.151,
+    "source": "irs61",
+    "how": "depreciation, «Accommodation», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "farming": {
@@ -1182,6 +1353,21 @@
     "assumption": true,
     "how": "higher around the harvest; it depends on the crop and the country",
     "hemisphere": "north"
+   },
+   "equipment": {
+    "typical": 0.063,
+    "low": 0.025,
+    "high": 0.113,
+    "source": "irs61",
+    "how": "depreciation, «Agricultural production», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "professional services": {
@@ -1295,6 +1481,21 @@
     "source": "eurostat_sts",
     "how": "average of 2023-2025, sts_setu_m, NACE M_STS, EU, calendar adjusted; January to December",
     "hemisphere": null
+   },
+   "equipment": {
+    "typical": 0.009,
+    "low": 0.004,
+    "high": 0.017,
+    "source": "irs61",
+    "how": "depreciation, «Professional, scientific, and technical services», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
   },
   "repairs": {
@@ -1408,7 +1609,139 @@
     "source": "eurostat_sts",
     "how": "average of 2023-2025, sts_trtu_m, NACE G452, EU, calendar adjusted; January to December",
     "hemisphere": null
+   },
+   "equipment": {
+    "typical": 0.022,
+    "low": 0.009,
+    "high": 0.04,
+    "source": "irs61",
+    "how": "depreciation, «Other services», business receipts = 100 %: what a company that keeps its size buys in machines and vehicles in a year is about what they wear out",
+    "range": "assumption"
+   },
+   "wages_with_customer": {
+    "typical": 0,
+    "low": 0,
+    "high": 0.9,
+    "assumption": true,
+    "how": "part of the wages that ends when a large customer leaves. Counted as zero until the owner says it: it makes losing a customer look harder than it may be, above all in cleaning, security and staffing"
    }
+  }
+ },
+ "outside": {
+  "tax_rate": {
+   "typical": 0.242,
+   "source": "tax_rates",
+   "how": "average of the statutory rates of the OECD countries, 2025. Applied to the profit of a normal year, paid in twelve parts",
+   "by_country": {
+    "AE": 0.09,
+    "AR": 0.35,
+    "AT": 0.23,
+    "AU": 0.3,
+    "BD": 0.275,
+    "BE": 0.25,
+    "BG": 0.1,
+    "BO": 0.25,
+    "BR": 0.34,
+    "CA": 0.2598,
+    "CH": 0.1961,
+    "CL": 0.27,
+    "CN": 0.25,
+    "CO": 0.35,
+    "CR": 0.3,
+    "CY": 0.125,
+    "CZ": 0.21,
+    "DE": 0.3006,
+    "DK": 0.22,
+    "DO": 0.27,
+    "EC": 0.25,
+    "EE": 0.22,
+    "EG": 0.225,
+    "ES": 0.25,
+    "FI": 0.2,
+    "FR": 0.3613,
+    "GB": 0.25,
+    "GH": 0.25,
+    "GR": 0.22,
+    "GT": 0.25,
+    "HK": 0.165,
+    "HR": 0.18,
+    "HU": 0.09,
+    "ID": 0.22,
+    "IE": 0.125,
+    "IL": 0.23,
+    "IN": 0.3,
+    "IS": 0.2,
+    "IT": 0.2781,
+    "JP": 0.2974,
+    "KE": 0.3,
+    "KR": 0.264,
+    "LK": 0.3,
+    "LT": 0.16,
+    "LU": 0.2387,
+    "LV": 0.2,
+    "MA": 0.34,
+    "MT": 0.35,
+    "MX": 0.3,
+    "MY": 0.24,
+    "NG": 0.3,
+    "NL": 0.258,
+    "NO": 0.22,
+    "NZ": 0.28,
+    "PA": 0.25,
+    "PE": 0.295,
+    "PH": 0.25,
+    "PK": 0.29,
+    "PL": 0.19,
+    "PT": 0.305,
+    "PY": 0.1,
+    "QA": 0.1,
+    "RO": 0.16,
+    "RS": 0.15,
+    "SA": 0.2,
+    "SE": 0.206,
+    "SG": 0.17,
+    "SI": 0.22,
+    "SK": 0.24,
+    "SV": 0.3,
+    "TH": 0.2,
+    "TN": 0.2,
+    "TR": 0.25,
+    "TW": 0.2,
+    "UA": 0.18,
+    "US": 0.2557,
+    "UY": 0.25,
+    "VN": 0.2,
+    "ZA": 0.27
+   },
+   "note": "Many countries charge small companies less, and some small companies pay through their owners. If you know what you paid last year, put it."
+  },
+  "wages_on_top": {
+   "typical": 0.33,
+   "source": "eurostat_wages",
+   "how": "non-wage costs were 24.8 % of labour costs in the European Union in 2025: 33 % on top of the pay. France 32.3 %, Sweden 31.7 %, Slovakia 28.6 %, Malta 5.8 %, Lithuania 5.5 %, Romania 4.8 % of labour costs",
+   "also": {
+    "source": "bls_ecec",
+    "value": 0.1,
+    "how": "legally required benefits, 7.2 % of compensation, against wages, 70 %: 10 % on top of the pay; with all benefits, 43 %"
+   },
+   "note": "Wages in the company are the full cost: pay, social security and wage taxes. This turns what people are paid into that cost."
+  },
+  "usual_terms": {
+   "days": 30,
+   "source": "eu_late",
+   "how": "30 days when the contract sets no date; 60 at most unless both agree"
+  },
+  "grow_costs": {
+   "typical": 0.5,
+   "low": 0,
+   "high": 1,
+   "assumption": true,
+   "how": "when sales are more than a tenth over normal, wages and other fixed costs follow half of the rest of the rise"
+  },
+  "notice_days": {
+   "typical": 60,
+   "assumption": true,
+   "how": "days from losing a customer until the wages that go with it stop"
   }
  }
 }
