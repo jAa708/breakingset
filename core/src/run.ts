@@ -1,7 +1,7 @@
 // runStressTest: everything the page shows, each part as soon as it is ready. The contract is types.ts.
 
 import type {
-  AverageYear, BlowAlone, BlowInfo, BlowsNeeded, BreakingSet, Company, Context, Counts, ExampleYear, Filled, KeptApart, LeftOut, Options, PairCell, Part, Plan, PlanItem, PlayedBlow, Plans, Progress, ProtectionInfo, RandomYears, Range, Sensitivity, Settings, StressResult, Why, YearsChunk,
+  AverageYear, BlowAlone, BlowInfo, BlowsNeeded, BreakingSet, Bridge, Company, Context, Counts, ExampleYear, Filled, Hole, KeptApart, LeftOut, Options, PairCell, Part, Plan, PlanItem, PlayedBlow, Plans, Progress, ProtectionInfo, RandomYears, Range, Sensitivity, Settings, StressResult, Why, YearsChunk,
 } from './types.ts'
 import { CancelledError } from './types.ts'
 import { validateCompany } from '../../engine/src/types.ts'
@@ -10,7 +10,7 @@ import { H, POINTS, STEP, holeOf, prepare, start, type Runner, type State } from
 import { buildPaths, seasonOf, type SalesPaths } from './sales.ts'
 import { CRISIS, aim, impossible, regionOf, sizeClass, type Row } from './library.ts'
 import { createDraw, throwLuck, type Luck, type Played } from './draw.ts'
-import { active, pairKey, search, type Search } from './sets.ts'
+import { active, pairKey, pairsOut, search, type Search } from './sets.ts'
 import { offers as offersFor, PROTECTIONS } from './protections.ts'
 import { Workshop, frontier, skipOver, tryYears, unbroken, type Base, type Choice } from './plans.ts'
 import { phrase, sentence, tell } from './story.ts'
@@ -19,7 +19,7 @@ import { repairOf } from './repair.ts'
 import { dateOf, list, moneyIn, onceIn, percent, upper, word } from './format.ts'
 import SECTORS from '../../data/sectors.json' with { type: 'json' }
 
-const SHOWN = 8                                        // plans on the slider, the marks apart
+const SHOWN = 6                                        // plans on the slider, the marks apart
 const ALL: Part[] = ['average', 'years', 'range', 'blows', 'plans', 'why']
 type Steps<T> = Generator<void, T>
 const pause = function* <T>(g: Generator<unknown, T>): Steps<T> { let n = g.next(); while (!n.done) { yield; n = g.next() } return n.value }
@@ -27,8 +27,15 @@ const pause = function* <T>(g: Generator<unknown, T>): Steps<T> { let n = g.next
 /** A company, its blows and its luck, ready for any question. */
 export interface Case { given: { company: Company; context: Context }; company: Company; context: Context; filled: Filled[]; options: Options; state: State; rows: Row[]; infos: BlowInfo[]; left_out: LeftOut[]; paths: SalesPaths; settings: Settings; names: (string | undefined)[] }
 
+/** What the engine cannot run, said before it starts. */
+function sane(c: Company): void {
+  if (!(c.revenue_per_day > 0)) throw new RangeError('Say how much the company sells: without sales there is nothing to simulate.')
+  if (!/^[A-Z]{3}$/.test(c.currency)) throw new RangeError('Choose the currency of the company.')
+  for (const v of [c.cash, c.revenue_per_day, c.payroll_month, c.rent_month, c.other_fixed_month, c.owner_month, c.line.limit, c.line.drawn, ...c.loans.flatMap((l) => [l.balance, l.payment_month])]) if (Math.abs(v) > 1e15) throw new RangeError('An amount is too large. Look for zeros too many.')
+}
 export function open(company: Company, context: Context = {}, options: Options = {}): Case {
   validateCompany(company)
+  sane(company)
   const o = options, common = (SECTORS.sectors as Record<string, { season: { typical: number[] } }>)[company.sector]?.season.typical
   const { company: c, context: x, filled } = complete(o.history ? { ...company, season: seasonOf(o.history, common ?? company.season) } : company, context)
   const crisis = o.crisis ? Math.min(0.999, Math.max(0, o.crisis.per_year ?? CRISIS.per_year)) : 0, on = o.sales ? crisis : 0
@@ -53,10 +60,18 @@ export function averageYear(k: Case): AverageYear {
   const r = prepare(k.state), { sim, money: m } = daily(r, [], k.state.flat), c = k.company, long = new Float64Array(37).fill(k.state.flat[0])
   const three = (co: Company) => prepare(start(co, k.rows, k.options.trend ?? 0, k.context.equipment_year ?? 0), { days: 1095 }).run([], long)
   const later = sim.broke === null ? three(c).broke : null, accounts = accountsOf(c, k.context)
-  const clean = (a: Float64Array) => Float32Array.from(a, (v) => Number.isFinite(v) ? v : 0), last = sim.broke ?? H - 1, [low, day] = lowest(m), result = sim.cash[last] - sim.drawn[last] - (c.cash - c.line.drawn), when = sim.broke === null ? null : dateOf(c.start_day, sim.broke)
+  if (![...sim.cash].slice(0, sim.broke ?? H).every(Number.isFinite)) throw new RangeError('The figures of the company give no result: look for zeros too many, or too few.')
+  const clean = (a: Float64Array) => Float32Array.from(a, (v) => Number.isFinite(v) ? v : 0), [low, day] = lowest(m), when = sim.broke === null ? null : dateOf(c.start_day, sim.broke), had = c.cash - c.line.drawn, money = moneyIn(c.currency)
+  const cash = clean(sim.cash), drawn = clean(sim.drawn), last = sim.broke ?? H - 1, repair = repairOf(c, accounts, sim.broke, three), broke = sim.broke
+  let result = sim.cash[last] - sim.drawn[last] - had, hole: Hole | null = null, bridge: Bridge | null = null, line = m
+  if (broke !== null && !repair) {                      // it earns money over the year: what is wrong is the calendar
+    const whole = prepare(k.state, { keep: true }), d = daily(whole, [], k.state.flat), h = holeOf(c, d.sim)
+    if (h.recovers !== null) { hole = h; line = d.money; result = h.ends_with - had; bridge = bridgeOf(c, h, d.sim.reacted) }
+  }
   return {
-    ran_out: sim.broke, ran_out_date: when, later, money: m, cash: clean(sim.cash), drawn: clean(sim.drawn), lowest: low, lowest_day: day, yearly_result: result, accounts, repair: repairOf(c, accounts, sim.broke, three),
-    text: when ? `If nothing changes, cash runs out on ${when}.` : later ? `If nothing changes, it gets through this year, but cash runs out in about ${Math.round(later / 30.4375)} months.` : result >= 0 ? 'If nothing changes, it gets through the year and ends with more money than it started.' : 'If nothing changes, it gets through the year, but ends with less money than it started.',
+    ran_out: broke, ran_out_date: when, later, money: line, cash, drawn, lowest: low, lowest_day: day, yearly_result: result, accounts, repair, hole, bridge,
+    text: hole ? `If nothing changes, it earns money over the year but runs short on ${when}: ${money(hole.deepest)} is missing at worst, for ${hole.days} days. Then it recovers, from ${hole.recovers_date}.`
+      : when ? `If nothing changes, cash runs out on ${when}.` : later ? `If nothing changes, it gets through this year, but cash runs out in about ${Math.round(later / 30.4375)} months.` : result >= 0 ? 'If nothing changes, it gets through the year and ends with more money than it started.' : 'If nothing changes, it gets through the year, but ends with less money than it started.',
   }
 }
 
@@ -67,7 +82,7 @@ const fellIn = (sales: Float64Array) => { let s = 0; for (const v of sales) s +=
 
 export function* randomYears(k: Case, luck: Luck, chunk?: (c: YearsChunk) => void): Steps<{ years: RandomYears; base: Base }> {
   const n = k.settings.years, r = prepare(k.state), after = prepare(k.state, { keep: true }), draw = createDraw(k.rows, luck), sales = new Float64Array(12)
-  const all = new Float32Array(n * POINTS), ran_out = new Int16Array(n).fill(-1), recovers = new Uint8Array(n), room = new Float32Array(n), cut = new Uint8Array(n), fell = new Uint8Array(n), events: Base['events'] = new Array(n)
+  const all = new Float32Array(n * POINTS), ran_out = new Int16Array(n).fill(-1), recovers = new Uint8Array(n), room = new Float32Array(n), cut = new Uint8Array(n), fire = new Float32Array(n), fell = new Uint8Array(n), events: Base['events'] = new Array(n)
   const quiet = new Map<number, number>(), examples: ExampleYear[] = [], hist: number[] = []
   let got = 0, sent = 0, passing = 0
   const send = (to: number) => { if (chunk && to > sent) { chunk({ from: sent, count: to - sent, money: all.slice(sent * POINTS, to * POINTS), ran_out: ran_out.slice(sent, to), done: to, total: n, got_through: got }); sent = to } }
@@ -75,11 +90,11 @@ export function* randomYears(k: Case, luck: Luck, chunk?: (c: YearsChunk) => voi
     const i = k.paths.fill(p, sales), found = draw(p, k.paths.slump(sales), k.paths.crisisDay(p))
     fell[p] = fellIn(sales); events[p] = found.length ? found : null; hist[found.length] = (hist[found.length] ?? 0) + 1
     const same = found.length || i < 0 ? undefined : quiet.get(i)
-    if (same !== undefined && p >= 60) { all.copyWithin(p * POINTS, same * POINTS, (same + 1) * POINTS); ran_out[p] = ran_out[same]; recovers[p] = recovers[same]; room[p] = room[same]; cut[p] = cut[same] }     // same sales, no blow: the same year
+    if (same !== undefined && p >= 60) { all.copyWithin(p * POINTS, same * POINTS, (same + 1) * POINTS); ran_out[p] = ran_out[same]; recovers[p] = recovers[same]; room[p] = room[same]; cut[p] = cut[same]; fire[p] = fire[same] }     // same sales, no blow: the same year
     else {
       const { sim, back } = r.settle(found, sales, r.run(found, sales))
       r.money(found, sales, sim, all, p * POINTS, STEP, back)
-      room[p] = sim.min_room; cut[p] = sim.reacted === null ? 0 : 1
+      room[p] = sim.min_room; cut[p] = sim.reacted === null ? 0 : 1; fire[p] = k.company.payroll_month * r.cutOf(found, sales)
       if (sim.broke !== null) { ran_out[p] = sim.broke; const day = after.run(found, sales).recovered; recovers[p] = day !== null && day !== undefined && day < H ? 1 : 0 }
       if (!found.length && i >= 0 && same === undefined) quiet.set(i, p)
       if (p < 60) { const m = new Float32Array(H); r.money(found, sales, sim, m, 0, 1, back); examples.push({ year: p, ran_out: sim.broke, events: found.map((e) => shown(k.company, e)), sales: Float32Array.from(sales), money: m }) }
@@ -104,7 +119,7 @@ export function* randomYears(k: Case, luck: Luck, chunk?: (c: YearsChunk) => voi
   }
   return {
     years: { n, got_through: got, of_100: hundred(got, n), recovers, passing, money: all, ran_out, still_going: left, bands, median_day: median, examples, blows_per_year: Float32Array.from({ length: hist.length }, (_, i) => (hist[i] ?? 0) / n) },
-    base: { n, ran_out, room, cut, fell, events },
+    base: { n, ran_out, room, cut, fire, fell, events },
   }
 }
 /** 9,990 of 10,000 is not «100 of 100», and 3 of 10,000 is not «0 of 100». */
@@ -125,7 +140,7 @@ export function* rangeOf(k: Case, luck: Luck, got: number): Steps<Range> {
     return ok
   }
   const kind = yield* one('low'), hard = yield* one('high'), of_100: [number, number] = [hundred(Math.min(kind, hard, got), n), hundred(Math.max(kind, hard, got), n)]
-  return { low: kind, high: hard, of_100, n, text: of_100[0] === of_100[1] ? `${hundred(got, n)}, with low and with high chances too` : `${hundred(got, n)}, between ${of_100[0]} and ${of_100[1]}` }
+  return { low: kind, high: hard, of_100, n, text: of_100[0] === of_100[1] ? `${hundred(got, n)}, also with the low and with the high chances` : `${hundred(got, n)}, between ${of_100[0]} and ${of_100[1]}` }
 }
 
 // ------------------------------------------------------------------------------------------------- blows
@@ -149,7 +164,7 @@ export function countsOf(k: Case, base: Base): Counts {
 export function playSet(k: Case, state: State, events: Played[], came = 0, came_of = 0): BreakingSet {
   const r = prepare(state, { keep: true }), { sim, money: m, back } = daily(r, events, state.flat), names = events.map((e) => k.names[e.row]), c = k.company, money = moneyIn(c.currency), broke = sim.broke
   const hole = broke === null ? null : holeOf(c, sim), passes = hole !== null && hole.recovers !== null
-  const bridge = hole && passes ? { amount: roundUp(hole.deepest * 1.1), days: hole.recovers! - hole.from, from_date: hole.from_date, to_date: hole.recovers_date!, text: `A bridge of ${money(roundUp(hole.deepest * 1.1))} from ${hole.from_date} to ${hole.recovers_date}: ${hole.recovers! - hole.from} days. Agree it before, with the bank, with a large supplier or with the customer that owes you.` } : null
+  const bridge = hole && passes ? bridgeOf(c, hole, sim.reacted) : null
   return {
     blows: events.map((e) => e.row), events: events.map((e) => shown(c, e)), ran_out: broke ?? -1, ran_out_date: broke === null ? '' : dateOf(c.start_day, broke), lasts: broke === null ? -1 : broke - events[0].day, came, came_of,
     hole: hole ?? { from: -1, from_date: '', days: 0, deepest: 0, deepest_day: -1, recovers: null, recovers_date: null, ends_with: sim.cash[H - 1] - sim.drawn[H - 1], text: 'It is never without money.' }, bridge,
@@ -158,7 +173,14 @@ export function playSet(k: Case, state: State, events: Played[], came = 0, came_
     text: sentence(r, k.context, events, broke, names) + (hole ? ' ' + hole.text : ''),
   }
 }
+/** Two significant figures, upwards. */
 const roundUp = (x: number) => { if (!(x > 0)) return 0; const k = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return Math.ceil(x / k) * k }
+/** The bridge of a hole that passes: what is missing on the worst day and a tenth more, from the first day short to the day on which the company has
+ *  money again without it. It counts on costs being cut on the same day as in the story: with money in the account an owner waits longer to cut. */
+function bridgeOf(c: Company, hole: Hole, reacted: number | null): Bridge {
+  const money = moneyIn(c.currency), amount = roundUp(hole.deepest * 1.1), days = hole.recovers! - hole.from
+  return { amount, days, from_date: hole.from_date, to_date: hole.recovers_date!, text: `A bridge of ${money(amount)} from ${hole.from_date} to ${hole.recovers_date}: ${days} days. Agree it before, with the bank, with a large supplier or with the customer that owes you.${reacted !== null && reacted > hole.from ? ` It counts on cutting costs on ${dateOf(c.start_day, reacted)} all the same.` : ''}` }
+}
 
 export function* blowsNeeded(k: Case, base: Base | null): Steps<{ blows: BlowsNeeded; found: Search }> {
   const r = prepare(k.state, { fixedSales: true }), found = yield* pause(search(r, k.rows, { limits: true, triples: true })), plain = prepare(k.state), n = base?.n ?? 0
@@ -169,7 +191,7 @@ export function* blowsNeeded(k: Case, base: Base | null): Steps<{ blows: BlowsNe
     const a = found.alone[b.index]
     if (!a) { alone.push({ blow: b.index, breaks: false, start: 0, ran_out: null, lasts: null, lowest: 0, lowest_day: 0, breaks_at: null, breaks_at_text: null, money: new Float32Array(0) }); continue }
     const m = daily(plain, [a.event], k.state.flat).money, [low, day] = lowest(m)
-    alone.push({ blow: b.index, breaks: a.broke !== null, start: a.event.day, ran_out: a.broke, lasts: a.broke === null ? null : a.broke - a.event.day, lowest: low, lowest_day: day, breaks_at: a.breaks_at, breaks_at_text: found.base.broke === null ? from(b, a.breaks_at, k.company) : null, money: m })
+    alone.push({ blow: b.index, breaks: a.broke !== null, start: a.event.day, ran_out: a.broke, lasts: a.broke === null ? null : a.broke - a.event.day, lowest: low, lowest_day: day, breaks_at: a.breaks_at, breaks_at_text: found.base.broke === null ? from(b, a.breaks_at, k.company, (v) => plain.run([{ ...a.event, [b.dial!]: v }], k.state.flat).broke !== null) : null, money: m })
     yield
   }
   const sets: BreakingSet[] = [], size = k.rows.length
@@ -186,21 +208,24 @@ export function* blowsNeeded(k: Case, base: Base | null): Steps<{ blows: BlowsNe
     pairs.push({ a, b, state: no ? 'impossible' : s !== null ? 'breaks' : one ? 'one-is-enough' : 'gets-through', set: s, lowest: s === null && !one && !no ? found.lowest.get(pairKey(a, b)) ?? null : null })
   }
   const needed = (found.base.broke !== null ? 0 : sets.length ? sets[0].blows.length : 4) as BlowsNeeded['needed'], wanted = k.options.focus
-  const text = ['With normal sales it runs out of cash without any blow.', 'With normal sales, one blow is enough to leave it without cash.', 'With normal sales it takes two blows to leave it without cash.', 'With normal sales it takes three blows to leave it without cash.', 'With normal sales, no set of up to three blows leaves it without cash.'][needed]
-  return { blows: { needed, text, alone, pairs, sets, main: sets.length ? Math.max(0, wanted ? sets.findIndex((s) => s.blows.length === wanted.length && s.blows.every((b) => wanted.includes(k.infos[b].key))) : 0) : null, tested: found.tested }, found }
+  const text = ['With normal sales it runs out of cash without any blow.', 'With normal sales, one blow is enough to leave it without cash.', 'With normal sales it takes two blows to leave it without cash.', 'With normal sales it takes three blows to leave it without cash.', 'With normal sales, we found no set of up to three blows that leaves it without cash.'][needed]
+  const how = `Each blow at the size that one in ten goes over, or the closest to it that has a source, starting on 12 days of the year. Pairs start on 6 days of the year, the second blow 0, 30, 60 or 90 days after the first, in both orders.${needed > 2 ? ' Threes only among the 12 blows that leave least money.' : ''} Other days could give other results.`
+  return { blows: { needed, pairs_out: pairsOut(found, k.rows), how, text, alone, pairs, sets, main: sets.length ? Math.max(0, wanted ? sets.findIndex((s) => s.blows.length === wanted.length && s.blows.every((b) => wanted.includes(k.infos[b].key))) : 0) : null, tested: found.tested }, found }
 }
-function from(b: Row, v: number | null, c: Company): string | null {
+/** From which size it breaks, rounded to the side that breaks and tried again with the figure that is printed. */
+function from(b: Row, v: number | null, c: Company, breaks: (v: number) => boolean): string | null {
   if (v === null || !b.dial) return null
   if (v === 0) return 'at any size'
+  const up = (x: number, step: number) => Math.ceil(x / step - 1e-9) * step, say = (shown_: number, text: string) => breaks(shown_) ? text : null
   switch (b.type) {
-    case 'customer_late': return `from ${Math.ceil(v)} days late`
-    case 'lawsuit': return `from ${moneyIn(c.currency)(v * c.revenue_per_day)}`
-    case 'rates_up': return `from ${(v * 100).toFixed(1)} points more`
-    case 'demand_fall': return `from ${percent(v)} less sales`
-    case 'key_person': return `from ${percent(v)} of sales`
-    case 'credit_cut': return `from ${percent(v)} of the line`
-    case 'input_price': case 'currency': case 'staff_cost': return `from ${percent(v)} dearer`
-    default: return `from ${Math.round(v)} days`
+    case 'customer_late': { const d = Math.ceil(v); return say(d, `from ${d} days late`) }
+    case 'lawsuit': { const m = roundUp(v * c.revenue_per_day); return say(m / c.revenue_per_day, `from ${moneyIn(c.currency)(m)}`) }
+    case 'rates_up': { const d = up(v, 0.001); return say(d, `from ${(d * 100).toFixed(1)} points more`) }
+    case 'demand_fall': { const d = up(v, 0.01); return say(d, `from ${percent(d)} less sales`) }
+    case 'key_person': { const d = up(v, 0.01); return say(d, `from ${percent(d)} of sales`) }
+    case 'credit_cut': { const d = up(v, 0.01); return say(d, `from ${percent(d)} of the line`) }
+    case 'input_price': case 'currency': case 'staff_cost': { const d = up(v, 0.01); return say(d, `from ${percent(d)} dearer`) }
+    default: { const d = Math.ceil(v); return say(d, `from ${d} days`) }
   }
 }
 
@@ -217,21 +242,34 @@ type Words = { money: (x: number) => string; names: (items: PlanItem[]) => strin
 const wordsOf = (c: Company): Words => {
   const money = moneyIn(c.currency)
   return {
-    money, names: (items) => list(items.map((t) => `${SHORT[t.protection] ?? t.name.toLowerCase()}${t.amount ? ` of ${money(t.amount)}` : ''}`)),
+    money, names: (items) => list(items.map((t) => `${SHORT[t.protection] ?? t.name.toLowerCase()}${t.amount ? ` of ${money(t.amount)}${t.protection === 'credit_line' ? ' in all' : ''}` : ''}`)),
     cost: ({ price, kept_apart: k }) => [price > 0 ? `${money(price)} in the first year` : k ? '' : 'nothing', k ? `${money(k.week)} a week kept apart for ${k.weeks} weeks` : ''].filter(Boolean).join(', and '),
   }
 }
 
 export function* planning(k: Case, luck: Luck, base: Base, years: RandomYears, found: Search, main: BreakingSet | null, tick: (done: number, total: number) => void): Steps<Plans> {
   const { offers, cannot } = offersFor(k.company, k.context, accountsOf(k.company, k.context), k.options.ready_within), say = wordsOf(k.company)
-  const w = new Workshop(k.state, offers, luck, k.paths, base), zero = new Uint8Array(offers.length), TOTAL = 100, alone = new Map<string, number>()
-  // 1. the frontier on a sample
+  const w = new Workshop(k.state, offers, luck, k.paths, base), zero = new Uint8Array(offers.length), TOTAL = 100, alone = new Map<string, number>(), counted = new Map<string, Tally>()
+  // A plan on the years that ran out (on 1,500 of them, evenly spread, when there are more): enough to choose with. What is published is counted on all.
+  const every = Array.from(base.ran_out.keys()).filter((p) => base.ran_out[p] >= 0), out_ = every.length <= 1500 ? every : Array.from({ length: 1500 }, (_, i) => every[Math.floor((i + 0.5) * every.length / 1500)]), weight = every.length / Math.max(1, out_.length)
+  const quick = function* (c: Choice): Steps<{ choice: Choice; money: number; score: number }> { let v = 0; if (c.some((x) => x)) yield* tryYears(w, w.build(c), out_, (_i, p, _r, _e, sim) => { if (sim.broke === null && w.relevant(c, w.idsOf(base.events[p])).some((x) => x)) v++ }); return { choice: c, money: w.price(c), score: years.got_through + v * weight } }
+  const count = function* (c: Choice): Steps<Tally> { const key = c.join(), old = counted.get(key); if (old) return old; const t = yield* tally(w, c, years); counted.set(key, t); return t }
+  // 1. the frontier on a sample, then its plans and the ones close to them on every year
   const g = frontier(w, undefined, alone)
   let n = g.next()
-  while (!n.done) { tick(Math.min(45, 45 * n.value / 15000), TOTAL); yield; n = g.next() }
-  let chosen = n.value
+  while (!n.done) { tick(Math.min(40, 40 * n.value / 15000), TOTAL); yield; n = g.next() }
+  // First, every year that ran out with each of them; then, whole, the ones that are left.
+  const list: { choice: Choice; money: number; score: number }[] = []
+  for (const x of [...n.value.best, ...n.value.close]) { list.push(yield* quick(x.choice)); tick(40 + 10 * list.length / (n.value.best.length + n.value.close.length), TOTAL); yield }
+  const step = Math.max(2, 0.0015 * base.n), line = [yield* quick(zero)]      // under fifteen years of every ten thousand, a plan is not worth another step
+  for (const t of list.sort((a, b) => a.money - b.money || b.score - a.score)) {
+    const last = line[line.length - 1]
+    if (t.score < last.score + step) continue
+    line.push(t)
+  }
+  let chosen = line
   if (chosen.length > SHOWN) chosen = chosen.filter((_, i) => i === 0 || i === chosen.length - 1 || Math.floor(i * (SHOWN - 1) / (chosen.length - 1)) !== Math.floor((i - 1) * (SHOWN - 1) / (chosen.length - 1)))
-  // 2. the cheapest with which one blow, or two, are not enough
+  // 2. the cheapest found with which one blow, or two, are not enough
   const known = [...(found.base.broke !== null ? [[]] : []), ...found.alone.filter((a) => a?.broke != null).map((a) => [a!.event]), ...found.pairs.map((p) => p.events)], marks: (Choice | null)[] = []
   for (const size of [1, 2] as const) {
     if (!known.some((s) => s.length <= size)) { marks.push(zero); continue }
@@ -239,112 +277,147 @@ export function* planning(k: Case, luck: Luck, base: Base, years: RandomYears, f
     // Neither mark counts on the bank: three in four credit lines of small firms last a year or less, and the lender keeps the last word.
     const u_ = unbroken(w, size, known.filter((s) => s.length <= size), (i) => !offers[i].levels[0].bank)
     let s = u_.next()
-    while (!s.done) { tick(45 + (size - 1) * 15 + Math.min(14, s.value / 1200), TOTAL); yield; s = u_.next() }
+    while (!s.done) { tick(50 + (size - 1) * 15 + Math.min(14, s.value / 1200), TOTAL); yield; s = u_.next() }
     marks.push(s.value?.choice ?? null)
   }
-  // 3. every plan that is shown, on every year
-  const keys = new Map<string, Choice>([[zero.join(), zero]])
+  // 3. the triangle again with every plan that is shown, whole
+  const keys = new Map<string, Choice>(), plans: (Plan & { key: string })[] = [], before = new Set(pairsOut(found, k.rows).map(([a, b]) => pairKey(a, b)))
   for (const c of [...chosen.map((x) => x.choice), ...marks]) if (c) keys.set(c.join(), c)
-  const plans: (Plan & { key: string })[] = []
   let done = 0
-  for (const [key, choice] of keys) { plans.push(yield* full(k, w, choice, key, years, found)); tick(75 + 25 * ++done / keys.size, TOTAL); yield }
-  plans.sort((a, b) => a.money - b.money || b.got_through - a.got_through)
+  for (const [key, choice] of keys) { plans.push(yield* full(w, yield* count(choice), key, found, before)); tick(80 + 20 * ++done / keys.size, TOTAL); yield }
+  plans.sort((a, b) => a.money - b.money || a.got_through - b.got_through)
+  const steps_ = new Set(chosen.map((x) => x.choice.join()))
   let most = -1
-  for (const p of plans) { p.on_frontier = p.got_through > most; most = Math.max(most, p.got_through) }
-  const mark = marks.map((c) => c?.join() ?? null), keep = plans.filter((p) => p.on_frontier || mark.includes(p.key)), where = (m: string | null) => m === null ? null : keep.findIndex((p) => p.key === m)
-  const back_at = new Int8Array(base.n).fill(-1)
-  for (let i = keep.length - 1; i >= 0; i--) for (let p = 0; p < base.n; p++) if (keep[i].through[p]) back_at[p] = i
-  const protections = PROTECTIONS.map((e): ProtectionInfo => {
-    const i = offers.findIndex((o) => o.entry === e), o = offers[i], no = cannot.find((c) => c.id === e.id)
-    const levels = o?.levels.map((l, j) => ({ name: l.name, what: l.what, price: l.price, price_next: l.price_next, ready_in: l.ready_in, got_through_alone: alone.get(`${i},${j + 1}`) ?? years.got_through })) ?? []
-    const used = keep.some((p) => p.items.some((t) => t.protection === e.id)), helps = levels.some((l) => l.got_through_alone > years.got_through + base.n * 0.0005)
-    const verdict = no ? 'cannot-be-used' : used ? 'in-a-plan' : e.beyond ? 'beyond-a-year' : helps ? 'helps-less' : 'does-not-help'
-    return {
+  for (const p of plans) { p.on_frontier = steps_.has(p.key) && p.got_through > most; if (p.on_frontier) most = p.got_through }
+  // A mark is only a mark when the whole search of that plan says the same.
+  const where = (c: Choice | null, size: number) => { const i = c ? plans.findIndex((p) => p.key === c.join()) : -1; return i >= 0 && plans[i].needed > size ? i : null }
+  const slider = plans.flatMap((p, i) => p.on_frontier ? [i] : []), back_at = new Int8Array(base.n).fill(-1)
+  for (const i of slider.slice().reverse()) for (let p = 0; p < base.n; p++) if (plans[i].through[p]) back_at[p] = i
+  // 4. each protection on its own
+  const protections: ProtectionInfo[] = [], enough = base.n * 0.0005
+  for (const e of PROTECTIONS) {
+    const i = offers.findIndex((o) => o.entry === e), o = offers[i], no = cannot.find((c) => c.id === e.id), used = plans.some((p) => p.items.some((t) => t.protection === e.id))
+    // The best level is run on every year that ran out, and whole when it is close to the limit; the others keep the estimate of the sample. All say so.
+    let exact = -1, score = 0
+    if (o && !used) { let best = 0; o.levels.forEach((_, j) => { if ((alone.get(`${i},${j + 1}`) ?? 0) > (alone.get(`${i},${best + 1}`) ?? 0)) best = j }); exact = best; score = (yield* quick(zero.with(i, best + 1))).score; if (score > years.got_through && score < years.got_through + 6 * enough) score = (yield* count(zero.with(i, best + 1))).credited }
+    const levels = o?.levels.map((l, j) => { const t = counted.get(zero.with(i, j + 1).join()); return { name: l.name, what: l.what, price: l.price, price_next: l.price_next, ready_in: l.ready_in, got_through_alone: t?.credited ?? (j === exact ? score : alone.get(`${i},${j + 1}`)) ?? years.got_through, estimated: !t } }) ?? []
+    const helps = levels.some((l, j) => (j === exact || !l.estimated) && l.got_through_alone > years.got_through + enough), verdict = no ? 'cannot-be-used' : used ? 'in-a-plan' : e.beyond ? 'beyond-a-year' : helps ? 'helps-less' : 'does-not-help'
+    protections.push({
       id: e.id, name: e.name, plain: e.plain, levels, verdict,
       reason: no ? no.reason : used ? 'It is part of one of the plans.' : e.beyond ? `It does not show in twelve months. ${e.beyond}` : helps ? 'It helps. For the same money, others help more in this year.' : 'It changes nothing in these twelve months, once its price is paid.',
       monday: e.monday, talk_to: e.talk_to, limit: e.limits[0] ?? '', limits: e.limits, waits: e.waits, confidence: e.confidence, proxy: e.proxy, assumptions: e.assumptions, sources: e.sources,
-    }
-  })
-  const no_single = where(mark[0]), no_pair = where(mark[1]), top = keep.filter((p) => p.on_frontier).at(-1)!
-  const text = [
-    keep.length > 1 && top.of_100 === keep[0].of_100 ? `It already gets through ${top.of_100} of 100 years: no plan of the list changes that number.`
-      : keep.length > 1 && top.got_through > keep[0].got_through ? `With ${say.cost(top)}, it gets through ${top.of_100} of 100 years instead of ${keep[0].of_100}.${top.back_with_debt ? ` In ${top.back_with_debt.toLocaleString('en-US')} of the ${top.back.toLocaleString('en-US')} years that come back it ends owing ${say.money(top.owes_after)} on average.` : ''}` : 'No protection of the list gets more years through, once its price is paid.',
-    no_pair === 0 ? 'As it is today it gets through any two of these blows.' : no_pair !== null ? `The least money with which it gets through any two of these blows, without a new credit line: ${say.names(keep[no_pair].items)}. ${upper(say.cost(keep[no_pair]))}.` : 'We did not find a plan that gets it through any two of these blows without a new credit line.',
-  ].join(' ')
-  return { plans: keep.map(({ key: _, ...p }) => p), no_single, no_pair, first_step: firstStep(k, keep, no_pair, say), for_main: forMain(k, w, main, say), back_at, protections, text }
+    })
+    yield
+  }
+  const no_single = where(marks[0], 1), no_pair = where(marks[1], 2), top = plans[slider[slider.length - 1]], zero_ = plans[slider[0]], fewest = plans.reduce((a, b) => b.pairs_left.length < a.pairs_left.length ? b : a)
+  const gap = zero_.needed === 0 && averageYear(k).repair !== null, text = [
+    gap ? `Nothing of this list closes the gap of the month${slider.length > 1 ? `: with ${say.cost(top)}, it gets through ${top.of_100} of 100 years instead of ${zero_.of_100}. It buys time` : ''}.`
+      : slider.length > 1 && top.of_100 === zero_.of_100 ? `It already gets through ${top.of_100} of 100 years: no plan of the list changes that number.`
+      : slider.length > 1 ? `With ${say.cost(top)}, it gets through ${top.of_100} of 100 years instead of ${zero_.of_100}.${owing(top, say)}` : 'No protection of the list gets more years through, once its price is paid.',
+    gap ? '' : no_pair !== null && no_pair === slider[0] ? 'As it is today it gets through any two of these blows, in every pair we tried.' : no_pair !== null ? `The least money we found with which it gets through any two of these blows, without a new credit line: ${say.names(plans[no_pair].items)}. ${upper(say.cost(plans[no_pair]))}.`
+      : `We did not find a plan that gets it through any two of these blows without a new credit line.${fewest.pairs_left.length < zero_.pairs_left.length ? ` The closest leaves ${fewest.pairs_left.length} of the ${zero_.pairs_left.length} pairs that end without cash today.` : ''}`,
+  ].filter(Boolean).join(' ')
+  return { plans: plans.map(({ key: _, ...p }) => p), slider, no_single, no_pair, first_step: gap ? null : firstStep(k, plans, slider, no_pair, main, w, say), for_main: forMain(k, w, main, say), back_at, protections, text }
 }
+const owing = (p: Plan, say: Words) => p.back_with_debt ? ` ${p.back_with_debt.toLocaleString('en-US')} of the ${p.back.toLocaleString('en-US')} years that come back end owing the bank, ${say.money(p.owes_after)} on average.` : ''
 
-/** Where to start: the knee of the curve. Going up the slider, a step is worth taking while each pair it closes costs less than the average pair of
- *  the whole solution. A blow that is enough on its own is worth all the pairs it is in. */
-function firstStep(k: Case, plans: Plan[], no_pair: number | null, say: Words): Plans['first_step'] {
-  const live = k.rows.filter(active).length, open_ = (p: Plan) => { const s = p.singles_left.length; return p.pairs_left.length + s * (live - s) + s * (s - 1) / 2 }, zero = plans[0]
-  if (zero.needed === 0 || zero.needed > 2) return null
-  const whole = plans[no_pair ?? plans.length - 1], closed = open_(zero) - open_(whole)
+/** A set of blows with a plan in place. */
+const withPlan_ = (w: Workshop, c: Choice, set: BreakingSet) => { const s = w.build(c), r = prepare(s); return daily(r, set.events.map((e) => played(s.rows, e.blow, e.day)), s.flat) }
+
+/** Where to start: the knee of the curve. Going up the slider, a step is worth taking while each pair of the triangle it closes costs less than the
+ *  average pair of the whole solution. Then, if a plan of the slider gets through the story on the screen, the first step has to be one that does. */
+function firstStep(k: Case, plans: Plan[], slider: number[], no_pair: number | null, main: BreakingSet | null, w: Workshop, say: Words): Plans['first_step'] {
+  const zero = plans[slider[0]], steps_ = slider.map((i) => plans[i])
+  if (zero.needed > 2) return null
+  const whole = no_pair !== null ? plans[no_pair] : steps_[steps_.length - 1], closed = zero.pairs_left.length - whole.pairs_left.length
   if (closed <= 0) return null
   const each = Math.max(1, whole.money) / closed
   let at = 0
-  plans.forEach((p, i) => { const less = open_(plans[at]) - open_(p); if (i && p.on_frontier && less > 0 && (p.money - plans[at].money) / less <= each) at = i })
-  if (!at) return null
-  const p = plans[at], line = p.items.find((t) => t.protection === 'credit_line'), is = (v: number) => v === 1 ? 'is' : 'are', before = zero.singles_left.length, after = p.singles_left.length, left = p.pairs_left.length
+  steps_.forEach((p, i) => { const less = steps_[at].pairs_left.length - p.pairs_left.length; if (i && less > 0 && (p.money - steps_[at].money) / less <= each) at = i })
+  // Who sees the bank cancel the line in the story is not told to start by asking the bank.
+  const cancelled = main?.blows.some((b) => k.rows[b].type === 'credit_cut') ?? false, leans = (p: Plan) => p.items.some((t) => t.protection === 'credit_line')
+  const choiceOf = (p: Plan) => { const c = new Uint8Array(w.offers.length); for (const t of p.items) c[w.offers.findIndex((o) => o.entry.id === t.protection)] = t.level; return c }
+  if (main) { const next = steps_.findIndex((p, i) => i > 0 && i >= at && !(cancelled && leans(p)) && withPlan_(w, choiceOf(p), main).sim.broke === null); if (next > 0) at = next }
+  // a step that closes little is not a place to start: the remedy of the story (for_main) is
+  if (!at || (zero.pairs_left.length - steps_[at].pairs_left.length < zero.pairs_left.length / 4 && steps_[at].singles_left.length >= zero.singles_left.length && steps_[at].needed <= zero.needed)) return null
+  const p = steps_[at], line = p.items.some((t) => t.protection === 'credit_line'), is = (v: number) => v === 1 ? 'is' : 'are', before = zero.singles_left.length, after = p.singles_left.length
   const text = [
     `Where to start: ${say.names(p.items)}. ${upper(say.cost(p))}.`,
-    before ? `Today ${word(before)} blow${before === 1 ? '' : 's'} ${is(before)} enough to leave it without cash; with this, ${after ? `${word(after)} still ${is(after)}` : 'none is'}. ${left ? `${upper(word(left))} pair${left === 1 ? '' : 's'} of blows still ${left === 1 ? 'does' : 'do'}.` : 'No pair of blows does either.'}`
-      : `The pairs of blows that leave it without cash go from ${zero.pairs_left.length} to ${left}.`,
-    line ? `Many banks would offer less, most ask the owners to sign for it, and they can cut it. In ${p.back_with_debt.toLocaleString('en-US')} of the ${p.back.toLocaleString('en-US')} years that come back it ends owing ${say.money(p.owes_after)} on average.` : '',
+    zero.needed === 0 ? `Today it runs out of cash without any blow; with this, ${p.needed === 0 ? 'it still does' : 'it does not'}.` : before ? `Today ${word(before)} blow${before === 1 ? '' : 's'} ${is(before)} enough to leave it without cash; with this, ${after ? `${word(after)} still ${is(after)}` : 'none is'}.` : '',
+    `The pairs of blows that leave it without cash go from ${zero.pairs_left.length} to ${p.pairs_left.length}.`,
+    line ? `Many banks would offer less, most ask the owners to sign for it, and they can cut it.${owing(p, say)}` : '',
   ].filter(Boolean).join(' ')
-  return { plan: at, pairs_before: zero.pairs_left.length, pairs_after: left, singles_before: before, singles_after: after, text }
+  return { plan: slider[at], pairs_before: zero.pairs_left.length, pairs_after: p.pairs_left.length, singles_before: before, singles_after: after, text }
 }
 
-/** The cheapest plan of one or two protections that gets through the year of the set on the screen. It does not count on the bank either. */
+/** The cheapest plan of one or two protections with which the year of the set on the screen never goes without money, not one day. It does not count on the bank either. */
 function forMain(k: Case, w: Workshop, set: BreakingSet | null, say: Words): Plans['for_main'] {
   if (!set) return null
   const zero = new Uint8Array(w.offers.length), ids = new Set(set.blows.map((b) => k.rows[b].id)), levels = w.offers.flatMap((o, i) => o.levels[0].bank || (o.answers && ![...o.answers].some((id) => ids.has(id))) ? [] : o.levels.map((_, j) => zero.with(i, j + 1)))
-  const low = (c: Choice): number | null => { const s = w.build(c), { sim, money: m } = daily(prepare(s), set.events.map((e) => played(s.rows, e.blow, e.day)), s.flat); return sim.broke === null ? Math.min(...m) : null }
+  const low = (c: Choice): number | null => { const { sim, money: m } = withPlan_(w, c, set); return sim.broke === null && sim.min_room >= 0 ? Math.min(...m) : null }
   let best: { choice: Choice; money: number; low: number } | null = null
   const look = (c: Choice) => { const p = w.price(c); if (best && p >= best.money) return; const v = low(c); if (v !== null) best = { choice: c, money: p, low: v } }
   for (const c of levels) look(c)
-  for (let i = 0; i < levels.length; i++) for (let j = i + 1; j < levels.length; j++) { const a = levels[i].findIndex((v) => v), b = levels[j].findIndex((v) => v); if (a !== b) look(levels[i].with(b, levels[j][b])) }
-  if (!best) return null
-  const found = best as { choice: Choice; money: number; low: number }, items = [...found.choice].flatMap((v, i) => v ? [itemOf(w, i, v)] : []), p = { items, price: w.cost(found.choice), price_next: w.next(found.choice), kept_apart: keptOf(w, found.choice), money: found.money, lowest: found.low }
-  return { ...p, text: `What gets it through this year for the least money: ${say.names(items)}. ${upper(say.cost(p))}.` }
+  for (let i = 0; i < levels.length; i++) for (let j = i + 1; j < levels.length; j++) { const a = levels[i].findIndex((v) => v > 0), b = levels[j].findIndex((v) => v > 0); if (a !== b) look(levels[i].with(b, levels[j][b])) }
+  if (!best) {
+    // Nothing closes the whole hole: what leaves the smallest one, and the bridge that is still needed.
+    if (set.hole.recovers === null && set.hole.days === 0) return null
+    let small: { choice: Choice; money: number; set: BreakingSet } | null = null
+    for (const c of levels) { const s = playSet(k, w.build(c), set.events.map((e) => played(w.build(c).rows, e.blow, e.day))); if (s.ran_out >= 0 && s.bridge && (!small || s.hole.deepest < small.set.hole.deepest * 0.98 || (s.hole.deepest <= small.set.hole.deepest * 1.02 && w.price(c) < small.money))) small = { choice: c, money: w.price(c), set: s } }
+    if (!small || small.set.hole.deepest > set.hole.deepest * 0.7) return null
+    const left = small as { choice: Choice; money: number; set: BreakingSet }, items = [...left.choice].flatMap((v, i) => v ? [itemOf(w, i, v)] : []), p = { items, price: w.cost(left.choice), price_next: w.next(left.choice), kept_apart: keptOf(w, left.choice), money: left.money, lowest: 0, bridge: left.set.bridge }
+    return { ...p, text: `Nothing of the list closes this hole on its own. ${upper(say.names(items))} makes it smaller: from ${say.money(set.hole.deepest)} to ${say.money(left.set.hole.deepest)}. ${upper(say.cost(p))}. The rest needs a bridge of ${say.money(left.set.bridge!.amount)} from ${left.set.bridge!.from_date} to ${left.set.bridge!.to_date}.` }
+  }
+  const found = best as { choice: Choice; money: number; low: number }, items = [...found.choice].flatMap((v, i) => v ? [itemOf(w, i, v)] : []), p = { items, price: w.cost(found.choice), price_next: w.next(found.choice), kept_apart: keptOf(w, found.choice), money: found.money, lowest: found.low, bridge: null }
+  return { ...p, text: `The least money we found with which this year never goes without cash: ${say.names(items)}. ${upper(say.cost(p))}.` }
 }
 
-function* full(k: Case, w: Workshop, choice: Choice, key: string, years: RandomYears, found: Search): Steps<Plan & { key: string }> {
-  const n = w.years.n, state = w.build(choice), nothing = choice.every((v) => !v), base = w.years, through = Uint8Array.from(base.ran_out, (v) => v < 0 ? 1 : 0), items = [...choice].flatMap((v, i) => v ? [itemOf(w, i, v)] : [])
-  const changed: number[] = [], rows: Float32Array[] = [], when: number[] = [], line = items.some((t) => t.protection === 'credit_line')
-  let got = years.got_through, back = 0, lost = 0, owes = 0, debt = 0
-  if (!nothing) {
-    const slack = w.slack(choice, state), later = w.later(state), redraw = w.redraws(state), draw = redraw ? createDraw(state.rows, w.luck) : null, look: number[] = []
-    for (let p = 0; p < n; p++) if (base.ran_out[p] >= 0 || base.room[p] < slack || (later && base.cut[p])) look.push(p)
+/** One plan on every year. */
+interface Tally { choice: Choice; money: number; got_through: number; credited: number; back: number; lost: number; back_with_debt: number; owes_after: number; through: Uint8Array; changed: Int32Array; changed_money: Float32Array; changed_ran_out: Int16Array }
+function* tally(w: Workshop, choice: Choice, years: RandomYears): Steps<Tally> {
+  const n = w.years.n, state = w.build(choice), base = w.years, through = Uint8Array.from(base.ran_out, (v) => v < 0 ? 1 : 0), changed: number[] = [], rows: Float32Array[] = [], when: number[] = []
+  let got = years.got_through, credited = got, back = 0, lost = 0, owes = 0, debt = 0
+  if (choice.some((v) => v)) {
+    const slack = w.slack(choice, state), later = w.later(state), redraw = w.redraws(state), draw = redraw ? createDraw(state.rows, w.luck) : null, look: number[] = [], new_line = state.company.line.limit > w.base.company.line.limit
+    for (let p = 0; p < n; p++) if (base.ran_out[p] >= 0 || base.room[p] < slack + base.fire[p] || (later && base.cut[p])) look.push(p)
     // Drawn again with other chances, a year can hold a blow on another day: those years are run too.
     else if (draw && moved(draw(p, w.paths.slump(w.salesOf(p)), w.paths.crisisDay(p)), base.events[p] ?? [])) look.push(p)
     const parts = new Map<string, State>()
     yield* tryYears(w, state, look, (_i, p, run, events, sim) => {
-      const was = base.ran_out[p] < 0, own = was || sim.broke !== null ? choice : w.relevant(choice, w.idsOf(base.events[p]))
-      let now = sim.broke === null
-      const owed = sim.broke === null ? sim.drawn[H - 1] : 0
-      const m = new Float32Array(POINTS)
-      if (was !== now) { const s = run.settle(events, w.salesOf(p), sim); run.money(events, w.salesOf(p), s.sim, m, 0, STEP, s.back) }
-      const day = sim.broke ?? -1
-      if (own !== choice) {                              // the parts that have nothing to do with this year must not be what saves it
-        const id = own.join(), s = parts.get(id) ?? w.build(own)
-        parts.set(id, s)
-        for (const _ of tryYears(w, s, [p], (_j, _p, _r, _e, only) => { now = own.some((v) => v > 0) && only.broke === null })) { /* one year */ }
+      const was = base.ran_out[p] < 0, now = sim.broke === null, day = sim.broke ?? -1
+      // The parts that have nothing to do with this year must not be what saves it: they do not count for the search.
+      let fair = now
+      if (!was && now) {
+        const own = w.relevant(choice, w.idsOf(base.events[p]))
+        if (own !== choice) {
+          const id = own.join(), s = parts.get(id) ?? w.build(own)
+          parts.set(id, s)
+          for (const _ of tryYears(w, s, [p], (_j, _p, _r, _e, only) => { fair = own.some((v) => v > 0) && only.broke === null })) { /* one year */ }
+        }
       }
+      credited += (fair ? 1 : 0) - (was ? 1 : 0)
+      if (day === base.ran_out[p]) return
+      const m = new Float32Array(POINTS), s = run.settle(events, w.salesOf(p), sim)
+      run.money(events, w.salesOf(p), s.sim, m, 0, STEP, s.back)
+      changed.push(p); rows.push(m); when.push(day)
       if (was === now) return
       through[p] = now ? 1 : 0; got += now ? 1 : -1
-      if (now) { back++; if (line && owed > 1e-6) { debt++; owes += owed } } else lost++
-      changed.push(p); rows.push(m); when.push(day)
+      if (now) { back++; if (new_line && s.sim.drawn[H - 1] > 1e-6) { debt++; owes += s.sim.drawn[H - 1] } } else lost++
     })
   }
-  const s = nothing ? found : yield* pause(search(prepare(state, { fixedSales: true }), state.rows, { first: true, skip: skipOver(state), triples: true }))
-  const singles = s.base.broke !== null ? [] : s.alone.filter((a) => a?.broke != null).map((a) => a!.row), pairs = s.pairs.map((p): [number, number] => [Math.min(...p.rows), Math.max(...p.rows)])
   const arrays = new Float32Array(rows.length * POINTS)
   rows.forEach((m, i) => arrays.set(m, i * POINTS))
+  return { choice, money: w.price(choice), got_through: got, credited, back, lost, back_with_debt: debt, owes_after: debt ? owes / debt : 0, through, changed: Int32Array.from(changed), changed_money: arrays, changed_ran_out: Int16Array.from(when) }
+}
+/** The plan as the page shows it: its counts and its triangle, searched whole. */
+function* full(w: Workshop, t: Tally, key: string, found: Search, before: Set<number>): Steps<Plan & { key: string }> {
+  const { choice, ...counts } = t, state = w.build(choice), nothing = choice.every((v) => !v), items = [...choice].flatMap((v, i) => v ? [itemOf(w, i, v)] : [])
+  const s = nothing ? found : yield* pause(search(prepare(state, { fixedSales: true }), state.rows, { first: true, triples: true, skipThree: skipOver(state) }))
+  const singles = s.base.broke !== null ? [] : s.alone.filter((a) => a?.broke != null).map((a) => a!.row), pairs = pairsOut(s, state.rows)
   return {
-    key, items, money: w.price(choice), price: w.cost(choice), price_next: w.next(choice), kept_apart: keptOf(w, choice), on_frontier: false, got_through: got, of_100: hundred(got, n), back, lost, back_with_debt: debt, owes_after: debt ? owes / debt : 0,
-    through, changed: Int32Array.from(changed), changed_money: arrays, changed_ran_out: Int16Array.from(when),
-    needed: s.base.broke !== null ? 0 : singles.length ? 1 : pairs.length ? 2 : s.triples.length ? 3 : 4, singles_left: singles, pairs_left: pairs, ready_in: [...choice].reduce((d, v, i) => v ? Math.max(d, w.offers[i].levels[v - 1].ready_in) : d, 0),
+    key, items, ...counts, price: w.cost(choice), price_next: w.next(choice), kept_apart: keptOf(w, choice), on_frontier: false, of_100: hundred(t.got_through, w.years.n),
+    needed: s.base.broke !== null ? 0 : singles.length ? 1 : s.pairs.length ? 2 : s.triples.length ? 3 : 4, singles_left: singles, pairs_left: pairs, pairs_new: pairs.filter(([a, b]) => !before.has(pairKey(a, b))),
+    ready_in: [...choice].reduce((d, v, i) => v ? Math.max(d, w.offers[i].levels[v - 1].ready_in) : d, 0),
   }
 }
 const moved = (a: Played[], b: Played[]) => a.length !== b.length || a.some((e, i) => e.row !== b[i].row || e.day !== b[i].day)
@@ -432,7 +505,7 @@ export function runNow(company: Company, context: Context = {}, options: Options
 
 function withPlan(k: Case, plan?: { protection: string; level: number }[]): State {
   if (!plan?.length) return k.state
-  const { offers } = offersFor(k.company, k.context, accountsOf(k.company, k.context)), none = new Float32Array(0), w = new Workshop(k.state, offers, { first: new Float64Array(0), count: k.rows.length, years: 0, seed: k.settings.seed }, k.paths, { n: 0, ran_out: new Int16Array(0), room: none, cut: new Uint8Array(0), fell: new Uint8Array(0), events: [] })
+  const { offers } = offersFor(k.company, k.context, accountsOf(k.company, k.context)), none = new Float32Array(0), w = new Workshop(k.state, offers, { first: new Float64Array(0), count: k.rows.length, years: 0, seed: k.settings.seed }, k.paths, { n: 0, ran_out: new Int16Array(0), room: none, cut: new Uint8Array(0), fire: none, fell: new Uint8Array(0), events: [] })
   const c = new Uint8Array(offers.length)
   for (const p of plan) { const i = offers.findIndex((o) => o.entry.id === p.protection); if (i < 0 || !offers[i].levels[p.level - 1]) throw new RangeError('That protection or level does not apply to this company'); c[i] = p.level }
   return w.build(c)

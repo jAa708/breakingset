@@ -14,7 +14,7 @@ interface Spec {
   tab: string; line_under: string; lesson: string; shows: string; focus?: string[]; chosen: string[]
 }
 const SPECS: Spec[] = JSON.parse(readFileSync('core/tools/examples_spec.json', 'utf8'))
-const index: any[] = []
+const index: any[] = [], books: { name: string; a: ReturnType<typeof accountsOf> }[] = []
 for (const e of SPECS) {
   const s = S[e.sector], sh = { inputs: s.inputs.typical, payroll: s.payroll.typical, owner: s.owner.typical, rent: s.rent.typical, other: s.other.typical, other_variable: s.other_variable_part.typical, ...e.shares }
   const rev = nice(e.sales_year / 365), m = rev * 30.4375
@@ -36,7 +36,24 @@ for (const e of SPECS) {
   index.push({ file: `${e.file}.json`, name: e.name, tab: e.tab, line: e.line_under, place: e.place, people: e.people })
   // Does this profit match these accounts? Every example has to answer it.
   const done = complete(company as any, out.context), a = accountsOf(done.company, done.context), pct = (v: number) => (v / a.sales * 100).toFixed(1) + '%', n = Math.round
+  books.push({ name: `${e.name} (${e.currency})`, a })
   console.log(e.file.padEnd(11), `sales ${n(a.sales)} ${e.currency} | profit before tax ${n(a.profit)} ${pct(a.profit)} | tax ${n(a.tax)} | machines ${n(a.equipment)} | owner takes ${n(a.owner)} | loans ${n(a.loan_payments)} | stays ${n(a.left)} | wages per person ${n(a.wages / Math.max(1, e.people - 1))} | cash ${company.cash} = ${a.cash_days.toFixed(0)} days of bills`)
 }
-writeFileSync('data/examples/README.md', `# The six examples\n\nInvented companies. No figure belongs to a real one. Written by \`core/tools/build_examples.ts\`; \`about.chosen\` in each file says which figures are not the typical ones of its sector.\n\n| File | Company | What it teaches |\n|---|---|---|\n${SPECS.map((e) => `| \`${e.file}.json\` | ${e.name}: ${e.line_under}. ${e.place} | ${e.shows} ${e.lesson.split('. ')[0].replace(/\.$/, '')}. |`).join('\n')}\n`)
+const whole = (v: number) => Math.round(v / 1000).toLocaleString('en-US')
+writeFileSync('data/examples/README.md', `# The six examples
+
+Invented companies. No figure belongs to a real one. Written by \`core/tools/build_examples.ts\`; \`about.chosen\` in each file says which figures are not the typical ones of its sector.
+
+| File | Company | What it teaches |
+|---|---|---|
+${SPECS.map((e) => `| \`${e.file}.json\` | ${e.name}: ${e.line_under}. ${e.place} | ${e.shows} |`).join('\n')}
+
+## Does this profit match these accounts?
+
+A normal year of each one, in thousands of its currency. Profit is before tax, and after what the owners take. Tax is the top rate of the country on that profit; machines are what the sector wears out in a year.
+
+| Company | Sales | Purchases | Wages | Other costs | Owners | Interest | Machines | Profit | Tax | Stays in the company | Cash, in days of bills |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+${books.map(({ name, a }) => `| ${name} | ${[a.sales, a.purchases, a.wages, a.other_costs, a.owner, a.interest, a.equipment, a.profit, a.tax, a.left].map(whole).join(' | ')} | ${Math.round(a.cash_days)} |`).join('\n')}
+`)
 writeFileSync('data/examples/index.json', JSON.stringify({ note: 'Six invented companies, in the order of the tabs. The first one is on the first screen.', examples: index }, null, 1) + '\n')

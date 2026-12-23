@@ -1,5 +1,5 @@
 """Sends six companies with the real blows and six protections through the independent Python engine (engine-check) and compares `reverse` and `protect`
-with the TypeScript engine. python -X utf8 core/tests/cross_check.py FILE  (FILE: written by core/tools/cross_export.ts). Exit code 0 = they agree."""
+with the TypeScript engine, and then years of the six examples as core ran them, day by day. python -X utf8 core/tests/cross_check.py FILE  (FILE: written by core/tools/cross_export.ts). Exit code 0 = they agree."""
 import copy, json, os, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "engine-check")); sys.dont_write_bytecode = True
@@ -54,7 +54,8 @@ def groups_differ(co, mine, theirs):
 
 
 wrong = 0; worst = 0.0; ties = 0; t0 = time.time()
-for case in json.load(open(sys.argv[1], encoding="utf8")):
+data = json.load(open(sys.argv[1], encoding="utf8"))
+for case in data["companies"]:
     co, ctx, lib = case["company"], case["context"], case["library"]
     r, ts, bad = reverse(co, ctx, lib), case["reverse"], []
     if not close(r["without_blows"]["min_room"], ts["baseline"]["min_room"]) or r["without_blows"]["broke"] != ts["baseline"]["broke"]: bad.append("baseline")
@@ -75,5 +76,15 @@ for case in json.load(open(sys.argv[1], encoding="utf8")):
         best = max(m["survival"] for m in mine if m["cost"] <= plan["cost"] + 1e-9); worst = max(worst, abs(best - plan["survival"]))
     wrong += len(bad)
     print(f"{co['name']}: {len(ts['alone'])} blows, {len(ts['pairs'])} pairs, {len(ts['triples'])} triples, {len(case['protect']['frontier'])} plans · {'agree' if not bad else 'DIFFERENT: ' + '; '.join(bad[:6])}", flush=True)
+far = 0.0
+for y in data["years"]:                                            # each year exactly as core sent it to its engine
+    r = simulate(y["company"], y["events"], y["sales_path"], 365, {"keep_going": True}); bad = []
+    for k in ("broke", "reacted", "recovered"):
+        if r[k] != y[k]: bad.append(f"{k} {r[k]} / {y[k]}")
+    for k in ("cash", "drawn"):
+        d = max(abs(a - b) / max(1.0, abs(a), abs(b)) for a, b in zip(r[k], y[k], strict=True)); far = max(far, d)
+        if d > 1e-6: bad.append(f"{k} {d:.2e}")
+    if bad: wrong += 1; print("DIFFERENT", y["name"], *bad)
+print(f"{len(data['years'])} years of the examples as core ran them, {sum(y['broke'] is not None for y in data['years'])} of them out of cash: largest relative gap of a daily balance {far:.1e}")
 print(f"{'All agree' if not wrong else str(wrong) + ' differences'}. {ties} ties between start days, run again and equal. Largest gap between the two searches for the same money: {worst * 100:.1f} points of years. {time.time() - t0:.0f} s")
 sys.exit(1 if wrong else 0)

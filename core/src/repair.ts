@@ -7,7 +7,7 @@ import { moneyIn, percent, round3 } from './format.ts'
 
 /** `run`: three years with today's sales and no blow, for a changed company. */
 export function repairOf(c: Company, a: Accounts, ran_out: number | null, run: (c: Company, equipment?: number) => Simulation): Repair | null {
-  const money = moneyIn(c.currency), sim = run(c), end = 1094
+  const money = moneyIn(c.currency), sim = run(c)
   if (a.left >= 0 && sim.broke === null) return null
   // what is missing every month: what goes out above what comes in, in a normal year
   const gap = round3(Math.max(-a.left, 0) / 12), enough = (k: Company) => run(k).broke === null, year = a.sales, out: Repair['remedies'] = []
@@ -36,9 +36,8 @@ export function repairOf(c: Company, a: Accounts, ran_out: number | null, run: (
   const up = gap * 12 / year, dearer: Company = { ...c, revenue_per_day: c.revenue_per_day * (1 + up), suppliers: c.suppliers.map((s) => ({ ...s, cost_rate: s.cost_rate / (1 + up) })), other_variable_rate: c.other_variable_rate / (1 + up) }
   out.push({ id: 'prices', name: 'Prices', amount: up, unit: 'percent', enough: enough(dearer), text: `Prices ${percent(up)} higher, if you sell the same.` })
   // 4. the largest fixed cost
-  const costs = [['The rent', c.rent_month, 'rent_month'], ['Wages', c.payroll_month, 'payroll_month'], ['The other fixed costs', c.other_fixed_month, 'other_fixed_month']] as const, big = [...costs].sort((x, y) => y[1] - x[1])[0]
-  if (big[1] > 0) out.push({ id: 'dearest_cost', name: 'Your largest fixed cost', amount: Math.min(gap, big[1]), unit: 'money a month', enough: gap < big[1] && enough({ ...c, [big[2]]: big[1] - gap }), text: gap < big[1] ? `${big[0]} ${money(gap)} a month lower: ${percent(gap / big[1])} of the ${money(big[1])} you pay.` : `${big[0]} at zero would not close it: ${money(big[1])} a month, and ${money(gap)} is missing.` })
-  void end
+  const costs = [['The rent', c.rent_month, 'rent_month'], ['Wages', c.payroll_month, 'payroll_month'], ['The other fixed costs', c.other_fixed_month, 'other_fixed_month']] as const, big = costs.filter((x) => x[2] !== 'payroll_month' || c.can_cut.payroll > 0).sort((x, y) => y[1] - x[1])[0]      // wages only when the owner says that they can be cut
+  if (big[1] > 0) out.push({ id: 'dearest_cost', name: 'Your largest fixed cost', amount: Math.min(gap, big[1]), unit: 'money a month', enough: gap < big[1] && enough({ ...c, [big[2]]: big[1] - gap }), text: gap < big[1] ? `${big[0]} ${money(gap)} a month lower: ${percent(gap / big[1])} of the ${money(big[1])} you pay.${gap > 0.4 * big[1] ? ' Too much for one cost alone: spread it.' : ''}` : `${big[0]} at zero would not close it: ${money(big[1])} a month, and ${money(gap)} is missing.` })
   return {
     gap_month: gap, text: `In a normal month, ${money(gap)} more goes out than comes in.`, remedies: out,
     urgent: ran_out !== null ? 'Speak to your accountant this week: in many countries the directors of a company that is about to stop paying have duties, and dates to meet.' : null,

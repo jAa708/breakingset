@@ -10,6 +10,10 @@
 //   A7  Plan.kept_apart (own savings) in the place of sets_apart. The slider goes by `money` = price + what is kept apart in the first year.
 //   A8  Plan.back_with_debt. A9 ProtectionInfo.limit.   A10 verdict `beyond-a-year`.   A11 average.repair.   A12 `range` (new progress message),
 //       why.behind. A13 settings.crisis_note.           A15 proposals are cut inside core.   Pairs that cannot happen: state `impossible`.
+// Added after the blind review (REVIEW.md):
+//   Plans.slider: the steps, by position in `plans`; the marks (no_single, no_pair) are apart. BlowsNeeded.pairs_out, Plan.pairs_left and pairs_new: one
+//   count of pairs, the cells of the triangle that end without cash. BlowsNeeded.how: what was tried. Plan.credited. Level `estimated`.
+//   average.hole and .bridge: a company that earns money over the year but runs short before its season. first_step can be null; for_main.bridge.
 
 import type { Company, EventType } from '../../engine/src/types.ts'
 export type { Company, EventType }
@@ -178,7 +182,9 @@ export interface AverageYear {
   lowest: number; lowest_day: number                  // of money left
   yearly_result: number        // cash at the end of the year, minus debt drawn, against the start
   accounts: Accounts
-  repair: Repair | null        // A11. Only for a company that runs out, or loses money, with no blow
+  repair: Repair | null        // A11. Only for a company whose normal year does not pay for itself
+  hole: Hole | null            // the other way to run out with no blow: the year earns money, but not at the right time (stock paid months before it is sold)
+  bridge: Bridge | null        // what closes it
   text: string                 // «If nothing changes, cash runs out on 14 August.»
 }
 
@@ -211,7 +217,7 @@ export interface RandomYears {
   ran_out: Int16Array          // n. Day it ran out, -1 = it got through
   still_going: Float32Array    // 365. Share of years that have not run out by that day
   bands: { days: Int16Array; p5: Float32Array; p25: Float32Array; p50: Float32Array; p75: Float32Array; p95: Float32Array } // of money left
-  median_day: number | null    // half of the years that ran out had done so by this day
+  median_day: number | null    // first day by which half of the years that ran out had done so
   examples: ExampleYear[]      // the first 60 years, in full
   blows_per_year: Float32Array // [k] = share of years with k blows
 }
@@ -237,6 +243,8 @@ export interface PlayedBlow { blow: number; day: number; date: string; size: num
 
 export interface BlowsNeeded {
   needed: 0 | 1 | 2 | 3 | 4    // 4 = more than three: no set of up to three was found
+  pairs_out: [number, number][]                       // cells of the triangle that end without cash: the one count of pairs in the product
+  how: string                  // what was tried: sizes, days and sets. To print beside the result
   text: string                 // «With normal sales it takes two blows to leave it without cash.»
   alone: BlowAlone[]           // one per entry of `library`, same order
   pairs: PairCell[]            // the triangle: every a < b, in order (0,1) (0,2) (1,2) (0,3) ...
@@ -273,48 +281,53 @@ export interface BreakingSet {
 }
 /** A3. How deep, how long, and whether it ends. */
 export interface Hole {
-  from: number; from_date: string      // first day without money
+  from: number; from_date: string      // first day without money: ran_out, or before it when a few days were already short
   days: number                 // days without money in the year, not always in a row
   deepest: number; deepest_day: number // what is missing on the worst day, a positive number
   recovers: number | null      // first day from which it has money until the end of the year; null: it does not recover
   recovers_date: string | null
   ends_with: number            // cash minus debt on the last day of the year
-  text: string                 // «Short of €25,000 for 22 days, then it recovers.» or «Short from 31 March and it does not recover: €210,000 are missing in December.»
+  text: string                 // «Short of €25,000 for 22 days, then it recovers.» or «It does not recover within the year: up to €210,000 is missing.»
 }
 export interface Bridge { amount: number; days: number; from_date: string; to_date: string; text: string }   // «A bridge of €26,000 from 31 March to 25 April…»
-export type StoryKind = 'start' | 'blow' | 'unpaid' | 'invoices-late' | 'sales' | 'credit-used' | 'credit-full' | 'credit-due' | 'cuts' | 'wages-stop' | 'insurance' | 'payday' | 'lowest' | 'short' | 'ran-out' | 'deepest' | 'recovers'
+export type StoryKind = 'start' | 'blow' | 'unpaid' | 'invoices-late' | 'sales' | 'credit-used' | 'credit-full' | 'credit-due' | 'cuts' | 'wages-stop' | 'insurance' | 'payday' | 'lowest' | 'short' | 'ran-out' | 'deepest' | 'recovers' | 'normal'
 export interface StoryFact { day: number; date: string; kind: StoryKind; text: string; cash: number; money: number; amount: number | null; blow: number | null }
 
 export interface Plans {
   plans: Plan[]                // by `money`. plans[0] costs nothing: the company as it is. The slider shows the last one within the budget
-  no_single: number | null     // position of the cheapest plan with which no blow breaks it alone. 0 when it already holds. null: not found
-  no_pair: number | null       // position of the cheapest plan with which no two blows break it: the mark on the slider. Neither mark counts on a new credit line
+  slider: number[]             // positions in `plans` of the steps of the slider: more money, more years, always. The step for a budget is the last one it reaches
+  no_single: number | null     // position of the cheapest plan found with which no blow is enough on its own. 0 when it already holds. null: not found
+  no_pair: number | null       // position of the cheapest plan found with which no two blows are enough. Marks, not steps: they may give fewer years than the
+                               // slider for the same money, because neither counts on a new credit line. Searched like the triangle: same sizes, same days
   first_step: FirstStep | null // where to start: closes many pairs for little money. null when no pair, or not even one blow, is needed
-  for_main: { items: PlanItem[]; price: number; price_next: number; kept_apart: KeptApart | null; money: number; lowest: number; text: string } | null   // cheapest plan that gets through the year of blows.main
-  back_at: Int8Array           // n. First plan with which that year gets through; 0 = it already did; -1 = none
+  for_main: { items: PlanItem[]; price: number; price_next: number; kept_apart: KeptApart | null; money: number; lowest: number; bridge: Bridge | null; text: string } | null   // bridge: what is still missing when nothing closes the hole; null = never a day without money   // cheapest plan that gets through the year of blows.main
+  back_at: Int8Array           // n. First step of the slider (position in `plans`) with which that year gets through; 0 = it already did; -1 = none
   protections: ProtectionInfo[]
   text: string
 }
 /** The last plan of the slider whose every step closes pairs for less than the «no two blows» plan pays for each one. */
-export interface FirstStep { plan: number; pairs_before: number; pairs_after: number; singles_before: number; singles_after: number; text: string }
+export interface FirstStep { plan: number; pairs_before: number; pairs_after: number;     // cells of the triangle that end without cash
+  singles_before: number; singles_after: number; text: string }
 export interface Plan {
   items: PlanItem[]
   money: number                // the slider: price + what is kept apart in the first year. Money that cannot be used for anything else that year
   price: number                // first year: one-off + yearly. What is gone
   price_next: number           // each following year
   on_frontier: boolean         // no cheaper plan gets more years through
-  got_through: number; of_100: number
+  got_through: number; of_100: number                 // what the simulation gives with the whole plan
+  credited: number             // the same count, without the years saved by a protection that has nothing to do with them (paying makes an owner react sooner). The search uses this one
   back: number; lost: number   // years that now get through; years that only now run out, because the plan has a price
   kept_apart: KeptApart | null // A7. Own savings. Never borrowed. Say it apart from the price
   back_with_debt: number       // A8. Of the years it brings back, how many end owing money on the new credit line
   owes_after: number           // what those owe at the end, on average
   through: Uint8Array          // n. 1 = that year gets through
-  changed: Int32Array          // years whose outcome changes against plans[0]
+  changed: Int32Array          // years that end otherwise than in plans[0]: they get through now, or not any more, or cash runs out on another day
   changed_money: Float32Array  // changed.length x points, same layout as RandomYears.money
   changed_ran_out: Int16Array  // -1 = it gets through now
   needed: 0 | 1 | 2 | 3 | 4    // blows it takes with this plan (4 = more than three), as in BlowsNeeded
   singles_left: number[]       // blows that still break it alone
-  pairs_left: [number, number][]                      // pairs that still break it
+  pairs_left: [number, number][]                      // cells of the triangle that end without cash with this plan: the two together, whether or not one is enough
+  pairs_new: [number, number][]                       // of those, the ones that got through without the plan
   ready_in: number             // days until everything is in place. The years are simulated with the plan already in place
 }
 /** A7. «€600 a week that the owners do not take, until there are €66,000: full in 110 weeks.» */
@@ -323,7 +336,7 @@ export interface PlanItem { protection: string; level: number; name: string; pri
 
 export interface ProtectionInfo {
   id: string; name: string; plain: string
-  levels: { name: string; what: string; price: number; price_next: number; ready_in: number; got_through_alone: number }[]  // years of n with only this
+  levels: { name: string; what: string; price: number; price_next: number; ready_in: number; got_through_alone: number; estimated: boolean }[]  // years of n with only this
   verdict: 'in-a-plan' | 'helps-less' | 'beyond-a-year' | 'does-not-help' | 'cannot-be-used'
                                // beyond-a-year: does not show in twelve months; still sound for other reasons, and `reason` says which
   reason: string               // why, in one sentence

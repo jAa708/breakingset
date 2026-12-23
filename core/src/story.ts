@@ -11,14 +11,6 @@ const MONTH = 30.4375
 const total = (c: Company) => c.customers.reduce((s, a) => s + a.share, 0)
 const nameOf = (c: Company, x: { channels?: { id: string; name: string }[] }, id: string | null) => [...c.customers, ...c.suppliers, ...(x.channels ?? [])].find((a) => a.id === id)?.name ?? ''
 
-/** What the customer owes on a normal day: the sales of its last `pays_in_days` days. */
-function owed(c: Company, id: string, day: number): number {
-  const a = c.customers.find((k) => k.id === id)!, mean = c.season.reduce((s, v) => s + v, 0) / 12
-  let s = 0
-  for (let t = day - Math.max(0, a.pays_in_days); t < day; t++) s += c.season[Math.min(11, Math.floor((((t + c.start_day) % 365 + 365) % 365) / MONTH))]
-  return s / mean * c.revenue_per_day * a.share / total(c)
-}
-
 /** One blow in a few words, to be joined with others: «the hotel pays 73 days late». */
 export function phrase(s: State, x: { channels?: { id: string; name: string }[] }, e: Played, given?: string): string {
   const name = nameOf(s.company, x, e.target), who = inside(name), p = percent(e.size), does = (v: string) => verb(name, v)
@@ -37,7 +29,7 @@ export function phrase(s: State, x: { channels?: { id: string; name: string }[] 
     case 'lawsuit': return 'a claim or a fine arrives'
     case 'channel_closed': return `${who} ${does('closes')} the account for ${e.duration} days`
     case 'staff_cost': return `staff gets ${p} dearer`
-    case 'currency': return `imports get ${p} dearer`
+    case 'currency': return `the currency falls and all it buys costs ${p} more`
   }
 }
 
@@ -58,7 +50,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     const blow = (text: string, amount: number | null) => at(d, 'blow', own + text, amount, e.row)
     switch (e.type) {
       case 'customer_lost': {
-        const m = month * customer!.share / total(c), o = owed(c, customer!.id, d), lost = Math.min(1, e.size)
+        const m = month * customer!.share / total(c), o = r.owes(customer!.id, d, events.filter((a) => a !== e), s.flat), lost = Math.min(1, e.size)
         blow(`${who} ${lost >= 0.995 ? does('goes') + ' bust' : does('stops') + ' buying'}: ${money(m)} of sales a month are gone${e.regain ? `. Somebody else takes ${percent(e.regain)} of them after ${e.regain_days} days` : ', and nobody takes its place in twelve months'}.`, m)
         const goes = (customer!.payroll_share ?? 0) * c.payroll_month, stops = d + (c.can_cut.notice_days ?? 60)
         if (goes > 0) at(stops, 'wages-stop', `The wages that went with ${inside(name)} stop: ${money(goes)} a month less.`, goes, e.row)
@@ -70,7 +62,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
         break
       }
       case 'customer_late': {
-        const o = owed(c, customer!.id, d), k = Math.round(e.size)
+        const o = r.owes(customer!.id, d, events.filter((a) => a !== e), s.flat), k = Math.round(e.size)
         blow(`${who} ${does('starts')} paying ${k} days late. The ${money(o)} it owes arrives ${k} days later than planned.`, o)
         if (d + k < (sim.broke ?? H)) at(d + k, 'invoices-late', `The first late invoices of ${inside(customer!.name)} arrive.`, null, e.row)
         break
@@ -88,7 +80,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
       case 'key_person': blow(`The key person leaves: ${percent(e.share)} of sales go too ${lasts}, ${money(month * e.share)} a month. Replacing them costs ${money(e.size * rev)}.`, month * e.share); break
       case 'premises_stop': {
         blow(`The premises close ${lasts}: ${percent(e.share)} of sales stop, ${money(month * e.share)} a month.`, month * e.share)
-        if (c.insurance.interruption_cover > 0) { const day = d + c.insurance.interruption_wait_days + INSURANCE_WAIT; if (sim.broke !== null && day > sim.broke) at(day, 'insurance', `The insurer would start to pay today, ${day - sim.broke} days after cash ran out.`, null, e.row); else at(day, 'insurance', 'The insurer starts to pay the income lost.', null, e.row) }
+        if (c.insurance.interruption_cover > 0 && e.duration > c.insurance.interruption_wait_days) { const day = d + c.insurance.interruption_wait_days + INSURANCE_WAIT; if (sim.broke !== null && day > sim.broke) at(day, 'insurance', `The insurer would start to pay today, ${day - sim.broke} days after cash ran out.`, null, e.row); else at(day, 'insurance', 'The insurer starts to pay the income lost.', null, e.row) }
         break
       }
       case 'credit_cut': {
@@ -100,7 +92,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
       case 'rates_up': blow(`Interest rates go up ${(e.size * 100).toFixed(1)} points ${lasts}.`, null); break
       case 'lawsuit': { const w = s.rows[e.row]?.wait ?? 300; blow(`A claim or a fine arrives: ${money(e.size * rev)}, to be paid in about ${w} days.`, e.size * rev); at(d + w, 'payday', `The claim is paid: ${money(e.size * rev)}.`, e.size * rev, e.row); break }
       case 'channel_closed': {
-        const held = s.rows[e.row]?.holds, o = held ? owed(c, held, d) : 0
+        const held = s.rows[e.row]?.holds, o = held ? r.owes(held, d, events.filter((a) => a !== e), s.flat) : 0
         blow(`${who} ${does('closes')} the account ${lasts}: ${percent(e.share)} of sales stop, ${money(month * e.share)} a month.${o > 0 ? ` It holds the ${money(o)} it owes.` : ''}`, month * e.share)
         break
       }
@@ -115,12 +107,12 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     if (full >= 0) at(full, 'credit-full', `The credit line of ${money(c.line.limit)} is used up.`, c.line.limit)
   }
   if (sim.reacted !== null && sim.reacted <= end) {
-    const cut = r.cutOf(events, s.flat), less = c.payroll_month * cut + c.other_fixed_month * c.can_cut.other + c.owner_month + (c.tax_month ?? 0)
-    at(sim.reacted, 'cuts', `Only now are costs cut: ${money(less)} a month less${c.owner_month > 0 ? ', the owner included' : ''}, and no machines are bought.${c.can_cut.payroll > 0 ? ` Letting people go costs ${money(c.payroll_month * c.can_cut.payroll)} that day.` : ''}`, less)
+    const cut = r.cutOf(events, s.flat), less = r.savings(events, s.flat, sim.reacted)
+    at(sim.reacted, 'cuts', `Only now are costs cut: ${money(less)} a month less${c.owner_month > 0 ? '. The owner takes nothing' : ''}, no machines are bought and taxes wait.${cut > 0 ? ` There is less work, so people are let go: that costs ${money(c.payroll_month * cut)} on the day.` : ' Wages stay: the work is still there.'}`, less)
+    if (back !== null) at(back - 29, 'normal', `The company has the money it started with: costs go back to normal.`, less)
   }
   if (sim.broke !== null) {
-    const d = sim.broke, payday = (d + 1) % 30 === 0, react = sim.reacted !== null && d >= sim.reacted
-    const fixed = c.payroll_month * (react ? 1 - c.can_cut.payroll : 1) + c.rent_month + s.yearly / 12 + (react ? c.other_fixed_month * (1 - c.can_cut.other) : c.other_fixed_month + c.owner_month + (c.tax_month ?? 0)) + c.loans.reduce((a, l) => a + (Math.floor(d / 30) < l.months_left ? l.payment_month : 0), 0)
+    const d = sim.broke, payday = (d + 1) % 30 === 0, fixed = r.bills(events, s.flat, sim, back)(d)
     at(d, 'ran-out', payday ? `Wages, rent and the other bills of the month come to ${money(fixed)}, and ${money(-sim.cash[d])} is missing. Cash runs out.` : `${money(-sim.cash[d])} is missing to pay the bills of the day. Cash runs out.`, -sim.cash[d])
     if (hole) {
       if (hole.deepest_day > d) at(hole.deepest_day, 'deepest', `The worst day: ${money(hole.deepest)} is missing.`, hole.deepest)
@@ -131,7 +123,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     for (let t = 1; t < H; t++) if (left[t] < left[low]) low = t
     at(low, 'lowest', `The lowest point: ${money(left[low])} left. It gets through the year.`, left[low])
   }
-  const order: StoryKind[] = ['start', 'blow', 'unpaid', 'sales', 'invoices-late', 'insurance', 'credit-due', 'cuts', 'wages-stop', 'credit-used', 'credit-full', 'lowest', 'short', 'payday', 'ran-out', 'deepest', 'recovers']
+  const order: StoryKind[] = ['start', 'blow', 'unpaid', 'sales', 'invoices-late', 'insurance', 'credit-due', 'cuts', 'wages-stop', 'credit-used', 'credit-full', 'lowest', 'short', 'payday', 'ran-out', 'deepest', 'recovers', 'normal']
   return facts.sort((a, b) => a.day - b.day || order.indexOf(a.kind) - order.indexOf(b.kind))
 }
 

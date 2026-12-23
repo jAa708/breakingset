@@ -23,22 +23,22 @@ function worse(next: Outcome, best: Outcome, day: number, bestDay: number): bool
 export const active = (b: Row) => !b.off && (b.r > 0 || !b.in_years)
 
 export function* searchSingles(run: Runner, rows: readonly Row[], limits: boolean): Generator<void, { base: Outcome; alone: (Alone | null)[]; tested: number; low: (Float64Array | null)[]; plain: Float64Array }> {
-  const none = run.run([], run.state.flat), base = cutOff(none), alone: (Alone | null)[] = [], low: (Float64Array | null)[] = [], plain = new Float64Array(12).fill(Infinity)
+  const none = run.run([], run.state.flat), base = cutOff(none), alone: (Alone | null)[] = [], low: (Float64Array | null)[] = [], plain = new Float64Array(365).fill(Infinity)
   run.lower([], none, plain)
   let tested = 0
   for (const b of rows) {
     if (!active(b)) { alone.push(null); low.push(null); continue }
-    const probe = [bad(b, 0)], first = run.run(probe, run.state.flat), months = new Float64Array(12).fill(Infinity)
+    const probe = [bad(b, 0)], first = run.run(probe, run.state.flat), left = new Float64Array(365).fill(Infinity)
     let event = { ...probe[0] }, best = cutOff(first)
-    run.lower(probe, first, months)
+    run.lower(probe, first, left)
     for (let day = 30; day <= 330; day += 30) {
       probe[0].day = day
       const sim = run.run(probe, run.state.flat), next = cutOff(sim)
-      run.lower(probe, sim, months)
+      run.lower(probe, sim, left)
       if (worse(next, best, day, event.day)) { event = { ...probe[0] }; best = next }
     }
     tested += 12
-    low.push(months)
+    low.push(left)
     alone.push({ row: b.index, event, ...best, breaks_at: limits ? limit(run, b, event, best.broke !== null) : null })
     yield
   }
@@ -87,9 +87,21 @@ function minimal(run: Runner, events: Played[]): boolean {
   return true
 }
 
-export interface SearchOptions { limits?: boolean; first?: boolean; skip?: number; triples?: boolean; pairs?: boolean; stop?: number }
+export interface SearchOptions { limits?: boolean; first?: boolean; skip?: number; skipThree?: number; triples?: boolean; pairs?: boolean; stop?: number }
 /** first: stop at the first schedule that breaks (which sets, not their worst day), and at the first set of three. skip: a pair is not tried when the room it would leave at the end
  *  of every month, adding up the most that each blow takes alone by then, is over this amount. pairs: false = one blow at a time. stop: enough after this many pairs that break it. */
+/** Adding up, day by day, what each blow takes alone on its worst start leaves this much room: the pair is not searched. A saving of time for the search
+ *  of plans only. What is published is always searched whole. */
+const apart = (a: Float64Array, b: Float64Array, plain: Float64Array, skip: number) => { for (let t = 0; t < a.length; t++) if (!(a[t] + b[t] - plain[t] > skip)) return false; return true }
+
+/** Every pair of the triangle that ends without cash: the two together break it, whether or not one is enough. The one definition of «pair» for the
+ *  triangle, the first step and the plans. */
+export function pairsOut(found: Search, rows: readonly Row[]): [number, number][] {
+  const one = new Set(found.alone.filter((a) => a?.broke != null).map((a) => a!.row)), two = new Set(found.pairs.map((p) => pairKey(p.rows[0], p.rows[1]))), live = rows.filter(active), out: [number, number][] = []
+  for (let j = 1; j < live.length; j++) for (let i = 0; i < j; i++) { const a = live[i], b = live[j]; if (!impossible(a, b) && (found.base.broke !== null || one.has(a.index) || one.has(b.index) || two.has(pairKey(a.index, b.index)))) out.push([a.index, b.index]) }
+  return out
+}
+
 export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}): Generator<void, Search> {
   const { base, alone, tested, low, plain } = yield* searchSingles(run, rows, o.limits ?? false)
   const out: Search = { base, alone, pairs: [], triples: [], lowest: new Map(), tested: { single: tested, pairs: 0, triples: 0 } }
@@ -116,7 +128,7 @@ export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}
     const a = left[i], b = left[j]
     if (o.stop !== undefined && out.pairs.length >= o.stop) return out
     if (impossible(rows[a.row], rows[b.row])) continue
-    if (o.skip !== undefined && low[a.row]!.every((v, m) => v + low[b.row]![m] - plain[m] > o.skip!)) continue
+    if (o.skip !== undefined && apart(low[a.row]!, low[b.row]!, plain, o.skip)) continue
     const best = yield* worst([rows[a.row], rows[b.row]], 'pairs')
     if (best) { out.pairs.push(best); lethal.add(pairKey(a.row, b.row)) }
     yield
@@ -128,7 +140,7 @@ export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}
       const [a, b, c] = [short[i].row, short[j].row, short[k].row]
       if (o.first && out.triples.length) return out
       if (impossible(rows[a], rows[b]) || impossible(rows[a], rows[c]) || impossible(rows[b], rows[c])) continue
-      if (o.skip !== undefined && low[a]!.every((v, m) => v + low[b]![m] + low[c]![m] - 2 * plain[m] > 2 * o.skip!)) continue
+      if (o.skipThree !== undefined && low[a]!.every((v, m) => v + low[b]![m] + low[c]![m] - 2 * plain[m] > 2 * o.skipThree!)) continue
       const best = yield* worst([rows[short[i].row], rows[short[j].row], rows[short[k].row]], 'triples')
       if (best) out.triples.push(best)
       yield

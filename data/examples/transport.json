@@ -5,16 +5,17 @@
   "line": "18 people, 10 trucks, one large supermarket",
   "place": "Cork, Ireland",
   "people": 18,
-  "shows": "Falls with two blows that it survives one by one.",
-  "lesson": "It earns money every month and gets through each blow alone. Its largest customer pays late and fuel gets dearer in the same season: the wages of the third month are due before the money arrives. Ten days of bills kept apart are enough for that year. To be safe from any two blows it needs more: a larger reserve and insured invoices.",
+  "shows": "Falls with two blows and does not recover within the year.",
+  "lesson": "Sales fall by a third and fuel gets dearer in the same year. Either one alone leaves it standing. Together they leave it short from July, and the hole keeps growing: a bridge does not mend that. It has to agree fixed or indexed prices and have more days to pay, before it happens.",
   "focus": null,
   "note": "An invented company. No figure belongs to a real one.",
   "built_from": "Typical shares of the sector «Transport and storage» in data/sectors.json",
   "chosen": [
-   "Thirteen days of cash, against 27 of the typical one: one in four small companies holds fewer.",
-   "Fuel is most of what it buys.",
+   "Sixteen days of cash, against 27 of the typical one.",
+   "Fuel is most of what it buys, and its contracts do not pass the price of fuel on to the customer. Many do, and some countries order it by law.",
    "One customer with 30% of sales that pays in 60 days.",
-   "One truck loan and a small credit line."
+   "It renews its trucks: what it spends on them in a year is what they wear out.",
+   "One truck loan, a small credit line and liability insurance."
   ]
  },
  "company": {
@@ -124,6 +125,9 @@
   "buys": {
    "fuel": "diesel",
    "workshop": "repairs and spare parts for trucks"
-  }
+  },
+  "in_place": [
+   "liability_insurance"
+  ]
  }
 }

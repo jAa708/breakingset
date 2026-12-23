@@ -9,7 +9,7 @@ export function facts(r: StressResult, plan?: number): Fact[] {
   const out: Fact[] = [], add = (id: string, text: string, value: string | number | null | undefined) => { if (value !== null && value !== undefined && value !== '') out.push({ id, text, value: String(value) }) }
   const c = r.company, cash = moneyIn(c.currency), total = c.customers.reduce((s, a) => s + a.share, 0)
   const y = r.years, b = r.blows, P = r.plans
-  const i = plan ?? (P ? (P.no_pair && P.no_pair > 0 ? P.no_pair : P.plans.length - 1) : 0), chosen: Plan | undefined = P && i > 0 ? P.plans[i] : undefined
+  const i = plan ?? (P ? (P.no_pair && P.no_pair > 0 ? P.no_pair : P.slider[P.slider.length - 1]) : 0), chosen: Plan | undefined = P && i > 0 ? P.plans[i] : undefined
   if (y) { add('S1', 'simulated years the company gets through as it is today', `${y.of_100} of 100`); add('S2', 'day of the year on which it usually runs out of money in the years that do not get through', y.median_day) }
   const main = b?.main !== null && b?.main !== undefined ? b.sets[b.main] : undefined, worst = r.why?.by_blow[0]
   if (worst) add('S3', 'blow most often behind the years that run out', lower(r.library[worst.blow].name))
@@ -28,7 +28,7 @@ export function facts(r: StressResult, plan?: number): Fact[] {
   if (main) { add('SET', 'the likeliest of the smallest sets of blows that bring it down', main.text); add('SET_DATE', 'date on which cash runs out with them', main.ran_out_date); add('SET_DAYS', 'days it lasts from the first blow', main.lasts) }
   add('COMPANY', 'name of the company', c.name); add('CASH', 'cash today', cash(c.cash)); add('SALES_MONTH', 'average sales a month', cash(c.revenue_per_day * 30.4375)); add('RENT', 'rent per month', cash(c.rent_month))
   const large = c.customers.filter((a) => !a.crowd).sort((a, z) => z.share - a.share)[0], key = [...c.suppliers].sort((a, z) => z.stops_share - a.stops_share)[0]
-  if (large) { add('CUSTOMER', 'name of the largest customer', large.name); add('CUSTOMER_SHARE', 'share of sales of the largest customer', percent(large.share / total)); add('DAYS_NOW', 'days the largest customer takes to pay today', large.pays_in_days); if (large.pays_in_days > 15) add('DAYS_WANTED', 'days of payment asked for', Math.max(10, Math.round(large.pays_in_days / 2 / 5) * 5)) }
+  if (large) { add('CUSTOMER', 'name of the largest customer', large.name); add('CUSTOMER_SHARE', 'share of sales of the largest customer', percent(large.share / total)); add('DAYS_NOW', 'days the largest customer takes to pay today', large.pays_in_days) }
   // The letters to suppliers speak of one: the critical one when the plan looks for a second, else the one that sells it most.
   const largest = [...c.suppliers].sort((a, z) => z.cost_rate - a.cost_rate)[0], has = (id: string) => chosen?.items.find((t) => t.protection === id), terms = has('supplier_terms')
   const who = has('second_supplier') || (!terms && key?.stops_share >= 0.1) ? key : largest
@@ -39,7 +39,10 @@ export function facts(r: StressResult, plan?: number): Fact[] {
   }
   const line = chosen?.items.find((t) => t.protection === 'credit_line'), most = Math.min(c.revenue_per_day * 36.5, 0.8 * c.revenue_per_day * c.customers.reduce((a, z) => a + z.share / total * Math.max(0, z.pays_in_days), 0))
   add('LIMIT', 'amount of the credit line to ask for, the one it has included', cash(line?.amount ?? Math.max(c.line.limit, most)))
-  if (chosen?.items.some((t) => t.protection === 'faster_collection')) add('DISCOUNT', 'discount offered for paying early', '2%')
+  // What the plan bought, and nothing else: a discount to the customer, or a finance company that advances the invoices.
+  const sooner = has('faster_collection'), entry = PROTECTIONS.find((p) => p.id === 'faster_collection')!, kind = sooner && entry.levels[sooner.level - 1].kind as string
+  if (kind === 'discount') { add('DISCOUNT', 'discount offered for paying early', percent(entry.numbers.discount)); add('DISCOUNT_DAYS', 'days in which the customer has to pay to get it', entry.numbers.discount_days); add('DAYS_WANTED', 'days of payment asked for, with the discount', entry.numbers.discount_days) }
+  else if (kind) { add('ADVANCE', 'part of each invoice that the finance company advances', percent(entry.numbers.advance)); add('ADVANCE_DAYS', 'days in which it advances it', entry.numbers.advance_days); add('RECOURSE', 'what happens if the customer never pays', kind === 'finance_no_recourse' ? 'the finance company takes the loss' : 'you give the advance back') }
   const policy = chosen?.items.find((t) => ['credit_insurance', 'business_interruption', 'cyber_cover', 'liability_insurance'].includes(t.protection))
   if (policy) {
     add('COVER', 'what the insurance should cover', inside(policy.what.charAt(0).toLowerCase() + policy.what.slice(1)))

@@ -2,18 +2,25 @@
  "invented": true,
  "about": {
   "tab": "Office cleaning",
-  "line": "95 people, and one hospital group that pays in 60 days",
+  "line": "95 people, and a hospital group that takes 60 days to pay",
   "place": "Reading, United Kingdom",
   "people": 95,
-  "shows": "",
-  "lesson": "",
+  "shows": "Falls with two blows that it gets through one by one, and then recovers.",
+  "lesson": "It earns a little every month and gets through each blow alone. But the hospital group starts paying late just when the bank cancels the credit line, and the wages of February are due before the money arrives. It is a hole, not the end: it is short for 25 days and then it recovers. What it needs is a bridge for that hole, or invoices paid sooner, not a loan for years.",
   "focus": [
    "late_payment:hospital",
    "credit_cut"
   ],
   "note": "An invented company. No figure belongs to a real one.",
   "built_from": "Typical shares of the sector «Professional services» in data/sectors.json",
-  "chosen": []
+  "chosen": [
+   "Ten days of bills in cash, against 33 of the typical firm of its sector. One in four small companies holds under 13.",
+   "Wages are 79% of sales: what a cleaning company sells is hours of people.",
+   "When a large customer leaves, its cleaners go with the contract: in the United Kingdom they usually pass to the next contractor (gov.uk, transfers of staff).",
+   "Sales are the same every month: they are contracts.",
+   "It uses £60,000 of a credit line of £160,000.",
+   "It already has liability insurance."
+  ]
  },
  "company": {
   "name": "Larkfield Office Cleaning",
@@ -35,7 +42,7 @@
    1,
    1
   ],
-  "cash": 105000,
+  "cash": 70000,
   "customers": [
    {
     "id": "hospital",
@@ -80,8 +87,8 @@
   "owner_month": 5950,
   "loans": [],
   "line": {
-   "limit": 120000,
-   "drawn": 40000,
+   "limit": 160000,
+   "drawn": 60000,
    "rate_year": 0.085
   },
   "can_cut": {
@@ -107,6 +114,9 @@
   "premises_share": 0,
   "buys": {
    "products": "cleaning products and paper"
-  }
+  },
+  "in_place": [
+   "liability_insurance"
+  ]
  }
 }

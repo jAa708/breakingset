@@ -5,8 +5,8 @@
   "line": "60 people, three hundred customers, three months of cash",
   "place": "Auckland, New Zealand",
   "people": 60,
-  "shows": "Is solid: no set of up to three blows brings it down.",
-  "lesson": "Many customers, three months of cash and two insurance policies already in place. The result says something useful too: nothing else on the list is worth its price here.",
+  "shows": "Gets through any two of these blows, in every pair we tried.",
+  "lesson": "Many customers, almost three months of cash and its insurance already in place. The result says something useful too: nothing else on the list is worth its price this year.",
   "focus": null,
   "note": "An invented company. No figure belongs to a real one.",
   "built_from": "Typical shares of the sector «Professional services» in data/sectors.json",
@@ -115,7 +115,8 @@
   "premises_share": 0.8,
   "in_place": [
    "business_interruption",
-   "cyber_cover"
+   "cyber_cover",
+   "liability_insurance"
   ],
   "buys": {
    "reagents": "laboratory reagents",

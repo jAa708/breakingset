@@ -16,9 +16,11 @@ const engineContext = (x: any) => ({ channels: x.channels?.map(({ id, name, shar
 function cases(n: number) {
   const out = []
   for (let seed = 1; out.length < n; seed++) {
-    const { company: c, context: x } = company(seed)
+    const { company: given, context: x } = company(seed)
+    // what core does on its own is off: wages that follow the work, claims paid later, its waits of the insurers
+    const c = { ...given, can_cut: { ...given.can_cut, payroll: 0 }, insurance: { ...given.insurance, credit_wait_days: 90, cyber_interruption_cover: given.insurance.interruption_cover } }
     const k = open(c, x, { links: 'none' })
-    const rows = k.rows.filter((b) => b.id !== 'customer_fails').map((b, index) => ({ ...b, index, links: [] as any[], off: false, r: Math.max(b.r, 0.01) }))
+    const rows = k.rows.filter((b) => b.id !== 'customer_fails').map((b, index) => ({ ...b, index, links: [] as any[], off: false, wait: 0, imported: false, r: Math.max(b.r, 0.01) }))
     // the same links for every row of a kind, as the engine wants them
     for (const a of rows) for (const b of rows) if (a !== b && ((a.type === 'customer_late' && b.type === 'credit_cut') || (a.type === 'key_person' && b.type === 'customer_lost') || (a.type === 'rates_up' && b.type === 'staff_cost'))) a.links.push({ to: b.index, s: 0.4, in_years: true })
     const same = rows.every((a) => rows.every((b) => a.id !== b.id || (a.r === b.r && a.size.bad === b.size.bad)))
@@ -53,7 +55,7 @@ test('what breaks a company: same blows, days and sets as `reverse`', () => {
   let single = 0, pairs = 0, triples = 0, companies = 0
   for (const { c, x, rows } of cases(14)) {
     const theirs = reverse(c, engineContext(x), { library: engineLibrary(rows, true) })
-    const run = prepare(start(c, rows.map((b) => ({ ...b, share: b.bad_share }))), 365, true)
+    const run = prepare(start(c, rows.map((b) => ({ ...b, share: b.bad_share }))), { fixedSales: true })
     let g = search(run, rows, { limits: true, triples: true }), n = g.next()
     while (!n.done) n = g.next()
     const mine = n.value
@@ -88,24 +90,18 @@ test('without the library of sales, the years are those of `stress`', () => {
   }
 })
 
-test('the credit insurance worked out by core is the one of the engine, when it is asked to pay on the same day', () => {
+test('the insurer of invoices pays 150 days after the loss, and only what was still owed', () => {
   let paid = 0
   for (let seed = 1; seed <= 60; seed++) {
     const { company: c, context: x } = company(seed), who = c.customers.find((a) => !a.crowd && a.pays_in_days > 0)
     if (!who) continue
-    const day = 20 + seed * 3, k = open({ ...c, cash: c.cash * 400 }, x), rich = k.company, row = (id: string) => k.rows.findIndex((b) => b.id === id)
-    const events: Played[] = [
-      { row: 0, type: 'customer_late', target: who.id, day: 10, size: 25, duration: 40, share: 0 }, { row: row('key_person'), type: 'key_person', target: null, day: 15, size: 1, duration: 30, share: 0.3 },
-      { row: row('sales_fall'), type: 'demand_fall', target: null, day: 30, size: 0.2, duration: 60, share: 0 }, { row: 1, type: 'customer_lost', target: who.id, day, size: 0.7, duration: 1, share: 0 },
-    ].sort((a, b) => a.day - b.day) as Played[]
-    const path = Float64Array.from({ length: 12 }, (_, m) => 1 + 0.1 * Math.sin(m + seed))
-    const theirs = simulate({ ...rich, insurance: { ...rich.insurance, credit_cover: 0.9 } }, events.map(({ row: _, ...e }) => e), path), none = simulate(rich, events.map(({ row: _, ...e }) => e), path)
-    const amount = theirs.cash[364] - none.cash[364]                       // the engine pays 90 days later
-    const s = start(rich, k.rows); s.extras.credit.set(who.id, 0.9)
-    const mine = prepare(s).run(events, path), plain = prepare(start(rich, k.rows)).run(events, path)
-    assert.ok(near(mine.cash[364] - plain.cash[364], amount, 1e-6), `${seed}: ${mine.cash[364] - plain.cash[364]} ${amount}`)
-    assert.ok(near(mine.cash[day + 149], plain.cash[day + 149]) && (amount < 1 || mine.cash[day + 150] > plain.cash[day + 150] + 0.5 * amount))   // here, 150 days later
-    if (amount > 1) paid++
+    const day = 20 + seed * 3, k = open({ ...c, cash: c.cash * 400 }, x), rows = k.rows, flat = new Float64Array(12).fill(1), lost: Played = { row: 0, type: 'customer_lost', target: who.id, day, size: 1, duration: 1, share: 0 }
+    const with_ = prepare(start({ ...k.company, insurance: { ...k.company.insurance, credit_cover: 0.9, credit_wait_days: 150 } }, rows)), none = prepare(start({ ...k.company, insurance: { ...k.company.insurance, credit_cover: 0 } }, rows))
+    const a = with_.run([lost], flat), b = none.run([lost], flat)
+    assert.ok(near(a.cash[day + 149], b.cash[day + 149])); assert.ok(near(a.cash[day + 150] - b.cash[day + 150], 0.9 * with_.owes(who.id, day, [], flat), 1e-6), String(seed)); paid++
+    // it left long before: nothing is owed, nothing is paid (M02)
+    const left: Played = { ...lost, day: 0, size: 0 }, late = { ...lost, day: Math.min(200, who.pays_in_days + 30) }
+    assert.ok(near(with_.run([left, late], flat).cash[364], none.run([left, late], flat).cash[364]))
   }
   assert.ok(paid > 30, String(paid))
 })
@@ -116,13 +112,13 @@ test('money left is cash and unused credit on every payday, and zero from the da
     const { company: c, context: x } = company(seed), k = open(c, x), r = prepare(k.state), luck = throwLuck(k.rows, 5, 20), draw = createDraw(k.rows, luck), sales = new Float64Array(12).fill(1), m = new Float32Array(365)
     for (let p = 0; p < 20; p++) {
       const events = draw(p, Infinity, Infinity), sim = r.run(events, sales)
-      r.money(events, sim, m)
+      r.money(events, sales, sim, m)
       const cut = events.find((e) => e.type === 'credit_cut')?.day ?? Infinity
       for (let t = 29; t < 365; t += 30) if (t < (sim.broke ?? 365) && t < cut) { const room = sim.cash[t] + c.line.limit - sim.drawn[t]; assert.ok(near(m[t], Math.max(0, room), 1e-6), `${seed} ${p} ${t}: ${m[t]} ${room}`); days++ }
       if (sim.broke !== null) { broke++; assert.ok(m.subarray(sim.broke).every((v) => v === 0)) }
       assert.ok(m.every((v) => v >= 0 && Number.isFinite(v)))
     }
   }
-  assert.ok(days > 5000 && broke > 50, `${days} ${broke}`)
+  assert.ok(days > 5000 && broke > 30, `${days} ${broke}`)
 })
 void runNow

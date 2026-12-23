@@ -22,11 +22,11 @@ test('1. amounts carry their currency, percentages have no space, names read wel
   let amounts = 0
   for (const [e, r] of all()) for (const [path, s] of sentences(r)) {
     assert.doesNotMatch(s, /\d %/, path); assert.doesNotMatch(s, /[a-z,:] (?:The|Other|Your|All) [a-z]/, `${path}: ${s}`)
-    if (!/\.(story|sets|plans|for_main|first_step|protections\.\d+\.levels|breaks_at_text)/.test(path) || /\.sources|\.assumptions|\.proxy/.test(path)) continue
-    for (const m of s.matchAll(/(?<![\d,.])\d{1,3}(?:,\d{3})+(?! years)/g)) { amounts++; assert.match(s.slice(Math.max(0, m.index - 4), m.index), e.company.currency === 'EUR' ? /€$/ : /(?:\$|[A-Z]{3} )$/, `${path}: ${s}`) }
+    if (!/\.(story|sets|plans|for_main|first_step|protections\.\d+\.levels|breaks_at_text)/.test(path) || /\.sources|\.assumptions|\.proxy|\.limits?(\.|$)/.test(path)) continue
+    for (const m of s.matchAll(/(?<![\d,.])\d{1,3}(?:,\d{3})+(?! years)/g)) { amounts++; assert.match(s.slice(Math.max(0, m.index - 4), m.index), e.company.currency === 'EUR' ? /€$/ : /(?:[$£]|[A-Z]{3} )$/, `${path}: ${s}`) }
   }
   assert.ok(amounts > 300, String(amounts))
-  assert.deepEqual([verb('Other suppliers', 'gets'), verb('Your suppliers', 'goes'), verb('The yarn mill', 'gets'), verb('Reynolds', 'pays')], ['get', 'go', 'gets', 'pays'])
+  assert.deepEqual([verb('Other suppliers', 'gets'), verb('Your suppliers', 'goes'), verb('The yarn mill', 'gets'), verb('Reynolds', 'pays'), verb('Subcontracted crews', 'gets'), verb('The city lights', 'pays'), verb('Meyer logistics', 'pays')], ['get', 'go', 'gets', 'pays', 'get', 'pays', 'pays'])
   const c = structuredClone(example('transport').company); c.suppliers[0].name = 'Other suppliers'
   const text = JSON.stringify(sentences(runNow(c, example('transport').context, { sales, parts: ['blows'] })))
   assert.match(text, /other suppliers get \d+% dearer/); assert.match(text, /What you buy from other suppliers/); assert.doesNotMatch(text, /suppliers gets/)
@@ -34,7 +34,7 @@ test('1. amounts carry their currency, percentages have no space, names read wel
 
 test('2 and 6. the examples have their new names, and a line each that says what they teach', () => {
   const readme = readFileSync(new URL('../../data/examples/README.md', import.meta.url), 'utf8')
-  assert.deepEqual(json('data/examples/index.json').examples.map((e: any) => e.name), ['Costa Fría Transport', 'Fonda Catorce Mesas', 'Page Quarante Books', 'Kahawai Water Labs', 'Noyyal Knits', 'Lampa i Spółka'])
+  assert.deepEqual(json('data/examples/index.json').examples.map((e: any) => e.name), ['Larkfield Office Cleaning', 'Ballintubber Chilled Haulage', 'Fonda Catorce Mesas', 'Page Quarante Books', 'Lampa i Spółka', 'Kahawai Water Labs'])
   for (const e of EXAMPLES) { const line = readme.split('\n').find((l) => l.includes(`\`${e.file}\``))!; assert.ok(line.includes(e.company.name) && line.includes(e.about.shows), e.file) }
 })
 
@@ -48,45 +48,54 @@ test('3. the AI meets the same blows, sales and policies as the page', () => {
       assert.equal(s.broke, a.ran_out, `${e.file} ${b.id}`)
     }
   }
-  const e = example('transport'), r = result('transport'), p = portFromCore(e.company, e.context, sales), main = r.blows!.sets[r.blows!.main!]
-  const late = p.blows(e.company, e.context as any).find((b) => b.id === 'late_payment:supermarket')!.event, t = p.tryBlow(late), pair = t.with_each.find((w) => w.id === 'input_price:fuel')!
-  assert.ok(t.alone.got_through && t.alone.left > 0); assert.match(t.alone.text, /^got through with €[\d,]+ left$/)
+  const e = example('cleaning'), r = result('cleaning'), p = portFromCore(e.company, e.context, sales, { years: 2500 }), main = r.blows!.sets[r.blows!.main!], row = (key: string) => r.library.findIndex((b) => b.key === key)
+  const late = p.blows(e.company, e.context as any).find((b) => b.id === 'late_payment:hospital')!.event, t = p.tryBlow(late), pair = t.with_each.find((w) => w.id === 'credit_cut')!
+  assert.ok(t.alone.got_through && t.alone.left > 0 && !t.cut); assert.match(t.alone.text, /^got through with £[\d,]+ left$/)
   assert.equal(pair.ran_out, main.ran_out); assert.equal(pair.text, `ran out on day ${main.ran_out}`); assert.equal(pair.ran_out_date, main.ran_out_date)
-  assert.equal(t.with_each.filter((w) => !w.got_through).length, r.blows!.sets.filter((s) => s.blows.length === 2 && s.blows.some((b) => r.library[b].key === 'late_payment:supermarket')).length)
-  for (const w of t.with_each.slice(0, 3)) { const s = oneSet(e.company, e.context, { sales }, [{ blow: r.library.findIndex((b) => b.key === 'late_payment:supermarket'), day: w.days[0] }, { blow: r.library.findIndex((b) => b.key === w.id), day: w.days[1] }]); assert.equal(s.ran_out, w.ran_out ?? -1) }
+  assert.equal(t.with_each.filter((w) => !w.got_through).length, r.blows!.sets.filter((s) => s.blows.length === 2 && s.blows.includes(row('late_payment:hospital'))).length)
+  for (const w of t.with_each.slice(0, 3)) { const s = oneSet(e.company, e.context, { sales, years: 2500 }, [{ blow: row('late_payment:hospital'), day: w.days[0] }, { blow: row(w.id), day: w.days[1] }]); assert.equal(s.ran_out === -1 ? null : s.ran_out, w.ran_out, w.id) }
   // the adversary's own referee runs on it, and says the same
-  const proposal: any = { id: 'P1', type: 'customer_late', target: 'supermarket', target_name: 'The supermarket', size: late.size, duration: late.duration, cut: false, like: 'late_payment', chance: 0.1, story: { text: 'x' } }
+  const proposal: any = { id: 'P1', type: 'customer_late', target: 'hospital', target_name: 'The hospital group', size: late.size, duration: late.duration, cut: false, like: 'late_payment', chance: 0.1, story: { text: 'x' } }
   const whole: any = { channels: [], in_place: [], ...e.context }, found = weigh(proposal, [], e.company, whole, p, judge(e.company, whole, p))
   assert.equal(found.alone.broke, null); assert.ok(found.lethal && t.with_each.some((w) => w.id === found.lethal!.with[0].id && !w.got_through))
-  // a closed platform also keeps its money, and an insured customer is paid late, as on the page
-  const s = example('seller'), q = portFromCore(s.company, s.context, sales), shut = q.tryBlow({ type: 'channel_closed', target: 'marketplace', size: 0, duration: 180, share: 0.7 }), page = result('seller').blows!
-  assert.equal(shut.alone.ran_out, page.sets[page.main!].ran_out)
+  // M29. every blow of the library on day 0: the port and the page say the same day, also for a platform that keeps its money
+  for (const [x_, r_] of all()) { const q = portFromCore(x_.company, x_.context, sales, { years: 2500 }); for (const b of q.blows(x_.company, x_.context as any)) { const i = r_.library.findIndex((v) => v.key === b.id); assert.equal(q.simulate(x_.company, [{ ...b.event, day: 0 }], x_.context as any).broke ?? -1, oneSet(x_.company, x_.context, { sales, years: 2500 }, [{ blow: i, day: 0 }]).ran_out, `${x_.file} ${b.id}`) } }
   assert.throws(() => p.tryBlow({ type: 'customer_lost', target: 'nobody', size: 0, duration: 1, share: 0 })); assert.throws(() => p.tryBlow({ type: 'demand_fall', target: null, size: NaN, duration: 1, share: 0 }))
 })
 
-test('4. the letters find their figures in the plan', () => {
-  const r = result('transport'), of = (p?: number) => Object.fromEntries(facts(r, p).map((f) => [f.id, f.value])), f = of()
-  assert.equal(f.SUPPLIER, 'The truck workshop'); assert.equal(f.SUPPLIER_DAYS_NOW, '30'); assert.equal(f.SUPPLIER_DAYS_WANTED, '45'); assert.equal(f.INPUT, 'repairs and spare parts for trucks'); assert.match(f.BOUGHT, /^€\d/); assert.match(f.AMOUNT, /^€\d/); assert.match(f.COVER, /^80% of what the supermarket owes/)
-  const owed = example('transport').company.revenue_per_day * 0.3 * 60; assert.ok(near(Number(f.AMOUNT.replace(/\D/g, '')), owed, 0.01), 'what the supermarket owes on a normal day')
-  // a plan with longer terms asks the supplier that sells it most for the days of that plan
-  const with_ = structuredClone(r); with_.plans!.plans[1].items = [{ protection: 'supplier_terms', level: 3, name: '', price: 0, price_next: 0, what: '', amount: null }]
-  const g = Object.fromEntries(facts(with_, 1).map((v) => [v.id, v.value])); assert.deepEqual([g.SUPPLIER, g.SUPPLIER_DAYS_NOW, g.SUPPLIER_DAYS_WANTED, g.INPUT, g.AMOUNT], ['The fuel company', '15', '45', 'diesel', undefined])
-  for (const task of ['second_supplier', 'supplier_longer_terms', 'insurance_quote'] as const) { const letter = byHand(task, facts(r), 'en').text; assert.doesNotMatch(letter, /\{\{/); assert.ok(letter.length > 200) }
-  assert.match(byHand('second_supplier', facts(r), 'en').text, /What we buy is repairs and spare parts for trucks\. We buy about €/)
-  const silent = structuredClone(r); delete silent.context.buys; assert.ok(!facts(silent).some((v) => v.id === 'INPUT'), 'what nobody said is left out')
+test('4. the letters find their figures in the plan, and only what the plan bought (M15)', () => {
+  const r = structuredClone(result('transport')), item = (protection: string, level: number, amount: number | null = null) => ({ protection, level, name: '', price: 0, price_next: 0, what: 'x', amount })
+  const of = (...items: any[]) => { r.plans!.plans[1].items = items; return Object.fromEntries(facts(r, 1).map((f) => [f.id, f.value])) }
+  const terms = of(item('supplier_terms', 3)); assert.deepEqual([terms.SUPPLIER, terms.SUPPLIER_DAYS_NOW, terms.SUPPLIER_DAYS_WANTED, terms.INPUT, terms.AMOUNT, terms.DISCOUNT, terms.DAYS_WANTED], ['The fuel company', '15', '45', 'diesel', undefined, undefined, undefined])
+  const early = of(item('faster_collection', 1)), finance = of(item('faster_collection', 2)), safe = of(item('faster_collection', 3))
+  assert.deepEqual([early.DISCOUNT, early.DISCOUNT_DAYS, early.DAYS_WANTED, early.ADVANCE], ['2%', '10', '10', undefined]); assert.deepEqual([finance.DISCOUNT, finance.DISCOUNT_DAYS, finance.DAYS_WANTED, finance.ADVANCE], [undefined, undefined, undefined, '85%']); assert.match(finance.RECOURSE, /give the advance back/); assert.match(safe.RECOURSE, /takes the loss/)
+  const insured = of(item('credit_insurance', 1)), c = r.company, owed = c.revenue_per_day * c.customers.reduce((a, k) => a + k.share * k.pays_in_days, 0); assert.ok(near(Number(insured.AMOUNT.replace(/\D/g, '')), owed, 0.01), 'what customers owe on a normal day'); assert.match(insured.INSURED, /^The supermarket, €[\d,]+ a year, 60 days/)
+  const second = of(item('second_supplier', 1)); assert.equal(second.SUPPLIER, 'The truck workshop'); assert.equal(second.INPUT, 'repairs and spare parts for trucks')
+  for (const task of ['second_supplier', 'supplier_longer_terms'] as const) { const letter = byHand(task, facts(r, 1), 'en').text; assert.doesNotMatch(letter, /\{\{/); assert.ok(letter.length > 200) }
+  delete r.context.buys; assert.ok(!facts(r, 1).some((v) => v.id === 'INPUT'), 'what nobody said is left out')
 })
 
-test('5. where to start: much for little money, and said honestly', () => {
-  const r = result('transport'), s = r.plans!.first_step!, p = r.plans!.plans[s.plan]
-  assert.ok(p.items.length === 1 && p.items[0].protection === 'credit_line' && p.price < 1000); assert.ok(s.pairs_before > 20 && s.pairs_after <= 3 && s.pairs_after === p.pairs_left.length)
-  assert.match(s.text, /from \d+ to \d\./); assert.match(s.text, /is a loan/); assert.match(s.text, /the bank can cut it/); assert.match(s.text, /does not count/)
-  for (const [e, q] of all()) { const f = q.plans!.first_step; if (q.blows!.needed === 0 || q.blows!.needed > 2) { assert.equal(f, null, e.file); continue } assert.ok(f && f.plan > 0 && f.singles_after <= f.singles_before); if (q.plans!.plans[f.plan].items.some((t) => t.protection === 'credit_line')) assert.match(f.text, /loan/); if (q.plans!.plans[f.plan].sets_apart) assert.match(f.text, /borrowed/) }
+test('5. where to start: it closes much, and it gets through the story of the screen when a step of the slider does', () => {
+  let some = 0
+  for (const [e, r] of all()) {
+    const p = r.plans!, f = p.first_step, main = r.blows!.main === null ? null : r.blows!.sets[r.blows!.main]
+    if (r.blows!.needed === 0 || r.blows!.needed > 2) { assert.equal(f, null, e.file); continue }
+    if (!f) continue
+    some++
+    const q = p.plans[f.plan], through = (i: number) => oneSet(e.company, e.context, { sales, years: 2500 }, main!.events.map((v) => ({ blow: v.blow, day: v.day })), p.plans[i].items).ran_out === -1, bank = main!.blows.some((b) => r.library[b].type === 'credit_cut')
+    assert.ok(p.slider.includes(f.plan) && f.pairs_before === p.plans[0].pairs_left.length && f.pairs_after === q.pairs_left.length)
+    assert.ok(f.pairs_after <= f.pairs_before * 0.75 || f.singles_after < f.singles_before)
+    if (p.slider.some((i) => i >= f.plan && !(bank && p.plans[i].items.some((t) => t.protection === 'credit_line')) && through(i))) assert.ok(through(f.plan), `${e.file}: the first step leaves the story as it was`)
+    if (bank && through(f.plan)) assert.ok(!q.items.some((t) => t.protection === 'credit_line'), 'nobody is sent to the bank by a story in which the bank cancels the line')
+    if (q.items.some((t) => t.protection === 'credit_line')) { assert.match(f.text, /Many banks would offer less, most ask the owners to sign for it, and they can cut it/); assert.match(f.text, /in all/) }
+  }
+  assert.ok(some >= 3, String(some))
 })
 
 test('a plan says when more than three blows are needed, with the same answer as the search without shortcuts', () => {
   let checked = 0, broken = 0
   for (let seed = 1; seed <= 60 && checked < 14; seed++) {
-    const v = company(seed), k = open({ ...v.company, cash: v.company.cash * 1.5 }, v.context, { sales }), run = prepare(k.state, 365, true), quick = done(search(run, k.rows, { first: true, skip: skipOver(k.state), triples: true }))
+    const v = company(seed), k = open({ ...v.company, cash: v.company.cash * 1.5 }, v.context, { sales }), run = prepare(k.state, { fixedSales: true }), quick = done(search(run, k.rows, { first: true, skip: skipOver(k.state), triples: true }))
     if (quick.base.broke !== null || quick.pairs.length || quick.alone.some((a) => a?.broke != null)) continue
     const full = done(search(run, k.rows, { triples: true }))
     assert.equal(quick.triples.length > 0, full.triples.length > 0, String(seed)); checked++; if (full.triples.length) broken++

@@ -1,0 +1,413 @@
+{
+ "note": "Three invented companies of a reviewer in the role of a finance director (an AI), with the two things that version 1 could not hold: staff that leaves with the contract and goods paid before they are sold.",
+ "companies": [
+  {
+   "id": "cleaning",
+   "company": {
+    "name": "Cleaning contractor, 150 people",
+    "sector": "professional",
+    "currency": "EUR",
+    "start_day": 0,
+    "revenue_per_day": 11500,
+    "season": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "cash": 190000,
+    "customers": [
+     {
+      "id": "hospital",
+      "name": "The hospital group",
+      "share": 0.26,
+      "pays_in_days": 60,
+      "crowd": false,
+      "payroll_share": 0.27
+     },
+     {
+      "id": "town",
+      "name": "The town hall",
+      "share": 0.15,
+      "pays_in_days": 75,
+      "crowd": false,
+      "payroll_share": 0.15
+     },
+     {
+      "id": "others",
+      "name": "Ninety offices",
+      "share": 0.59,
+      "pays_in_days": 35,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "products",
+      "name": "The product supplier",
+      "cost_rate": 0.05,
+      "paid_in_days": 45,
+      "stops_share": 0,
+      "buffer_days": 20,
+      "replace_days": 10
+     }
+    ],
+    "other_variable_rate": 0.01,
+    "payroll_month": 285000,
+    "rent_month": 4000,
+    "other_fixed_month": 21000,
+    "owner_month": 6000,
+    "loans": [
+     {
+      "id": "l",
+      "balance": 90000,
+      "payment_month": 3000,
+      "months_left": 32
+     }
+    ],
+    "line": {
+     "limit": 250000,
+     "drawn": 90000,
+     "rate_year": 0.07
+    },
+    "can_cut": {
+     "payroll": 0.2,
+     "other": 0.3,
+     "lag_days": 30,
+     "notice_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "people": 150,
+    "country": "ES",
+    "systems_share": 0.05,
+    "key_person_share": 0.1,
+    "premises_share": 0,
+    "in_place": [
+     "liability_insurance"
+    ]
+   }
+  },
+  {
+   "id": "installer",
+   "company": {
+    "name": "Electrical installer, 40 people",
+    "sector": "construction",
+    "currency": "EUR",
+    "start_day": 0,
+    "revenue_per_day": 16400,
+    "season": [
+     0.85,
+     0.95,
+     1.05,
+     1.05,
+     1.1,
+     1.1,
+     1.05,
+     0.6,
+     1.05,
+     1.15,
+     1.1,
+     0.95
+    ],
+    "cash": 150000,
+    "customers": [
+     {
+      "id": "a",
+      "name": "Builder A",
+      "share": 0.38,
+      "pays_in_days": 90,
+      "crowd": false
+     },
+     {
+      "id": "b",
+      "name": "Builder B",
+      "share": 0.22,
+      "pays_in_days": 75,
+      "crowd": false
+     },
+     {
+      "id": "others",
+      "name": "Small works",
+      "share": 0.4,
+      "pays_in_days": 45,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "material",
+      "name": "The electrical wholesaler",
+      "cost_rate": 0.42,
+      "paid_in_days": 60,
+      "stops_share": 0.5,
+      "buffer_days": 10,
+      "replace_days": 20
+     },
+     {
+      "id": "subs",
+      "name": "Subcontracted crews",
+      "cost_rate": 0.14,
+      "paid_in_days": 30,
+      "stops_share": 0.2,
+      "buffer_days": 5,
+      "replace_days": 20
+     }
+    ],
+    "other_variable_rate": 0.03,
+    "payroll_month": 145000,
+    "rent_month": 5000,
+    "other_fixed_month": 28000,
+    "owner_month": 7000,
+    "loans": [
+     {
+      "id": "vans",
+      "balance": 110000,
+      "payment_month": 3800,
+      "months_left": 30
+     }
+    ],
+    "line": {
+     "limit": 500000,
+     "drawn": 260000,
+     "rate_year": 0.065
+    },
+    "can_cut": {
+     "payroll": 0.2,
+     "other": 0.3,
+     "lag_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "people": 40,
+    "country": "ES",
+    "systems_share": 0.15,
+    "key_person_share": 0.25,
+    "premises_share": 0.1,
+    "in_place": [
+     "liability_insurance"
+    ]
+   }
+  },
+  {
+   "id": "toys",
+   "company": {
+    "name": "Toy importer, 22 people",
+    "sector": "retail",
+    "currency": "EUR",
+    "start_day": 0,
+    "revenue_per_day": 13700,
+    "season": [
+     0.45,
+     0.4,
+     0.5,
+     0.6,
+     0.65,
+     0.6,
+     0.6,
+     0.9,
+     1.5,
+     2.1,
+     2.3,
+     1.4
+    ],
+    "cash": 700000,
+    "customers": [
+     {
+      "id": "chain",
+      "name": "The toy chain",
+      "share": 0.3,
+      "pays_in_days": 75,
+      "crowd": false
+     },
+     {
+      "id": "online",
+      "name": "The marketplace",
+      "share": 0.15,
+      "pays_in_days": 20,
+      "crowd": false
+     },
+     {
+      "id": "others",
+      "name": "Three hundred shops",
+      "share": 0.55,
+      "pays_in_days": 45,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "china",
+      "name": "The factory in China",
+      "cost_rate": 0.56,
+      "paid_in_days": 0,
+      "stops_share": 0.6,
+      "buffer_days": 90,
+      "replace_days": 120,
+      "stock_days": 100
+     },
+     {
+      "id": "freight",
+      "name": "The freight company",
+      "cost_rate": 0.07,
+      "paid_in_days": 30,
+      "stops_share": 0.3,
+      "buffer_days": 60,
+      "replace_days": 20,
+      "stock_days": 60
+     }
+    ],
+    "other_variable_rate": 0.06,
+    "payroll_month": 66000,
+    "rent_month": 14000,
+    "other_fixed_month": 22000,
+    "owner_month": 7000,
+    "loans": [],
+    "line": {
+     "limit": 400000,
+     "drawn": 0,
+     "rate_year": 0.065
+    },
+    "can_cut": {
+     "payroll": 0.2,
+     "other": 0.3,
+     "lag_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "people": 22,
+    "country": "ES",
+    "systems_share": 0.5,
+    "key_person_share": 0.3,
+    "premises_share": 0.8,
+    "imports_share": 0.85
+   }
+  },
+  {
+   "id": "toys_400",
+   "company": {
+    "name": "The same importer with 400,000 in cash",
+    "sector": "retail",
+    "currency": "EUR",
+    "start_day": 0,
+    "revenue_per_day": 13700,
+    "season": [
+     0.45,
+     0.4,
+     0.5,
+     0.6,
+     0.65,
+     0.6,
+     0.6,
+     0.9,
+     1.5,
+     2.1,
+     2.3,
+     1.4
+    ],
+    "cash": 400000,
+    "customers": [
+     {
+      "id": "chain",
+      "name": "The toy chain",
+      "share": 0.3,
+      "pays_in_days": 75,
+      "crowd": false
+     },
+     {
+      "id": "online",
+      "name": "The marketplace",
+      "share": 0.15,
+      "pays_in_days": 20,
+      "crowd": false
+     },
+     {
+      "id": "others",
+      "name": "Three hundred shops",
+      "share": 0.55,
+      "pays_in_days": 45,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "china",
+      "name": "The factory in China",
+      "cost_rate": 0.56,
+      "paid_in_days": 0,
+      "stops_share": 0.6,
+      "buffer_days": 90,
+      "replace_days": 120,
+      "stock_days": 100
+     },
+     {
+      "id": "freight",
+      "name": "The freight company",
+      "cost_rate": 0.07,
+      "paid_in_days": 30,
+      "stops_share": 0.3,
+      "buffer_days": 60,
+      "replace_days": 20,
+      "stock_days": 60
+     }
+    ],
+    "other_variable_rate": 0.06,
+    "payroll_month": 66000,
+    "rent_month": 14000,
+    "other_fixed_month": 22000,
+    "owner_month": 7000,
+    "loans": [],
+    "line": {
+     "limit": 400000,
+     "drawn": 0,
+     "rate_year": 0.065
+    },
+    "can_cut": {
+     "payroll": 0.2,
+     "other": 0.3,
+     "lag_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "people": 22,
+    "country": "ES",
+    "systems_share": 0.5,
+    "key_person_share": 0.3,
+    "premises_share": 0.8,
+    "imports_share": 0.85
+   }
+  }
+ ]
+}

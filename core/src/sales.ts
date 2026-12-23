@@ -47,7 +47,7 @@ export function traitsOf(lib: SalesLibrary, h: SalesHistory): Traits & { level: 
   const L = lib as Loaded
   const y1 = h.values.slice(-12), y0 = h.values.length >= 24 ? h.values.slice(-24, -12) : []
   if (y1.length < 12 || y1.filter(ok).length < 6 || !(mean(y1) > 0)) throw new RangeError('At least 12 months of sales are needed, with six known')
-  const level = mean(y1), f = 0.02 * level, up = (x: number | null) => ok(x) ? Math.max(x, f) : null
+  const level = mean(y1), f = 0.02 * level, or = (v: number, usual: number) => Number.isFinite(v) ? v : usual, up = (x: number | null) => ok(x) ? Math.max(x, f) : null
   const gr = Math.log(clip(mean(y1.slice(-3)) / level, 0.05, 20))
   let g3 = L.mean.g3, v24: number
   if (y0.filter(ok).length >= 11) {
@@ -58,7 +58,8 @@ export function traitsOf(lib: SalesLibrary, h: SalesHistory): Traits & { level: 
     for (let i = 1; i < 12; i++) d.push(ok(s[i]) && ok(s[i - 1]) ? s[i]! - s[i - 1]! : null)
     v24 = Math.exp(L.v24.a + L.v24.b * Math.log(Math.max(0.01, deviation(d) / Math.SQRT2)))
   }
-  return { gr, g3, v24, level }
+  // months that nobody typed: a trait that cannot be worked out is the usual one
+  return { gr: or(gr, L.mean.gr), g3: or(g3, L.mean.g3), v24: or(v24, L.mean.v24), level }
 }
 
 /** The k stretches closest to these traits; ties go to the lower position. */
@@ -114,7 +115,7 @@ export interface PathOptions { lib?: SalesLibrary; history?: SalesHistory; seed:
 export function buildPaths(c: Company, o: PathOptions): SalesPaths {
   const scale = 1 + o.trend
   const slump = (out: Float64Array): number => {
-    for (let m = 2; m < MONTHS; m++) if (out[m] + out[m - 1] + out[m - 2] < 2.4) return Math.ceil((m + 1) * 30.4375)
+    for (let m = 2; m < MONTHS; m++) if (out[m] < 0.8 && out[m - 1] < 0.8 && out[m - 2] < 0.8) return Math.ceil((m + 1) * 30.4375)
     return Infinity
   }
   const crisisDay = (p: number): number => o.crisis > 0 && u(o.seed, p, 7, 0) < o.crisis ? Math.floor(30.4375 * Math.floor(12 * u(o.seed, p, 7, 1))) : Infinity
@@ -133,6 +134,7 @@ export function buildPaths(c: Company, o: PathOptions): SalesPaths {
   }
   const L = o.lib as Loaded
   const typical = sectorNoise(c.sector, c.revenue_per_day * 30.4375, c.currency)
+  const missing = o.history ? 12 - o.history.values.slice(-12).filter(ok).length : 0
   const traits: Traits = o.history ? traitsOf(L, o.history) : { gr: L.mean.gr, g3: L.mean.g3, v24: typical.noise }
   const wide = nearest(L, traits, SECTORS.fall.nearest), near = wide.subarray(0, K)
   const nearCrisis = o.crisis > 0 ? nearest(L, traits, K, typical.crisis) : undefined
@@ -163,6 +165,6 @@ export function buildPaths(c: Company, o: PathOptions): SalesPaths {
   }
   return {
     from: o.history ? 'history' : 'sector', count: K, fill, slump, crisisDay, fall,
-    note: o.history ? 'Sales follow 400 stretches lived by the real businesses most like yours in the last months.' : `Sales follow 400 stretches lived by real businesses that move as much as the typical one of the sector (${typical.how}).`,
+    note: o.history ? `Sales follow 400 stretches lived by the real businesses most like yours in the last months.${missing ? ` ${missing} of your last 12 months ${missing === 1 ? 'is' : 'are'} missing: what they would say is taken from the usual business.` : ''}` : `Sales follow 400 stretches lived by real businesses that move as much as the typical one of the sector (${typical.how}).`,
   }
 }

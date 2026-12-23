@@ -1,21 +1,20 @@
 {
  "invented": true,
  "about": {
-  "tab": "Online lamp seller",
-  "line": "8 people, seven of every ten sales through one marketplace",
+  "tab": "Lamp importer",
+  "line": "8 people, lamps from Asia, seven of every ten sales through one marketplace",
   "place": "Łódź, Poland",
   "people": 8,
-  "shows": "Depends on a platform.",
-  "lesson": "It gets through almost every random year, because an account closed for months is rare. But that one blow is enough on its own: the marketplace stops the sales and keeps the money it owes. A rare blow that ends the company is worth a small price.",
-  "focus": [
-   "platform_closed:marketplace"
-  ],
+  "shows": "Falls with a single blow, for a few days, because of the calendar of its stock.",
+  "lesson": "It pays the factory about 100 days before it sells the lamps, so its money is lowest at the end of the summer, just before the good months. It gets through almost every random year. But if the currency falls then, it is short for 15 days: a small hole on a known date, that a few more days to pay would close.",
+  "focus": null,
   "note": "An invented company. No figure belongs to a real one.",
   "built_from": "Typical shares of the sector «Shops» in data/sectors.json",
   "chosen": [
-   "Seven of every ten sales through one marketplace, which pays every two weeks.",
-   "Its other costs move with sales: commissions and parcels.",
-   "A part of what it buys comes from abroad."
+   "The factory is paid when the goods leave, about 100 days before they are sold (assumption).",
+   "Lamps sell in autumn and winter: the months of its sales are ours (assumption).",
+   "Seven of every ten sales through one marketplace, that pays every 14 days.",
+   "The year starts on 30 June, when it buys for the season."
   ]
  },
  "company": {

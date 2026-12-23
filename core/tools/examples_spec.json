@@ -30,7 +30,7 @@
    "owner": 0.027,
    "rent": 0.012
   },
-  "cash": 105000,
+  "cash": 70000,
   "equipment_year": 22000,
   "customers": [
    {
@@ -69,8 +69,8 @@
    }
   ],
   "line": {
-   "limit": 120000,
-   "drawn": 40000,
+   "limit": 160000,
+   "drawn": 60000,
    "rate_year": 0.085
   },
   "can_cut": {
@@ -85,13 +85,23 @@
    "premises_share": 0,
    "buys": {
     "products": "cleaning products and paper"
-   }
+   },
+   "in_place": [
+    "liability_insurance"
+   ]
   },
   "tab": "Office cleaning",
-  "line_under": "95 people, and one hospital group that pays in 60 days",
-  "lesson": "",
-  "shows": "",
-  "chosen": [],
+  "line_under": "95 people, and a hospital group that takes 60 days to pay",
+  "lesson": "It earns a little every month and gets through each blow alone. But the hospital group starts paying late just when the bank cancels the credit line, and the wages of February are due before the money arrives. It is a hole, not the end: it is short for 25 days and then it recovers. What it needs is a bridge for that hole, or invoices paid sooner, not a loan for years.",
+  "shows": "Falls with two blows that it gets through one by one, and then recovers.",
+  "chosen": [
+   "Ten days of bills in cash, against 33 of the typical firm of its sector. One in four small companies holds under 13.",
+   "Wages are 79% of sales: what a cleaning company sells is hours of people.",
+   "When a large customer leaves, its cleaners go with the contract: in the United Kingdom they usually pass to the next contractor (gov.uk, transfers of staff).",
+   "Sales are the same every month: they are contracts.",
+   "It uses £60,000 of a credit line of £160,000.",
+   "It already has liability insurance."
+  ],
   "focus": [
    "late_payment:hospital",
    "credit_cut"
@@ -175,17 +185,21 @@
    "buys": {
     "fuel": "diesel",
     "workshop": "repairs and spare parts for trucks"
-   }
+   },
+   "in_place": [
+    "liability_insurance"
+   ]
   },
   "tab": "Refrigerated transport",
   "line_under": "18 people, 10 trucks, one large supermarket",
-  "lesson": "It earns money every month and gets through each blow alone. Its largest customer pays late and fuel gets dearer in the same season: the wages of the third month are due before the money arrives. Ten days of bills kept apart are enough for that year. To be safe from any two blows it needs more: a larger reserve and insured invoices.",
-  "shows": "Falls with two blows that it survives one by one.",
+  "lesson": "Sales fall by a third and fuel gets dearer in the same year. Either one alone leaves it standing. Together they leave it short from July, and the hole keeps growing: a bridge does not mend that. It has to agree fixed or indexed prices and have more days to pay, before it happens.",
+  "shows": "Falls with two blows and does not recover within the year.",
   "chosen": [
-   "Thirteen days of cash, against 27 of the typical one: one in four small companies holds fewer.",
-   "Fuel is most of what it buys.",
+   "Sixteen days of cash, against 27 of the typical one.",
+   "Fuel is most of what it buys, and its contracts do not pass the price of fuel on to the customer. Many do, and some countries order it by law.",
    "One customer with 30% of sales that pays in 60 days.",
-   "One truck loan and a small credit line."
+   "It renews its trucks: what it spends on them in a year is what they wear out.",
+   "One truck loan, a small credit line and liability insurance."
   ],
   "country": "IE"
  },
@@ -235,7 +249,7 @@
   },
   "tab": "Restaurant",
   "line_under": "14 people, full every weekend",
-  "lesson": "A good restaurant with the usual cash of its trade. Three months closed after a fire or a flood are enough, on their own. The insurance that pays lost income answers it, but its money comes weeks later: it needs a small reserve beside it.",
+  "lesson": "A good restaurant with the usual cash of its trade. Three months closed after a fire or a flood are enough, on their own. The insurance that pays the lost income makes the hole much smaller, but its money arrives weeks later: it still needs a bridge beside it.",
   "shows": "Falls with a single blow.",
   "chosen": [
    "Everything is the typical figure of the sector, cash included.",
@@ -316,8 +330,8 @@
   },
   "tab": "Bookshop",
   "line_under": "4 people and a loan for the refit",
-  "lesson": "Nothing has to go wrong. The loan for the refit is more than the shop leaves each month. No insurance and no reserve fixes that, and no bank lends for it: the list of protections says so. It has to sell more, pay less rent or change the loan.",
-  "shows": "Is on course to run out of cash with no blow at all.",
+  "lesson": "Nothing has to go wrong. Every month more goes out than comes in, and the loan for the refit is half of it. No insurance and no reserve closes that gap. Prices, a longer loan, a lower rent or the owners' money do, and it is a matter for its accountant this week.",
+  "shows": "Runs out of cash with no blow at all.",
   "chosen": [
    "Rent, payroll and other costs above the typical shares of a shop, inputs below: a small shop in a good street that sells books, not food.",
    "It cannot cut payroll: with fewer people it cannot open.",
@@ -404,17 +418,15 @@
     "freight": "freight and parcels"
    }
   },
-  "tab": "Online lamp seller",
-  "line_under": "8 people, seven of every ten sales through one marketplace",
-  "lesson": "It gets through almost every random year, because an account closed for months is rare. But that one blow is enough on its own: the marketplace stops the sales and keeps the money it owes. A rare blow that ends the company is worth a small price.",
-  "shows": "Depends on a platform.",
-  "focus": [
-   "platform_closed:marketplace"
-  ],
+  "tab": "Lamp importer",
+  "line_under": "8 people, lamps from Asia, seven of every ten sales through one marketplace",
+  "lesson": "It pays the factory about 100 days before it sells the lamps, so its money is lowest at the end of the summer, just before the good months. It gets through almost every random year. But if the currency falls then, it is short for 15 days: a small hole on a known date, that a few more days to pay would close.",
+  "shows": "Falls with a single blow, for a few days, because of the calendar of its stock.",
   "chosen": [
-   "Seven of every ten sales through one marketplace, which pays every two weeks.",
-   "Its other costs move with sales: commissions and parcels.",
-   "A part of what it buys comes from abroad."
+   "The factory is paid when the goods leave, about 100 days before they are sold (assumption).",
+   "Lamps sell in autumn and winter: the months of its sales are ours (assumption).",
+   "Seven of every ten sales through one marketplace, that pays every 14 days.",
+   "The year starts on 30 June, when it buys for the season."
   ],
   "country": "PL",
   "season": [
@@ -510,7 +522,8 @@
    "premises_share": 0.8,
    "in_place": [
     "business_interruption",
-    "cyber_cover"
+    "cyber_cover",
+    "liability_insurance"
    ],
    "buys": {
     "reagents": "laboratory reagents",
@@ -519,8 +532,8 @@
   },
   "tab": "Water laboratory",
   "line_under": "60 people, three hundred customers, three months of cash",
-  "lesson": "Many customers, three months of cash and two insurance policies already in place. The result says something useful too: nothing else on the list is worth its price here.",
-  "shows": "Is solid: no set of up to three blows brings it down.",
+  "lesson": "Many customers, almost three months of cash and its insurance already in place. The result says something useful too: nothing else on the list is worth its price this year.",
+  "shows": "Gets through any two of these blows, in every pair we tried.",
   "chosen": [
    "Payroll near the top of the range of its sector: it is work of people.",
    "Ninety days of cash, against 33 of the typical one.",

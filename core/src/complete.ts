@@ -4,7 +4,7 @@
 import type { Accounts, Company, Context, Filled, Source } from './types.ts'
 import SECTORS from '../../data/sectors.json' with { type: 'json' }
 import MONEY from '../../data/protections.json' with { type: 'json' }
-import { moneyIn } from './format.ts'
+import { inside, moneyIn, verb } from './format.ts'
 
 interface Typical { typical: number; source?: string; how: string; assumption?: boolean }
 const DATA = SECTORS as unknown as { sources: Record<string, { publisher: string; title: string; url: string; year: number; geography: string }>; sectors: Record<string, Record<string, Typical>>; outside: Record<string, Typical & { by_country?: Record<string, number>; days?: number }> }
@@ -38,9 +38,9 @@ export function complete(company: Company, context: Context): { company: Company
     grow_costs: company.grow_costs ?? add('grow_costs', 'Costs that follow a rise in sales', OUTSIDE.grow_costs.typical, 'share', OUTSIDE.grow_costs),
     can_cut: { ...company.can_cut, notice_days: company.can_cut.notice_days ?? OUTSIDE.notice_days.typical },
     suppliers: company.suppliers.map((a, i) => a.stock_days !== undefined ? a : {
-      ...a, stock_days: a.buffer_days > 0 ? add(`suppliers.${i}.stock_days`, `Days that what you buy from ${a.name} waits before it is sold`, Math.min(365, a.buffer_days), 'days', { typical: 0, how: 'the stock you said you have of it' }) : 0,
+      ...a, stock_days: a.buffer_days > 0 ? add(`suppliers.${i}.stock_days`, `Days that what you buy from ${inside(a.name)} waits before it is sold`, Math.min(365, a.buffer_days), 'days', { typical: 0, how: 'the stock you said you have of it' }) : 0,
     }),
-    customers: company.customers.map((a, i) => a.payroll_share !== undefined ? a : (a.crowd || add(`customers.${i}.payroll_share`, `Wages that stop when ${a.name} leaves`, 0, 'share', { typical: 0, how: 'nobody said it: counted as none, which makes losing that customer look harder than it may be', assumption: true }), { ...a, payroll_share: 0 })),
+    customers: company.customers.map((a, i) => a.payroll_share !== undefined ? a : (a.crowd || add(`customers.${i}.payroll_share`, `Wages that stop when ${inside(a.name)} ${verb(a.name, 'leaves')}`, 0, 'share', { typical: 0, how: 'nobody said it: counted as none, which makes losing that customer look harder than it may be', assumption: true }), { ...a, payroll_share: 0 })),
   }
   const year = c.revenue_per_day * 365
   if (x.equipment_year === undefined) x.equipment_year = s?.equipment ? Math.round(add('context.equipment_year', 'Machines, vehicles and works bought in a year', Math.round(s.equipment.typical * year), 'money', s.equipment)) : 0

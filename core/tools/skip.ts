@@ -19,7 +19,7 @@ for (const e of EXAMPLES) cases.push([e.file, e.company, e.context])
 for (let i = 1; i <= 60; i++) { const v = company(i); cases.push(['random ' + i, v.company, v.context]) }
 let missed: Record<string, number> = {}, tried: Record<string, number> = {}, all = 0, breaking = 0
 for (const [name, c, x] of cases) {
-  const k = open(c, x, { sales: lib }), r = prepare(k.state, 365, true), go = (o: object) => { let g = search(r, k.rows, o), v = g.next(); while (!v.done) v = g.next(); return v.value }
+  const k = open(c, x, { sales: lib }), r = prepare(k.state, { fixedSales: true }), go = (o: object) => { let g = search(r, k.rows, o), v = g.next(); while (!v.done) v = g.next(); return v.value }
   const full = go({})
   if (full.base.broke !== null) continue
   const key = (s: any) => new Set(s.pairs.map((p: any) => [...p.rows].sort((a: number, b: number) => a - b).join()))

@@ -266,7 +266,7 @@
      "in_years": true
     }
    ],
-   "same_measure": "Now yes: chance, size and length come from the same records of large UK payers. Version 1 took the chance from an opinion (28% of employers call late payment a problem) and the size from another source.",
+   "same_measure": "Yes: chance, size and length come from the same records of large UK payers.",
    "confidence": {
     "per_year": "measured",
     "size": "measured",
@@ -988,7 +988,7 @@
      "in_years": true
     }
    ],
-   "same_measure": "Now yes, as far as the source allows: the chance is of any obstacle with the bank, and the size goes from half of the line to all of it (assumption). Version 1 only had total cuts.",
+   "same_measure": "As far as the source allows: the chance is of any obstacle with the bank, and the size goes from half of the line to all of it (assumption).",
    "confidence": {
     "per_year": "survey",
     "size": "assumption",
@@ -1358,7 +1358,7 @@
      "in_years": true
     }
    ],
-   "same_measure": "Now yes. The size is of the problems that had a cost in a UK survey; in that same survey between 6% and 15% of small firms had one of the kinds counted here with a cost. 10.5%, the US figure for claims by staff, is in the middle. In dollars both are from the same US guide.",
+   "same_measure": "Yes. The size is of the problems that had a cost in a UK survey; in that same survey between 6% and 15% of small firms had one of the kinds counted here with a cost. 10.5%, the US figure for claims by staff, is in the middle. In dollars both are from the same US guide.",
    "confidence": {
     "per_year": "survey",
     "size": "survey",

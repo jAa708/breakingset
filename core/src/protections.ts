@@ -39,13 +39,15 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
   const year = c.revenue_per_day * 365, total = sum(c.customers, (a) => a.share), rate = sum(c.suppliers, (a) => a.cost_rate), buys = year * rate
   const margin = Math.max(0, 1 - rate - c.other_variable_rate)
   const large = c.customers.filter((a) => !a.crowd && a.share / total >= 0.05).sort((a, b) => b.share - a.share), credit = large.filter((a) => a.pays_in_days >= 7)
-  // An amount printed in dollars or pounds. Without a known currency it is left out of the price and said in the notes.
-  const amount = (m: { amount: number; currency: string }) => convert(m, c.currency) ?? 0
+  // An amount printed in dollars or pounds. Without an exchange rate there is no price, and without a price nothing is offered.
+  let unpriced = false
+  const amount = (m: { amount: number; currency: string }) => { const v = convert(m, c.currency); if (v === undefined) unpriced = true; return v ?? 0 }
   const people = Math.max(1, x.people ?? 8), pay = keyPay(c, x)
 
   for (const e of PROTECTIONS) {
     const n = e.numbers, levels: Level[] = []
     let answers: string[] | null = null, reason: string | null = null
+    unpriced = false
     const add = (i: number, once: number, yearly: number, apply: (s: State) => void, o: { next?: number; first?: number; what?: string; charge?: boolean; amount?: number; name?: string; kept?: KeptApart } = {}) => {
       const l = e.levels[i], first = price(o.first ?? once + yearly), next = price(o.next ?? yearly)
       // What is charged is what is shown: the rounded price. When the cost already runs through the books (interest, dearer staff) nothing is added.
@@ -95,7 +97,7 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
           add(i, moved * year * n.marketing, moved * year * n.marketing, (s) => {
             const t = sum(s.company.customers, (a) => a.share)
             let extra = 0
-            for (const a of s.company.customers) if (!a.crowd && a.share / t > l.ceiling) { extra += a.share - l.ceiling * t; a.share = l.ceiling * t }
+            for (const a of s.company.customers) if (!a.crowd && a.share / t > l.ceiling) { extra += a.share - l.ceiling * t; a.payroll_share = (a.payroll_share ?? 0) * l.ceiling * t / a.share; a.share = l.ceiling * t }
             toMany(s.company, extra, large[0].pays_in_days)
           }, { what: `${large[0].name} goes from ${percent(top)} to ${percent(l.ceiling)} of sales; new small customers fill the difference` })
         })
@@ -208,7 +210,8 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
         break
       default: throw new Error('Protection without arithmetic: ' + e.id)
     }
-    if (!levels.length) cannot.push({ id: e.id, reason: reason ?? e.cannot ?? 'It does not apply.' })
+    if (unpriced) cannot.push({ id: e.id, reason: `We have no exchange rate for ${c.currency}, so its price cannot be worked out.` })
+    else if (!levels.length) cannot.push({ id: e.id, reason: reason ?? e.cannot ?? 'It does not apply.' })
     else if (x.in_place?.includes(e.id)) cannot.push({ id: e.id, reason: 'You already have it: it is counted in the company as it is.' })
     else if (e.ready_in > within) cannot.push({ id: e.id, reason: `It takes about ${e.ready_in} days to be in place.` })
     else out.push({ entry: e, levels, answers: answers && new Set(answers) })
@@ -216,10 +219,10 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
   return { offers: out, cannot }
 }
 
-/** Sales that go to many small customers: the ones there are, or new ones that pay like the one they come from. */
+/** Sales that go to many small customers: they pay like the small ones there are, or, when there are none, like the one they come from, 30 days at most. */
 function toMany(c: Company, extra: number, days: number, not?: string): void {
   const many = c.customers.find((a) => a.crowd && a.id !== not)
-  if (many) { many.pays_in_days = Math.round((many.share * many.pays_in_days + extra * Math.min(days, 30)) / (many.share + extra)); many.share += extra }
+  if (many) many.share += extra
   else c.customers.push({ id: 'new_customers', name: 'New customers', share: extra, pays_in_days: Math.min(days, 30), crowd: true })
 }
 export { sizeClass, type Row }

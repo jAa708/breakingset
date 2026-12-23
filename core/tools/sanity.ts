@@ -1,6 +1,8 @@
-// Runs every check of core/SANITY.md and writes that file. Every figure in it is computed here.   node core/tools/sanity.ts   (about one minute)
+// Runs every check of core/SANITY.md and writes that file. Every figure in it is computed here, and a sentence that stops being true stops the script.
+// node core/tools/sanity.ts   (three or four minutes; `--text` writes it again from sanity.json)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { runNow, survival } from '../src/index.ts'
+import { moneyIn } from '../src/format.ts'
 import type { Company, Context, Options } from '../src/types.ts'
 import { EXAMPLES, json, sales } from '../tests/helpers.ts'
 
@@ -23,7 +25,7 @@ function typical(sector: string, year: number, o: { cash?: 'low' | 'typical' | '
       suppliers: [{ id: 'main', name: 'The main supplier', cost_rate: s.inputs.typical * 0.5, paid_in_days: s.suppliers_paid_days.typical, stops_share: 0.3, buffer_days: s.stock_days.typical, replace_days: 30 }, { id: 'rest', name: 'Other suppliers', cost_rate: s.inputs.typical * 0.5, paid_in_days: s.suppliers_paid_days.typical, stops_share: 0, buffer_days: s.stock_days.typical, replace_days: 30 }],
       other_variable_rate: s.other.typical * k, payroll_month: m * s.payroll.typical, rent_month: m * s.rent.typical, other_fixed_month: m * fixedOther, owner_month: m * s.owner.typical, loans: [], line: { limit: 0, drawn: 0, rate_year: 0.12 },
       can_cut: { payroll: 0.2, other: 0.3, lag_days: 30 }, insurance: { credit_cover: 0, interruption_cover: 0, interruption_wait_days: 3, cyber_cover: 0 },
-    }, x: { people: Math.max(2, Math.round(year * s.payroll.typical / 45000)) },
+    }, x: { people: Math.max(2, Math.round(year * s.payroll.typical / 45000)), in_place: ['liability_insurance'] },
   }
 }
 const out = (c: Company, x: Context, o: Options = {}) => 1 - survival(c, x, { sales, years: 3000, ...o })
@@ -62,77 +64,115 @@ const c: any[] = kept?.c ?? EXAMPLES.map((e) => {
 })
 console.log('assumptions done')
 // ---- (d) which protections win -----------------------------------------------------------------------------------------------
-const wins = new Map<string, { any: number; mark: number; first: number; price: number[] }>(), shares: number[] = [], marks: number[] = [], cases = [...EXAMPLES.map((e) => ({ c: e.company, x: e.context })), ...names.flatMap((n) => [SIZES.small, SIZES.medium].map((v) => typical(n, v, { cash: 'low' })))]
-let none = 0, already = 0, slowest = 0
-if (kept) { for (const [k, v] of kept.wins) wins.set(k, v); marks.push(...kept.marks); [none, already, slowest] = kept.counts } else for (const t of cases) {
-  const r = runNow(t.c, t.x, { sales, years: 2000, parts: ['average', 'years', 'blows', 'plans'] }), p = r.plans!, year = t.c.revenue_per_day * 365, used = new Set(p.plans.flatMap((q) => q.items.map((i) => i.protection)))
-  slowest = Math.max(slowest, r.ms.total!)
-  for (const id of p.protections.map((q) => q.id)) { const w = wins.get(id) ?? { any: 0, mark: 0, first: 0, price: [] }; wins.set(id, w); if (used.has(id)) w.any++; if (p.plans[1]?.items.some((i) => i.protection === id)) w.first++ }
-  if (p.no_pair === null) none++; else if (p.no_pair === 0) already++; else { const q = p.plans[p.no_pair]; marks.push(q.price / year); for (const i of q.items) { const w = wins.get(i.protection)!; w.mark++; w.price.push(i.price / year) } }
-  const top = p.plans.filter((q) => q.on_frontier).at(-1)!; shares.push((top.got_through - p.plans[0].got_through) / 2000)
+interface Win { any: number; mark: number; first: number; price: number[]; verdicts: Record<string, number> }
+const wins = new Map<string, Win>(), marks: number[] = [], cases = [...EXAMPLES.map((e) => ({ c: e.company, x: e.context })), ...names.flatMap((n) => [SIZES.small, SIZES.medium].map((v) => typical(n, v, { cash: 'low' })))]
+let none = 0, already = 0, slowest = 0, starts = 0, debtors = 0, companies = 0
+if (kept) { for (const [k, v] of kept.wins) wins.set(k, v); marks.push(...kept.marks); [none, already, slowest, starts, debtors, companies] = kept.counts } else for (const t of cases) {
+  const r = runNow(t.c, t.x, { sales, years: 2000, parts: ['average', 'years', 'blows', 'plans'] }), p = r.plans!, year = t.c.revenue_per_day * 365, used = new Set(p.plans.flatMap((q) => q.items.map((i) => i.protection))), start = p.first_step ? p.plans[p.first_step.plan] : null
+  companies++; slowest = Math.max(slowest, r.ms.total!); if (start) starts++
+  if (p.slider.some((i) => p.plans[i].back_with_debt > 0)) debtors++
+  for (const q of p.protections) { const w = wins.get(q.id) ?? { any: 0, mark: 0, first: 0, price: [], verdicts: {} }; wins.set(q.id, w); w.verdicts[q.verdict] = (w.verdicts[q.verdict] ?? 0) + 1; if (used.has(q.id)) w.any++; if (start?.items.some((i) => i.protection === q.id)) w.first++ }
+  if (p.no_pair === null) none++; else if (p.no_pair === p.slider[0]) already++; else { const q = p.plans[p.no_pair]; marks.push(q.money / year); for (const i of q.items) { const w = wins.get(i.protection)!; w.mark++; w.price.push(i.price / year) } }
 }
 console.log('protections done')
+// ---- (e) the companies of the reviewer in the role of a finance director ---------------------------------------------------------------------------------
+const F = json('core/tests/fixtures/finance.json').companies as any[], steady = (c: Company) => ({ month: 12, values: Array.from({ length: 24 }, (_, m) => Math.round(c.revenue_per_day * 30.4 * (1 + 0.015 * Math.sin(m * 2.4)))) })
+const tell = (id: string, o: Options = {}, change: (c: any, x: any) => void = () => {}) => {
+  const e = structuredClone(F.find((v) => v.id === id)); change(e.company, e.context)
+  const r = runNow(e.company, e.context, { sales, ...o }), v = r.average!, b = r.blows!, p = r.plans!, m = b.main === null ? null : b.sets[b.main], money = moneyIn(e.company.currency)
+  return { of: r.range!.text, needed: b.needed, pairs: b.pairs_out.length, enough: b.alone.filter((q) => q.breaks).map((q) => r.library[q.blow].name), main: m ? m.text : v.text, low: money(v.lowest), low_day: v.lowest_day, short: Math.round(-Math.min(...v.cash)), short_day: v.cash.indexOf(Math.min(...v.cash)), hole: v.hole?.text ?? null, bridge: v.bridge?.amount ?? null,
+    first: p.first_step?.text ?? null, bank: r.why!.behind.find((q) => /^Bank/.test(q.name))?.share ?? 0, line: p.protections.find((q) => q.id === 'credit_line')!.reason, borrows: p.plans.some((q) => q.items.some((t) => t.protection === 'credit_line')) }
+}
+const hers = (c: any, x: any) => { c.suppliers[1].stock_days = 0; Object.assign(c, { tax_month: 0, grow_costs: 0, can_cut: { payroll: 0, other: 0, lag_days: 365 } }); x.equipment_year = 0 }
+const f: any = kept?.f ?? { cleaning: tell('cleaning'), steady: tell('cleaning', { history: steady(F[0].company) }), loose: tell('cleaning', { history: steady(F[0].company) }, (c) => { for (const a of c.customers) a.payroll_share = 0 }), installer: tell('installer'), toys: tell('toys'), toys_400: tell('toys_400'), hers: tell('toys_400', {}, hers) }
+console.log('reviewer done')
+// ---- (f) every piece of advice for the six examples ---------------------------------------------------------------------------
+const g: any[] = kept?.g ?? EXAMPLES.map((e) => { const r = runNow(e.company, e.context, { sales, focus: e.about.focus ?? undefined }), p = r.plans!, v = r.average!.accounts, m = r.blows!.main === null ? null : r.blows!.sets[r.blows!.main], ids = m?.blows ?? [], n = r.library.length
+  return { n: e.about.tab, one: ids.length === 1, of: r.range!.text, needed: r.blows!.text, main: m?.text ?? r.average!.text, came: m?.came, ran: m ? (ids.length === 2 ? r.counts!.pair_ran_out[ids[0] * n + ids[1]] : r.counts!.ran_out[ids[0]]) : null, bridge: m?.bridge?.text ?? null, first: p.first_step?.text ?? null, remedy: p.for_main?.text ?? null, repair: r.average!.repair?.remedies.map((q) => q.text) ?? null, profit: v.profit, start: p.first_step ? p.plans[p.first_step.plan].price : 0, currency: e.company.currency } })
+console.log('advice done')
+if (!kept) writeFileSync(KEPT, JSON.stringify({ a, cells, b, c, wins: [...wins], marks, counts: [none, already, slowest, starts, debtors, companies], f, g }))
 
-if (!kept) writeFileSync(KEPT, JSON.stringify({ a, cells, b, c, wins: [...wins], marks, counts: [none, already, slowest] }))
-
-for (const id of ['customer_cap', 'second_supplier', 'second_channel', 'spare_equipment']) if (wins.get(id)!.any) throw new Error(`The text says that ${id} is never in a plan, and it is: write it again`)
+/** A sentence that depends on the figures: when it stops being true, the script stops and it has to be written again. */
+const holds = (ok: boolean, what: string) => { if (!ok) throw new Error('No longer true, write it again: ' + what) }
+const win = (id: string) => wins.get(id)!, cost = (id: string) => win(id).price.length ? pct(median(win(id).price), 2) : '-'
+const mean = (k: 'small' | 'medium' | 'large') => avg(a.map((r) => r[k])), one = a.filter((r) => r.needed === 1).length, most = (k: (r: any) => number) => Math.max(...c.map(k))
+holds(!f.installer.borrows && /already uses/.test(f.installer.line), 'the installer is not told to borrow'); holds(f.hers.short === 51962, 'the hand calculation'); holds(f.steady.pairs <= 2, 'one pair with its own sales')
+holds(g.every((r) => !r.first || r.start < Math.max(0.5 * r.profit, 0) || r.profit < 0), 'no first step costs half of the profit')
 
 // ---- the document ---------------------------------------------------------------------------------------------------------------
-const mean = (k: 'small' | 'medium' | 'large') => avg(a.map((r) => r[k])), one = a.filter((r) => r.needed === 1).length
-say('# Do the results make sense?', '', 'Written by `node core/tools/sanity.ts`: every figure below is computed there. 3,000 random years for each company unless it says otherwise. «Runs out» = cannot pay its bills for ten days in a row.', '',
+say('# Do the results make sense?', '', 'Written by `node core/tools/sanity.ts`: every figure below is computed there. 3,000 random years for each company unless it says otherwise, 10,000 in (e) and (f). «Runs out» = cannot pay its bills for ten days in a row.', '',
   '## In short',
   `1. **The typical company of a sector gets through.** It runs out in ${pct(mean('small'))} of the years (small), ${pct(mean('medium'))} (medium) and ${pct(mean('large'))} (large), on average over twelve sectors. Nothing was tuned to reach it.`,
-  `2. **A mixed population runs out in ${pct(population)} of the years.** 76% with the usual margin, 24% losing 3% of their sales, and cash from almost none to twice the usual. In reality 9.2% of companies of the European Union close in a year for any reason, and 0.5% of those of England and Wales become insolvent. It is the right order, and it should be above insolvencies: owners put in money, stop paying themselves for longer, delay taxes or sell, and none of that is here.`,
-  `3. **Most typical companies need one blow (${one} of 12), and that is not a contradiction.** «One blow» is the case one in ten of that blow, on its worst day. It is rare. The random years draw it at its real pace.`,
-  `4. **What moves the result most is the company, not our assumptions**: cash, margin and the yearly chance of the blows. The links between blows that are assumptions move it by ${pts(Math.max(...c.map((r) => Math.abs(r.now - r.measured))))} at most in the six examples.`,
+  `2. **A mixed population runs out in ${pct(population)} of the years.** 76% with the usual margin, 24% losing 3% of their sales, and cash from almost none to twice the usual. In reality 9.2% of companies of the European Union close in a year for any reason, and 0.5% of those of England and Wales become insolvent. It should be above insolvencies: owners put in money, delay taxes or sell, and none of that is here. That the first two figures are close is a coincidence: they do not measure the same thing.`,
+  `3. **${one} of the 12 typical companies need only one blow, and that is not a contradiction.** «One blow» is the case one in ten of that blow, on its worst day. It is rare. The random years draw it at its real pace.`,
+  `4. **What moves the result most is the company, not our assumptions**: cash, margin and the yearly chance of the blows. The links between blows that are assumptions move it by ${pts(most((r) => Math.abs(r.now - r.measured)))} at most in the six examples.`,
+  `5. **A reviewer in the role of a finance director (an AI, not a person) brought three companies and worked one out by hand, apart from this program.** With the same assumptions the program finds the same figure, to the euro (section e).`,
   '', '## (a) Typical companies', '',
-  'Every figure is the typical one of `data/sectors.json`: no loans, no credit line. Sellers to firms (software, factories, builders, carriers, professionals, farms) have a customer of 28% of sales and another of 12%, the middle case of the source. Sales a year: 0.4, 3 and 20 million euros.')
-table(['Sector', 'Margin', 'Days of cash', 'Runs out: small', 'medium', 'large', 'Medium, cash of the lowest quarter', 'Medium, losing 3% of sales', 'Medium, sales alone, no blow', 'Blows needed', 'Enough on its own, at its bad case'],
+  'Every figure is the typical one of `data/sectors.json`: no loans, no credit line, liability insurance in place, tax at the average rate of the OECD (the euro has many countries), and as much spent on machines as the sector wears out. Sellers to firms (software, factories, builders, carriers, professionals, farms) have a customer of 28% of sales and another of 12%, the middle case of the source. Sales a year: 0.4, 3 and 20 million euros.')
+table(['Sector', 'Margin before tax and machines', 'Days of cash', 'Runs out: small', 'medium', 'large', 'Medium, cash of the lowest quarter', 'Medium, losing 3% of sales', 'Medium, sales alone, no blow', 'Blows needed', 'Enough on its own, at its bad case'],
   a.map((r) => [r.n, pct(r.margin), r.days, pct(r.small), pct(r.medium), pct(r.large), pct(r.low), pct(r.loss), pct(r.quiet), r.needed === 4 ? 'more than 3' : r.needed, r.alone.join(', ') || '-']))
 say('A population of companies of one million, twelve sectors together (1,200 years each):')
 table(['Cash', 'Share of companies', 'Usual margin (76%)', 'Losing 3% of sales (24%)'], cells.map(([p, q]) => [p.cash === 2 ? 'two days (14% say they have no reserves, ONS)' : `${p.cash} of the sector`, pct(p.w + q.w, 0), pct(p.share), pct(q.share)]))
+const worst = [...a].sort((x, y) => y.medium - x.medium), poor = [...a].sort((x, y) => y.loss - x.loss)
 say(`All together: **${pct(population)}**; only the profitable ones: ${pct(healthy)}. The 76% is the share of UK small employers that made a profit in 2025 (Longitudinal Small Business Survey). The loss of 3% and how cash is spread are ours.`, '',
-  '**Strange numbers, explained**', '',
-  `- *Shops have the thinnest margin (${pct(row('retail').margin)}) and still get through.* 77 of every 100 they sell are purchases, which stop when sales stop: their fixed costs are small. It shows when something else is wrong: with little cash they run out in ${pct(row('retail').low)} of the years, and losing money in ${pct(row('retail').loss)}.`,
-  `- *Builders suffer most from losing money* (${pct(row('construction').loss)}). Their sales move the most, and late payment is more frequent there. Their margin of ${pct(row('construction').margin)} is what holds them.`,
-  `- *Whoever needs its premises needs one blow* (${a.filter((r) => r.alone.includes('Premises closed')).map((r) => r.n).join(', ')}). Ninety days closed are more than their cash. The chance is 4.4% a year and only one closure in ten lasts that long.`,
-  `- *A cyberattack is enough on its own for ${a.filter((r) => r.alone.includes('Cyberattack')).length} of them.* Its bad case stops every sale for 45 days, and that share is an assumption: no source gives it. A person who says «a fifth of my sales stop without computers» gets another answer.`,
-  `- *Small ones run out more, probably less than in reality.* A claim costs the same to everybody, and a small company depends more on one person. In kitchens the sales of small ones also move more, and that is measured: ${pct(row('food').small)} against ${pct(row('food').large)}. For the other sectors the library does not know it, so size should weigh more than it does here.`,
-  `- *In dollars small companies run out more* (${pct(avg(a.map((r) => r.usd)))} against ${pct(mean('small'))} in euros): the bad case of a claim is 160,000 dollars in the United States and 20,643 pounds in the United Kingdom, each from its own source.`,
-  `- *A company that loses 3% of its sales gets through most years.* Costs are cut (a fifth of the payroll, three tenths of the other costs) and the owner stops being paid: that is more than 3% of sales. With little to cut, the examples show the opposite (the bookshop).`, '',
-  '**What was looked for and corrected before this table** (with a reason each, never to make it look better)', '',
-  '- *Counting twice.* The real sales already hold the falls, so `sales_fall` is not drawn in the random years. The links that lead to it are off there too. A customer that leaves is drawn on top: the libraries are mostly bars and restaurants, which have no large customers.',
-  '- *Claims.* A first version drew every «legal problem» of the UK survey (38% a year) and claims came out as the first cause of trouble. The most common of those problems are unpaid or bad goods, which are other blows here, and fewer than half had a cost. The yearly chance went back to 10.5%, the source\'s typical, with the sizes of the UK survey.',
-  '- *Closed premises.* The source\'s «share of yearly sales lost» is the value of all the losses, damage included. Reading it as lost sales meant 252 days closed in the bad case. The length of closures of the same surveys is used: 90 days. Repairs are taken as insured, and the page must say so.',
-  '- *Borrowed money.* A reserve on credit and a credit line of any size won every search, because a year ends before the debt is paid. Now a loan has to fit in the surplus of a normal year and a line in a tenth of yearly sales, a company that loses money gets neither, and every plan says how much it borrows and what it still owes at the end.',
-  '- *Winning by costing money.* A second trained person «cured» a customer that pays late: its price left less room, the owner of the simulation noticed earlier and cut costs sooner. Now a year, or a set of blows, only counts for the protections that answer one of its blows or bring cash.',
-  '- *Price rises.* World prices reach an invoice by half (assumption) and 47% is passed on to customers (Federal Reserve Bank of Atlanta).', '',
+  '**What stands out**', '',
+  `- *The hardest at medium size*: ${worst.slice(0, 3).map((r) => `${r.n} (${pct(r.medium)})`).join(', ')}. *The easiest*: ${worst.slice(-3).map((r) => `${r.n} (${pct(r.medium)})`).join(', ')}.`,
+  `- *Losing 3% of sales hurts most* ${poor.slice(0, 2).map((r) => `${r.n} (${pct(r.loss)})`).join(' and ')}. In version 1 those companies looked better: they cut a fifth of their wages without any work missing. Now wages are only cut as far as there is less work.`,
+  `- *Farms* pay for seed, feed and fertilizer about five months before they sell (${S.farming.stock_days.typical} days of stock in the source). With the cash of the lowest quarter a normal year already comes down to nothing before the harvest, and one weak month is enough. Real farms use a seasonal loan, and in this table nobody has a credit line.`,
+  `- *With the cash of the lowest quarter* the twelve run out in ${pct(avg(a.map((r) => r.low)))} of the years on average, against ${pct(mean('medium'))} with the usual cash.`,
+  `- *Sales alone, without a blow*, run a medium company out in ${pct(avg(a.map((r) => r.quiet)))} of the years on average: real stretches of sales hold long slumps.`,
+  `- *In dollars small companies run out in ${pct(avg(a.map((r) => r.usd)))} of the years, against ${pct(mean('small'))} in euros*: the bad case of a claim is 160,000 dollars in the United States and 20,643 pounds in the United Kingdom, each from its own source. It weighs less than in version 1, because a claim is paid about 300 days after it arrives.`, '',
   '## (b) More of what helps, never worse', '', 'Years that get through, six examples.')
 table(['Company', 'Half the cash', 'As it is', 'Cash x 1.5', 'Cash x 2', 'Suppliers wait 15 days more', 'The same, without the cash of those days', 'Largest customer weighs half'], b.map((r) => [r.n, pct(r.half), pct(r.now), pct(r.more), pct(r.twice), pct(r.terms), pct(r.books), pct(r.small)]))
-say('- Cash always helps. One known exception, too small to be seen here: a company with more room cuts costs later, and in a few years that costs it more (decision S14 of the engine).',
-  '- **Longer terms help only through the cash that they leave once.** With the longer terms already in the books and no extra cash (the column before the last) the company is the same within a tenth of a point, or worse: when sales fall, the bills of better months are still due. That is why the protection adds those days of purchases once, on day 0, and never every year.',
+holds(b.every((r) => r.half <= r.now && r.now <= r.more && r.more <= r.twice), 'cash always helps'); holds(b.every((r) => r.terms >= r.now - 0.001), 'longer terms help')
+say('- Cash always helps.', `- **Longer terms help mostly through the cash that they leave once.** With the longer terms already in the books and no extra cash (the column before the last) the company moves by ${pts(Math.max(...b.map((r) => Math.abs(r.books - r.now))))} at most, up or down: the bills change month, and when sales fall those of better months are still due. That is why the protection adds those days of purchases once, on day 0, and never every year.`,
   '- A smaller largest customer helps where there is one, and changes nothing where there is none.', '',
   '## (c) How much the assumptions weigh', '', 'Years that get through.')
 table(['Company', 'As shown', 'Only measured links', 'No links', 'Low chances', 'High chances', 'Common crisis one year in 19', 'A year like 2020', 'Sales of the sector -5%', 'Simple formula for sales', 'Five other seeds, 10,000 years'], c.map((r) => [r.n, pct(r.now), pct(r.measured), pct(r.none), pct(r.low), pct(r.high), pct(r.crisis), pct(r.year2020), pct(r.trend), pct(r.formula), `${pct(r.seeds[0])} to ${pct(r.seeds[1])}`]))
-say(`- **Links between blows weigh little**: ${pts(Math.max(...c.map((r) => Math.abs(r.now - r.none))))} at most. 17 of the 27 of the source are assumptions; leaving those out moves the result by ${pts(Math.max(...c.map((r) => Math.abs(r.now - r.measured))))} at most.`,
-  `- **Chances weigh more**: from ${pts(Math.min(...c.map((r) => r.low - r.high)))} to ${pts(Math.max(...c.map((r) => r.low - r.high)))} between low and high. These are other kinds of company and other places, all blows at once: they are the edges, not an error band. The page lets the person change each one.`,
-  `- **A year like 2020** leaves the restaurant with ${pct(c.find((r) => r.n === 'Restaurant')!.year2020, 0)} of its years: its crisis library is the bars and restaurants of Texas. The factory and the carrier lose ${pts(Math.max(...c.filter((r) => /Knitwear|transport/.test(r.n)).map((r) => r.now - r.year2020)))} at most. The bookshop changes little, because outside places that receive people the library is listed firms of Taiwan, and as many sold more as less: for a bookshop that is probably too kind. The switch is off unless asked, because one crisis in 19 years of data says little about how often they come.`,
-  `- **The simple formula is kinder** in ${c.filter((r) => r.formula > r.now).length} of the six: it has no long slumps. Real stretches do, and companies that live near the edge notice.`,
-  `- **Another seed** moves the result by ${pts(Math.max(...c.map((r) => r.seeds[1] - r.seeds[0])))} at most with 10,000 years: the figure can be shown as a whole number, and the last digit may change.`, '',
-  '## (d) Which protections win', '', `${cases.length} companies: the six examples and 24 typical ones with the cash of the lowest quarter. Price as a share of yearly sales.`)
-table(['Protection', 'In some plan of the slider', 'In the first plan', 'In the plan «no two blows»', 'Price there (middle case)'], [...wins].sort((x, y) => y[1].any - x[1].any).map(([id, w]) => [id, w.any, w.first, w.mark, w.price.length ? pct(median(w.price), 2) : '-']))
-say(`- **The credit line comes first almost always, and a finance person would say the same**: it is the cheapest money there is, if the bank says yes before it is needed. It is modelled as debt at 9% that has to be paid back, up to a tenth of yearly sales, only for companies that do not lose money, and the bank can close it (the blow is switched on, and it is pulled by a lost customer, a late one, and three weak months). Each plan says how much is still owed at the end (\`owes_after\`).`,
-  `- **The mark «no two blows» does not count on the bank**: three in four credit lines of small US firms last a year or less (New York Fed). ${marks.length} companies have such a plan, at ${pct(median(marks), 2)} of yearly sales in the middle case; ${already} did not need it, and for ${none} none was found.`,
-  '- **The reserve wins next because a year is short.** Borrowed over three years, two thirds are still owed when the year ends. Without a limit it won everything: 90 days of bills for a truck company that earns 5,000 a month. Now its payments must fit 1.25 times in the surplus of a normal year. If the owner has the money, it is cheaper than shown.',
-  '- **Insurance wins only where its blow is the one that breaks the company** (closed premises in kitchens, a large customer on credit), nearly always beside a small reserve, because its money arrives weeks or months later.',
-  `- **A trained second person is in ${wins.get('cross_training')!.mark} of the ${marks.length} plans «no two blows»**, because it is cheap (${pct(median(wins.get('cross_training')!.price), 2)} of sales) and the person's bad case, a third of the sales of a small company for a year, joins any other blow. How much it saves (30, 50 or 80%) has no source: the page must say it wherever this protection appears. A finance person would find it sensible, and would ask the same.`,
-  `- **Cyber cover and general liability come in as small change**: they cost little (cyber, ${pct(median(wins.get('cyber_cover')!.price), 2)} of sales) and give little. The first level of cyber is only backups and two-step login.`,
-  `- **Longer terms and variable costs are dear money**: 2% of purchases for 15 days, or a quarter more for flexible staff. The first is in the slider of ${wins.get('supplier_terms')!.any} companies; the second in ${wins.get('variable_costs')!.any}, nearly always in the last and dearest plan.`,
-  '- **Never in a plan: the cap on the largest customer, the second supplier, the second channel and the spare machine.** The cap costs 6.9% of the sales to be replaced, twice in the first year; a second supplier costs 10,000 dollars and 6.5% more on what is moved, against a stop that stock and cash usually cover; only one of these companies sells through a platform, and a reserve is cheaper there than paying a second commission; none gave the price of its machine. They answer one blow each, and cash answers all. They are still good advice for reasons outside this year: with a customer of 36% of sales, a thinner margin and little cash, the cap does come in (seen while choosing the figures of the first example).', '',
+const plague = [...c].sort((x, y) => (y.now - y.year2020) - (x.now - x.year2020))
+say(`- **Links between blows weigh little**: ${pts(most((r) => Math.abs(r.now - r.none)))} at most. Leaving out the ones that are assumptions moves the result by ${pts(most((r) => Math.abs(r.now - r.measured)))} at most.`,
+  `- **Chances weigh more**: up to ${pts(most((r) => r.low - r.high))} between low and high. These are other kinds of company and other places, all blows at once: they are the edges, not an error band. That range goes beside the large figure.`,
+  `- **A year like 2020** takes ${pts(plague[0].now - plague[0].year2020)} from «${plague[0].n}» and ${pts(plague[1].now - plague[1].year2020)} from «${plague[1].n}». It is one crisis in 19 years of data and it says little about how often. The switch is off unless asked, and the page says that years like 2020 are not among them.`,
+  `- **Another seed** moves the result by ${pts(most((r) => r.seeds[1] - r.seeds[0]))} at most with 10,000 years: the figure can be shown as a whole number, and the last digit may change.`, '',
+  '## (d) Which protections win', '', `${companies} companies: the six examples and 24 typical ones with the cash of the lowest quarter. Price as a share of yearly sales.`)
+table(['Protection', 'In some plan', 'In the first step', 'In the plan «no two blows»', 'Price there (middle case)', 'Does not show in a year', 'Cannot be used'], [...wins].sort((x, y) => y[1].any - x[1].any).map(([id, w]) => [id, w.any, w.first, w.mark, w.price.length ? pct(median(w.price), 2) : '-', w.verdicts['beyond-a-year'] ?? 0, w.verdicts['cannot-be-used'] ?? 0]))
+say(`- **${starts} of the ${companies} get a first step; ${none} have no plan against every pair** of blows that does not count on a new credit line, ${already} do not need one, and for ${marks.length} one was found, at ${pct(median(marks), 1)} of yearly sales in the middle case. Version 1 found one for almost everybody by borrowing a reserve and leaving it in an account: that advice is gone.`,
+  `- **The reserve is savings now, and it shows**: it is in some plan of ${win('cash_reserve').any} companies. In its first months it protects little. That is true of real reserves too.`,
+  `- **The credit line is in some plan of ${win('credit_line').any} companies.** It is cheap to hold and it is debt: in ${debtors} companies some of the years that come back end owing the bank, and the plan says how many and how much. No mark counts on it: three in four credit lines of small US firms last a year or less (New York Fed).`,
+  '- **A second supplier and less weight of the largest customer** do not pay back within twelve months, and the page says that they are still sound, with the reason. It does not say «not worth it».', '',
+  '## (e) The companies of a reviewer in the role of a finance director', '', 'The reviewer is an AI that read version 1 without knowing the project, asked to do it as a finance director would. Its three companies are invented. What it expected is from its report on version 1; what could not be typed then (staff that leaves with the contract, goods paid before the sale) can be typed now.')
+table(['Company', 'The reviewer expected', 'Version 2'], [
+  ['Office cleaning, 150 people, €4.2 million', '98 of 100, one pair: the hospital pays late and the bank closes the line', `With the sales of the typical professional firm: ${f.cleaning.of}; ${f.cleaning.pairs} pairs. With its own steady months of sales: ${f.steady.of}; ${f.steady.pairs} pair${f.steady.pairs === 1 ? '' : 's'}. ${f.steady.main}`],
+  ['The same, wages that stay when a customer leaves', '90 of 100 in version 1, «where I laugh»', `With its own steady sales: ${f.loose.of}; ${f.loose.pairs} pairs`],
+  ['Electrical installer, 40 people, €260,000 of its line used', '83 of 100, Builder A going bust is enough, the bank behind half of the bad years; never tell it to borrow', `${f.installer.of}. Enough on their own: ${f.installer.enough.join(', ')}. The bank is behind ${pct(f.installer.bank, 0)} of the bad years. No plan borrows: «${f.installer.line}»`],
+  ['Toy importer, goods paid 100 days ahead, €700,000 in cash', 'Its worst month is September, before the season', `Gets through a normal year; lowest point ${f.toys.low} on day ${f.toys.low_day}, at the end of September. Of 100 random years: ${f.toys.of}`],
+  ['The same with €400,000 in cash', '€52,000 short at the end of September, by hand', `With the assumptions of that calculation €${f.hers.short.toLocaleString('en-US')} short on day ${f.hers.short_day}: the same figure. With taxes, machines and the freight paid ahead too: ${f.toys_400.hole}`],
+])
+say(`- The cleaning company comes out harsher than expected until it types its own sales: contracts move less than the stretches of its sector, and the library has no cleaning company. The page asks for twelve months of sales, and it is worth it.`,
+  `- The expected pair no longer breaks the cleaning company because a late customer is now 47 days late in the bad case, as measured, and not 73. The other half of it, the bank, is still in it.`,
+  `- Version 1 said that the importer was fine, because goods were paid as they were sold.`, '',
+  '## (f) Would an experienced person laugh at any plan? Does the main story hold for somebody of the trade?', '',
+  'All the advice that the six examples give, as the page prints it. It was read line by line with those two questions.')
+for (const r of g) say('', `**${r.n}.** Of 100 years it gets through ${r.of}. ${r.needed}`, '', `- Story: ${r.main}${r.came !== undefined ? ` ${r.one ? 'The blow came' : 'The two came'} in ${r.came.toLocaleString('en-US')} of 10,000 years, of any size; ${r.ran} of those ran out.` : ''}`, ...(r.bridge ? [`- First remedy: ${r.bridge}`] : []), ...(r.remedy ? [`- Remedy of the story: ${r.remedy}`] : []), ...(r.first ? [`- First step: ${r.first}`] : []), ...(r.repair ? r.repair.map((t: string) => `- ${t}`) : []))
+say('', '**What made us laugh, and was changed before this version**', '',
+  '- *Fire a quarter of the cleaners while cleaning the same offices.* Wages are cut only as far as work is missing; the owner, the machines and the taxes wait first.',
+  '- *End a bad year half a million richer.* Costs stayed cut for ever. They go back to normal when the money does.',
+  '- *Pay the soap supplier a month later to close a hole of £58,000.* It «worked» because the hole went from eleven days to nine. The remedy of a story now has to leave not one day without money.',
+  '- *Ask the bank for a larger line in the story in which the bank cancels the line.* That first step is not offered there.',
+  '- *A cleaning contractor or a haulier that is told to buy liability insurance.* They have it. The examples say so.',
+  '- *A reserve of €359,000 borrowed and left in an account.* Reserves are savings, week by week.',
+  '- *The currency and the factory both dearer, on the same boxes.* What is imported gets dearer once.', '',
+  '**What a person of the trade could still object to**', '',
+  `- Discounts are dear: 2% for paying in ten days costs the cleaning company ${moneyIn('GBP')(g[0].start)} a year, ${pct(g[0].start / g[0].profit, 0)} of its profit. It is the published usual one; a smaller one agreed with the hospital alone would be cheaper.`,
+  '- When the bank cancels a line it often turns it into a loan. Here it is claimed after 60 days, all of it above the new limit. It is the harsh version and the blow says so.',
+  '- The bad case of the hospital is measured on large UK payers, averages over all their suppliers. For one supplier the delay can be longer.',
+  '- The haulier has no clause on fuel. Many have, and some countries order it. Its example says so.',
+  '- A dismissal costs one month of pay (in many countries more), on one day.', '',
   '## What this cannot check', '',
   '- The simulated share is not a probability of closing (CLAIMS.md): in the test with listed companies, where the simulation said 98%, 4.8% went bankrupt.',
-  '- The year is 365 days. A plan that lives on borrowed money looks better in one year than in three.',
+  '- The year is 365 days. Taxes are paid in twelve parts, not when each country wants them. Sales tax only counts as what is owed on the first day.',
+  '- Pairs start on six days of the year and 0, 30, 60 or 90 days apart. Other days could break a company that gets through these.',
   '- The typical figures are averages of US tax returns and EU turnover: they are not a real company, and firms that close or do not file are missing from them.',
-  `- Speed: the slowest of these ${cases.length} companies took ${(slowest / 1000).toFixed(1)} s with 2,000 years, on a busy computer.`, '')
+  `- Speed: the slowest of these ${companies} companies took ${(slowest / 1000).toFixed(1)} s with 2,000 years, on a busy computer.`, '')
 writeFileSync('core/SANITY.md', doc.join('\n'))
 console.log('core/SANITY.md written')

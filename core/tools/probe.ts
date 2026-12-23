@@ -23,7 +23,7 @@ if (process.argv[1].endsWith('probe.ts')) for (const sector of Object.keys(S)) {
   const N = 3000, luck = throwLuck(rows, 1, N), t0 = performance.now(), run = prepare(start(c, rows)), sales = new Float64Array(12)
   const count = (rs: any, noSales = false) => { const draw = createDraw(rs, luck); let b = 0; for (let p = 0; p < N; p++) { paths.fill(p, sales); const e = draw(p, paths.slump(sales), Infinity); if (noSales) sales.fill(1); if (run.run(e, sales).broke !== null) b++ } return b / N }
   const all = count(rows), ms = performance.now() - t0, none = count(rows.map((r) => ({ ...r, off: true }))), flat = count(rows, true)
-  const r2 = prepare(start(c, rows), 365, true); let g = search(r2, rows, { limits: true, triples: true }), n = g.next(); while (!n.done) n = g.next()
+  const r2 = prepare(start(c, rows), { fixedSales: true }); let g = search(r2, rows, { limits: true, triples: true }), n = g.next(); while (!n.done) n = g.next()
   const v = n.value as any
   console.log(sector.padEnd(22), 'out all', all.toFixed(3), 'sales only', none.toFixed(3), 'blows only', flat.toFixed(3), 'ms/1000', (ms / N * 1000).toFixed(0), '| fall', paths.fall && [paths.fall.chance.toFixed(2), paths.fall.median.toFixed(2), paths.fall.bad.toFixed(2)].join('/'), '| base', v.base.broke, 'single', v.alone.filter((a: any) => a?.broke != null).map((a: any) => rows[a.row].id + '@' + a.broke).join(','), 'pairs', v.pairs.length, 'triples', v.triples.length)
 }

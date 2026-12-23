@@ -5,7 +5,7 @@
    "file": "cleaning.json",
    "name": "Larkfield Office Cleaning",
    "tab": "Office cleaning",
-   "line": "95 people, and one hospital group that pays in 60 days",
+   "line": "95 people, and a hospital group that takes 60 days to pay",
    "place": "Reading, United Kingdom",
    "people": 95
   },
@@ -36,8 +36,8 @@
   {
    "file": "seller.json",
    "name": "Lampa i Spółka",
-   "tab": "Online lamp seller",
-   "line": "8 people, seven of every ten sales through one marketplace",
+   "tab": "Lamp importer",
+   "line": "8 people, lamps from Asia, seven of every ten sales through one marketplace",
    "place": "Łódź, Poland",
    "people": 8
   },

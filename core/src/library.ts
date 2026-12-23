@@ -39,9 +39,11 @@ export interface Row {
   dial: Dial
   holds?: string                                       // channel_closed: customer whose payments the platform keeps meanwhile
   wait: number                                         // lawsuit: days from arriving to being paid
+  imported: boolean                                    // input_price: this supplier is one of those paid in another currency
   regain: number; regain_days: number                  // customer_lost: part of its sales that somebody else takes, and when
 }
 
+const ANSWERED = (MONEY.protections as { id: string; levels: { answers?: number }[] }[]).find((p) => p.id === 'liability_insurance')!.levels[1].answers!
 const PER_DOLLAR = MONEY.money.per_dollar as Record<string, number>
 /** An amount printed in dollars or pounds, in the currency of the company. undefined when its currency is not known. */
 export function convert(m: { amount: number; currency: string }, currency: string): number | undefined {
@@ -70,6 +72,10 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
   const total = c.customers.reduce((s, a) => s + a.share, 0)
   const large = c.customers.filter((a) => !a.crowd && a.share / total >= 0.05), credit = large.filter((a) => a.pays_in_days >= 7)
   const key = c.suppliers.filter((a) => a.stops_share >= 0.1), heavy = c.suppliers.filter((a) => a.cost_rate >= 0.05)
+  // What is bought in another currency: the largest suppliers, until they add up to the part that is imported.
+  const bought = c.suppliers.reduce((s, a) => s + a.cost_rate, 0), abroad = new Set<string>()
+  let covered = 0
+  for (const a of [...c.suppliers].sort((p, q) => q.cost_rate - p.cost_rate)) if (covered < (x.imports_share ?? 0) * bought - 1e-9) { abroad.add(a.id); covered += a.cost_rate }
   const channels = (x.channels ?? []).filter((a) => a.share >= 0.1)
   const days = (m: number) => m / c.revenue_per_day
   const size = sizeClass(x)
@@ -87,7 +93,7 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
     if (good(edit.days_median)) d.median = edit.days_median
     d.median = Math.max(1, d.median); d.bad = Math.max(d.bad, d.median)
     const { dial, unit } = DIAL[e.type]
-    const row: Row = { index: rows.length, id: e.id, key: k, type: e.type, target: who?.id ?? null, r: edit.off ? 0 : chanceToRate(chance), size: s, duration: d, share: q.share, bad_share: q.bad_share, in_years: e.in_years, off: edit.off === true, links: [], dial, wait: e.wait_days, regain: e.type === 'customer_lost' ? Math.min(1, Math.max(0, o.regain?.part ?? 0)) : 0, regain_days: Math.max(1, Math.round(o.regain?.days ?? 365)), ...extra }
+    const row: Row = { index: rows.length, id: e.id, key: k, type: e.type, target: who?.id ?? null, r: edit.off ? 0 : chanceToRate(chance), size: s, duration: d, share: q.share, bad_share: q.bad_share, in_years: e.in_years, off: edit.off === true, links: [], dial, wait: e.wait_days, imported: e.type === 'input_price' && abroad.has(who?.id ?? ''), regain: e.type === 'customer_lost' ? Math.min(1, Math.max(0, o.regain?.part ?? 0)) : 0, regain_days: Math.max(1, Math.round(o.regain?.days ?? 365)), ...extra }
     rows.push(row)
     const agree = (t: string) => t.replace(/\{who\} (\w+s)\b/g, (_, v) => `{who} ${verb(who?.name ?? '', v)}`), fillIn = (t: string) => upper(agree(t).replaceAll('{who}', inside(who?.name ?? '')))
     infos.push({
@@ -147,8 +153,10 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
         if (!(c.line.limit > 0 || c.line.drawn > 0)) skip('It has no credit line.')
         break
       case 'lawsuit': {
+        // A policy that is already there answers for part of the claims, as in the protection of the same name.
+        const held = x.in_place?.includes('liability_insurance') ? ANSWERED : 0
         const part = (k: 'median' | 'bad') => { if (k === 'bad' && c.currency === 'USD') return days(e.size.in_dollars!.bad); const v = convert({ amount: e.size[k], currency: e.size.currency! }, c.currency); return v === undefined ? e.size.without_currency![k] * 365 : days(v) }
-        push(base, null, p, { ...plain, size: { median: Math.min(365, part('median')), bad: Math.min(365, part('bad')), max: Math.max(365, part('bad')) } })
+        push(base, null, p * (1 - held), { ...plain, size: { median: Math.min(365, part('median')), bad: Math.min(365, part('bad')), max: Math.max(365, part('bad')) } })
         break
       }
       case 'platform_closed':
@@ -188,8 +196,8 @@ export function inRange(rows: readonly Row[], type: EventType, target: string | 
   const s = { median: Math.min(size.median, most), bad: Math.min(size.bad, most), max: Math.min(size.max, most) }, d = { median: Math.min(duration.median, days), bad: Math.min(duration.bad, days) }
   return { size: s, duration: d, cut: s.bad < size.bad || d.bad < duration.bad }
 }
-/** Two blows that cannot both happen: the same customer leaves and goes bust. */
-export const impossible = (a: Row, b: Row): boolean => a.type === 'customer_lost' && b.type === 'customer_lost' && a.target === b.target
+/** Two blows that cannot both count: the same customer leaves and goes bust, or what is imported gets dearer twice, once by its price and once by the currency. */
+export const impossible = (a: Row, b: Row): boolean => a.type === 'customer_lost' && b.type === 'customer_lost' ? a.target === b.target : (a.type === 'currency' && b.type === 'input_price' && b.imported) || (b.type === 'currency' && a.type === 'input_price' && a.imported)
 
 export function badCase(b: Row, c: Company, who: string | null): string {
   const d = Math.min(365, Math.round(b.duration.bad)), lasts = d >= 365 ? 'for the rest of the year' : `for ${d} days`, stops = b.bad_share >= 0.995 ? 'all sales' : `${percent(b.bad_share)} of sales`
