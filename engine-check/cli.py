@@ -2,7 +2,7 @@
 
   python -X utf8 cli.py case.json                {company, events, sales_path?, H?, opts?}  -> daily cash
   python -X utf8 cli.py --compare FILE           one company, one future: cases written by the other engine
-  python -X utf8 cli.py --compare-stress FILE    many paths, why and reverse written by the other engine
+  python -X utf8 cli.py --compare-stress FILE    many paths, why, reverse, protect and exact of the other engine
       --whole-cuts    for files of version 1.2 or before, where the size of a credit cut did nothing
 
 The exact shape of the two files is at the top of engine_check/compare.py. Exit code 0 = everything matches.

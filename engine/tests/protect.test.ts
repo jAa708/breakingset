@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { exact, protect, protectSteps } from '../src/protect.ts'
+import * as browser from '../browser/index.js'
 import type { Change, Plan, Protection } from '../src/protect.ts'
 import type { BlowSpec, Company, EventType } from '../src/types.ts'
 import { u } from '../src/rng.ts'
@@ -28,6 +29,28 @@ function level(cost: number, path: string, value: number, op: Change['op'] = 'ad
 }
 
 const charge = { H: 2, paths: 3, grace_days: 1, library: [shock('lawsuit', 1e6, 2)] }
+
+test('§11 ties prefer cost, then fewer groups, then the first listed groups and levels', () => {
+  for (const search of [protect, exact, browser.protect, browser.exact]) {
+    const choose = (offers: number[][]) => search(firm(), {}, offers.map(([cost, value], i) =>
+      ({id: String(9 - i), levels: [level(cost, 'company.cash', value)]})), charge).best!.levels
+    assert.deepEqual(choose([[3,200], [1,100], [1,100]]), [0,1,1])
+    assert.deepEqual(choose([[1,100], [1,100], [2,200]]), [0,0,1])
+    assert.deepEqual(choose([[1,50], [2,100], [2,100], [3,150]]), [1,0,0,1])
+    const levels = [level(1, 'company.cash', 200), level(1, 'company.cash', 210)]
+    assert.deepEqual(search(firm(), {}, [{id: 'x', levels}], charge).best!.levels, [1])
+  }
+})
+
+test('§11 a preferred tie can still win after the first failed path in local search', () => {
+  const c = {...firm(), other_variable_rate: 0, scheduled: [{day: 0, amount: 300}]}
+  const groups = [100, 100, 150].map((amount, i) =>
+    ({id: String(i), levels: [level(1, 'company.cash', amount)]}))
+  const opts = {H: 1, grace_days: 1, paths: 3, budget: 2,
+    salesPath(p: number, out: Float64Array) { out.fill([1.8, 1, 0][p]) }}
+  for (const search of [protect, exact, browser.protect, browser.exact])
+    assert.deepEqual(search(c, {}, groups, opts).best, {cost: 2, survival: 2/3, levels: [1,1,0]})
+})
 
 test('a free cash reserve never lowers survival with fixed policy and no debt', () => {
   const group = { id: 'free', levels: [level(0, 'company.cash', 200)] }

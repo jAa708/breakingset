@@ -40,7 +40,7 @@ export function simulateReference(
       amounts[opening] += daily * season(-i) * (1 + Math.floor((tail - i) / 365))
     }
     return { share, daily, amounts, dates, count: opening + 1, delay: 0,
-      lostOn: Infinity, regainOn: Infinity, regain: 0 }
+      firstLoss: Infinity, regainOn: Infinity, regain: 0 }
   })
   const payable = new Float64Array(H)
   for (const s of suppliers) {
@@ -91,7 +91,7 @@ export function simulateReference(
       switch (e.type) {
         case 'customer_lost': {
           const book = books[customerOf[i]]
-          book.lostOn = t
+          if (book.firstLoss === Infinity) book.firstLoss = t
           book.regainOn = t + (e.regain_days ?? 365)
           book.regain = e.regain ?? 0
           let erased = 0
@@ -204,8 +204,8 @@ export function simulateReference(
     for (let i = 0; i < books.length; i++) {
       const book = books[i]
       const customer = customers[i]
-      const active = t < book.lostOn ? 1 : t < book.regainOn ? 0 : book.regain
-      if (t >= book.lostOn + (can_cut.notice_days ?? 60)) {
+      const active = t < book.firstLoss ? 1 : t < book.regainOn ? 0 : book.regain
+      if (t >= book.firstLoss + (can_cut.notice_days ?? 60)) {
         releasedPayroll += (customer.payroll_share ?? 0) * (1 - active)
       }
       if (active > 0) {

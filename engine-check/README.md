@@ -1,14 +1,14 @@
 # engine-check
 
-Second version of the stress engine, in Python, written only from `../ENGINE_SPEC.md` (v1.3) without seeing the
+Second version of the stress engine, in Python, written only from `../ENGINE_SPEC.md` (v1.3.1) without seeing the
 TypeScript one. If both give the same cash every day, the engine does what the text says. `engine_check/simulate.py` follows
 section 3 step by step in plain Python; it is meant to be read next to the text, not to be fast.
 
 ```
 python -X utf8 cli.py case.json                 one company and its events: cash and drawn, day by day
 python -X utf8 cli.py --compare FILE            cases of the other engine, one company and one future each
-python -X utf8 cli.py --compare-stress FILE     many paths, why and reverse of the other engine
-                                                (--whole-cuts for files of v1.2 or before: QUESTIONS.md, D1)
+python -X utf8 cli.py --compare-stress FILE     many paths, why, reverse, protect and exact of the other engine
+                                                (--whole-cuts for files of v1.2 or before, whose credit cuts had a size that did nothing)
 python -X utf8 -m unittest discover -s tests -t .
 ```
 Run from this folder. Python 3.11 and numpy. Exit code 0 = everything matches. The exact shape of both files is at the top of

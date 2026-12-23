@@ -1,10 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { buildBlows, createSampler } from './src/blows.ts'
+import { exact, protect, type Change, type Protection } from './src/protect.ts'
 import { reverse } from './src/reverse.ts'
 import { u } from './src/rng.ts'
 import { createRunner, simulate } from './src/simulate.ts'
 import { stress } from './src/stress.ts'
-import type { BlowSpec, Company, Event, EventInput, EventType, SimOptions } from './src/types.ts'
+import type { BlowSpec, Company, Context, Event, EventInput, EventType, SimOptions } from './src/types.ts'
 import { checkInt } from './src/types.ts'
 import { why } from './src/why.ts'
 
@@ -137,8 +138,7 @@ export function crossCase(seed: number, p: number) {
     result: {...output, cash: Array.from(output.cash), drawn: Array.from(output.drawn)}}
 }
 
-export function stressCase(seed: number, p: number, source: readonly BlowSpec[]) {
-  const {company, H, opts: simulation} = randomCase(seed, p, 365)
+function legacyInputs(seed: number, p: number, company: Company, source: readonly BlowSpec[]) {
   const random = (k: number) => u(seed, p, 18, k)
   const types: EventType[][] = [
     ['customer_lost', 'customer_late', 'demand_fall', 'lawsuit'],
@@ -170,7 +170,85 @@ export function stressCase(seed: number, p: number, source: readonly BlowSpec[])
   company.cash = Math.round(revenue * (6 + 28 * random(9)))
   const context = {channels: [{id: 'web', name: 'Web', share: 0.2 + 0.6 * random(10)}],
     systems_share: random(11), premises_share: random(12), key_person_share: random(13)}
+  return {context, library}
+}
+
+function comparisonInputs(seed: number, p: number, company: Company, source: readonly BlowSpec[]) {
+  const random = (k: number) => u(seed, p, 25, k)
+  const days = (k: number, span: number) => 1 + Math.floor(random(k) * span)
+  const revenue = company.revenue_per_day
+  const suppliers = 2 + p % 2
+  const share = .3 + .45 * random(0)
+  // One buyer prepays and the other leaves invoices. Limit the expanded list to 18.
+  company.customers = [
+    {id: 'c0', name: 'Example account', share, pays_in_days: days(1, 60),
+      crowd: false, payroll_share: .1 + .4 * random(2)},
+    {id: 'c1', name: 'Example subscribers', share: 1 - share, pays_in_days: -days(3, 90),
+      crowd: suppliers === 3 || random(4) < .5, payroll_share: .1 + .3 * random(5)}
+  ]
+  company.suppliers = Array.from({length: suppliers}, (_, i) => {
+    const k = 10 + 6 * i
+    return {id: 's' + i, name: 'Example supplier ' + i, cost_rate: (.2 + .2 * random(k)) / suppliers,
+      paid_in_days: days(k+1, 60), stops_share: .15 + .7 * random(k+2), buffer_days: days(k+3, 12),
+      replace_days: 12 + days(k+4, 50), stock_days: days(k+5, 120)}
+  })
+  const margin = 1 - company.other_variable_rate - company.suppliers.reduce((sum, s) => sum + s.cost_rate, 0)
+  company.payroll_month = Math.round(30 * revenue * margin * (.4 + .2 * random(30)))
+  company.rent_month = Math.round(1.5 * revenue)
+  company.other_fixed_month = Math.round(revenue)
+  company.owner_month = Math.round(revenue * random(31))
+  company.cash = Math.round(revenue * (10 + 36 * random(32)))
+  company.insurance.credit_cover = .5 * random(33)
+  company.insurance.cyber_interruption_cover = .2 + .6 * random(34)
+  company.insurance.credit_wait_days = days(35, 90)
+  company.can_cut.notice_days = days(36, 90)
+  company.grow_costs = .1 + .9 * random(37)
+  company.tax_month = Math.round(revenue * (.2 + random(38)))
+  const context: Context = {channels: [{id: 'web', name: 'Web', share: .2 + .5 * random(40)}],
+    systems_share: .4 + .5 * random(41), premises_share: random(42), key_person_share: random(43)}
+  const fields = ['systems_share', 'premises_share', 'key_person_share'] as const
+  delete context[fields[p % fields.length]]
+  const library = source.map((row, i) => {
+    const spec = {...row, r: .1 + .45 * random(50 + i)}
+    if (row.type === 'customer_lost') {
+      spec.regain = .1 + .6 * random(70)
+      spec.regain_days = days(71, 150)
+    }
+    if (row.type === 'credit_cut') spec.size = {median: .25, bad: .75, max: 1}
+    return spec
+  })
+  const offers: [string, string, Change['op'], number, number][] = [
+    ['reserve', 'company.cash', 'add', 5 * revenue, 12 * revenue],
+    ['line', 'company.line.limit', 'add', 7 * revenue, 16 * revenue],
+    ['cover', 'company.insurance.credit_cover', 'set', .7, .95],
+    ['backup', 'context.systems_share', 'set', .25, .1],
+    ['screening', 'blows.customer_lost.r', 'multiply', .6, .25],
+    ['legal', 'blows.lawsuit.r', 'multiply', .65, .3]
+  ]
+  const protections: Protection[] = offers.map(([id, path, op, low, high], i) => ({
+    id, levels: [low, high].map((value, j) => ({
+      cost: Math.round(revenue * (.2 + .5 * random(80+i)) * (j + 1)),
+      one_off: i === 3 ? Math.round(revenue * .2 * (j + 1)) : 0,
+      changes: [{path, op, value}]
+    }))
+  }))
+  return {context, library, protections}
+}
+
+export function comparisonPlans(company: Company, context: Context, protections: Protection[],
+                                options: {library: BlowSpec[]; paths: number; seed: number; H: number} & SimOptions) {
+  const count = protections.reduce((n, g) => n * (1 + g.levels.length), 1)
+  return {protect: protect(company, context, protections, options),
+    ...(count <= 512 ? {exact: exact(company, context, protections, options)} : {})}
+}
+
+export function stressCase(seed: number, p: number, source: readonly BlowSpec[]) {
+  const {company, H, opts: simulation} = randomCase(seed, p, 365)
+  const legacy = seed === 7 || seed === 8 || seed === 9
+  const inputs = legacy ? legacyInputs(seed, p, company, source) : comparisonInputs(seed, p, company, source)
+  const {context, library} = inputs
   const opts = {H, ...simulation, paths: 200, seed}
+  if (!legacy) opts.keep_going = true
   const options = {...opts, library}
   const sample = createSampler(buildBlows(company, context, library), H, seed)
   const run = createRunner(company, H, opts)
@@ -180,9 +258,13 @@ export function stressCase(seed: number, p: number, source: readonly BlowSpec[])
     break_days.push(run(events, salesPath).broke)
     blows.push(events.slice())
   }
-  return {company, context, library, opts,
-    stress: {...stress(company, context, options), break_days, blows},
-    reverse: reverse(company, context, options), why: why(company, context, options)}
+  const stats = {...stress(company, context, options), break_days, blows}
+  const causes = why(company, context, options), scenarios = reverse(company, context, options)
+  if (!('protections' in inputs))
+    return {company, context, library, opts, stress: stats, reverse: scenarios, why: causes}
+  const {protections} = inputs
+  return {company, context, library, protections, opts, stress: stats, why: causes, reverse: scenarios,
+    ...comparisonPlans(company, context, protections, options)}
 }
 
 function stringify(cases: unknown) {

@@ -287,7 +287,8 @@ export function createRunner(c: Company, H: number, opts: SimOptions = {}, reuse
           daily[i] = full[i] * regain[i]
           resume[i] = regain[i] ? t + (e.regain_days ?? 365) : H
           if (hasStock) updateShare = t
-          release[i] = t + notice
+          // The first notice still expires even if the replacement is lost.
+          if (tiedWages) release[i] = Math.min(release[i], t + notice)
           if (term[i] < 0) continue
           let erased = 0
           const fraction = Math.min(1, e.size)

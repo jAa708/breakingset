@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { crossCase, daily, randomCase, stressCase } from '../cli.ts'
+import { comparisonPlans, crossCase, daily, randomCase, stressCase } from '../cli.ts'
 import { buildBlows, drawPath, simulate, simulateReference } from '../src/index.ts'
+import * as browser from '../browser/index.js'
 import { createRunner } from '../src/simulate.ts'
 
 function scaled(a: number, b: number, revenue: number) {
@@ -86,6 +87,8 @@ test('six exported batches replay 500 cases each with the requested stop policy'
       assert.deepEqual(item, JSON.parse(JSON.stringify(expected)))
       assert.deepEqual(Object.keys(item).sort(), ['company', 'events', 'opts', 'result', 'sales_path'])
       const {company, events, opts} = expected
+      const js = browser.simulate(company, events, expected.sales_path, opts.H, opts)
+      assert.deepEqual({...js, cash: [...js.cash], drawn: [...js.drawn]}, expected.result)
       assert.deepEqual(Object.keys(item.opts).sort(), modern ? ['H', 'grace_days', 'keep_going'] : ['H', 'grace_days'])
       const fields = ['broke', 'cash', 'drawn', 'min_cash', 'min_cash_day', 'min_room', 'min_room_day',
         'reacted', 'sales_total']
@@ -158,10 +161,10 @@ test('six exported batches replay 500 cases each with the requested stop policy'
   }
 })
 
-test('all exported stress cases replay 200 paths, reverse schedules and causes', t => {
+for (const seeds of [[7, 8, 9], [21, 22]]) test('stress replay for seeds ' + seeds.join(', '), t => {
   const library = readJSON('./fixtures/blows.json')
   let paths = 0, events = 0, failures = 0, maxError = 0, closes = 0
-  for (const seed of [7, 8, 9]) {
+  for (const seed of seeds) {
     const data = readJSON('./cross/ts_stress_' + seed + '.json')
     assert.equal(data.length, 6)
     for (const [p, item] of data.entries()) {
@@ -174,10 +177,33 @@ test('all exported stress cases replay 200 paths, reverse schedules and causes',
       assert.equal(item.why.broken, break_days.filter((b: number | null) => b !== null).length)
       const {company, context, opts} = expected
       const list = buildBlows(company, context, expected.library)
+      if (seed >= 21) {
+        assert.deepEqual(Object.keys(item).sort(),
+          ['company','context','library','opts','protect','protections','reverse','stress','why'])
+        assert.equal(opts.paths, 200)
+        assert.equal(opts.keep_going, true)
+        assert.ok([2, 3].includes(company.suppliers.length))
+        assert.ok(company.suppliers.every(s => s.stock_days! > 0))
+        assert.ok(company.customers.some(c => c.pays_in_days < 0))
+        assert.ok(company.customers.every(c => c.payroll_share! > 0))
+        assert.ok(company.tax_month && company.scheduled?.length && company.grow_costs && company.can_cut.notice_days)
+        assert.ok(company.insurance.credit_wait_days && company.insurance.cyber_interruption_cover)
+        assert.ok(list.length >= 14 && list.length <= 18)
+        assert.equal(item.reverse.alone.length, list.length)
+        assert.ok(list.some(b => b.type === 'customer_lost' && b.regain && b.regain_days))
+        const keys = ['systems_share', 'premises_share', 'key_person_share']
+        const missing = keys.filter(k => !(k in context))
+        assert.equal(missing.length, 1)
+        const type = ['cyberattack', 'premises_stop', 'key_person'][keys.indexOf(missing[0])]
+        assert.equal(list.find(b => b.type === type)!.share, expected.library.find(b => b.type === type)!.share)
+        assert.equal(item.protections.length, 6)
+        for (const group of item.protections) assert.equal(group.levels.length, 2)
+        assert.equal(item.protect.frontier[0].survival, (200 - item.why.broken) / 200)
+      }
       for (let path = 0; path < opts.paths; path++) {
         const trial = drawPath(list, path, seed, opts.H)
         assert.deepEqual(blows[path], trial.events)
-        const reference = simulateReference(company, trial.events, trial.salesPath, opts.H, opts)
+        const reference = simulateReference(company, trial.events, trial.salesPath, opts.H, {...opts, context})
         assert.equal(break_days[path], reference.broke)
         paths++
         events += trial.events.length
@@ -204,6 +230,64 @@ test('all exported stress cases replay 200 paths, reverse schedules and causes',
   t.diagnostic(`stress replay: ${paths} paths, ${events} blows, ${failures} failures, ` +
     `${closes} example balances, largest relative cash difference ${maxError}`)
   assert.ok(maxError < 1e-6)
+})
+
+test('§11 exported frontiers settle independently without fee bounds or pruning', t => {
+  let count = 0, paths = 0
+  for (const seed of [21, 22]) {
+    for (const item of readJSON('./cross/ts_stress_' + seed + '.json')) {
+      const {opts, protections, protect: result} = item
+      assert.deepEqual(result.best, result.frontier.at(-1))
+      let previousCost = -1, previousSurvival = -1
+      for (const plan of result.frontier) {
+        const {company, context, library} = structuredClone({
+          company: item.company, context: item.context, library: item.library
+        })
+        let annual = 0, once = 0
+        assert.equal(plan.levels.length, protections.length)
+        for (const [i, k] of plan.levels.entries()) {
+          if (!k) continue
+          const level = protections[i].levels[k-1]
+          annual += level.cost
+          once += level.one_off ?? 0
+          const [{value}] = level.changes
+          switch (protections[i].id) {
+            case 'reserve': company.cash += value; break
+            case 'line': company.line.limit += value; break
+            case 'cover': company.insurance.credit_cover = value; break
+            case 'backup': context.systems_share = value; break
+            case 'screening': case 'legal': {
+              const type = protections[i].id === 'legal' ? 'lawsuit' : 'customer_lost'
+              library.find((b: {type: string}) => b.type === type).r *= value
+              break
+            }
+            default: assert.fail('Unexpected protection')
+          }
+        }
+        assert.equal(plan.cost, annual + once)
+        assert.ok(plan.cost > previousCost && plan.survival > previousSurvival)
+        previousCost = plan.cost
+        previousSurvival = plan.survival
+        const direct = browser.stress(company, context, {...opts, library,
+          protection_yearly: annual, protection_one_off: once})
+        assert.equal(plan.survival, direct.survival.at(-1))
+        count++
+        paths += direct.paths
+      }
+    }
+  }
+  t.diagnostic('browser replays: ' + count + ' frontier plans, ' + paths + ' paths')
+})
+
+test('§11 the export includes exact through 512 plans, counting omission as an option', () => {
+  const {company} = randomCase(21, 0)
+  const opts = {paths: 1, H: 1, seed: 21, library: []}
+  const groups = Array.from({length: 9}, (_, i) => ({id: String(i), levels: [{cost: 1, changes: []}]}))
+  const small = comparisonPlans(company, {}, groups, opts)
+  assert.equal(small.exact!.evaluated, 512)
+  assert.deepEqual(small.protect.frontier, small.exact!.frontier)
+  const larger = [{id: 'x', levels: Array.from({length: 512}, () => ({cost: 1, changes: []}))}]
+  assert.ok(!('exact' in comparisonPlans(company, {}, larger, opts)))
 })
 
 test('invalid numbers, fields, lengths, targets and fractions fail before day zero', () => {

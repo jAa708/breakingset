@@ -95,8 +95,8 @@ enough for the day-29 fee of 10. Day 59 closes at −10.
 
 ## New cash flows in v1.3
 
-These examples use the invented inputs in `v13.test.ts` and the rules in ENGINE_SPEC.md §10
-and REVISION.md point 2. The opening defaults at the top of this file still apply.
+These examples use the invented inputs in `v13.test.ts` and the rules in ENGINE_SPEC.md §§10–11.
+The opening defaults at the top of this file still apply.
 
 ### 10.1 Stock
 
@@ -142,10 +142,24 @@ Two-day terms put the first receipt on day 32. Day 59 costs 200 × (1 − 0.6 ×
 Sales total 30 × 50 = 1,500. Cash closes at **1,020 + 28 × 50 − 140 = 2,280**.
 In a separate case, the default replacement delay puts the first 25 on day 365.
 
-For a repeated loss with 30 days of notice, a buyer carrying all wages returns halfway
-on day 0, is lost again on day 59 and returns at 25% on day 79. Each loss starts notice
-again. With no sales, days 29 and 59 each cost 200 and day 89 costs 200 × 0.25 = 50,
-leaving 800, 600 and 550.
+#### Repeated losses under §11
+
+- **After notice.** A buyer carrying all wages returns halfway on day 0, is lost again
+  on day 59 and returns at 25% on day 79. The first notice expires on day 30. With
+  no sales, wages on days 29, 59 and 89 cost 200, 0 and 200 × 0.25 = 50.
+  The balances are **800, 800 and 750**.
+- **Before notice.** The losses on days 0 and 10 are supplied in reverse order.
+  The second cancels the full return planned for day 20. On day 29 the first notice
+  expires and wages cost 400 × 0.5 = 200. From day 40 the new buyer brings in 25 a day.
+  Day 59 closes at 800 + 20 × 25 − 400 × (0.5 + 0.5 × 0.25) = **1,050**.
+- **Same day.** Each opening invoice of 100 pays 100 × 0.5 × 0.75 = 37.50.
+  The two losses erase 100 and then 25 in total. The day-2 insurance payment is
+  (100 + 25) × 0.5 = 62.50. Half the sales return on day 1, collected from day 3.
+  The four closes are **1,037.50, 1,075, 1,137.50 and 1,187.50**. Reversing the
+  losses restores sales on day 0, so total sales change from 3 × 50 to 4 × 100.
+- **Prepayment.** A buyer pays 100 on day 0. Losing it on day 1 leaves that cash
+  intact. Pay 200 on day 2, collect 50 daily from day 3 and pay 100 more on day 5.
+  Closes are **100, 100, −100, −50, 0, −50, 0**. The final recovery is on day 6.
 
 ### 10.5 Growth
 

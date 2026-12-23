@@ -18,6 +18,63 @@ from .simulate import InputError
 MOST_PLANS = 4096
 
 
+def _apply(root, path, op, value):
+    """One change: `path` goes by names, and by id inside a list (company.customers.big.share). Returns nothing."""
+    *way, last = path
+    for name in way:
+        if isinstance(root, list):
+            root = next((x for x in root if x["id"] == name), None)
+        else:
+            root = root.get(name)
+        if root is None:
+            raise InputError(f"a protection changes something that is not there: {'.'.join(path)}")
+    old = root.get(last)
+    if op == "set":
+        root[last] = value
+    elif op not in ("add", "multiply"):
+        raise InputError(f"a protection with an unknown op: {op!r}")
+    elif isinstance(old, (int, float)):
+        root[last] = old + value if op == "add" else old * value
+    elif isinstance(old, (list, tuple)) and op == "multiply":            # size and duration of a blow: all its cases
+        root[last] = [x * value for x in old]
+    else:
+        raise InputError(f"a protection changes something that is not a number: {'.'.join(path)}")
+
+
+def _level_from_data(raw):
+    unknown = set(raw) - {"name", "cost", "one_off", "changes"}
+    if unknown:
+        raise InputError(f"protection: names this engine does not know: {sorted(unknown)}")
+    changes = [(c["path"].split("."), c["op"], c["value"]) for c in raw["changes"]]
+    if any(path[0] not in ("company", "context", "blows") for path, _, _ in changes):
+        raise InputError(f"protection: unknown path in {raw['changes']}")
+
+    def part(name):
+        def change(root):
+            for path, op, value in changes:
+                if path[0] == name:
+                    _apply(root, path[1:], op, value)
+            return root
+        return change
+
+    def blows(old):                                          # blows.<type>.<r, size, duration or share>
+        out = [dict(b) for b in old]
+        for path, op, value in changes:
+            if path[0] == "blows":
+                hit = [b for b in out if b["type"] == path[1]]
+                for b in hit:
+                    _apply(b, ["rate" if path[2] == "r" else path[2]], op, value)
+        return out
+
+    return {"name": raw.get("name"), "cost": raw["cost"], "one_off": raw.get("one_off") or 0.0,
+            "company": part("company"), "context": part("context"), "blows": blows}
+
+
+def from_data(protections):
+    """Protections written as data in a file, turned into the functions of this module (shape: top of compare.py)."""
+    return [{"id": p["id"], "levels": [_level_from_data(raw) for raw in p["levels"]]} for p in protections]
+
+
 class Evaluator:
     """Survival of a plan. Every plan meets the same luck: same seed, same paths, same index per blow."""
 

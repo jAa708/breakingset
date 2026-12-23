@@ -22,6 +22,11 @@ with the whole line cut (size 1).
                alone:   [{ index, event: {type, target, day}, broke, min_room, limit, chance }],
                pairs:   [{ indices: [..], events: [{type, target, day}], broke, min_room, chance }],
                triples: [ the same with three ] } }
+    protections: [{ id, levels: [{ cost: per year, one_off, changes: [{ path, op: "set", "add" or "multiply", value }] }] }],
+                 path = company.cash, company.insurance.credit_cover, company.customers.<id>.share, context.systems_share,
+                 or blows.<type>.<r, size, duration or share>, which changes every blow of that type,
+    protect: { frontier: [{ levels: [one per protection, 0 = none], cost: first year, survival }], best: the last point },
+    exact: the same, optional (it may also be inside protect). The `budget` and the `target` go in opts, if there are any }
   library = the format at the top of blows.py. Every field is optional: what is missing is listed as not compared. The
   names of this engine's own results are accepted too (start, blow, chance_per_year). Paths, why and reverse are run
   again with fast.py.
@@ -31,6 +36,7 @@ import math
 
 from .blows import build_blows
 from .fast import Fast
+from .protect import exact, from_data, protect
 from .reverse import reverse
 from .simulate import simulate
 from .stress import stress
@@ -242,6 +248,7 @@ def same_events(a, b, blows):
     return len(a) == len(b) and all(
         blow_id(x, blows) == y["index"] and x["type"] == y["type"] and x.get("target") == y["target"]
         and x["day"] == y["day"] and x["duration"] == y["duration"] and difference(x["size"], y["size"], 1e-12) <= TOLERANCE
+        and all(k not in x or (x[k] or 0) == (y.get(k) or 0) for k in ("regain", "regain_days"))
         and ("share" not in x or difference(x["share"] or 0.0, y["share"], 1e-12) <= TOLERANCE)
         for x, y in zip(sorted(a, key=order), sorted(b, key=order)))
 
@@ -373,6 +380,39 @@ def compare_reverse(report, note, theirs, ours, blows, floor):
             report.value(f"reverse: {group}, chance", where, pick(a[key], "chance_per_year", "chance"), b[key]["chance_per_year"], 1e-12)
 
 
+def compare_frontier(report, note, section, theirs, ours, floor):
+    points = pick(theirs, "frontier")
+    if points is MISSING:
+        return report.missing(section)
+    report.check(f"{section}: number of points", len(points) == len(ours["frontier"]),
+                 f"{note}: other {[(p.get('cost'), p.get('survival')) for p in points]}, "
+                 f"here {[(p['cost'], p['survival']) for p in ours['frontier']]}")
+    for i, (a, b) in enumerate(zip(points, ours["frontier"])):
+        where = f"{note}, point {i}"
+        report.value(f"{section}: cost", where, pick(a, "cost"), b["cost"], floor)
+        report.value(f"{section}: survival", where, pick(a, "survival"), b["survival"], 1.0)
+        report.value(f"{section}: plan", where, pick(a, "levels", "plan"), b["plan"])
+    if pick(theirs, "best") not in (MISSING, None):
+        report.value(f"{section}: best", note, pick(theirs["best"], "levels", "plan"), ours["frontier"][-1]["plan"])
+
+
+def compare_protect(report, note, case, seed, paths, H, opts, floor):
+    raw, theirs = pick(case, "protections"), pick(case, "protect")
+    if raw is MISSING or theirs is MISSING or theirs is None:
+        return report.missing("protect")
+    protections = from_data(raw)
+    every = pick(case, "exact")
+    if every is MISSING:
+        every = pick(theirs, "exact")
+    for section, function, block in (("protect", protect, theirs), ("exact", exact, every)):
+        if block is MISSING or block is None:
+            report.missing(section)
+            continue
+        ours = function(case["company"], case.get("context") or {}, case["library"], protections, paths, seed,
+                        case["protect_opts"].get("target"), case["protect_opts"].get("budget"), H, opts)
+        compare_frontier(report, note, section, block, ours, floor)
+
+
 def compare_stress(path, say=print, old_cuts=False):
     cases = [whole_cuts(c) if old_cuts else c for c in load(path)]
     report, errors = Report(), []
@@ -381,6 +421,7 @@ def compare_stress(path, say=print, old_cuts=False):
         try:
             H, opts = options(case)
             seed, paths = opts.pop("seed", 1), opts.pop("paths", 10000)
+            case["protect_opts"] = {k: opts.pop(k) for k in ("budget", "target") if k in opts}
             company, context, library = case["company"], case.get("context") or {}, case["library"]
             blows = build_blows(company, context, library)
             floor = float(company["revenue_per_day"]) or 1.0
@@ -399,6 +440,7 @@ def compare_stress(path, say=print, old_cuts=False):
                 compare_reverse(report, note, case["reverse"], reverse(company, context, library, H, opts), blows, floor)
             else:
                 report.missing("reverse")
+            compare_protect(report, note, case, seed, paths, H, opts, floor)
         except Exception as error:
             errors.append((i, f"{type(error).__name__}: {error}"))
     say(f"cases: {len(cases)}")

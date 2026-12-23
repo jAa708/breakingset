@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createRunner, simulate } from '../src/simulate.ts'
 import { simulateReference } from '../src/simulate_reference.ts'
+import * as browser from '../browser/index.js'
 import type { Company, Event, EventInput, EventType, SimOptions } from '../src/types.ts'
 
 const buyer = { id: 'A', name: 'A', share: 1, pays_in_days: 0, crowd: false }
@@ -25,6 +26,8 @@ function run(H: number, changes: Partial<Company>, events: EventInput[] = [], op
   const c = { ...base, ...changes }
   const result = simulate(c, events, path, H, opts)
   assert.deepEqual(result, simulateReference(c, events, path, H, opts))
+  assert.deepEqual(result, browser.simulate(c, events, path, H, opts))
+  assert.deepEqual(result, browser.simulateReference(c, events, path, H, opts))
   return result
 }
 
@@ -88,7 +91,7 @@ test('10.4 a replacement restores its share of wages and uses the original colle
   assert.deepEqual([nextYear.cash[364], nextYear.cash[365]], [1000, 1025])
 })
 
-test('10.4 a replacement before notice avoids double counting wages, even after another loss', () => {
+test('§11 losing a replacement after notice removes its wages immediately', () => {
   const r = run(90, {
     revenue_per_day: 0, payroll_month: 200, customers: [{ ...buyer, payroll_share: 1 }],
     can_cut: { ...base.can_cut, notice_days: 30 }
@@ -96,7 +99,60 @@ test('10.4 a replacement before notice avoids double counting wages, even after 
     hit('customer_lost', { target: 'A', regain: .5, regain_days: 0 }),
     hit('customer_lost', { target: 'A', day: 59, regain: .25, regain_days: 20 })
   ])
-  assert.deepEqual([r.cash[29], r.cash[59], r.cash[89]], [800, 600, 550])
+  assert.deepEqual([r.cash[29], r.cash[59], r.cash[89]], [800, 800, 750])
+})
+
+test('§11 a second loss before notice cancels the old return but preserves the first deadline', () => {
+  const r = run(60, {
+    payroll_month: 400, customers: [{ ...buyer, payroll_share: .5 }],
+    can_cut: { ...base.can_cut, notice_days: 29 }
+  }, [
+    hit('customer_lost', { day: 10, target: 'A', regain: .25, regain_days: 30 }),
+    hit('customer_lost', { day: 0, target: 'A', regain: 1, regain_days: 20 })
+  ])
+  assert.deepEqual([r.cash[20], r.cash[29], r.cash[39], r.cash[40], r.cash[59], r.sales_total],
+    [1000, 800, 800, 825, 1050, 500])
+})
+
+test('§11 simultaneous losses compound outstanding invoices and only the last one restores sales', () => {
+  const first = hit('customer_lost', {target: 'A', size: .5, regain: 1, regain_days: 0})
+  const second = hit('customer_lost', {target: 'A', size: .25, regain: .5, regain_days: 1})
+  const c = {customers: [{...buyer, pays_in_days: 2}],
+    insurance: {...base.insurance, credit_cover: .5, credit_wait_days: 2}}
+  const r = run(4, c, [first, second])
+  assert.deepEqual([...r.cash], [1037.5, 1075, 1137.5, 1187.5])
+  assert.equal(r.sales_total, 150)
+  assert.equal(run(4, c, [second, first]).sales_total, 400)
+})
+
+test('§11 an earlier credit maturity cannot restore capacity removed by a later cut', () => {
+  const r = run(62, {cash: 0, revenue_per_day: 0, line: {...base.line, limit: 1000},
+    scheduled: [{day: 60, amount: 300}]}, [
+    hit('credit_cut', {size: .5}), hit('credit_cut', {day: 1, size: .5})
+  ])
+  assert.deepEqual([r.cash[60], r.drawn[60], r.cash[61], r.drawn[61]], [-50, 250, -50, 250])
+})
+
+test('§11 advances stay collected and recovery starts after the last negative close', () => {
+  const c = {cash: 0, customers: [{...buyer, pays_in_days: -30}],
+    scheduled: [{day: 2, amount: 200}, {day: 5, amount: 100}]}
+  const events = [hit('customer_lost', {day: 1, target: 'A', size: 1, regain: .5, regain_days: 2})]
+  const opts = {keep_going: true, grace_days: 1}
+  const r = run(7, c, events, opts)
+  assert.deepEqual([...r.cash], [100, 100, -100, -50, 0, -50, 0])
+  assert.deepEqual([r.broke, r.short_days, r.recovered], [2, 3, 6])
+  assert.equal(run(6, c, events, opts).recovered, null)
+  assert.equal(run(2, c, events, opts).recovered, 0)
+})
+
+test('§11 invalid scheduled refunds and unknown channel IDs fail before settlement', () => {
+  const context = {channels: [{id: 'web', share: .5}]}
+  for (const sim of [simulate, simulateReference, browser.simulate, browser.simulateReference]) {
+    assert.throws(() => sim({...base, scheduled: [{day: 9, amount: -1}]}, [], [1], 1), /scheduled amount/)
+    const unknown = hit('channel_closed', {target: 'store', share: .5})
+    assert.throws(() => sim(base, [unknown], [1], 1, {context}), /Unknown channel/)
+    assert.equal(sim(base, [{...unknown, target: 'web'}], [1], 1, {context}).cash[0], 1050)
+  }
 })
 
 test('10.5 only the excess above 1.1 grows payroll and other fixed expenses', () => {

@@ -107,9 +107,21 @@ function makeLayout(state                 ) {
   return { order, count: original.length }
 }
 
+// Compare selected entries in input order, skipping the zero (omitted) levels.
+function winsTie(cost        , levels          , other      )          {
+  if (cost !== other.cost) return cost < other.cost
+  let difference = 0, first = 0
+  for (let i = 0; i < levels.length; i++) {
+    const a = levels[i], b = other.levels[i]
+    difference += Number(a > 0) - Number(b > 0)
+    if (!first && a !== b) first = !a ? 1 : !b ? -1 : a - b
+  }
+  return (difference || first) < 0
+}
+
 function better(plan      , other                  )          {
   return !other || plan.survival > other.survival ||
-    (plan.survival === other.survival && plan.cost < other.cost)
+    (plan.survival === other.survival && winsTie(plan.cost, plan.levels, other))
 }
 
 function applyPlan(base                 , selected                   ) {
@@ -201,7 +213,8 @@ function* search(
     let allowed = paths
     if (improving) {
       const winner = winners[caps.findIndex(b => b >= cost)]
-      allowed -= Math.round(winner.survival * paths) + (cost >= winner.cost ? 1 : 0)
+      // A candidate preferred on a tie needs only to match the incumbent.
+      allowed -= Math.round(winner.survival * paths) + (winsTie(cost, levels, winner) ? 0 : 1)
     }
     const lost = exhaustive ? undefined : new Uint8Array(paths)
     let wins = 0

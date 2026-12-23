@@ -492,6 +492,7 @@ class CommandLine(unittest.TestCase):
         code, text = self.call([case], "--compare-stress")
         self.assertEqual(code, 0, text)
         self.assertIn("missing in the file: stress: survival by day", text)      # what is not there is said
+        self.assertIn("protect (1)", text)
         self.assertNotIn("error", text)
 
     def test_compare_stress_with_the_names_of_the_other_program(self):
@@ -523,7 +524,7 @@ class CommandLine(unittest.TestCase):
                        "chance": x["chance_per_year"]} for x in r["alone"]]}
         code, text = self.call([case], "--compare-stress")
         self.assertEqual(code, 0, text)
-        self.assertNotIn("not compared", text)
+        self.assertIn("missing in the file: protect (1)", text)
         # Half a step of the bisection is told apart from a difference; two steps are a difference.
         one = next(x for x in case["reverse"]["alone"] if x["limit"])
         step = next(b["size"][2] for b in case["library"] if b["type"] == one["event"]["type"]) / 2 ** 24
@@ -537,6 +538,46 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(self.call([case], "--compare-stress")[0], 1)
         case["stress"]["bands"]["50"][200] += 1e6
         self.assertIn("50 %, position 200", self.call([case], "--compare-stress")[1])
+
+    def test_compare_protections(self):
+        change = lambda path, op, value: {"path": path, "op": op, "value": value}
+        data = [
+            {"id": "reserve", "levels": [{"cost": 3000, "one_off": 0, "changes": [change("company.cash", "add", 30000)]},
+                                         {"cost": 6500, "one_off": 0, "changes": [change("company.cash", "set", 120000)]}]},
+            {"id": "backups", "levels": [{"cost": 1500, "one_off": 1000, "changes": [
+                change("context.systems_share", "set", 0.2), change("blows.cyberattack.r", "multiply", 0.3)]}]},
+            {"id": "customer", "levels": [{"cost": 4000, "changes": [
+                change("company.customers.big.share", "set", 0.2), change("company.insurance.credit_cover", "add", 0.8)]}]}]
+        # The same, as functions: the reading of the data is checked against them.
+        def customer(c):
+            c["customers"][0]["share"] = 0.2
+            c["insurance"]["credit_cover"] = 0.8
+            return c
+        functions = [
+            {"id": "reserve", "levels": [{"cost": 3000, "company": add("cash", 30000)}, {"cost": 6500, "company": add("cash", 90000)}]},
+            {"id": "backups", "levels": [{"cost": 1500, "one_off": 1000, "context": lambda x: dict(x, systems_share=0.2),
+                                          "blows": rarer("cyberattack", 0.3)}]},
+            {"id": "customer", "levels": [{"cost": 4000, "company": customer}]}]
+        case = self.stress_case()
+        args = (case["company"], case["context"], case["library"], functions)
+        found = protect(*args, paths=60, seed=3, budget=12000)
+        every = exact(*args, paths=60, seed=3, budget=12000)
+        self.assertGreater(len(every["frontier"]), 1)
+        case["opts"]["budget"] = 12000
+        case.update(protections=data, protect=dict(found, best=found["frontier"][-1]), exact=every)
+        code, text = self.call([case], "--compare-stress")
+        self.assertEqual(code, 0, text)
+        self.assertIn("protect: plan: ", text)
+        self.assertIn("exact: survival: ", text)
+        for change in (lambda c: c["exact"]["frontier"][1].update(survival=0.123),
+                       lambda c: c["protect"]["frontier"][-1].update(plan=[0, 0, 0]),
+                       lambda c: c["protect"]["frontier"].pop(),
+                       lambda c: c["protections"][1]["levels"][0].update(surprise=1),
+                       lambda c: c["protections"][1]["levels"][0]["changes"][0].update(path="company.nothing.here"),
+                       lambda c: c["protections"][1]["levels"][0]["changes"][0].update(op="divide")):
+            wrong = copy.deepcopy(case)
+            change(wrong)
+            self.assertEqual(self.call([wrong], "--compare-stress")[0], 1)
 
     def test_compare_stress_finds_each_difference(self):
         good = self.stress_case()
