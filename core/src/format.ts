@@ -29,7 +29,10 @@ const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 export const word = (n: number): string => SMALL[n] ?? String(n)
 export const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 export const bare = (name: string): string => upper(name.replace(/^(the|a|an) /i, ''))
-export const inside = (name: string): string => name.replace(/^(The|A|An) /, (x) => x.toLowerCase())
+export const inside = (name: string): string => name.replace(/^(The|A|An) |^(Other|Your|All) (?=[a-z])/, (x) => x.toLowerCase())
+/** «The mill gets», «Other suppliers get»: names of a group take the plural. */
+export const many = (name: string): boolean => /^(other|your|all|many|several) .*[^s]s$/i.test(name)
+export const verb = (name: string, one: string): string => !many(name) ? one : one === 'goes' ? 'go' : one.replace(/s$/, '')
 
 export function onceIn(chance: number): string {
   if (!(chance > 0)) return 'never drawn'

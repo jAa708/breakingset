@@ -4,7 +4,7 @@ import type { BlowEdit, BlowInfo, Company, Context, EventType, ExtraBlow, LeftOu
 import type { FallStats } from './sales.ts'
 import BLOWS from '../../data/blows.json' with { type: 'json' }
 import MONEY from '../../data/protections.json' with { type: 'json' }
-import { bare, inside, onceIn, percent, upper } from './format.ts'
+import { bare, inside, onceIn, percent, upper, verb } from './format.ts'
 
 type Level = 'low' | 'typical' | 'high'
 interface Rule { sector?: string[]; size?: string[]; region?: string[]; use: Level; why: string }
@@ -87,9 +87,9 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
     const { dial, unit } = DIAL[e.type]
     const row: Row = { index: rows.length, id: e.id, key: k, type: e.type, target: who?.id ?? null, r: edit.off ? 0 : chanceToRate(chance), size: s, duration: d, share: q.share, bad_share: q.bad_share, in_years: e.in_years, off: edit.off === true, links: [], dial, ...extra }
     rows.push(row)
-    const fillIn = (t: string) => upper(t.replaceAll('{who}', inside(who?.name ?? '')))
+    const agree = (t: string) => t.replace(/\{who\} (\w+s)\b/g, (_, v) => `{who} ${verb(who?.name ?? '', v)}`), fillIn = (t: string) => upper(agree(t).replaceAll('{who}', inside(who?.name ?? '')))
     infos.push({
-      key: k, id: e.id, type: e.type, target: row.target, target_name: who?.name ?? null, name: who ? e.name.replace('{who}', bare(who.name)) : e.name, sentence: fillIn(e.sentence),
+      key: k, id: e.id, type: e.type, target: row.target, target_name: who?.name ?? null, name: who ? agree(e.name).replace('{who}', bare(who.name)) : e.name, sentence: fillIn(e.sentence),
       per_year: edit.off ? 0 : chance, once_in: onceIn(edit.off ? 0 : chance), size: { ...s }, days: { ...d }, share: q.stops ? { typical: q.share, bad: q.bad_share } : null,
       bad_case: badCase(row, c, who?.name ?? null), bad_value: dial === 'size' ? s.bad : dial === 'duration' ? d.bad : dial === 'share' ? q.bad_share : 0, bad_unit: unit,
       confidence: e.confidence, assumptions: e.assumptions, sources: e.sources, in_years: e.in_years, edited: Object.keys(edit).length > 0, proposed_by_ai: e.ai,

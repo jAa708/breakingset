@@ -72,7 +72,7 @@
    },
    {
     "id": "others",
-    "name": "Other suppliers",
+    "name": "The consumables supplier",
     "cost_rate": 0.056,
     "paid_in_days": 29,
     "stops_share": 0.05,
@@ -111,6 +111,10 @@
   "in_place": [
    "business_interruption",
    "cyber_cover"
-  ]
+  ],
+  "buys": {
+   "reagents": "laboratory reagents",
+   "others": "laboratory consumables"
+  }
  }
 }

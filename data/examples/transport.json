@@ -118,6 +118,10 @@
   "people": 18,
   "systems_share": 0.35,
   "key_person_share": 0.12,
-  "premises_share": 0.3
+  "premises_share": 0.3,
+  "buys": {
+   "fuel": "diesel",
+   "workshop": "repairs and spare parts for trucks"
+  }
  }
 }

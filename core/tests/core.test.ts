@@ -120,7 +120,7 @@ test('words: no «chance of failing», no «bankrupt», dates in order', () => {
 
 test('the facts are texts with ids that the adviser accepts', () => {
   const f = facts(result('transport')), id = (k: string) => f.find((x) => x.id === k)!.value
-  for (const x of f) { assert.match(x.id, /^[A-Za-z][A-Za-z0-9_]{0,15}$/); assert.ok(x.text && x.value) }
+  for (const x of f) { assert.match(x.id, /^[A-Za-z][A-Za-z0-9_]{0,23}$/); assert.ok(x.text && x.value) }
   assert.match(id('S1'), /^\d+ of 100$/); assert.match(id('S5'), /^€/); assert.equal(id('CUSTOMER'), 'The supermarket'); assert.match(id('SET'), /cash runs out on/)
   assert.ok(numberRule(`Today it gets through {{S1}} years. With the plan, {{S4}}. It costs {{S5}}.`, f, 'en').ok)
   assert.equal(facts(result('bookshop')).find((x) => x.id === 'AVERAGE_DATE')!.value, result('bookshop').average!.ran_out_date)

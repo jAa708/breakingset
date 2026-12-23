@@ -2,8 +2,14 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Company, Context } from '../src/types.ts'
 import { loadSales } from '../src/sales.ts'
+import type { StressResult } from '../src/types.ts'
 import { u } from '../../engine/src/rng.ts'
 
+/** Every sentence of a result, with the path that leads to it. */
+export function sentences(r: StressResult): [string, string][] {
+  const out: [string, string][] = [], walk = (v: unknown, p: string) => { if (typeof v === 'string') out.push([p, v]); else if (v && typeof v === 'object' && !ArrayBuffer.isView(v)) for (const [k, x] of Object.entries(v)) if (k !== 'publisher' && k !== 'url' && k !== 'geography') walk(x, `${p}.${k}`) }
+  walk(r, ''); return out
+}
 const root = fileURLToPath(new URL('../../', import.meta.url))
 export const json = (p: string): any => JSON.parse(readFileSync(root + p, 'utf8'))
 export const text = (p: string): string => readFileSync(root + p, 'utf8')

@@ -122,10 +122,11 @@ export function prepare(state: State, days = H, fixedSales = false): Runner {
       const now = room(t), payday = Math.min(t - t % 30 + 29, 30 * Math.floor(days / 30) - 1)
       if (now <= 0) { out[i] = 0; continue }
       // `ref`: what is really left on the next payday. When it is not enough, only what can be covered is set aside, so that the line reaches
-      // zero on that day and not before. When there is some, it is free today too: the money that pays the bills may come at the end of the month.
+      // zero on that day and not before. When there is some, the line is never under the straight one between both paydays: the money that pays the bills may
+      // come at the end of the month.
       const ref = payday <= end && payday < days ? room(payday) : 0
       let left = now - (month + Math.min(0, ref)) * ((t + 1) % 30) / 30
-      if (payday < end) left = Math.max(left, Math.min(now, ref))
+      if (payday < end) { const before = t % 30 === 29 || t > payday ? ref : t < 30 ? c.cash + c.line.limit - c.line.drawn : room(t - t % 30 - 1), from = Math.max(0, before); left = Math.max(left, Math.min(now, from + (Math.max(0, ref) - from) * (t % 30 + 1) / 30)) }
       out[i] = Math.max(left, Math.min(now, hair))
     }
   }

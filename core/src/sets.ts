@@ -60,7 +60,8 @@ function limit(run: Runner, b: Row, worst: Played, breaks: boolean): number | nu
 
 const STARTS = [0, 60, 120, 180, 240, 300], GAPS = [0, 30, 60, 90]
 /** Every schedule of a set: each blow first in turn, the others 0 to 90 days after it. The first schedule of a tie is the one kept. */
-function schedules(rows: readonly Row[]): Played[][] {
+export function schedules(make: readonly ((day: number) => Played)[]): Played[][] {
+  const rows = make
   const out: Played[][] = [], seen = new Set<string>()
   const orders = rows.length === 2 ? [[0, 1], [1, 0]] : [[0, 1, 2], [1, 0, 2], [2, 0, 1]]
   for (const o of orders) for (const s of STARTS) for (const g of GAPS) for (const h of rows.length === 3 ? GAPS : [0]) {
@@ -70,7 +71,7 @@ function schedules(rows: readonly Row[]): Played[][] {
     const key = days.join()
     if (seen.has(key)) continue
     seen.add(key)
-    const list = o.map((i) => bad(rows[i], days[i]))
+    const list = o.map((i) => make[i](days[i]))
     out.push(rows.length === 3 && h < g ? [list[0], list[2], list[1]] : list)
   }
   return out
@@ -87,7 +88,7 @@ function minimal(run: Runner, events: Played[]): boolean {
 }
 
 export interface SearchOptions { limits?: boolean; first?: boolean; skip?: number; triples?: boolean; pairs?: boolean; stop?: number }
-/** first: stop at the first schedule that breaks (which sets, not their worst day). skip: a pair is not tried when the room it would leave at the end
+/** first: stop at the first schedule that breaks (which sets, not their worst day), and at the first set of three. skip: a pair is not tried when the room it would leave at the end
  *  of every month, adding up the most that each blow takes alone by then, is over this amount. pairs: false = one blow at a time. stop: enough after this many pairs that break it. */
 export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}): Generator<void, Search> {
   const { base, alone, tested, low, plain } = yield* searchSingles(run, rows, o.limits ?? false)
@@ -96,7 +97,7 @@ export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}
   const left = alone.filter((a): a is Alone => a !== null && a.broke === null)
   function* worst(set: Row[], count: 'pairs' | 'triples'): Generator<void, Lethal | null> {
     let best: Lethal | null = null, low = Infinity, n = 0
-    for (const events of schedules(set)) {
+    for (const events of schedules(set.map((b) => (day: number) => bad(b, day)))) {
       const r = run.run(events, run.state.flat)
       out.tested[count]++
       if (r.broke === null) { low = Math.min(low, r.min_room); continue }
@@ -123,6 +124,9 @@ export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}
   if (o.triples && !single && !out.pairs.length) {
     const short = [...left].sort((a, b) => a.min_room - b.min_room || a.row - b.row).slice(0, 12)
     for (let i = 0; i < short.length; i++) for (let j = i + 1; j < short.length; j++) for (let k = j + 1; k < short.length; k++) {
+      const [a, b, c] = [short[i].row, short[j].row, short[k].row]
+      if (o.first && out.triples.length) return out
+      if (o.skip !== undefined && low[a]!.every((v, m) => v + low[b]![m] + low[c]![m] - 2 * plain[m] > 2 * o.skip!)) continue
       const best = yield* worst([rows[short[i].row], rows[short[j].row], rows[short[k].row]], 'triples')
       if (best) out.triples.push(best)
       yield

@@ -228,7 +228,29 @@ export function* planning(k: Case, luck: Luck, base: Base, years: RandomYears, f
       : keep.length > 1 && top.got_through > keep[0].got_through ? `For ${cost(top)}, it gets through ${per(top)} of 100 years instead of ${per(keep[0])}.` : 'No protection of the list gets more years through, once its price is paid.',
     no_pair === 0 ? 'No two blows bring it down as it is today.' : no_pair !== null ? `The cheapest plan with which no two blows bring it down costs ${cost(keep[no_pair])}: ${names(keep[no_pair])}.` : 'We did not find a plan with which no two blows bring it down.',
   ].join(' ')
-  return { plans: keep.map(({ key: _, ...p }) => p), no_single, no_pair, for_main: forMain(k, w, main, cost, names), back_at, protections, text }
+  return { plans: keep.map(({ key: _, ...p }) => p), no_single, no_pair, first_step: firstStep(k, keep, no_pair, money), for_main: forMain(k, w, main, cost, names), back_at, protections, text }
+}
+
+/** The knee of the curve. Going up the slider, a step is worth taking while each pair it closes costs less than the average pair of the whole
+ *  solution. A blow that is enough on its own is worth all the pairs it is in. */
+function firstStep(k: Case, plans: Plan[], no_pair: number | null, money: (x: number) => string): Plans['first_step'] {
+  const live = k.rows.filter(active).length, open = (p: Plan) => { const s = p.singles_left.length; return p.pairs_left.length + s * (live - s) + s * (s - 1) / 2 }, zero = plans[0]
+  if (zero.needed === 0 || zero.needed > 2) return null
+  const whole = plans[no_pair ?? plans.length - 1], closed = open(zero) - open(whole)
+  if (closed <= 0 || whole.price <= 0) return null
+  const each = whole.price / closed
+  let at = 0
+  plans.forEach((p, i) => { const less = open(plans[at]) - open(p); if (i && p.on_frontier && less > 0 && p.price > plans[at].price && (p.price - plans[at].price) / less <= each) at = i })
+  if (!at) return null
+  const p = plans[at], line = p.items.find((t) => t.protection === 'credit_line'), is = (v: number) => v === 1 ? 'is' : 'are', before = zero.singles_left.length, after = p.singles_left.length, left = p.pairs_left.length
+  const text = [
+    `Where to start: ${list(p.items.map((t) => short(t, money)))}, for ${money(p.price)} in the first year.`,
+    before ? `Today ${word(before)} blow${before === 1 ? '' : 's'} ${is(before)} enough to bring it down; with this, ${after ? `${word(after)} still ${is(after)}` : 'none is'}. ${left ? `${upper(word(left))} pair${left === 1 ? '' : 's'} of blows still ${left === 1 ? 'does' : 'do'}.` : 'No pair of blows does either.'}`
+      : `The pairs of blows that bring it down go from ${zero.pairs_left.length} to ${p.pairs_left.length}.`,
+    p.sets_apart ? `The reserve is borrowed: ${money(p.sets_apart)}, to be paid back over three years.` : '',
+    line ? 'A credit line is a loan: what is used is paid back at 9% a year, and the bank can cut it. That is why it does not count for the plan safe from any two blows.' : '',
+  ].filter(Boolean).join(' ')
+  return { plan: at, pairs_before: zero.pairs_left.length, pairs_after: p.pairs_left.length, singles_before: zero.singles_left.length, singles_after: p.singles_left.length, text }
 }
 
 const mainOf = (b: BlowsNeeded): BreakingSet | null => b.main === null ? null : b.sets[b.main]
@@ -285,13 +307,13 @@ function* full(k: Case, w: Workshop, choice: Choice, key: string, years: RandomY
       changed.push(p); rows.push(m); when.push(sim.broke ?? -1)
     })
   }
-  const s = nothing ? found : yield* pause(search(prepare(state, H, true), state.rows, { first: true, skip: skipOver(state) }))
+  const s = nothing ? found : yield* pause(search(prepare(state, H, true), state.rows, { first: true, skip: skipOver(state), triples: true }))
   const singles = s.base.broke !== null ? [] : s.alone.filter((a) => a?.broke != null).map((a) => a!.row), pairs = s.pairs.map((p): [number, number] => [Math.min(...p.rows), Math.max(...p.rows)])
   const arrays = new Float32Array(rows.length * POINTS)
   rows.forEach((m, i) => arrays.set(m, i * POINTS))
   return {
     key, items, price: w.price(choice), price_next: w.next(choice), on_frontier: false, got_through: got, of_100: hundred(got, n), back, lost, sets_apart: loan?.balance ?? 0, owes_after: back ? owes / back : 0, through, changed: Int32Array.from(changed), changed_money: arrays, changed_ran_out: Int16Array.from(when),
-    needed: s.base.broke !== null ? 0 : singles.length ? 1 : pairs.length ? 2 : nothing && s.triples.length === 0 && !s.pairs.length ? 4 : 3, singles_left: singles, pairs_left: pairs, ready_in: items.reduce((d, t) => Math.max(d, w.offers.find((o) => o.entry.id === t.protection)!.levels[t.level - 1].ready_in), 0),
+    needed: s.base.broke !== null ? 0 : singles.length ? 1 : pairs.length ? 2 : s.triples.length ? 3 : 4, singles_left: singles, pairs_left: pairs, ready_in: items.reduce((d, t) => Math.max(d, w.offers.find((o) => o.entry.id === t.protection)!.levels[t.level - 1].ready_in), 0),
   }
 }
 /** Balance after the twelve payments of the year, at the rate of the loan. */

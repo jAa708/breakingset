@@ -113,6 +113,10 @@
   "in_place": [
    "credit_insurance",
    "business_interruption"
-  ]
+  ],
+  "buys": {
+   "yarn": "cotton yarn",
+   "dyes": "fabric dyeing"
+  }
  }
 }

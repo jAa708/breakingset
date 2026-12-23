@@ -129,4 +129,4 @@ Years that get through.
 - The simulated share is not a probability of closing (CLAIMS.md): in the test with listed companies, where the simulation said 98%, 4.8% went bankrupt.
 - The year is 365 days. A plan that lives on borrowed money looks better in one year than in three.
 - The typical figures are averages of US tax returns and EU turnover: they are not a real company, and firms that close or do not file are missing from them.
-- Speed: the slowest of these 30 companies took 1.6 s with 2,000 years, on a busy computer.
+- Speed: the slowest of these 30 companies took 1.9 s with 2,000 years, on a busy computer.

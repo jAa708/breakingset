@@ -73,7 +73,11 @@
   "context": {
    "systems_share": 0.35,
    "key_person_share": 0.12,
-   "premises_share": 0.3
+   "premises_share": 0.3,
+   "buys": {
+    "fuel": "diesel",
+    "workshop": "repairs and spare parts for trucks"
+   }
   },
   "tab": "Refrigerated transport",
   "line_under": "18 people, 10 trucks, one large supermarket",
@@ -92,7 +96,7 @@
  },
  {
   "file": "restaurant",
-  "name": "La Higuera",
+  "name": "Fonda Catorce Mesas",
   "sector": "food",
   "currency": "MXN",
   "place": "Mexico City, Mexico",
@@ -128,7 +132,11 @@
   "context": {
    "systems_share": 0.2,
    "key_person_share": 0.2,
-   "premises_share": 1
+   "premises_share": 1,
+   "buys": {
+    "market": "vegetables, fruit and dry goods",
+    "butcher": "meat"
+   }
   },
   "tab": "Restaurant",
   "line_under": "14 people, full every weekend",
@@ -144,7 +152,7 @@
  },
  {
   "file": "bookshop",
-  "name": "Page Quarante",
+  "name": "Page Quarante Books",
   "sector": "retail",
   "currency": "CAD",
   "place": "Montréal, Canada",
@@ -186,7 +194,7 @@
    },
    {
     "id": "others",
-    "name": "Other suppliers",
+    "name": "The stationery supplier",
     "part": 0.2,
     "stops_share": 0.05,
     "replace_days": 15,
@@ -204,7 +212,11 @@
   "context": {
    "systems_share": 0.3,
    "key_person_share": 0.25,
-   "premises_share": 0.9
+   "premises_share": 0.9,
+   "buys": {
+    "distributor": "books",
+    "others": "stationery and gifts"
+   }
   },
   "tab": "Bookshop",
   "line_under": "4 people and a loan for the refit",
@@ -271,7 +283,7 @@
    },
    {
     "id": "others",
-    "name": "Other suppliers",
+    "name": "The consumables supplier",
     "part": 0.4,
     "stops_share": 0.05,
     "replace_days": 15
@@ -295,7 +307,11 @@
    "in_place": [
     "business_interruption",
     "cyber_cover"
-   ]
+   ],
+   "buys": {
+    "reagents": "laboratory reagents",
+    "others": "laboratory consumables"
+   }
   },
   "tab": "Water laboratory",
   "line_under": "60 people, three hundred customers, three months of cash",
@@ -376,7 +392,11 @@
    "in_place": [
     "credit_insurance",
     "business_interruption"
-   ]
+   ],
+   "buys": {
+    "yarn": "cotton yarn",
+    "dyes": "fabric dyeing"
+   }
   },
   "tab": "Knitwear factory",
   "line_under": "120 people, and its invoices are insured",
@@ -442,7 +462,7 @@
    },
    {
     "id": "parcels",
-    "name": "Other suppliers",
+    "name": "The packaging supplier",
     "part": 0.3,
     "stops_share": 0.05,
     "replace_days": 10,
@@ -461,7 +481,11 @@
      "share": 0.7,
      "paid_by": "payouts"
     }
-   ]
+   ],
+   "buys": {
+    "factory": "lamps",
+    "parcels": "packaging and parcels"
+   }
   },
   "tab": "Online lamp seller",
   "line_under": "8 people, seven of every ten sales through one marketplace",

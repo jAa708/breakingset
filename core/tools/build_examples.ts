@@ -36,4 +36,5 @@ for (const e of SPECS) {
   const total = inputs + variable + (Object.values(fixed).reduce((a, b) => a + b, 0)) / m
   console.log(e.file.padEnd(12), 'sales/month', Math.round(m), e.currency, '| margin before loans', ((1 - total) * 100).toFixed(1) + '%', '| pay per person', Math.round(fixed.payroll_month / Math.max(1, e.people - 1)), '| cash', company.cash, '=', (company.cash / spend).toFixed(0), 'days of bills')
 }
+writeFileSync('data/examples/README.md', `# The six examples\n\nInvented companies. No figure belongs to a real one. Written by \`core/tools/build_examples.ts\`; \`about.chosen\` in each file says which figures are not the typical ones of its sector.\n\n| File | Company | What it teaches |\n|---|---|---|\n${SPECS.map((e) => `| \`${e.file}.json\` | ${e.name}: ${e.line_under}. ${e.place} | ${e.shows} ${e.lesson.split('. ')[0].replace(/\.$/, '')}. |`).join('\n')}\n`)
 writeFileSync('data/examples/index.json', JSON.stringify({ note: 'Six invented companies, in the order of the tabs. The first one is on the first screen.', examples: index }, null, 1) + '\n')

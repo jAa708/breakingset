@@ -67,7 +67,7 @@
    },
    {
     "id": "parcels",
-    "name": "Other suppliers",
+    "name": "The packaging supplier",
     "cost_rate": 0.18,
     "paid_in_days": 14,
     "stops_share": 0.05,
@@ -111,6 +111,10 @@
     "share": 0.7,
     "paid_by": "payouts"
    }
-  ]
+  ],
+  "buys": {
+   "factory": "lamps",
+   "parcels": "packaging and parcels"
+  }
  }
 }

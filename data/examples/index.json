@@ -11,7 +11,7 @@
   },
   {
    "file": "restaurant.json",
-   "name": "La Higuera",
+   "name": "Fonda Catorce Mesas",
    "tab": "Restaurant",
    "line": "14 people, full every weekend",
    "place": "Mexico City, Mexico",
@@ -19,7 +19,7 @@
   },
   {
    "file": "bookshop.json",
-   "name": "Page Quarante",
+   "name": "Page Quarante Books",
    "tab": "Bookshop",
    "line": "4 people and a loan for the refit",
    "place": "Montréal, Canada",

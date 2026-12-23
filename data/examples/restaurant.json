@@ -18,7 +18,7 @@
   ]
  },
  "company": {
-  "name": "La Higuera",
+  "name": "Fonda Catorce Mesas",
   "sector": "food",
   "currency": "MXN",
   "start_day": 90,
@@ -94,6 +94,10 @@
   "people": 14,
   "systems_share": 0.2,
   "key_person_share": 0.2,
-  "premises_share": 1
+  "premises_share": 1,
+  "buys": {
+   "market": "vegetables, fruit and dry goods",
+   "butcher": "meat"
+  }
  }
 }

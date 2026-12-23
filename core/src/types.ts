@@ -14,6 +14,7 @@ export interface Context {
   key_person_share?: number   // share of sales that depends on one person
   key_person_days?: number    // days to replace that person
   premises_share?: number     // share of sales that needs the premises
+  buys?: Record<string, string> // what each supplier sells, in a few words, by its id: { fuel: 'diesel' }. Only for the letters
   imports_share?: number      // share of purchases paid in, or priced in, another currency. Missing = that blow is left out
   people?: number             // people working in it, the owner included
   region?: 'advanced' | 'emerging' // kind of economy; when missing it is read from the currency
@@ -138,7 +139,7 @@ export type SizeUnit = 'days late' | 'share of sales' | 'price rise' | 'cost ris
 
 /** Money left = cash + unused credit - the part of this month's fixed payments and loan payments already built up since the last
  *  payday. Paydays are every 30 days; on them it equals cash + unused credit. Never under 0. After running out it stays at 0.
- *  Two rules keep the line honest between paydays: it is never under what is really left on the next payday, and it shows 0 only on days
+ *  Two rules keep the line honest between paydays: it is never under the straight line from what was left on one payday to what is left on the next, and it shows 0 only on days
  *  when cash and credit are really gone (while it still pays, never under 1% of the opening money). So it reaches 0 on the day cash runs out. */
 export type MoneyLeft = Float32Array
 
@@ -214,11 +215,14 @@ export interface Plans {
   plans: Plan[]                // by price. plans[0] costs nothing: the company as it is. The slider shows the last one within the budget
   no_single: number | null     // position of the cheapest plan with which no blow breaks it alone. 0 when it already holds. null: not found
   no_pair: number | null       // position of the cheapest plan with which no two blows break it: the mark on the slider. Neither mark counts on a new credit line
+  first_step: FirstStep | null // where to start: closes many pairs for little money. null when no pair, or not even one blow, is needed
   for_main: { items: PlanItem[]; price: number; price_next: number; sets_apart: number; lowest: number; text: string } | null   // cheapest plan that gets through the year of blows.main
   back_at: Int8Array           // n. First plan with which that year gets through; 0 = it already did; -1 = none
   protections: ProtectionInfo[]
   text: string
 }
+/** The last plan of the slider whose every step closes pairs for less than the «no two blows» plan pays for each one. */
+export interface FirstStep { plan: number; pairs_before: number; pairs_after: number; singles_before: number; singles_after: number; text: string }
 export interface Plan {
   items: PlanItem[]
   price: number                // first year: one-off + yearly, interest included, money borrowed or set aside not included
@@ -232,7 +236,7 @@ export interface Plan {
   changed: Int32Array          // years whose outcome changes against plans[0]
   changed_money: Float32Array  // changed.length x points, same layout as RandomYears.money
   changed_ran_out: Int16Array  // -1 = it gets through now
-  needed: 0 | 1 | 2 | 3 | 4    // blows it takes with this plan (3 = more than two; triples are not searched again)
+  needed: 0 | 1 | 2 | 3 | 4    // blows it takes with this plan (4 = more than three), as in BlowsNeeded
   singles_left: number[]       // blows that still break it alone
   pairs_left: [number, number][]                      // pairs that still break it
   ready_in: number             // days until everything is in place. The years are simulated with the plan already in place

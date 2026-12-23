@@ -5,7 +5,7 @@ import type { Simulation } from '../../engine/src/types.ts'
 import type { Runner, State } from './model.ts'
 import { CREDIT_WAIT, H, INSURANCE_WAIT } from './model.ts'
 import type { Played } from './draw.ts'
-import { bare, dateOf, inside, moneyIn, percent, upper } from './format.ts'
+import { bare, dateOf, inside, moneyIn, percent, upper, verb } from './format.ts'
 
 const MONTH = 30.4375
 const total = (c: Company) => c.customers.reduce((s, a) => s + a.share, 0)
@@ -21,21 +21,21 @@ function owed(c: Company, id: string, day: number): number {
 
 /** One blow in a few words, to be joined with others: «the hotel pays 73 days late». */
 export function phrase(s: State, x: { channels?: { id: string; name: string }[] }, e: Played, given?: string): string {
-  const who = inside(nameOf(s.company, x, e.target)), p = percent(e.size)
+  const name = nameOf(s.company, x, e.target), who = inside(name), p = percent(e.size), does = (v: string) => verb(name, v)
   if (given) return inside(given.charAt(0).toLowerCase() + given.slice(1))
   switch (e.type) {
-    case 'customer_lost': return e.size >= 0.995 ? `${who} goes bust` : `${who} leaves`
-    case 'customer_late': return `${who} pays ${Math.round(e.size)} days late`
+    case 'customer_lost': return e.size >= 0.995 ? `${who} ${does('goes')} bust` : `${who} ${does('leaves')}`
+    case 'customer_late': return `${who} ${does('pays')} ${Math.round(e.size)} days late`
     case 'demand_fall': return `sales fall ${p}`
-    case 'supplier_fails': return `${who} stops delivering`
-    case 'input_price': return `${who} gets ${p} dearer`
+    case 'supplier_fails': return `${who} ${does('stops')} delivering`
+    case 'input_price': return `${who} ${does('gets')} ${p} dearer`
     case 'cyberattack': return `a cyberattack stops the computers for ${e.duration} days`
     case 'key_person': return 'the key person leaves'
     case 'credit_cut': return 'the bank closes the credit line'
     case 'rates_up': return 'interest rates go up'
     case 'premises_stop': return `the premises close for ${e.duration} days`
     case 'lawsuit': return 'a claim or a fine has to be paid'
-    case 'channel_closed': return `${who} closes the account for ${e.duration} days`
+    case 'channel_closed': return `${who} ${does('closes')} the account for ${e.duration} days`
     case 'staff_cost': return `staff gets ${p} dearer`
     case 'currency': return `imports get ${p} dearer`
   }
@@ -51,7 +51,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
   const month = rev * MONTH, unused = c.line.limit - c.line.drawn
   at(0, 'start', `It starts with ${money(c.cash)} in cash${unused > 0 ? ` and ${money(unused)} of unused credit` : ''}.`, c.cash)
   events.forEach((e, i) => {
-    const who = upper(nameOf(c, x, e.target)), d = e.day, until = Math.min(H, d + e.duration)
+    const name = nameOf(c, x, e.target), who = upper(name), does = (v: string) => verb(name, v), d = e.day, until = Math.min(H, d + e.duration)
     const customer = c.customers.find((a) => a.id === e.target), supplier = c.suppliers.find((a) => a.id === e.target)
     const lasts = until >= H ? 'for the rest of the year' : `until ${dateOf(c.start_day, until)}`
     const own = names?.[i] ? `${names[i]}. ` : ''
@@ -59,7 +59,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     switch (e.type) {
       case 'customer_lost': {
         const m = month * customer!.share / total(c), o = owed(c, customer!.id, d), lost = Math.min(1, e.size)
-        blow(`${who} ${lost >= 0.995 ? 'goes bust' : 'stops buying'}: ${money(m)} of sales a month are gone.`, m)
+        blow(`${who} ${lost >= 0.995 ? does('goes') + ' bust' : does('stops') + ' buying'}: ${money(m)} of sales a month are gone.`, m)
         if (o > 0 && lost > 0) {
           at(d, 'unpaid', `The ${money(o * lost)} it owed never arrives.`, o * lost, e.row)
           const k = s.extras.credit.get(customer!.id)
@@ -69,18 +69,18 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
       }
       case 'customer_late': {
         const o = owed(c, customer!.id, d), k = Math.round(e.size)
-        blow(`${who} starts paying ${k} days late. The ${money(o)} it owes arrives ${k} days later than planned.`, o)
+        blow(`${who} ${does('starts')} paying ${k} days late. The ${money(o)} it owes arrives ${k} days later than planned.`, o)
         if (d + k < end) at(d + k, 'invoices-late', `The first late invoices of ${inside(customer!.name)} arrive.`, null, e.row)
         break
       }
       case 'demand_fall': blow(`Sales fall ${percent(e.size)} ${lasts}: ${money(month * e.size)} less a month.`, month * e.size); break
       case 'supplier_fails': {
         const stop = Math.min(H, d + Math.max(e.duration, supplier!.replace_days)), from = d + supplier!.buffer_days
-        blow(`${who} stops delivering. Stock lasts ${supplier!.buffer_days} days.`, null)
+        blow(`${who} ${does('stops')} delivering. Stock lasts ${supplier!.buffer_days} days.`, null)
         if (from < stop && from < end) at(from, 'sales', `Stock runs out: ${percent(supplier!.stops_share)} of sales stop until ${dateOf(c.start_day, stop)}, ${money(month * supplier!.stops_share)} a month.`, month * supplier!.stops_share, e.row)
         break
       }
-      case 'input_price': { const m = month * supplier!.cost_rate * e.size; blow(`${who} gets ${percent(e.size)} dearer ${lasts}, after passing part of it on: ${money(m)} more a month.`, m); break }
+      case 'input_price': { const m = month * supplier!.cost_rate * e.size; blow(`${who} ${does('gets')} ${percent(e.size)} dearer ${lasts}, after passing part of it on: ${money(m)} more a month.`, m); break }
       case 'currency': { const m = month * c.suppliers.reduce((a, k) => a + k.cost_rate, 0) * e.size; blow(`The currency falls: purchases cost ${percent(e.size)} more ${lasts}, ${money(m)} a month.`, m); break }
       case 'cyberattack': blow(`A cyberattack stops ${percent(e.share)} of sales ${lasts}. Recovery costs ${money(e.size * rev)}.`, e.size * rev); break
       case 'key_person': blow(`The key person leaves: ${percent(e.share)} of sales go too ${lasts}, ${money(month * e.share)} a month. Replacing them costs ${money(e.size * rev)}.`, month * e.share); break
@@ -94,7 +94,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
       case 'lawsuit': blow(`A claim or a fine has to be paid: ${money(e.size * rev)}.`, e.size * rev); break
       case 'channel_closed': {
         const held = s.rows[e.row]?.holds, o = held ? owed(c, held, d) : 0
-        blow(`${who} closes the account ${lasts}: ${percent(e.share)} of sales stop, ${money(month * e.share)} a month.${o > 0 ? ` It holds the ${money(o)} it owes.` : ''}`, month * e.share)
+        blow(`${who} ${does('closes')} the account ${lasts}: ${percent(e.share)} of sales stop, ${money(month * e.share)} a month.${o > 0 ? ` It holds the ${money(o)} it owes.` : ''}`, month * e.share)
         break
       }
       case 'staff_cost': { const m = c.payroll_month * e.size; blow(`Staff gets ${percent(e.size)} dearer ${lasts}, after passing part of it on: ${money(m)} more a month.`, m); break }
