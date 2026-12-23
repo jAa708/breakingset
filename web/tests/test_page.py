@@ -415,7 +415,7 @@ def small_reader():
     with page('1440', None) as t:
         out = []; t.on('request', lambda r: out.append(r.url)); t.goto(URL); t.wait_for_function('window.app&&app.ready'); t.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.active)'); t.wait_for_timeout(1500); t.click('.which .mine'); t.click('[data-way=words]'); t.wait_for_timeout(400)
         check(not t.evaluate("(async()=>(await import(new URL('config.js',location.href))).READER_FILES)()"), 'this copy has its door open: build it without READER_FILES'); check(not t.locator('#reader').count() and 'needs a model' in t.inner_text('#where'), 'no door'); check(not [u for u in out if '/reader/' in u or '.gz' in u], out); check('reader/' not in t.evaluate(r"fetch('sw.js').then(r=>r.text()).then(s=>s.split('\n')[1])"), 'nor among what is kept')
-    files = pathlib.Path(os.environ.get('FILES', 'WORKSHOP/modelo/web/files'))
+    files = pathlib.Path(os.environ.get('FILES', str(pathlib.Path(__file__).resolve().parents[2] / 'reader-files')))
     if not (files / 'ort.wasm.gz').exists(): return 'only with the door closed: the files of the model are not here'
     copy = pathlib.Path(tempfile.mkdtemp(prefix='stress_reader_')); quiet = {'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}; seen = lambda: [x for x in json.load(urllib.request.urlopen('http://127.0.0.1:8944/seen')) if x[1].startswith('/files') and x[0] == 'GET']
     subprocess.run(['node', 'web/build.ts'], cwd=root, env={**os.environ, 'OUT': str(copy), 'READER_FILES': 'http://127.0.0.1:8944/files/'}, check=True, **quiet)
