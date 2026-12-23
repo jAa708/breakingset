@@ -1,6 +1,6 @@
 // A model proposes blows that only this company could suffer, and the engine judges each one in front of the person. What leaves it without
 // cash is shown apart: it changes neither the figures nor the triangle until the person counts it in.
-import { $, about, count, date, el, list, lower, rich, tidy } from './format.js'
+import { $, about, count, date, el, list, lower, rich, tidy, upper } from './format.js'
 import { askAI, door, hasAI, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 
@@ -14,8 +14,8 @@ export function drawAdversary(app) {
   const out = [el('h3', {}, 'A blow nobody listed', now.state === 'running' ? el('em', {}, `round ${Math.max(1, now.round)} of 4`) : null)]
   if (now.state === 'closed' || now.state === 'failed') {
     out.push(el('button', { class: 'plain', id: 'seek', onclick: async () => { if (!hasAI()) { await chooseDoor(); drawAdversary(app); return } run(app) } }, hasAI() ? 'Look for it' : 'Look for a blow nobody listed'),
-      el('p', { class: 'small', style: { marginTop: '6px' } }, hasAI() ? whereItGoes('the kind of business, its sales of a month, its cash, and the shares and days of its customers and suppliers. Their names do not travel, nor the name of the company') : 'A model that knows this kind of business proposes; the engine judges.'),
-      hasAI() ? el('details', { class: 'all', ontoggle: async e => { if (!e.target.open || now.goes) return; const mine = now; mine.goes = await askAI('whatGoes', { company: app.company, context: app.context }).catch(() => 'It could not be shown.'); if (now === mine) $('goes').textContent = mine.goes } }, el('summary', {}, 'See exactly what is sent'), el('pre', { id: 'goes' }, now.goes)) : null)
+      el('p', { class: 'small', style: { marginTop: '6px' } }, hasAI() ? whereItGoes('the kind of business and its country, how many people work in it, its sales of a month and its cash, what it buys, what kind of customers and suppliers it has with their shares and days, and how much it depends on its premises and its machines. No name travels') : 'A model that knows this kind of business proposes; the engine judges.'),
+      hasAI() ? el('details', { class: 'all', ontoggle: async e => { if (!e.target.open || now.goes) return; const mine = now; mine.goes = await askAI('whatGoes', { company: app.company, context: app.context, options: app.question().options }).catch(() => 'It could not be shown.'); if (now === mine) $('goes').textContent = mine.goes } }, el('summary', {}, 'See exactly what is sent'), el('pre', { id: 'goes' }, now.goes)) : null)
     if (now.problem) out.push(el('p', { class: 'problem' }, now.problem))
   }
   if (now.tried.length) out.push(el('p', { class: 'small' }, 'Size and days proposed by the AI, inside the range of the library. Judged by the engine.'), el('ul', { class: 'tries' }, now.tried.map(t => attempt(app, t))))
@@ -31,7 +31,13 @@ export function drawAdversary(app) {
 function years(app) {
   const p = app.result.proposed
   if (!p?.sets.length) return []
-  return [el('div', { class: 'sets' }, p.sets.slice(0, 5).map(s => el('button', { class: `${s.hole.recovers === null ? '' : 'passes'} ${app.proposedSet === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, el('span', {}, list(s.blows.map((b, i) => (i ? lower(p.library[b].name) : p.library[b].name))), el('small', {}, 'proposed by the AI, judged by the engine')), el('b', {}, count(s.lasts)))))]
+  return [el('div', { class: 'sets' }, p.sets.slice(0, 5).map(s => el('button', { class: `${s.hole.recovers === null ? '' : 'passes'} ${app.proposedSet === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, ...told(s.blows.map(b => p.library[b])), el('b', {}, count(s.lasts)))))]
+}
+
+/** The blow of the list first and the one of the AI under it, apart: together they would read as one long list. */
+function told(blows) {
+  const mine = blows.filter(b => !b.proposed_by_ai), its = blows.filter(b => b.proposed_by_ai).map(b => `«${lower(b.name)}»`)
+  return [mine.length ? el('span', {}, list(mine.map((b, i) => (i ? lower(b.name) : b.name))), el('small', {}, `with ${list(its)}, proposed by the AI`)) : el('span', {}, upper(list(blows.map(b => lower(b.name)))), el('small', {}, 'proposed by the AI'))]
 }
 
 function attempt(app, { found, blows }) {

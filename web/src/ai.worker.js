@@ -1,6 +1,5 @@
 // The AI side works here, away from the screen: it runs hundreds of tests to choose one question.
 import * as ai from '../ai/index.js'
-import { describe, viewOf } from '../ai/adversary.js'
 import * as core from '../core/index.js'
 
 const sectors = fetch(new URL('../data/sectors.json', import.meta.url)).then(r => r.json())
@@ -33,21 +32,25 @@ const jobs = {
   },
   async answer({ text, unit, salesPerDay, lang }) { return ai.readAnswer(text, unit, salesPerDay, lang) },
   /** Exactly what a model would get: the page shows it before anything leaves. */
-  async whatGoes({ company, context }) { const known = whole(context); return describe(viewOf(company, known, (await refereeOf(company, known)).library)).split('\n\nLibrary of blows')[0] },
+  async whatGoes({ company, context, options, lang }) { const known = whole(context); return ai.whatAdversarySends(company, known, await refereeOf(company, known, options), lang ?? 'en') },
   /** Each attempt is told as soon as the engine has judged it. */
   async adversary({ company, context, options, door, lang }, tell) {
     const known = whole(context), referee = await refereeOf(company, known, options)
     const out = await ai.adversary(company, known, referee, provider(door, ['company']), { lang: lang ?? 'en', onRound: round => tell({ round }), onFound: (one, round) => tell({ found: one, round }) })
-    // a proposal is one event or two that come together: each one is a blow of its own for the core
-    const blowsOf = p => (ai.toExtraBlows ? ai.toExtraBlows(p, referee.library) : [ai.toExtraBlow(p, referee.library)]).map(named)
-    return { found: out.found, rounds: out.rounds, judged: (out.judged ?? out.found).length, reached: out.reached ?? out.found.some(f => f.lethal), blows: Object.fromEntries(out.found.map(f => [f.proposal.id, blowsOf(f.proposal)])) }
+    // a proposal is one event, or two that come together: for the core it is one blow, with the sentence that the engine ran
+    const blowOf = p => {
+      const parts = ai.toExtraBlows(p, referee.library), one = core.oneBlow(parts, p.later, p.fact.text)
+      // «Premises closed, then sales fall»: with «and» it would read as two blows
+      return named(parts[1] ? { ...one, name: `${parts[0].name}, ${p.later ? 'then' : 'with'} ${one.name.slice(parts[0].name.length + ' and '.length)}` } : one)
+    }
+    return { found: out.found, rounds: out.rounds, judged: out.judged.length, reached: out.reached, blows: Object.fromEntries(out.found.map(f => [f.proposal.id, [blowOf(f.proposal)]])) }
   },
   async advise({ task, facts, door, allowed, lang, sector }) { return ai.advise(task, facts, provider(door, allowed ?? []), lang ?? 'en', undefined, sector) },
   async whatLetterSends({ task, facts }) { return ai.whatIsSent(task, facts) }
 }
 /** The name of a blow comes from what it is, so that a second search never takes the place, or the acceptance, of another one. */
 function named(blow) {
-  const text = JSON.stringify([blow.type, blow.target, blow.size, blow.duration, blow.share ?? null, blow.sentence])
+  const text = JSON.stringify([blow.type, blow.target, blow.size, blow.duration, blow.share ?? null, blow.also ?? null, blow.sentence])
   let h = 2166136261
   for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0
   return { ...blow, id: `ai_${blow.type}_${h.toString(36)}` }

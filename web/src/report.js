@@ -4,7 +4,7 @@ import { ofHundred } from './result.js'
 import { linkOf } from './link.js'
 import { roundTop } from './scope.js'
 import { RANKS } from './proof.js'
-import { NAME, LINE } from '../config.js'
+import { CODE_URL, LINE, NAME } from '../config.js'
 
 const NS = 'http://www.w3.org/2000/svg'
 const svg = (tag, props, text) => { const n = document.createElementNS(NS, tag); for (const k in props) n.setAttribute(k, props[k]); if (text !== undefined) n.textContent = text; return n }
@@ -54,7 +54,7 @@ export async function print(app) {
   const facts = [['Sales in a year', rounded(a.sales)], [a.profit < 0 ? 'Lost before tax' : 'Earned before tax', rounded(Math.abs(a.profit))], ['Cash today', money(c.cash)], ['Unused credit', money(c.line.limit - c.line.drawn)], ['Cash pays', `${count(a.cash_days)} days of all its bills`], ...large.slice(0, 2).map(k => [k.name, `${Math.round(k.share * 100)}% of sales, ${k.pays_in_days < 0 ? `pays ${-k.pays_in_days} days before` : `pays in ${k.pays_in_days} days`}`])]
   const table = rows => el('table', {}, rows.map(([l, r]) => el('tr', {}, el('th', {}, l), el('td', {}, r))))
   const head = n => el('header', {}, el('b', {}, NAME), ` ${LINE}`, el('span', {}, `${c.name} · ${today} · page ${n} of 2`))
-  const foot = () => el('footer', {}, `For the owner and the accountant. A simulation, not a forecast and not financial advice.${app.example ? ' This company is invented.' : ''} «Runs out of cash» means that it cannot pay its bills for ten days in a row.`)
+  const foot = () => el('footer', {}, `For the owner and the accountant. A simulation, not a forecast and not financial advice.${app.example ? ' This company is invented.' : ''} «Runs out of cash» means that it cannot pay its bills for ten days in a row.${CODE_URL ? ` The code: ${CODE_URL}` : ''}`)
 
   const repair = average.repair
   const one = el('section', { class: 'sheetOne' }, head(1), el('h1', {}, c.name),

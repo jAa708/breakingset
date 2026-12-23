@@ -29,7 +29,7 @@ with page('1440', URL) as t:
         t.click('#go'); t.wait_for_function(DONE, timeout=90000); t.evaluate('()=>app.go(3)'); t.wait_for_timeout(300)
         t.click('#adversary summary'); t.wait_for_function("document.getElementById('goes').textContent.length>50"); goes = t.inner_text('#goes'); print('sent:', goes); names = t.evaluate("[app.company.name,...app.company.customers.map(c=>c.name),...app.company.suppliers.map(s=>s.name)]")
         assert not [n for n in names if n in goes], 'a name is in what is sent'
-        t.click('#seek'); t.wait_for_function("/Look again|did not answer|stopped/.test(document.querySelector('#adversary').innerText)", timeout=240000); t.wait_for_timeout(2500); t.eval_on_selector('#adversary', 'e=>e.scrollIntoView()'); t.wait_for_timeout(300)
+        t.click('#seek'); t.wait_for_function("/Look again|did not answer|stopped/.test(document.querySelector('#adversary').innerText)", timeout=240000); t.wait_for_timeout(2500); (t.click('#adversary .sets button >> nth=0'), t.wait_for_timeout(4500), t.mouse.move(3, 3)) if t.locator('#adversary .sets button').count() else None; t.eval_on_selector('#adversary', 'e=>e.scrollIntoView()'); t.wait_for_timeout(300)
         t.screenshot(path=str(SHOTS / '12_a_blow_nobody_listed.png')); print(t.inner_text('#adversary'))
     if 'letters' in wanted:
         if t.evaluate("app.state!=='done'"): t.click('#go'); t.wait_for_function(DONE, timeout=90000)

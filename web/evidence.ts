@@ -37,14 +37,14 @@ function markdown(text: string): string {
 }
 
 const KIND: Record<string, string> = { measured: 'measured', survey: 'from surveys', assumption: 'assumption' }
-const chance = (p: number) => `${(p * 100).toFixed(p < .1 ? 1 : 0)} of 100 years`
+const chance = (p: number, per?: string) => `${(p * 100).toFixed(p < .1 ? 1 : 0)} of 100 years${per ? ', ' + safe(per) : ''}`   // «9.9 of 100 years, each customer»
 
 function blows(root: string): string {
   const file = join(root, 'data/blows.json')
   if (!existsSync(file)) return ''
   const all = JSON.parse(readFileSync(file, 'utf8')).blows as any[]
-  return `<section id="blows"><h2>The ${all.length} blows</h2><p>How often each one happens and how hard it hits, with its source. The page uses the typical chance unless the sector, the size or the kind of economy points to another one. Every figure can be changed on the page.</p>` + all.map(b => `<details><summary><strong>${safe(b.name)}</strong> <span>${chance(b.per_year.typical)} · ${KIND[b.confidence.per_year]}</span></summary>
-<p>Chance of one year: low ${chance(b.per_year.low)}, typical ${chance(b.per_year.typical)}, high ${chance(b.per_year.high)}. ${safe(b.per_year.basis ?? '')}</p>
+  return `<section id="blows"><h2>The ${all.length} blows</h2><p>How often each one happens and how hard it hits, with its source. The page uses the typical chance unless the sector, the size or the kind of economy points to another one. Every figure can be changed on the page.</p>` + all.map(b => `<details><summary><strong>${safe(b.name)}</strong> <span>${chance(b.per_year.typical, b.per_year.per)} · ${KIND[b.confidence.per_year]}</span></summary>
+<p>Chance of one year: low ${chance(b.per_year.low)}, typical ${chance(b.per_year.typical)}, high ${chance(b.per_year.high, b.per_year.per)}. ${safe(b.per_year.basis ?? '')}</p>
 <p>Size: ${KIND[b.confidence.size]}. Duration: ${KIND[b.confidence.duration]}, usually ${b.duration.median} days, ${b.duration.bad} in the bad case.</p>
 ${b.assumptions?.length ? `<p>Assumptions: ${b.assumptions.map(safe).join(' ')}</p>` : ''}
 <ul>${b.sources.map((s: any) => `<li><a href="${safe(s.url)}">${safe(s.publisher)}, ${safe(s.year)}</a> (${safe(s.geography)}). ${safe(s.says)}</li>`).join('')}</ul></details>`).join('\n') + '</section>'
@@ -82,5 +82,5 @@ ${blows(root)}
 ${protections(root)}
 <section id="first"><h2>History: the first program that was tested</h2><p>Before the engine of this page, an earlier and simpler program was tried on the same bankruptcies: it worked month by month, had seven blows and called a company out of cash when a month ended with none. The page showed its result until the page's own engine was run. Both put the companies in nearly the same order. This is what was written then.</p></section>
 ${part(root, 'failures', 'evidence/failures/resultados.md', '<p><a href="evidence/failures-notes.md">Working notes, written while it was done</a> · <a href="evidence/failures-cases.json">Eight closed cases, day by day</a></p>')}
-</main><footer>A simulation, not a forecast and not financial advice.</footer></body></html>`
+</main><footer>A simulation, not a forecast and not financial advice.<!--if CODE_URL--> <a href="%CODE_URL%">The code</a><!--end--></footer></body></html>`
 }

@@ -46,6 +46,7 @@ export function drawBlows(app) {
   const open = panel.querySelector('#catalogue')?.open
   panel.replaceChildren(...out.filter(Boolean))
   if (open) panel.querySelector('#catalogue').open = true
+  if (app.scope.set) lightStory(app.scope.play * 364)       // drawn again in the middle of a year or after it: the days that have passed stay lit
   app.drawAdversary?.()
 }
 
@@ -102,18 +103,21 @@ function triangle(app, pairs) {
   const all = [...uses.keys()].sort((a, b) => uses.get(b) - uses.get(a) || a - b), wide = innerWidth >= 1700
   const width = $('p3').clientWidth || 388, ruler = document.createElement('canvas').getContext('2d')
   ruler.font = `700 ${wide ? 13.5 : 12}px B612, sans-serif`
-  const long = b => ruler.measureText(library[b].name).width + (library[b].proposed_by_ai ? 40 : 9)
+  // the name of a blow of the AI is a sentence: here it is short, and whole in the line above when somebody points at it
+  const its = all.filter(b => library[b].proposed_by_ai), called = b => (library[b].proposed_by_ai ? `The AI’s blow${its.length > 1 ? ' ' + (its.indexOf(b) + 1) : ''}` : library[b].name)
+  const long = b => ruler.measureText(called(b)).width + 9
   /** Side of a square with which the first n names fit, each one at the end of its row. */
   const side = n => Math.min(wide ? 52 : 46, ...all.slice(0, n).map((b, i) => (i ? Math.floor((width - long(b)) / i) : 99)))
   let n = Math.min(MOST, all.length)
   while (n > 3 && side(n) < 24) n--
   // a square is as wide as the names allow; when they are many it grows in height, so that the figures can be read
-  // the pair of the chart is always in it, also when there is no room for all
-  const here = chosen(app), must = here?.blows.length === 2 ? here.blows.filter(b => all.indexOf(b) >= n) : []
-  must.forEach((b, i) => { all.splice(all.indexOf(b), 1); all.splice(n - must.length + i, 0, b) })
+  // the pair of the chart is always in it, and what the person counted in, also when there is no room for all
+  const here = chosen(app), must = [...new Set([...(here?.blows.length === 2 ? here.blows : []), ...its])].filter(b => all.includes(b)).slice(0, n)
+  const kept = new Set([...must, ...all.filter(b => !must.includes(b)).slice(0, n - must.length)])
+  all.sort((a, b) => kept.has(b) - kept.has(a))
   const cell = Math.max(24, side(n)), tall = Math.max(cell, wide ? 38 : narrow() ? 30 : 33), rows = all.slice(0, n)
   box.style.height = n * tall + 'px'; box.style.setProperty('--f', Math.min(21, Math.max(16, Math.round(cell * .5))) + 'px')
-  const names = rows.map((b, i) => el('div', { class: 'name', style: { left: i * cell + 'px', top: i * tall + 'px', height: tall + 'px' } }, library[b].name, library[b].proposed_by_ai ? el('span', { class: 'kind', title: 'Proposed by the AI, judged by the engine' }, 'AI') : null))
+  const names = rows.map((b, i) => el('div', { class: 'name', style: { left: i * cell + 'px', top: i * tall + 'px', height: tall + 'px' } }, called(b)))
   box.append(...names)
   // the two names of a square, always in the same place: nobody has to climb the stairs to read them
   const reading = el('p', { class: 'both', 'aria-hidden': 'true' })
@@ -180,6 +184,9 @@ function leftOut(app) {
 const KIND = { measured: 'measured', survey: 'from surveys', assumption: 'assumption' }
 const UNIT = { 'days late': ['days late', 1], 'price rise': ['% dearer', 100], 'cost rise': ['% more', 100], 'days of sales': ['days of sales', 1], 'points of interest': ['points of interest', 100], 'part of the line': ['% of the line', 100] }
 
+/** A chance is of one customer, of one supplier, of one platform or of the whole company. */
+const whose = b => (!b.target ? 'the company' : b.type.startsWith('customer') || b.type === 'demand_fall' ? 'this customer' : b.type.startsWith('channel') ? 'this platform' : 'this supplier')
+
 function source(app, b) {
   const [unit, scale] = b.type === 'demand_fall' ? ['% less sales', 100] : UNIT[b.bad_unit] ?? [null, 1]
   const problem = el('p', { class: 'problem', role: 'alert' })
@@ -197,7 +204,7 @@ function source(app, b) {
     el('summary', {}, b.name, el('em', {}, b.edited ? `${b.once_in}, changed` : b.once_in)),
     el('div', { class: 'in' },
       el('p', { class: 'case' }, `${tidy(b.sentence)} The strong case, one in ten: ${tidy(b.bad_case)}.`),
-      b.proposed_by_ai ? null : el('div', { class: 'set' }, el('span', {}, 'How often, in 100 years'), box(b.per_year, 'How often it happens, in 100 years', 'per_year', 100, 1), el('span', { class: `kind ${b.confidence.per_year}` }, KIND[b.confidence.per_year]),
+      b.proposed_by_ai ? null : el('div', { class: 'set' }, el('span', {}, `How often, in 100 years, ${whose(b)}`), box(b.per_year, `How often it happens, in 100 years, ${whose(b)}`, 'per_year', 100, 1), el('span', { class: `kind ${b.confidence.per_year}` }, KIND[b.confidence.per_year]),
         ...(unit ? [el('span', {}, `Strong case, ${unit}`), box(b.bad_value, `Strong case, ${unit}`, 'size_bad', scale, scale === 1 ? 3650 : 20), el('span', { class: `kind ${b.confidence.size}` }, KIND[b.confidence.size])] : []),
         el('span', {}, 'Strong case, days it goes on'), box(b.days.bad, 'Strong case, days it goes on', 'days_bad', 1, 3650), el('span', { class: `kind ${b.confidence.duration}` }, KIND[b.confidence.duration])),
       problem,
@@ -238,8 +245,8 @@ function marksOf(set) {
 export function setAsPlayed(app, set) {
   const { library } = app.shown(), first = set.events[0].day, low = Math.min(...set.money.slice(first))
   return {
-    plan: Boolean(app.now), blows: set.events.map(e => ({ day: e.day, label: library[e.blow].name })), ran_out: set.ran_out ?? null, hole: set.ran_out === null ? null : { ...set.hole, bridge: app.bridged ? set.bridge : null }, money: set.money, text: tidy(set.text), note: set.ran_out === null ? `Lowest point: ${about(low)}` : '', marks: marksOf(set), names: ['Both', 'together'], lowest_day: set.money.indexOf(low),
-    only: set.only.length > 1 ? set.only.map(o => ({ money: o.money, names: ['Only:', ...twoLines(library[o.blow].name)] })) : []
+    plan: Boolean(app.now), blows: set.events.flatMap(e => [{ day: e.day, label: library[e.blow].name }, ...(e.also && e.also.day !== e.day ? [{ day: e.also.day, label: `Its second event, ${days(e.also.day - e.day)} later` }] : [])]).sort((a, b) => a.day - b.day), ran_out: set.ran_out ?? null, hole: set.ran_out === null ? null : { ...set.hole, bridge: app.bridged ? set.bridge : null }, money: set.money, text: tidy(set.text), note: set.ran_out === null ? `Lowest point: ${about(low)}` : '', marks: marksOf(set), names: ['Both', 'together'], lowest_day: set.money.indexOf(low),
+    only: set.only.length > 1 ? set.only.map(o => ({ money: o.money, names: ['Only:', ...(library[o.blow].proposed_by_ai && library[o.blow].name.length > 24 ? ['The blow', 'of the AI'] : twoLines(library[o.blow].name))] })) : []
   }
 }
 /** One blow that the company gets through, or its normal year, in the shape that the chart plays. */

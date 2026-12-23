@@ -5,6 +5,8 @@
 // Three workers share it so that nothing waits for something slower: the years (the drawing), what breaks the company, and the plans.
 // A new question cancels the one before.
 
+import { SALES } from './sizes.js'
+
 const CORE = new URL('../core/worker.js', import.meta.url)
 const DATA = new URL('../data/', import.meta.url)
 
@@ -37,19 +39,30 @@ export class Core {
   }
 
   async readExamples() {
-    const names = await fetch(new URL('examples/index.json', DATA)).then(r => r.json())
-    return Promise.all(names.examples.map(async entry => {
-      const example = await fetch(new URL('examples/' + entry.file, DATA)).then(r => r.json()), about = { ...example.about, ...entry }
+    const all = await fetch(new URL('examples/all.json', DATA)).then(r => r.json())
+    return all.examples.map(({ entry, example }) => {
+      const about = { ...example.about, ...entry }
       return { id: entry.file.replace(/\.json$/, ''), tab: about.tab, about, company: example.company, context: example.context, history: example.history }
-    }))
+    })
   }
 
   /** The sales that real businesses lived. 1.6 MB, asked for after the first paint; every question waits for it. */
   loadSales() {
-    this.sales ??= fetch(new URL('sales/library.json', DATA)).then(r => { if (!r.ok) throw new Error('missing'); return r.text() })
+    this.sales ??= fetch(new URL('sales/library.json', DATA)).then(r => { if (!r.ok) throw new Error('missing'); return this.received(r) })
       .then(sales => Promise.all(Object.values(this.lines).map(line => line.ask({ op: 'load', sales }))))
       .catch(() => { this.sales = null })                    // the core falls back on a formula and `settings.sales_from` says so
     return this.sales
+  }
+  /** The text of an answer, telling on the way how much of it is here. */
+  async received(answer) {
+    if (!answer.body?.getReader) return answer.text()
+    const reader = answer.body.getReader(), words = new TextDecoder()
+    let text = '', bytes = 0
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) return text + words.decode()
+      text += words.decode(value, { stream: true }); bytes += value.length; this.arrived = Math.min(.99, bytes / SALES); this.onArrive?.()
+    }
   }
   stop() { this.turn = (this.turn ?? 0) + 1; return this.turn }
 

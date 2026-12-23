@@ -22,7 +22,7 @@ export function drawResult(app) {
   out.push(el('h3', { class: 'large' }, years && !out_of ? 'No year ran out of cash' : `Why ${years ? count(out_of) : ''} years ran out of cash`, el('em', {}, years && out_of ? `of ${count(years.n)}` : '')))
   if (why && why.ran_out) {
     const parts = ofHundred(why.need)
-    out.push(el('p', { class: 'small' }, 'Blows that it took, of every 100 of them. Weak sales can be enough.'),
+    out.push(el('p', { class: 'small' }, 'How many blows it took, of every 100. A blow is one bad event, like a customer who pays late or a machine that stops. Weak sales can be enough.'),
       el('div', { class: 'stack', 'aria-hidden': 'true' }, parts.map(p => el('i', { style: { flex: `${p} 0 0` }, hidden: !p }))),
       el('div', { class: 'stackNames' }, parts.map((p, i) => (p ? el('span', {}, el('b', {}, String(p)), NEEDED[i]) : null))))
     out.push(el('h3', { class: 'large' }, 'What was behind them', el('em', {}, 'of every 100; some years had two')),

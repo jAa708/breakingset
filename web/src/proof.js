@@ -1,5 +1,6 @@
 // Step 5: how right is it. The good and the bad results, in the words of CLAIMS.md. Every figure comes from evidence/ through web/figures.ts, at build time.
 import F from './figures.js'
+import { CODE_URL } from '../config.js'
 import { $, count, el, rich } from './format.js'
 
 const NS = 'http://www.w3.org/2000/svg'
@@ -18,31 +19,36 @@ export const PROOF_NOTE = () => [
 /** The four figures of the ruler go together, always: the report uses the same sentence. */
 export const RANKS = `With figures that were already public, the engine of this page ranks companies that went bankrupt better than counting months of cash (${score('b')} against ${score('months_of_cash')}) and better than the Altman score (${score('altman')}). 0.5 is a coin, 1 is perfect. A formula trained on past bankruptcies does better: ${score('regression')}.`
 
+const measure = (name, value, shown, of = 7, us = false) => el('div', { class: us ? 'measure us' : 'measure' }, el('span', { title: name }, name), el('i', { style: { '--w': value / of * 100 + '%' } }), el('b', {}, shown))
+/** Is there room for the exam under the ruler? */
+const roomy = () => $('scope').clientWidth >= 800 && $('scope').clientHeight >= 480
+/** The exam of the reader, whole and apart: under the ruler on a large screen, in the column on a smaller one. */
+const exam = () => el('div', { class: 'exam' }, el('h3', {}, 'The AI that reads your words', el('em', {}, 'facts read right')),
+  measure('Ours', reader.ours.right, one(reader.ours.right), 100, true), measure('The same AI alone', reader.alone.right, one(reader.alone.right), 100),
+  el('p', { class: 'small' }, `Sealed exam, 60 invented businesses in six languages. Wrong: ${one(reader.ours.wrong)} against ${one(reader.alone.wrong)}. Never said by the owner: ${reader.ours.invented.toFixed(1)}% against ${one(reader.alone.invented)}. Contradictions noticed: ${reader.ours.noticed} of ${reader.ours.traps} against ${reader.alone.noticed}.`))
+
 export function drawProof() {
-  const measure = (name, value, shown, of = 7, us = false) => el('div', { class: us ? 'measure us' : 'measure' }, el('span', { title: name }, name), el('i', { style: { '--w': value / of * 100 + '%' } }), el('b', {}, shown))
-  $('p5').replaceChildren(
+  $('p5').replaceChildren(...[
     el('h2', {}, 'Good news, bad news and what it cannot say'),
     el('p', { class: 'lead' }, `Companies that ran out of cash with no blow went bankrupt within a year in ${pc(blows[0].share)} of the cases; with one blow, ${pc(blows[1].share)}; with two or more, ${pc(blows[2].share)}.`),
     el('h3', {}, 'What it cannot do'),
     el('ul', { class: 'limits' }, [
-      `It does not predict bankruptcy. Of the companies already on course to run out of cash, ${pc(not.ran_out_and_did_not)} did not go bankrupt within a year. Where all the 10,000 years ran out, ${pc(not.all_years)} did.`,
-      `The 10,000 years do not rank companies better than one average year without chance: ${score('b')} and ${score('a')}. They answer another question: what would happen if.`,
+      `It does not predict bankruptcy. Of the companies already on course to run out of cash, ${pc(not.ran_out_and_did_not)} did not go bankrupt within a year.`,
+      `Its 10,000 years rank companies no better than one average year without chance: ${score('b')} and ${score('a')}. They answer another question: what would happen if.`,
       `A formula trained on past bankruptcies ranks them better: ${score('regression')}.`,
       'Public accounts do not name customers or suppliers, so those blows could not be tried there.',
-      `Beyond one blow there are few cases: ${blows[2].bankruptcies} bankruptcies among ${count(blows[2].of)} accounts.`,
-      'It leaves out the small customers who never pay, the extra pays of some months and the conditions that a bank writes in a loan.'
+      'It leaves out small customers who never pay, extra pays, and the conditions that a bank writes in a loan.'
     ].map(t => el('li', {}, t))),
     el('h3', {}, 'Sales that really happened', el('em', {}, 'years down more than 30%')),
     el('div', {}, measure('Real businesses', sales.real, one(sales.real)), measure('A formula, 12 figures', sales.formula, one(sales.formula)), measure('The simulated years', sales.ours, one(sales.ours), 7, true), measure('Repeating this year', sales.repeat, one(sales.repeat))),
-    el('p', { class: 'small', style: { marginTop: '4px' } }, `So the simulated years are a little kinder than reality. Tried on ${sales.businesses} businesses never seen. Each one follows one of ${said.stretches} stretches that real businesses lived: seven of every ten, the drinks sold by bars and restaurants of Texas; the rest, listed firms of Taiwan, car services of New York and liquor stores of Oregon.`),
-    el('h3', {}, 'The reader of your words', el('em', {}, 'facts read right')),
-    el('div', {}, measure('Ours', reader.ours.right, one(reader.ours.right), 100, true), measure('The same AI alone', reader.alone.right, one(reader.alone.right), 100)),
-    el('p', { class: 'small', style: { marginTop: '4px' } }, `A sealed exam: 60 invented businesses in six languages. Wrong: ${one(reader.ours.wrong)} against ${one(reader.alone.wrong)}. Things nobody had said: ${reader.ours.invented.toFixed(1)}% against ${one(reader.alone.invented)}. It noticed ${reader.ours.noticed} of ${reader.ours.traps} contradictions; the AI alone, ${reader.alone.noticed}.`),
-    el('h3', {}, 'Two programs, one answer'),
-    el('p', { class: 'small' }, rich(`Two programs written separately from the same text agree on the cash of every day in **${said.programs}** random companies. The search for plans was compared on ${said.search}.`)),
-    el('h3', {}, 'One it ranked among the riskiest, one it missed'),
-    el('p', { class: 'small' }, rich(`**${caught.name}**, frozen food: on course to run out with no blow at all; bankrupt ${caught.days} days after its accounts were public.`)),
-    el('p', { class: 'small', style: { marginTop: '4px' } }, rich(`**${missed.name}**, medical implants: more than two blows, said the engine. Its decisive trial failed eight days after the accounts, and it was bankrupt within the year.`)))
+    el('p', { class: 'small', style: { marginTop: '4px' } }, `A little kinder than reality, on ${sales.businesses} businesses never seen. Every year follows one of ${said.stretches} stretches that real businesses lived: seven of every ten, the drinks of bars and restaurants of Texas; the rest, listed firms of Taiwan, car services of New York and liquor stores of Oregon.`),
+    roomy() ? null : exam(),
+    el('details', { class: 'all' }, el('summary', {}, 'Two programs that agree, and two real cases'), el('div', { class: 'in' },
+      el('p', {}, rich(`Two programs written separately from the same text agree on the cash of every day in **${said.programs}** random companies. The search for plans was compared on ${said.search}.`)),
+      CODE_URL ? el('p', {}, el('a', { href: CODE_URL, target: '_blank', rel: 'noopener' }, 'The code of both')) : null,
+      el('p', {}, rich(`**${caught.name}**, frozen food, was in the riskiest tenth: on course to run out with no blow at all, and bankrupt ${caught.days} days after its accounts were public.`)),
+      el('p', {}, rich(`**${missed.name}**, medical implants, it missed: more than two blows, said the engine. Its decisive trial failed eight days after the accounts, and it was bankrupt within the year.`))))
+  ].filter(Boolean))
 }
 
 /** The chart of this step, drawn to the size of the scope. */
@@ -69,14 +75,14 @@ export function drawProofChart() {
   line(0, B + (small ? 44 : 60), 22, B + (small ? 44 : 60), 'var(--ink)', 2, '3 3'); text(30, B + (small ? 48 : 64), small ? `counting only months of cash: ${alone}` : `counting only months of cash, in groups of the same size: ${alone}`, { f: small ? 11 : 12.5 })
 
   // right: the ruler, from a coin to always
-  const x0 = small ? 0 : w * .62, y0 = small ? h * .46 + 104 : 118, y1 = small ? h - 12 : h - 78, us = F.ruler.b.shown
+  const x0 = small ? 0 : w * .62, y0 = small ? h * .46 + 104 : 100, card = roomy() ? exam() : null, y1 = small ? h - 12 : card ? h - (h > 520 ? 226 : 200) : h - 78, us = F.ruler.b.shown
   if (small) {
     text(x0, y0 - 24, 'How often each points at the one that went bankrupt', { b: 1, c: 'var(--ink)', f: 12.5 })
     const X = v => x0 + (v - .5) * 2 * w, base = y0 + 42
     line(x0, base, w, base, 'var(--ink)', 1.2)
     for (let v = 50; v <= 100; v += 2) line(X(v / 100), base, X(v / 100), base + (v % 10 ? 5 : 9), 'var(--ink2)')
     text(0, base + 22, '0.5, a coin', { f: 11 }); text(w, base + 22, '1, always', { f: 11, a: 'end' })
-    ORDER.forEach((o, i) => { const x = X(o.value), y = o.us ? y0 + 2 : base + 40 + (i > 2 ? i - 1 : i) * 16; line(x, base, x, o.us ? y0 + 8 : y - 10, o.us ? 'var(--ink)' : 'var(--rule2)', o.us ? 2 : 1); text(x + (o.us ? 0 : 5), y, `${o.value.toFixed(2)} ${(o.n[0].toLowerCase() + o.n.slice(1)).replace('altman', 'Altman')}${o.more ? ' ' + o.more : ''}`, { a: o.us ? 'middle' : 'end', b: o.us, c: o.us ? 'var(--ink)' : undefined, f: o.us ? 13 : 11.5 }) })
+    ORDER.forEach((o, i) => { const x = X(o.value), y = o.us ? y0 + 2 : base + 40 + (i > 2 ? i - 1 : i) * 16; line(x, base, x, o.us ? y0 + 8 : y - 10, o.us ? 'var(--ink)' : 'var(--rule2)', o.us ? 2 : 1); text(o.us ? x : o.more ? Math.min(w, x + 110) : x + 5, y, `${o.value.toFixed(2)} ${(o.n[0].toLowerCase() + o.n.slice(1)).replace('altman', 'Altman')}${o.more ? ' ' + o.more : ''}`, { a: o.us ? 'middle' : 'end', b: o.us, c: o.us ? 'var(--ink)' : undefined, f: o.us ? 13 : 11.5 }) })
   } else {
     text(x0, 13, 'Shown one company that went bankrupt', { b: 1, c: 'var(--ink)', f: 13.5 }); text(x0, 33, 'and one that did not,', { b: 1, c: 'var(--ink)', f: 13.5 }); text(x0, 53, 'how often each points at the right one', { f: 13.5 })
     const Y = v => y1 - (v - .5) * 2 * (y1 - y0), gx = x0 + 6
@@ -84,7 +90,7 @@ export function drawProofChart() {
     for (let v = 50; v <= 100; v += 1) { const big = v % 10 === 0; line(gx + 17, Y(v / 100), gx + (big ? 27 : 21), Y(v / 100), big ? 'var(--ink)' : 'var(--rule2)'); if (big) text(gx - 12, Y(v / 100) + 4, v === 100 ? '1' : '0.' + v / 10, { a: 'end', f: 12 }) }
     text(gx + 34, Y(1) + 4, 'always'); text(gx + 34, Y(.5) + 4, 'half of the time: a coin')
     const rows = ORDER.map(o => ({ ...o, y: Y(o.value) })).reverse()
-    rows.forEach((o, i) => { o.at = i ? Math.max(o.y, rows[i - 1].at + (rows[i - 1].more ? 46 : rows[i - 1].us || o.us ? 38 : 24)) : o.y - 26 })
+    rows.forEach((o, i) => { o.at = i ? Math.max(o.y - 6, rows[i - 1].at + (rows[i - 1].more ? 40 : rows[i - 1].us || o.us ? 32 : 21)) : o.y - 26 })
     for (const o of rows) {
       s.append(svg('path', { d: `M${gx + 30} ${o.y}L${gx + 52} ${o.at}h10`, fill: 'none', stroke: o.us ? 'var(--ink)' : 'var(--ink3)', 'stroke-width': o.us ? 2 : 1 }))
       text(gx + 68, o.at + (o.us ? 11 : 5), o.value.toFixed(2), { d: 1, b: 1, f: o.us ? 38 : 20, c: o.us ? 'var(--ink)' : 'var(--ink2)' })
@@ -92,5 +98,6 @@ export function drawProofChart() {
       if (o.more) text(gx + 104, o.at + 21, o.more, { f: 13 })
     }
   }
-  box.replaceChildren(s)
+  box.replaceChildren(...[s, card].filter(Boolean))
+  if (card) Object.assign(card.style, { left: 28 + x0 + 'px', bottom: '18px', width: w - x0 + 'px' })
 }

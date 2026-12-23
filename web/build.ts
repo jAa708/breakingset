@@ -63,18 +63,34 @@ mkdirSync(out, { recursive: true })
 for (const name of ['engine', 'core', 'ai']) if (existsSync(at(name, 'src'))) modules(join(name, 'src'), name)
 data('data')
 cpSync(at('web/src'), join(out, 'app'), { recursive: true })
+// the page opens with its examples: one file instead of a list and then each one
+const list = JSON.parse(readFileSync(at('data/examples/index.json'), 'utf8'))
+writeFileSync(join(out, 'data/examples/all.json'), JSON.stringify({ examples: list.examples.map((entry: { file: string }) => ({ entry, example: JSON.parse(readFileSync(at('data/examples', entry.file), 'utf8')) })) }))
 const F = figures(root)
 writeFileSync(join(out, 'app/figures.js'), `// made by web/figures.ts from evidence/\nexport default ${JSON.stringify(F, null, 1)}\n`)
 cpSync(at('web/styles'), join(out, 'styles'), { recursive: true })
 cpSync(at('web/fonts'), join(out, 'fonts'), { recursive: true })
 writeFileSync(join(out, 'config.js'), Object.entries(config).map(([k, v]) => `export const ${k} = ${JSON.stringify(v)}\n`).join(''))
-cpSync(at('web/icon.svg'), join(out, 'icon.svg'))
-writeFileSync(join(out, 'index.html'), fill(readFileSync(at('web/index.html'), 'utf8')))
+for (const file of ['icon.svg', 'favicon.ico', 'icon-180.png', 'share.png']) cpSync(at('web', file), join(out, file))
+writeFileSync(join(out, '404.html'), fill(readFileSync(at('web/404.html'), 'utf8')))
+writeFileSync(join(out, 'app/sizes.js'), `// made by web/build.ts\nexport const SALES = ${statSync(join(out, 'data/sales/library.json')).size}\n`)
+writeFileSync(join(out, 'index.html'), fill(readFileSync(at('web/index.html'), 'utf8').replace('%MODULES%', needed('app/main.js').map(f => `<link rel="modulepreload" href="${f}">`).join('\n'))))
 writeFileSync(join(out, 'evidence.html'), fill(evidencePage(root, F)))
 // the working notes and the cases behind the evidence page, as they are
 mkdirSync(join(out, 'evidence'), { recursive: true })
 for (const [from, to] of FILES_OF_EVIDENCE) if (existsSync(at(from))) cpSync(at(from), join(out, 'evidence', to))
 writeFileSync(join(out, '.nojekyll'), '')
+
+/** Every module that the first screen needs, asked for at once instead of one after the other. */
+function needed(first: string): string[] {
+  const seen = new Set<string>(), visit = (file: string) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    for (const m of readFileSync(join(out, file), 'utf8').matchAll(/^(?:import|export)\b[^'"]*?from\s*['"](\.[^'"]+)['"]/gm)) visit(relative(out, join(out, file, '..', m[1])).replaceAll('\\', '/'))
+  }
+  visit(first)
+  return [...seen]
+}
 
 /** Works without network after the first visit: everything of the site is kept, nothing of the company is. The network goes first, so a new version is never late. */
 function keeper(): string {
@@ -83,7 +99,7 @@ function keeper(): string {
   list(out)
   // the store carries the name of the page and its address: other pages of the same host keep theirs
   return `const MINE = ${JSON.stringify(config.NAME.toLowerCase() + ' ')} + new URL(registration.scope).pathname + ' ', CACHE = MINE + '${hash.digest('hex').slice(0, 12)}'
-const FILES = ${JSON.stringify(['./', ...files.filter(f => !f.endsWith('.nojekyll') && !f.endsWith('.txt') && !f.startsWith('./evidence/'))])}
+const FILES = ${JSON.stringify(['./', ...files.filter(f => !f.endsWith('.nojekyll') && !f.endsWith('.txt') && !f.startsWith('./evidence/') && !['./share.png', './icon-180.png', './favicon.ico', './404.html'].includes(f))])}
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))) })
 addEventListener('activate', e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k.startsWith(MINE) && k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim())))
 addEventListener('fetch', e => {

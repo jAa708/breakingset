@@ -132,4 +132,28 @@ the hole is the large figure of step 3 and can be filled with its bridge; when a
 | The AI writes sizes and days | said over the list of its proposals |
 | Exam of the reader; notes and cases; subsidiaries; population | on step 5 and on the evidence page, with the files linked |
 | «Safe», «fails», «brings it down», «simulated» | gone, or back; a test looks for them in every step of the six companies |
-| Link to the code | `CODE_URL` in `config.js`, empty until there is an address |
+| Link to the code (18) | the foot of the page, step 5, the evidence page and the report take it from `CODE_URL` in `config.js`; while it is empty none of the four shows it |
+| Whose chance it is (23) | «9.9 of 100 years, each customer» on the evidence page; in step 3, «How often, in 100 years, this customer», «this supplier» or «the company» |
+
+## Last round (page 2.2): what was found by looking, and what was done
+
+| What was seen | What was done |
+|---|---|
+| The hole under zero was a saw, and its three labels were one on the other | one shape on the scale of the money, each label at the foot of its thread, seen in the six examples and on the phone. In a hole too shallow for its scale the words go under it |
+| Step 5 was cut at the bottom at 1440x900 | it is seen whole, with the exam of the reader in its own block; a test measures it |
+| At 1366x768 step 5, opened before a run, lost «Not checked on small companies like yours» | the room for the note was measured with the old text of the button beside it. A test opens step 5 before a run at three sizes |
+| On a slow line, the button pressed at once left an empty chart, and «100 of 100» before any year | it says what it waits for, with how much has arrived, and shows no figure until there are years |
+| After watching the year of a blow of the AI, «Count it in the 10,000 years» stopped the page | the new run starts clean; the test now watches it first. The blow that was counted in is always in the triangle, as «The AI’s blow» |
+| A blow of the AI made of two events read as two blows | one blow, with one name, and apart from the blow of the library that comes with it |
+
+How long it takes the first time, inside a folder and with the memory of the browser empty (`tests/slow.py`, a busy laptop, one run of each; the button is pressed as soon as it can be):
+
+| | First paint | Normal year drawn | First years after pressing | Whole result after pressing |
+|---|---|---|---|---|
+| This laptop | 0.5 s | 0.3 s | 0.1 s | 4.3 s |
+| 4G, 9 Mbit/s | 0.4 s | 0.8 s | 1.0 s | 5.2 s |
+| Slow 4G, 1.6 Mbit/s | 0.6 s | 2.5 s | 4.9 s | 9.2 s |
+| Processor slowed four times | 0.5 s | 0.8 s | 0.4 s | 9.5 s |
+| 4G and processor slowed four times | 0.4 s | 1.1 s | 1.4 s | 10.9 s |
+
+«Slowed four times» is the page's own thread; the whole browser, with its three workers, was kept in two of the 32 threads of the laptop. Not tried: Safari, Firefox, a real phone.

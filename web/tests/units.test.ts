@@ -91,7 +91,7 @@ test('M12 every field, sixty customers and what the person decided', async () =>
   const c = structuredClone(examples[0].company), x = { ...examples[0].context, country: 'GB', tax_rate: .25, taxes_owed: 1234.5, equipment_year: 9000, key_person_days: 40, equipment_price: 8000, imports_share: .3, region: 'advanced', channels: [{ id: 'web', name: 'Web', share: .4, paid_by: 'c1' }], buys: { s1: 'paper' }, in_place: ['cyber_cover'] }
   c.customers = Array.from({ length: 60 }, (_, i) => ({ id: 'c' + i, name: 'عميل ' + i, share: i ? .01 : .41, crowd: false, pays_in_days: -30 + i, payroll_share: .001 })); c.revenue_per_day = 1234.56789012345
   Object.assign(c, { grow_costs: .4, tax_month: 321, scheduled: [{ day: 20, amount: 500 }] }); c.can_cut = { ...c.can_cut, notice_days: 45 }; c.insurance = { ...c.insurance, credit_wait_days: 120, cyber_interruption_cover: .5 }
-  const options = { edits: { 'customer_loss:c1': { per_year: .2, off: true } }, extra_blows: [{ id: 'ai_abc', name: 'A strike', sentence: 'A strike.', type: 'premises_stop', target: null, per_year: .1, size: { median: 1, bad: 2, max: 3 }, duration: { median: 10, bad: 20 }, share: .5 }], accepted: ['ai_abc'], crisis: {}, regain: { part: .5, days: 90 } }
+  const options = { edits: { 'customer_loss:c1': { per_year: .2, off: true } }, extra_blows: [{ id: 'ai_abc', name: 'A strike', sentence: 'A strike.', type: 'premises_stop', target: null, per_year: .1, size: { median: 1, bad: 2, max: 3 }, duration: { median: 10, bad: 20 }, share: .5, also: { type: 'demand_fall', target: 'c1', size: { median: .1, bad: .2, max: .2 }, duration: { median: 30, bad: 60 }, later: 30 } }], accepted: ['ai_abc'], crisis: {}, regain: { part: .5, days: 90 } }
   const history = { month: 3, values: [1, 2, null, 0, 5, 6, 7, 8, 9, 10, 11, 12] }, r = await back({ company: c, context: x, options, history })
   assert.deepEqual(r.company, c); assert.deepEqual(r.context, x); assert.deepEqual(r.options, options); assert.deepEqual(r.history, history)
 })
@@ -117,6 +117,7 @@ test('a hostile link is refused with words, never repaired in silence', async ()
 
 test('every name that a module asks for is given by the other one, and used', () => {
   const dir = new URL('src/', web), all = new Map(readdirSync(dir).filter(f => f.endsWith('.js')).map(f => [f, readFileSync(new URL(f, dir), 'utf8')]))
+  all.set('sizes.js', 'export const SALES = 1')   // the build writes it
   const gives = (text: string) => new Set([...text.matchAll(/^export (?:async )?(?:const|let|function\*?|class) ([\w$]+)/gm)].map(m => m[1])), wrong: string[] = []
   for (const [file, text] of all) for (const [, names, from] of text.matchAll(/import \{([^}]+)\} from '\.\/([\w.-]+)'/g)) for (const name of names.split(',').map(n => n.trim())) {
     if (!gives(all.get(from)!).has(name)) wrong.push(`${file} asks ${from} for ${name}`)

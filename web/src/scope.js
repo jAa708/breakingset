@@ -58,7 +58,7 @@ export class Scope {
       y0: small ? 24 : 40, zero: h - (small ? (low ? 58 : 78) : low ? 84 : 118),
       under: small ? (low ? 30 : 46) : low ? 42 : 70
     }
-    g.W = g.x1 - g.x0; g.H = g.zero - g.y0
+    g.W = g.x1 - g.x0; g.H = g.zero - g.y0; g.flat = { zero: g.zero, H: g.H, under: g.under }
     const sharp = Math.min(1.5, dpr)
     g.cw = Math.round(g.W * sharp); g.ch = Math.round(g.H * sharp)
     if (old && old.w === w && old.h === h && old.dpr === dpr) return false
@@ -136,6 +136,10 @@ export class Scope {
   get base() { return this.wide?.cloud ?? this.cloud }
   /** What has to be on the screen in this step: the light of the plan belongs to step 4. */
   arrange() {
+    // a hole has the scale of the money above it: the zero line goes up until its whole depth fits
+    const { g } = this, { flat } = g, deep = this.set?.hole && !g.small ? Math.min(.75, this.set.hole.deepest / this.scale * 1.12) : 0, all = flat.H + flat.under
+    g.H = Math.min(flat.H, all / (1 + deep)); g.under = all - g.H; g.zero = g.y0 + g.H
+    this.cloudCanvas.style.height = g.H + 'px'
     const want = this.mode === 'protect' ? (this.plan ? this.lightOf(this.plan) : this.base) : this.set?.plan ? this.base : this.cloud
     if (!this.cloud || want === this.shown) return
     cancelAnimationFrame(this.fading); this.wipe = 1; this.sweeping = null; this.shown = want; this.before = null; this.mix = 1
@@ -298,6 +302,12 @@ export class Scope {
     if (!this.set) this.drawGauge()
     if (!this.set && this.shown && this.head >= 1) this.drawLegend()
     if (this.hover !== null) this.drawHover()
+    if (this.waiting != null) {
+      const { x0, x1, y0, zero, small } = this.g, x = (x0 + x1) / 2, y = (y0 + zero) / 2, half = small ? 120 : 200
+      this.text(small ? 'Bringing the sales of real businesses' : 'Bringing the sales that real businesses lived, to build the years with them', x, y - 14, { align: 'center', size: small ? 12.5 : 15.5 })
+      c.fillStyle = css(ink, .16); c.fillRect(x - half, y, half * 2, 5); c.fillStyle = css(ink, .85); c.fillRect(x - half, y, half * 2 * this.waiting, 5)
+      this.text('1 MB, only the first time', x, y + 27, { align: 'center', size: small ? 12 : 13.5, colour: css(ink, .7) })
+    }
   }
 
   drawScales() {
@@ -319,8 +329,18 @@ export class Scope {
       const hot = this.worstMonth === month && !this.set && this.head >= 1 && this.shown
       this.text(small ? MONTHS[month][0] : MONTHS[month].slice(0, 3), (a + b) / 2, bar + thick + (small ? 13 : 17), { align: 'center', size: small ? 11 : 12, bold: hot, colour: hot ? css(danger) : css(ink, .82) })
     })
+    // the same scale goes on under zero when there is a hole
+    if (this.set?.hole && !small) {
+      let step = this.scale / parts
+      while (this.y0(step) > zero + under - 24 && this.y0(step) - zero > 30) step /= 2
+      for (let k = 1; this.y0(step * k) < zero + under - 8; k++) { const y = Math.round(this.y0(step * k)) + .5; this.line(x0 - 9, y, x0 - 1, y, css(danger, .8)); this.line(x0, y, x1, y, css(danger, .16)); this.text('−' + short(step * k), x0 - 14, y + 4, { align: 'right', colour: css(danger) }) }
+    }
     this.line(x0 - 9, zero + .5, x1, zero + .5, css(ink, .9), 1.2)
   }
+  /** A hole so small for the scale of the chart that its words go under it, in two rows. */
+  shallow(hole) { return this.y0(hole.deepest) - this.g.zero < (this.g.small ? 7 : 16) }
+  /** Where an amount that is missing falls, under the zero line. */
+  y0(v) { return this.g.zero + v / this.scale * this.g.H }
 
   drawAverage() {
     const { zero, x0, small } = this.g, a = this.average, end = a.ran_out ?? LAST, upto = Math.floor(this.play * end)
@@ -335,6 +355,9 @@ export class Scope {
     let high = 0
     for (let k = t - 40; k <= t + 40; k++) high = Math.max(high, a.money[k])
     this.label('One normal year', this.x(t), this.y(high) - (small ? 10 : 15), { align: 'center', size: small ? 12 : 13.5 })
+    // what will happen here when the button is pressed
+    const calm_ = Math.min(...a.money.slice(150, 330)), room = this.y(calm_) + 34
+    if (!small && zero - room > 110) { const middle = (room + zero) / 2; this.ix.fillStyle = css(well); this.ix.fillRect(this.x(182) - 236, middle - 26, 472, 52); this.text('10,000 more lines will be drawn here:', this.x(182), (room + zero) / 2 - 6, { align: 'center', size: 15.5, colour: css(ink, .62) }); this.text('the same company, with other sales and other bad luck in each one', this.x(182), (room + zero) / 2 + 17, { align: 'center', size: 13.5, colour: css(ink, .62) }) }
     this.text(small ? 'Ten days at zero without paying: it runs out of cash' : 'At zero it cannot pay. Ten days in a row like that: it runs out of cash', x0 + 6, zero + (small ? 15 : 19), { size: small ? 11 : 12.5 })
   }
 
@@ -409,28 +432,50 @@ export class Scope {
     const x = this.x(end), y = !safe && day >= s.ran_out ? zero : this.y(s.money[end])
     if (!small) this.drawMarks(s, day)
     this.dot(x, y, colour)
-    if (!safe && day >= s.ran_out && !s.hole?.bridge) this.label((small ? 'Out of cash: ' : 'Runs out of cash, ') + date(s.ran_out), x, s.hole ? zero - (small ? 8 : 10) : zero + (small ? 20 : 26), { colour, size: small ? 11 : 14, align: x > (this.g.x0 + x1) / 2 ? 'right' : 'left' })
+    if (!safe && day >= s.ran_out && !s.hole?.bridge) {
+      const words = (small ? 'Out of cash: ' : 'Runs out of cash, ') + date(s.ran_out), size_ = small ? 11 : 14
+      this.ix.font = `700 ${size_}px B612, sans-serif`
+      const fits = x + this.ix.measureText(words).width + 14 < x1
+      this.label(words, x, s.hole && !(fits && this.shallow(s.hole)) ? zero - (small ? 8 : 12) : zero + (small ? 20 : 26), { colour, size: size_, align: s.hole ? (fits ? 'left' : 'right') : x > (this.g.x0 + x1) / 2 ? 'right' : 'left', gap: 10 })
+    }
     if (safe && done && s.note) this.label(s.note, this.x(s.lowest_day), this.y(s.money[s.lowest_day]) + (small ? 22 : 28), { colour, size, align: 'center' })
     if (done && s.only.length) this.drawNames(s, styles)
   }
-  /** What is missing, under the zero line and on the same scale: how deep on each day, how long, and whether it ends. */
+  /** What is missing, under the zero line and on the same scale. One shape: the worst day of each month, joined. The days without cash, one by one, are the
+   *  strip along the zero line: between two paydays there can be money for a while. */
   drawHole({ hole }, day) {
     if (day < hole.from) return
-    const { zero, under, small, H, x1 } = this.g, c = this.ix, over = hole.recovers === null, room = under + (small ? 0 : 6), { missing } = hole
-    const deep = t => Math.min(room, Math.max(3, missing[t] / this.scale * H))
-    const paint_ = hole.bridge ? back : danger
-    c.fillStyle = css(paint_, hole.bridge ? .45 : over ? .62 : .34); c.strokeStyle = css(paint_); c.lineWidth = 1.2
-    for (let t = hole.from; t <= day && t <= LAST; t++) {
+    const { zero, under, small, x0, x1 } = this.g, c = this.ix, over = hole.recovers === null, { missing } = hole, floor = zero + under - 2, deep = v => Math.min(floor, this.y0(v)), end = Math.min(day, LAST)
+    const colour = hole.bridge ? back : danger, runs = []
+    for (let t = hole.from; t <= LAST; t++) {
       if (!(missing[t] > 0)) continue
-      const from = t
-      while (t < Math.min(day, LAST) && missing[t + 1] > 0) t++
-      c.beginPath(); c.moveTo(this.x(from), zero)
-      for (let d = from; d <= t; d++) c.lineTo(this.x(d), zero + deep(d))
-      c.lineTo(this.x(t), zero); c.fill(); c.stroke()
+      const run = { from: t, day: t, worst: 0 }
+      for (; t <= LAST && missing[t] > 0; t++) if (missing[t] > run.worst) { run.worst = missing[t]; run.day = t }
+      run.to = t - 1; runs.push(run)
     }
-    if (day < hole.deepest_day) return
-    const right = this.x(hole.deepest_day) > (this.g.x0 + x1) / 2, words = hole.bridge ? `${about(hole.bridge.amount)}, ${small ? '' : 'from '}${hole.bridge.from_date} to ${hole.bridge.to_date}` : small ? `${about(hole.deepest)} missing` : `${about(hole.deepest)} missing${over ? ', and it does not recover' : `: ${plural(hole.days, 'day')} short, then it recovers`}`
-    this.label(words, this.x(hole.deepest_day), zero + room - (small ? 3 : 8), { size: small ? 11 : 12.5, align: right ? 'right' : 'left', gap: 10 })
+    if (!runs.length) return
+    const last = runs.at(-1), edge = [[hole.from, 0], [runs[0].day, runs[0].worst], ...runs.slice(1).map(r => [r.day, r.worst]), ...(over ? [[LAST, Math.max(last.worst * .999, missing[LAST])], [LAST, 0]] : [[last.to + 1, 0]])]
+    c.save(); c.beginPath(); c.rect(x0, zero, this.x(end) - x0, under + 12); c.clip()
+    c.beginPath(); edge.forEach(([d, v], i) => (i ? c.lineTo(this.x(d), deep(v)) : c.moveTo(this.x(d), deep(v)))); c.closePath()
+    c.fillStyle = css(colour, over ? .55 : .38); c.fill(); c.strokeStyle = css(colour); c.lineWidth = 1.6; c.lineJoin = 'round'; c.stroke()
+    c.fillStyle = css(colour); for (const r of runs) c.fillRect(this.x(r.from), zero, Math.max(1.5, this.x(r.to + 1) - this.x(r.from)), small ? 3 : 5)
+    c.restore()
+    if (end < hole.deepest_day) return
+    const x = this.x(hole.deepest_day), words = hole.bridge ? `${about(hole.bridge.amount)}, ${small ? '' : 'from '}${hole.bridge.from_date} to ${hole.bridge.to_date}` : small ? `${about(hole.deepest)} missing` : over ? `${about(hole.deepest)} missing, and it does not recover` : `${about(hole.deepest)} missing at worst: ${plural(hole.days, 'day')} short, then it recovers`
+    c.font = `700 ${small ? 11 : 13}px B612, sans-serif`
+    const wide = c.measureText(words).width, right = x + wide + 24 > x1
+    if (this.shallow(hole) && this.x(hole.from) + wide + 10 < x1) { this.text(words, this.x(hole.from) + 10, zero + (small ? 35 : 48), { size: small ? 11 : 13, bold: true }); return }
+    if (!small) {
+      // beside the shape, at the height of its deepest point: to the left of the way down or, if there is no room, to the right of the way up
+      const y = Math.min(floor - 8, deep(hole.deepest)), at = d => { const i = edge.findIndex(([e]) => e >= d); if (i <= 0) return i ? 0 : edge[0][1]; const [a, v] = edge[i - 1], [b, w] = edge[i]; return b > a ? v + (w - v) * (d - a) / (b - a) : w }, clear = d => deep(at(d)) < y - 19
+      let before = hole.deepest_day, after = hole.deepest_day
+      while (before > hole.from && !clear(before)) before--
+      while (after < last.to + 1 && !clear(after)) after++
+      const names = zero + 27 + Math.max(0, (this.set.marks?.length ?? 0) - 1) * 20, left = this.x(before) - 12
+      if (clear(before) && left - wide > (y - 14 > names ? x0 + 6 : this.x(hole.from) + 8)) { this.text(words, left, y, { align: 'right', size: 13, bold: true }); return }
+      if (!over && clear(after) && this.x(after) + 12 + wide < x1) { this.text(words, this.x(after) + 12, y, { size: 13, bold: true }); return }
+    }
+    this.label(words, x, Math.min(floor - 6, deep(hole.deepest) - (right ? 10 : -4)), { size: small ? 11 : 13, align: right ? 'right' : 'left', gap: 12 })
   }
   /** Three colours, three words. */
   drawLegend() {
@@ -444,7 +489,8 @@ export class Scope {
   }
   /** On the way down: when costs are cut, when the credit starts to be used and when it ends. */
   drawMarks(s, day) {
-    const { x0, x1, y0, zero } = this.g, c = this.ix, end = this.x(s.ran_out ?? 0), taken = s.hole && !s.hole.bridge ? [end > (x0 + x1) / 2 ? [end - 190, zero - 28, end, zero] : [end, zero - 28, end + 190, zero]] : [], lines = [s.money, ...s.only.map(o => o.money)]
+    if (s.hole) { this.drawMarksBelow(s, day); return }
+    const { x0, x1, y0, zero } = this.g, c = this.ix, taken = [], lines = [s.money, ...s.only.map(o => o.money)]
     for (const m of s.marks ?? []) {
       if (day < m.day || (s.ran_out !== null && m.day >= s.ran_out)) continue
       const x = this.x(m.day), y = this.y(s.money[m.day])
@@ -460,6 +506,19 @@ export class Scope {
       c.fillStyle = css(well, .8); c.fillRect(spot[0] - 4, spot[1] - 12, w + 8, 17)
       this.text(m.text, spot[0], spot[1], { size: 12 })
     }
+  }
+  /** With a hole the place to the left of it, under the zero line, is always free: there go the names, one under the other, each one at the foot of its own thread. */
+  drawMarksBelow(s, day) {
+    const { x0, zero, under } = this.g, c = this.ix, rows = Math.floor((under - 6) / 20)
+    c.font = '400 12.5px B612, sans-serif'
+    const marks = (s.marks ?? []).filter(m => day >= m.day && m.day < s.ran_out && this.x(m.day) < this.x(s.hole.from) + 2).sort((a, b) => a.day - b.day).slice(-rows)
+    marks.forEach((m, i) => {
+      const x = this.x(m.day), y = zero + 21 + i * 20, w = c.measureText(m.text).width, left = Math.max(x0 + 6, x - w - 7)
+      this.line(x, this.y(s.money[m.day]), x, y - 4, css(ink, .55)); this.dot(x, this.y(s.money[m.day]), css(ink), 3.5)
+      c.fillStyle = css(well, .9); c.fillRect(left - 3, y - 12, w + 6, 17)
+      if (left + w < x) this.line(left + w + 3, y - 4, x, y - 4, css(ink, .55))
+      this.text(m.text, left, y, { size: 12.5 })
+    })
   }
   /** At the end of each line, what it is. The names push each other apart and never leave the chart. */
   drawNames(s, styles) {

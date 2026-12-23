@@ -14,7 +14,7 @@ import { LinkProblem, companyFromLink, linkOf } from './link.js'
 const SWEEP = 4600                                           // milliseconds that the year takes to be lived on the chart
 const PLAY = 3600
 
-const nothing = () => ({ bridged: false, result: {}, set: null, alone: null, single: null, plan: null, marked: false, touched: false, budget: 0, now: null, rough: null, plansDone: 0 })
+const nothing = () => ({ bridged: false, result: {}, set: null, alone: null, proposedSet: null, proposedIn: null, single: null, plan: null, marked: false, touched: false, budget: 0, now: null, rough: null, plansDone: 0 })
 const app = {
   core: new Core(), scope: null,
   example: null, about: null, company: null, context: {}, origins: null, history: undefined, own: null,
@@ -140,8 +140,10 @@ async function fresh(sweep) {
   if (sweep) { scope.begin(); scope.head = 0; setState('run'); go(2, true); scope.draw() } else setState('done')
   panels(); words()
   let swept = !sweep, started = 0
+  // pressed before the sales are here, on a slow line: it says what it is waiting for
+  const waiting = () => { if (mine() && !started && app.core.arrived !== undefined) { scope.waiting = app.core.arrived; scope.drawInk() } }, late = sweep && setTimeout(() => { if (mine() && !started) { app.core.onArrive = waiting; waiting() } }, 300)
   const live = () => {
-    started = performance.now(); time('first')
+    started = performance.now(); time('first'); clearTimeout(late); scope.waiting = null; app.core.onArrive = null
     if (calm.matches) { scope.head = 1; swept = true; return }
     let last = 0
     animate(SWEEP, t => {
@@ -253,13 +255,13 @@ app.acceptBlows = ids => { const now = app.options.accepted ?? [], all = ids.eve
 
 app.openSet = (set, byHand) => {
   app.set = null; app.alone = null; app.now = null; app.proposedSet = null; app.bridged = false
-  if (app.result.blows.sets.includes(set)) app.set = app.result.blows.sets.indexOf(set); else app.proposedSet = set
+  if (app.result.blows.sets.includes(set)) app.set = app.result.blows.sets.indexOf(set); else { app.proposedSet = set; app.proposedIn = app.result.proposed.library }   // a second search brings another library
   drawBlows(app); playSet(); words()
   if (byHand && narrow()) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' })
 }
 app.openAlone = a => { app.alone = a; app.set = null; app.proposedSet = null; app.now = null; drawBlows(app); playSet(); words() }
 /** The set on the screen and the library in which its blows are positions. */
-app.shown = () => (app.proposedSet ? { set: app.proposedSet, library: app.result.proposed.library } : { set: app.result.blows?.sets[app.set] ?? null, library: app.result.library })
+app.shown = () => (app.proposedSet ? { set: app.proposedSet, library: app.proposedIn } : { set: app.result.blows?.sets[app.set] ?? null, library: app.result.library })
 /** The hole of the year on the screen, filled with the money it needs and only for the days it needs it. */
 app.fill = () => {
   const { set } = app.shown()
@@ -421,13 +423,13 @@ function words() {
   if (app.step === 5) { dials.show(PROOF_DIAL); lines = PROOF_NOTE() }
   else if (app.state === 'idle') {
     if (average?.ran_out != null && !blocked) { dials.show({ before: ['If nothing changes,', 'cash runs out on'], n: shortDay(average.ran_out_date), tone: 'bad' }); small = 'How many of 10,000 simulated years would it get through?' }
-    else { dials.hide(app.company?.name); small = 'A blow is one bad event: a customer who pays late, a machine that stops. Computed on this device, in a few seconds.' }
+    else { dials.hide(app.company?.name); small = 'In a few seconds: how many it gets through, what leaves it without cash, and what to ask about first. All on this device.' }
     if (blocked) small = app.blocked().every(c => c.id === 'no-currency') ? 'First say in which currency: it is asked beside your company.' : 'First settle what does not add up in what you gave: it is marked beside your company.'
     if (app.notice) small = app.notice
   } else if (app.state === 'run') {
     const day = Math.floor(app.scope.head * 364), lived = app.scope.lived ?? 0, gone = app.scope.gone(day)
-    dials.show(dials.yearsDial(lived ? dials.ofHundred(lived - gone, lived) : 100, '', ['Still', 'paying']), dials.blowsDial(app.scope.head > .3 ? takes : null))
-    lines = [el('p', {}, el('strong', {}, date(day))), el('p', {}, `${count(gone)} of ${count(lived)} simulated years have run out of cash.`)]
+    dials.show(dials.yearsDial(lived ? dials.ofHundred(lived - gone, lived) : null, '', ['Still', 'paying']), dials.blowsDial(app.scope.head > .3 ? takes : null))
+    lines = !lived ? [] : [el('p', {}, el('strong', {}, date(day))), el('p', {}, `${count(gone)} of ${count(lived)} simulated years have run out of cash.`)]
   } else if (app.step === 3 && app.shown().set) {
     const { set } = app.shown(), now = app.now ?? set
     const bridge = app.bridged ? set.bridge : null; dials.show(dials.setDial(now, set, bridge)); lines = tellSet(app, set, now, bridge)
@@ -441,14 +443,15 @@ function words() {
     else if (app.step === 3 && app.alone) lines = [el('p', {}, rich(`The one that leaves least: **${lower(app.result.library[app.alone.blow].name)}**. It gets through, with ${about(app.alone.lowest)} left on its worst day.`))]
     else if (years) lines = beside(years, blows)
   }
-  note.replaceChildren(...lines)
-  if (note.clientWidth < 150 && !narrow()) note.replaceChildren()      // no room beside two wide readings
-  while (!narrow() && note.lastElementChild && note.scrollHeight > document.querySelector('.readout').clientHeight - 14) note.lastElementChild.remove()      // nor over the edges
+  // the button and its line first: the room for the note is what they leave
   $('under').textContent = small
   $('under').classList.toggle('problem', Boolean(app.notice || (blocked && app.state === 'idle')) && app.step !== 5)
   const button = $('go'), idle = app.state === 'idle'
   button.textContent = idle && app.step !== 5 ? 'Run 10,000 years' : app.step === 5 && idle ? 'Run the test' : app.step === 3 && app.plan?.items.length ? 'Back to the plan' : NEXT[app.step]
   button.disabled = idle && app.step !== 5 && blocked > 0
+  note.replaceChildren(...lines)
+  if (note.clientWidth < 150 && !narrow()) note.replaceChildren()      // no room beside two wide readings
+  while (!narrow() && note.lastElementChild && note.scrollHeight > document.querySelector('.readout').clientHeight - 14) note.lastElementChild.remove()      // nor over the edges
   if (app.state !== 'run') { const said = $('dials').hidden ? '' : $('dials').innerText.replace(/\s+/g, ' '); if ($('spoken').textContent !== said) $('spoken').textContent = said }
   $('ink').setAttribute('aria-label', app.step === 5 ? '' : app.scope.describe())
   if (narrow()) document.body.style.setProperty('--stick', document.querySelector('.readout').offsetHeight + 'px')
@@ -516,19 +519,20 @@ let settling = 0
 function fit() { if (app.scope.layout()) app.scope.draw() }
 addEventListener('resize', () => {
   clearTimeout(settling)
-  settling = setTimeout(() => { fit(); pointer(); if (app.step === 3) drawBlows(app); if (app.step === 4) refreshProtect(app); if (app.step === 5) drawProofChart(); app.scope.draw(); fillYears() }, 60)
+  settling = setTimeout(() => { fit(); pointer(); if (app.step === 3) drawBlows(app); if (app.step === 4) refreshProtect(app); if (app.step === 5) { drawProof(); drawProofChart() }; app.scope.draw(); fillYears() }, 60)
 })
 
 // ---- start -------------------------------------------------------------------------------------------------------------------------
 
+const starting = app.core.start()
 await Promise.all([document.fonts.load('400 12px B612'), document.fonts.load('700 12px B612'), document.fonts.load('700 30px Dial')]).catch(() => 0)
 app.scope = new Scope($('scope'), $('cloud'), $('ink'))
-await app.core.start()
+await starting
 let given = null, broken = ''
 try { given = await companyFromLink() } catch (error) { broken = error instanceof LinkProblem ? error.message : 'The link is broken or incomplete.' }
 if (given) app.own = given
 await app.choose(given ?? app.core.examples[0])
 if (broken) { app.notice = `${tidy(broken).replace(/\.?$/, '.')} This is an example company, not the one of the link.`; words() }
 app.ready = true
-app.core.loadSales()
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {})
+// what makes the page work without a network waits: on a slow line the sales go first
+app.core.loadSales().finally(() => { if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {}) })

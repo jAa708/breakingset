@@ -259,7 +259,7 @@ export function drawCompany(app) {
     app.core.examples.map(x => el('button', { 'aria-pressed': String(app.example === x.id), onclick: () => app.choose(x) }, x.tab ?? x.company.name)),
     app.own ? el('button', { 'aria-pressed': String(!app.example), onclick: () => app.choose(app.own) }, 'My company') : null,
     el('button', { class: 'mine', onclick: () => app.openOwn() }, app.own ? 'Change it' : 'Use my company'))
-  const place = app.about ? `${app.about.line}. ${app.about.place}.${ambiguous(app.company.currency) ? ` In ${currencyName()}.` : ''}` : `In ${currencyName()}.`
+  const place = app.about ? `An invented example: ${app.about.line}. ${app.about.place}.${ambiguous(app.company.currency) ? ` In ${currencyName()}.` : ''}` : `In ${currencyName()}.`
   panel.replaceChildren(pick, el('h2', {}, app.company.name), el('p', { class: 'where' }, place), tale(app), el('p', { class: 'origin', id: 'origin' }), ...(app.example ? [] : [el('div', { id: 'question' })]), accounts(app), split(app.company), ...(depends(app) ?? []), every(app))
   if (open) panel.querySelector('details.all').open = true
   app.tellOrigin()
