@@ -27,3 +27,8 @@ Format: what was asked, what the page does, why.
 16. **A slow line.** The page opens with one file of examples, asks for all its modules at once, and brings the sales (0.93 MB) after the first screen. Whoever presses before they arrive sees how much is missing, and no figure. What makes the page work without a
     network is kept after that.
 17. **The image of a shared link** is made by `tests/share.py` from the page itself with the first example. It has to be made again if that result changes. Its address must be whole, so it needs `SITE_URL`.
+
+## After the second review of the code
+18. **A file without a period** («Item, Amount») keeps «a month» chosen, marked, and one line above says it and changes them all at once. It is the case of most files, and an empty box in each row would be answered without looking. What can be two different things (a payment or a debt, which column) is not chosen.
+19. **Hidden content cannot be included with a button.** Who needs it shows it in Excel and saves the file again: a tick «include what is hidden» is pressed without knowing what is there.
+20. **One currency for each company.** Figures in two are refused with the figure that differs. Nothing is converted: there is no rate that we could give a source for.

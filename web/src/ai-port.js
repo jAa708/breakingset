@@ -20,6 +20,11 @@ export function askAI(op, message = {}, tell) {
   return new Promise((yes, no) => { waiting.set(id, { yes, no, tell }); worker.postMessage({ ...message, id, op }) })
 }
 
+/** What the large model answered for this example and was kept, when no model is connected: { on, model, blows, letters }, else null. */
+export const recordedFor = async app => (hasAI() || !app.example ? null : askAI('whatWasRecorded', { example: app.example }).catch(() => null))
+/** «recorded on 23 December with Qwen4 35B» */
+export const recordedWords = kept => `recorded on ${kept.on} with ${kept.model}`
+
 // ---- which model may be used: chosen by the person, kept in the memory of the page ----------------------------------
 
 export const door = { kind: HOSTED_AI ? 'hosted' : 'none', address: HOSTED_AI, model: '', key: '' }

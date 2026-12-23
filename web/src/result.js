@@ -1,6 +1,6 @@
 // Step 2: what the ten thousand years say, and one of them at a time.
-import { $, about, count, date, days, el, lower, narrow, tidy } from './format.js'
-import { readPasted } from './files.js'
+import { $, about, cashPays, count, date, days, el, lower, narrow, tidy } from './format.js'
+import { pastedMonths } from './files.js'
 
 const NEEDED = ['no blow', 'one blow', 'two blows', 'three or more']
 
@@ -22,7 +22,7 @@ export function drawResult(app) {
   out.push(el('h3', { class: 'large' }, years && !out_of ? 'No year ran out of cash' : `Why ${years ? count(out_of) : ''} years ran out of cash`, el('em', {}, years && out_of ? `of ${count(years.n)}` : '')))
   if (why && why.ran_out) {
     const parts = ofHundred(why.need)
-    out.push(el('p', { class: 'small' }, 'How many blows it took, of every 100. A blow is one bad event, like a customer who pays late or a machine that stops. Weak sales can be enough.'),
+    out.push(el('p', { class: 'small' }, 'How many blows it took, of every 100. A blow is one bad event, like a customer who pays late or a machine that stops. ' + (why.own ? 'This company runs short in a normal year, so none is needed.' : 'Weak sales can be enough.')),
       el('div', { class: 'stack', 'aria-hidden': 'true' }, parts.map(p => el('i', { style: { flex: `${p} 0 0` }, hidden: !p }))),
       el('div', { class: 'stackNames' }, parts.map((p, i) => (p ? el('span', {}, el('b', {}, String(p)), NEEDED[i]) : null))))
     out.push(el('h3', { class: 'large' }, 'What was behind them', el('em', {}, 'of every 100; some years had two')),
@@ -44,7 +44,7 @@ function normal(average, years, range) {
   return el('details', { class: 'all', id: 'normal' }, el('summary', {}, 'The normal year, and how sure the figure is'), el('div', { class: 'in' },
     average ? el('p', {}, average.ran_out === null
       ? [`On its lowest day, ${date(average.lowest_day)}, a normal year still has ${about(average.lowest)} left.`, average.later ? ` Going on like this, cash would run out in about ${Math.round(average.later / 30.4)} months.` : '']
-      : 'It runs out before any blow: only its sales, its bills and its payment terms.', ` Its cash today pays ${days(average.accounts.cash_days)} of all its bills, suppliers included.`) : null,
+      : 'It runs out before any blow: only its sales, its bills and its payment terms.', Number.isFinite(average.accounts.cash_days) ? ` Its cash today pays ${cashPays(average.accounts.cash_days, 'all its bills, suppliers included')}.` : ' It has no bills to pay.') : null,
     out_of ? el('p', {}, years.passing ? `${count(years.passing)} of the ${count(out_of)} years had money again before they ended.` : 'None of those years had money again before it ended.') : null,
     range ? el('p', {}, `If blows were rarer or more frequent, as the sources allow, it would get through ${range.of_100[0] < range.of_100[1] ? `${range.of_100[0]} to ${range.of_100[1]}` : `the same ${range.of_100[0]}`} of 100.`) : null))
 }
@@ -61,15 +61,17 @@ function sales(app) {
 export function pasteBox(app, done = history => app.useHistory(history)) {
   const area = el('textarea', { rows: 5, 'aria-label': 'Sales of the last twelve months or more, oldest first', placeholder: 'One month per line, oldest first:\n31,400\n29,800\n…' }), said = el('p', { class: 'problem', role: 'alert' })
   const last = el('select', { 'aria-label': 'Which month is the last one' }, el('option', { value: '' }, 'Which is the last month?'), ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => el('option', { value: String(i + 1) }, m)))
-  const use = () => {
-    const read = readPasted(area.value)
-    if (!read) { said.textContent = 'Twelve months or more are needed, one figure for each and nothing else.'; return }
+  const button = el('button', { class: 'plain', onclick: () => use() }, 'Use them'), use = () => {
+    const { history: read, trouble } = pastedMonths(area.value)
+    if (!read) { said.textContent = trouble; return }
+    if (read.coin && !read.coin.includes(app.company.currency)) { said.textContent = `These are not in ${app.company.currency}, like the rest of the company.`; return }
+    if (read.of && button.dataset.cut !== area.value) { button.dataset.cut = area.value; button.textContent = 'Use the last 36'; said.textContent = `There are ${read.of} months, and the last 36 can be used.`; return }
     const month = read.month ?? +last.value
     if (!month) { said.textContent = 'Say which month the last figure belongs to.'; return }
     if (!read.values.some(v => v > 0)) { said.textContent = 'All of them are zero.'; return }
     done({ month, values: read.values })
   }
-  return el('div', { class: 'paste' }, area, el('div', { class: 'act' }, last, el('button', { class: 'plain', onclick: use }, 'Use them')), said)
+  return el('div', { class: 'paste' }, area, el('div', { class: 'act' }, last, button), said)
 }
 
 /** The same company under two other assumptions. */

@@ -1,16 +1,12 @@
 // The letters that start the plan: they ask, they never order nor buy. Who asks for what, the figures and the offers are written by hand
 // beforehand; a model may write one paragraph without figures. It is always said who wrote what, and what left this device.
 import { el } from './format.js'
-import { askAI, door, hasAI, whereItGoes } from './ai-port.js'
+import { askAI, door, hasAI, recordedFor, recordedWords, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 import { openSheet } from './sheet.js'
 import { factsOf } from './core-port.js'
+import { letterOf } from './letter-kinds.js'
 
-const LETTER = {
-  credit_line: ['bank_credit_line', 'To the bank, about a credit line'], faster_collection: ['customer_shorter_terms', 'To the customer, about paying sooner'], supplier_terms: ['supplier_longer_terms', 'To the supplier, about more time to pay'],
-  second_supplier: ['second_supplier', 'To a second supplier'], credit_insurance: ['insurance_quote', 'To an insurer, about unpaid invoices'], business_interruption: ['insurance_quote', 'To an insurer, about days closed'],
-  cyber_cover: ['insurance_quote', 'To an insurer, about a cyberattack'], liability_insurance: ['insurance_quote', 'To an insurer, about claims'], variable_costs: ['landlord_terms', 'To the landlord']
-}
 const COVER = {
   credit_insurance: 'what our customers owe us, in case they do not pay', business_interruption: 'the income we would lose while the premises cannot be used',
   cyber_cover: 'the cost of a cyberattack and of the days it stops us', liability_insurance: 'claims that other people may bring against us'
@@ -19,9 +15,8 @@ const LANGS = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français'
 let lang = 'en'
 
 export async function open(app) {
-  const { plans } = app.result.plans, at = Math.max(0, plans.indexOf(app.plan)), plan = plans[at], facts = await factsOf(app, at)
-  // a letter is offered when the plan gives it something to ask: with an advance on the invoices, the letter goes to who gives it and not to the customer
-  const letterOf = i => (i.protection === 'faster_collection' && i.level > 1 ? ['invoice_finance', 'To an invoice finance company'] : LETTER[i.protection])
+  const { plans } = app.result.plans, at = Math.max(0, plans.indexOf(app.plan)), plan = plans[at], facts = await factsOf(app, at), kept = await recordedFor(app)
+  // a letter is offered when the plan gives it something to ask
   const letters = [['summary', 'Summary for the owner', null], ...plan.items.filter(letterOf).map(i => [...letterOf(i), i])]
   // the core gives the cover, the amount and the customers of one policy; for the others only what each one covers is known
   const main = plan.items.find(i => COVER[i.protection])?.protection
@@ -32,9 +27,11 @@ export async function open(app) {
   let now = 0
   box.addEventListener('input', () => { texts.set(now, { ...texts.get(now), text: box.value }) })
   const factsFor = item => (item && COVER[item.protection] && item.protection !== main ? [...facts.filter(f => !['COVER', 'AMOUNT', 'INSURED'].includes(f.id)), { id: 'COVER', text: 'what the insurance should cover', value: COVER[item.protection] }] : facts)
+  /** The paragraph of a model that was kept for this example, when no model is connected. Only in English. */
+  const stored = k => !hasAI() && lang === 'en' && kept?.letters.includes(letters[k][0])
   async function write(k, withModel) {
-    const [task, , item] = letters[k], r = await askAI('advise', { task, facts: factsFor(item), lang, sector: app.company.sector, door: withModel ? { ...door } : { kind: 'none' }, allowed: withModel ? ['company'] : [] })
-    texts.set(k, { text: r.text, by: r.by, paragraph: r.paragraph, failed: withModel && r.by === 'hand', sent: withModel })
+    const [task, , item] = letters[k], old = withModel && stored(k), r = await askAI('advise', { task, facts: factsFor(item), lang, sector: app.company.sector, door: withModel && !old ? { ...door } : { kind: 'none' }, allowed: withModel ? ['company'] : [], example: old ? app.example : undefined })
+    texts.set(k, { text: r.text, by: r.by, paragraph: r.paragraph, failed: withModel && r.by === 'hand', sent: withModel && !old, old })
   }
   async function show(k) {
     now = k
@@ -44,13 +41,13 @@ export async function open(app) {
     const t = texts.get(k), letter = letters[k][0] !== 'summary'
     box.value = t.text
     said.hidden = !t.paragraph; said.replaceChildren(el('b', {}, 'The words of the model: '), t.paragraph ?? '')
-    by.textContent = t.failed ? 'The model did not write something that passes our checks, so this is our standard text.' : t.by === 'model' ? (letter ? 'One paragraph was written by the model, without figures. The rest is our standard text.' : 'Written by the model. The engine put every figure.') : `Our standard text, with the figures of your plan.${t.sent ? '' : ' Nothing was sent anywhere.'}`
-    model.textContent = hasAI() ? (letter ? 'Let the model write a paragraph' : 'Let the model write it') : 'Connect a model'
+    by.textContent = t.failed ? 'The model did not write something that passes our checks, so this is our standard text.' : t.by === 'model' ? (letter ? `One paragraph was written by ${t.old ? 'a model' : 'the model'}, without figures${t.old ? `, and ${recordedWords(kept)}` : ''}. The rest is our standard text.` : 'Written by the model. The engine put every figure.') : `Our standard text, with the figures of your plan.${t.sent ? '' : ' Nothing was sent anywhere.'}`
+    model.textContent = hasAI() ? (letter ? 'Let the model write a paragraph' : 'Let the model write it') : stored(k) && !t.old ? 'Add the paragraph of a model' : 'Connect a model'
     const sends = await askAI('whatLetterSends', { task: letters[k][0], facts: factsFor(letters[k][2]) }).catch(() => null)
     if (now === k) goes.textContent = hasAI() && sends ? whereItGoes(sends.join(', ')).replace(/^Sent/, 'Pressing it sends') : ''
   }
   model.onclick = async () => {
-    if (!hasAI()) { await chooseDoor(); if (hasAI()) open(app); return }
+    if (!hasAI() && !(stored(now) && !texts.get(now)?.old)) { await chooseDoor(); if (hasAI()) open(app); return }
     model.disabled = true; model.textContent = 'Writing'
     await write(now, true); model.disabled = false; show(now)
   }

@@ -1,6 +1,7 @@
 // The AI side works here, away from the screen: it runs hundreds of tests to choose one question.
 import * as ai from '../ai/index.js'
 import * as core from '../core/index.js'
+import { READER_FILES } from '../config.js'
 
 const sectors = fetch(new URL('../data/sectors.json', import.meta.url)).then(r => r.json())
 const sales = fetch(new URL('../data/sales/library.json', import.meta.url)).then(r => r.text()).then(core.loadSales, () => undefined)
@@ -16,12 +17,34 @@ function provider(door, allowed) {
   return ai.noAI()
 }
 
+// ---- the small reader of this browser: another worker, started by this one the first time that somebody opens it ----------------
+let local = null, hears = null
+const smallReader = async () => {
+  if (!local) { const { Reader } = await import('../reader/reader.js'); local = new Reader({ files: READER_FILES }); local.addEventListener('message', ({ data }) => { if (data.id === undefined) hears?.(data) }) }
+  return local
+}
+
+// ---- answers of the large model that were kept, for the examples, when no model is connected --------------------------------------
+let kept = null
+const recorded = () => (kept ??= fetch(new URL('../data/recorded.json', import.meta.url)).then(r => (r.ok ? r.json() : null), () => null))
+/** Gives back what the model answered, in its order; the checks and the engine work as if it had just said it. */
+const replay = texts => { let k = 0; return { id: 'recorded', where: 'this-computer', says: '', async ask() { if (k >= texts.length) throw new Error('nothing more was recorded'); return texts[k++] } } }
+
+const sourceOf = s => (s.kind === 'table' ? ai.tableSource(s.id, s.text) : ai.wordsSource(s.text, s.id))
+
 const jobs = {
   async sectors() { const all = await sectors; return { sectors: Object.entries(all.sectors).map(([id, s]) => ({ id, label: s.label })), countries: Object.keys(all.outside?.tax_rate?.by_country ?? {}) } },
   async build({ draft, options }) { return ai.buildCompany(draft, { ...options, sectors: await sectors }) },
+  /** Exactly what a model would get to read, taken from the reader itself with a model that only listens: `yours` is the part with what the person gave. */
+  async whatRead({ sources }) {
+    let first = null
+    await ai.read(sources.map(sourceOf), { id: 'nobody', where: 'this-computer', says: '', async ask(messages) { first ??= messages; return '{}' } })
+    return { yours: first.filter(m => m.role === 'user').map(m => m.content).join('\n'), ours: first.filter(m => m.role !== 'user').map(m => m.content).join('\n') }
+  },
   async read({ sources, door, allowed }) {
-    const made = sources.map(s => (s.kind === 'table' ? ai.tableSource(s.id, s.text) : ai.wordsSource(s.text, s.id)))
-    const result = await ai.read(made, provider(door, allowed))
+    const made = sources.map(sourceOf)
+    // the small reader has this job and no other: it was trained for it alone
+    const result = await ai.read(made, door?.kind === 'browser' ? ai.browserModel(await smallReader(), { timeoutMs: 180_000 }) : provider(door, allowed))
     return { ...result, lang: ai.detectLang(sources.map(s => s.text).join(' ').slice(0, 4000)), failed: result.by === 'none' }
   },
   /** null = nothing left worth asking; { limit } = there would be more, and we stop here. */
@@ -30,13 +53,17 @@ const jobs = {
     const all = { ...options, sectors: await sectors }, now = ai.buildCompany(draft, all)
     return ai.nextQuestion(draft, all, await refereeOf(now.company, now.context), { asked }, ai.noAI(), lang ?? 'en')
   },
-  async answer({ text, unit, salesPerDay, lang }) { return ai.readAnswer(text, unit, salesPerDay, lang) },
+  async answer({ text, unit, salesPerDay, lang, currency }) { return ai.readAnswer(text, unit, salesPerDay, lang, currency) },
   /** Exactly what a model would get: the page shows it before anything leaves. */
   async whatGoes({ company, context, options, lang }) { const known = whole(context); return ai.whatAdversarySends(company, known, await refereeOf(company, known, options), lang ?? 'en') },
   /** Each attempt is told as soon as the engine has judged it. */
-  async adversary({ company, context, options, door, lang }, tell) {
+  /** What was recorded for an example: { on, model, blows, letters: [tasks] }, or null. */
+  async whatWasRecorded({ example }) { const r = await recorded(), own = r?.examples[example]; return own ? { on: r.on, model: r.model, blows: own.adversary?.length > 0, letters: Object.keys(own.letters ?? {}) } : null },
+  readerHear(_, tell) { hears = tell; return new Promise(() => {}) },
+  async readerDo({ type }) { (await smallReader()).postMessage({ type }); return true },
+  async adversary({ company, context, options, door, lang, example }, tell) {
     const known = whole(context), referee = await refereeOf(company, known, options)
-    const out = await ai.adversary(company, known, referee, provider(door, ['company']), { lang: lang ?? 'en', onRound: round => tell({ round }), onFound: (one, round) => tell({ found: one, round }) })
+    const out = await ai.adversary(company, known, referee, example ? replay((await recorded()).examples[example].adversary) : provider(door, ['company']), { lang: lang ?? 'en', onRound: round => tell({ round }), onFound: (one, round) => tell({ found: one, round }) })
     // a proposal is one event, or two that come together: for the core it is one blow, with the sentence that the engine ran
     const blowOf = p => {
       const parts = ai.toExtraBlows(p, referee.library), one = core.oneBlow(parts, p.later, p.fact.text)
@@ -45,7 +72,7 @@ const jobs = {
     }
     return { found: out.found, rounds: out.rounds, judged: out.judged.length, reached: out.reached, blows: Object.fromEntries(out.found.map(f => [f.proposal.id, [blowOf(f.proposal)]])) }
   },
-  async advise({ task, facts, door, allowed, lang, sector }) { return ai.advise(task, facts, provider(door, allowed ?? []), lang ?? 'en', undefined, sector) },
+  async advise({ task, facts, door, allowed, lang, sector, example }) { return ai.advise(task, facts, example ? replay((await recorded()).examples[example].letters[task]) : provider(door, allowed ?? []), lang ?? 'en', undefined, sector) },
   async whatLetterSends({ task, facts }) { return ai.whatIsSent(task, facts) }
 }
 /** The name of a blow comes from what it is, so that a second search never takes the place, or the acceptance, of another one. */

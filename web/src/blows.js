@@ -1,7 +1,8 @@
 // Step 3: what leaves it without cash. The triangle of pairs, the year of the chosen set day by day, and where each figure comes from.
-import { $, about, count, days, el, list, lower, money, narrow, plural, rich, tidy, upper, word } from './format.js'
+import { $, about, count, days, el, list, lower, money, narrow, plural, rich, tidy, upper, word, lasts } from './format.js'
 import { month } from './company.js'
-import { readNumber } from './numbers.js'
+import { PARTS } from './limits.js'
+import { isPercent, otherCurrency, readNumber } from './numbers.js'
 
 const MOST = 12                                              // rows of the triangle, if they fit: a square is never under 24 pixels
 
@@ -41,7 +42,7 @@ export function drawBlows(app) {
   if (set) out.push(el('h3', {}, 'Where these figures come from'), ...mine.map(b => source(app, library[b])))
   const rest = app.result.library.filter(b => !mine.some(i => library[i].key === b.key))
   out.push(el('details', { class: 'all', id: 'catalogue' }, el('summary', {}, set ? `The other ${count(rest.length)} blows of the list, with their sources` : `The ${count(rest.length)} blows of the list, with their sources`), rest.map(b => source(app, b))), leftOut(app))
-  if (blows.how) out.push(el('p', { class: 'aside', style: { marginTop: '8px' } }, tidy(blows.how)))
+  if (blows.how) out.push(el('p', { class: 'aside', style: { marginTop: '8px' } }, tidy(blows.how), app.result.settings?.costs_note ? ` ${tidy(app.result.settings.costs_note)}` : ''))
   out.push(el('div', { id: 'adversary' }))
   const open = panel.querySelector('#catalogue')?.open
   panel.replaceChildren(...out.filter(Boolean))
@@ -54,8 +55,8 @@ function title(needed, singles, pairs, triples) {
   if (needed === 0) return 'It runs out of cash with no blow at all'
   if (needed === 1) return singles.length === 1 ? 'With normal sales, one blow is enough' : `With normal sales, ${word(singles.length)} blows are enough on their own`
   if (needed === 2) return `With normal sales it gets through every blow of the list alone. ${upper(word(pairs.length))} ${pairs.length === 1 ? 'pair leaves' : 'pairs leave'} it without cash`
-  if (needed === 3) return `With normal sales it gets through any two blows. ${upper(word(triples.length))} ${triples.length === 1 ? 'set of three leaves' : 'sets of three leave'} it without cash`
-  return 'With normal sales, no set of up to three blows leaves it without cash'
+  if (needed === 3) return `With normal sales, no pair was found that leaves it without cash. ${upper(word(triples.length))} ${triples.length === 1 ? 'set of three leaves' : 'sets of three leave'} it without cash`
+  return 'With normal sales, no set of up to three blows was found that leaves it without cash'
 }
 /** The same question once a plan is on the slider of step 4. */
 function withPlan(app, plan, singles, pairs) {
@@ -63,11 +64,11 @@ function withPlan(app, plan, singles, pairs) {
   if (plan.needed === 0) return `${price}, it still runs out of cash with no blow at all`
   if (alone) return `${price}, ${word(alone)} ${alone === 1 ? 'blow is' : 'blows are'} still enough on ${alone === 1 ? 'its' : 'their'} own${singles.length > alone ? `. It was ${word(singles.length)}` : ''}`
   if (!was && !left) return `${price}, no blow of the list is enough on its own`
-  return left ? `${price}, ${word(left)} ${left === 1 ? 'pair still leaves' : 'pairs still leave'} it without cash. ${left === was || !was ? '' : `It was ${word(was)}`}`.replace(/\. $/, '') : `${price} it gets through any two of these blows`
+  return left ? `${price}, ${word(left)} ${left === 1 ? 'pair still leaves' : 'pairs still leave'} it without cash. ${left === was || !was ? '' : `It was ${word(was)}`}`.replace(/\. $/, '') : `${price}, no pair was found that leaves it without cash`
 }
 function lead(needed, pairs) {
   if (needed === 0) return 'Before asking which blow it can take, its normal year has to end with cash.'
-  return `Each blow comes strong, on its worst day.${pairs.length ? ' Choose a square and watch that year.' : ' Nine of every ten are weaker.'}`
+  return `Each blow comes strong, on the worst of the dates that were tried.${pairs.length ? ' Choose a square and watch that year.' : ' Nine of every ten are weaker.'}`
 }
 /** No protection mends a company that loses money every month: these do. */
 function repair(average) {
@@ -86,7 +87,7 @@ function oneByOne(app) {
 
 const ends = set => set.hole?.recovers == null              // short and it does not recover: the only strong red of this step
 const chosen = app => app.result.blows.sets[app.set] ?? null
-const waits = s => (ends(s) ? 'it does not recover this year' : `short for ${days(s.hole.days)}, then it recovers`)
+const waits = s => (ends(s) ? 'it does not recover this year' : `short for ${lasts(s.hole)}, then it recovers`)
 
 function setList(app, sets) {
   const { library } = app.result
@@ -189,25 +190,28 @@ const whose = b => (!b.target ? 'the company' : b.type.startsWith('customer') ||
 
 function source(app, b) {
   const [unit, scale] = b.type === 'demand_fall' ? ['% less sales', 100] : UNIT[b.bad_unit] ?? [null, 1]
-  const problem = el('p', { class: 'problem', role: 'alert' })
+  const problem = el('p', { class: 'problem', role: 'alert' }), part = PARTS.includes(b.type)
   const box = (value, label, field, k, most) => {
     const i = el('input', { class: 'box', inputmode: 'decimal', 'aria-label': label }), was = String(Math.round(value * k * 100) / 100)
     i.value = was
     i.addEventListener('change', () => {
       const v = readNumber(i.value)
-      if (Number.isNaN(v) || v < 0 || v / k > most) { problem.textContent = `«${i.value}» is not a figure that fits here, so nothing changed.`; i.value = was; return }
+      if (Number.isNaN(v) || v < 0 || v / k > most || otherCurrency(i.value, 'none') || (isPercent(i.value) && !/%/.test(label))) { problem.textContent = `«${i.value}» does not fit here (from 0 to ${count(most * k)}), so nothing changed.`; i.value = was; return }
       app.editBlow(b, { [field]: v / k })
     })
     return i
   }
+  // how often the sales fall is counted in the sales of real businesses, where the years come from: it is told, and there is nothing to set
+  const often = `How often, in 100 years, ${whose(b)}`, counted = b.per_year_from === 'sales'
   return el('details', { class: 'blow' },
     el('summary', {}, b.name, el('em', {}, b.edited ? `${b.once_in}, changed` : b.once_in)),
     el('div', { class: 'in' },
       el('p', { class: 'case' }, `${tidy(b.sentence)} The strong case, one in ten: ${tidy(b.bad_case)}.`),
-      b.proposed_by_ai ? null : el('div', { class: 'set' }, el('span', {}, `How often, in 100 years, ${whose(b)}`), box(b.per_year, `How often it happens, in 100 years, ${whose(b)}`, 'per_year', 100, 1), el('span', { class: `kind ${b.confidence.per_year}` }, KIND[b.confidence.per_year]),
-        ...(unit ? [el('span', {}, `Strong case, ${unit}`), box(b.bad_value, `Strong case, ${unit}`, 'size_bad', scale, scale === 1 ? 3650 : 20), el('span', { class: `kind ${b.confidence.size}` }, KIND[b.confidence.size])] : []),
+      b.proposed_by_ai ? null : el('div', { class: 'set' }, el('span', {}, often), counted ? el('b', { class: 'fixed' }, String(Math.round(b.per_year * 100))) : box(b.per_year, often, 'per_year', 100, 1), el('span', { class: `kind ${b.confidence.per_year}` }, counted ? 'counted in the sales' : KIND[b.confidence.per_year]),
+        ...(unit ? [el('span', {}, `Strong case, ${unit}`), box(b.bad_value, `Strong case, ${unit}`, 'size_bad', scale, part ? 1 : scale === 1 ? 3650 : b.bad_unit === 'points of interest' ? 1 : 20), el('span', { class: `kind ${b.confidence.size}` }, KIND[b.confidence.size])] : []),
         el('span', {}, 'Strong case, days it goes on'), box(b.days.bad, 'Strong case, days it goes on', 'days_bad', 1, 3650), el('span', { class: `kind ${b.confidence.duration}` }, KIND[b.confidence.duration])),
       problem,
+      counted ? el('p', {}, 'How often comes from the stretches of sales that real businesses lived, the same ones that the 10,000 years follow. It cannot be set apart from them.') : null,
       ...b.sources.slice(0, 3).map(s => el('p', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener' }, `${s.publisher}, ${s.year}`), ` (${s.geography}). ${tidy(s.says)}`)),
       b.same_measure ? el('p', {}, tidy(b.same_measure)) : null, b.wait_days ? el('p', {}, `It is paid about ${days(b.wait_days)} after it arrives.`) : null,
       b.assumptions.length ? el('p', {}, 'Assumptions: ', tidy(b.assumptions.join(' '))) : null,
@@ -217,7 +221,7 @@ function source(app, b) {
 // ---- the words beside the large figure, and the shape the chart plays --------------------------------------------------
 
 /** «Short of £49,100 at worst, for 53 days. Then it recovers.» */
-const holeWords = hole => hole.recovers === null ? `up to ${about(hole.deepest)} is missing, and it does not recover within the year` : `short of ${about(hole.deepest)} at worst, for ${days(hole.days)}. Then it recovers`
+const holeWords = hole => hole.recovers === null ? `up to ${about(hole.deepest)} is missing, and it does not recover within the year` : `short of ${about(hole.deepest)} at worst, for ${lasts(hole)}. Then it recovers`
 
 export function tellSet(app, set, now, bridge) {
   const { library } = app.shown(), names = list(set.blows.map((b, i) => (i ? lower(library[b].name) : library[b].name))), first = el('p', {}, el('strong', {}, upper(names)), '.')

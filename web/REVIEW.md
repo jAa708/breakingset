@@ -157,3 +157,38 @@ How long it takes the first time, inside a folder and with the memory of the bro
 | 4G and processor slowed four times | 0.4 s | 1.1 s | 1.4 s | 10.9 s |
 
 «Slowed four times» is the page's own thread; the whole browser, with its three workers, was kept in two of the 32 threads of the laptop. Not tried: Safari, Firefox, a real phone.
+
+## Second blind review of the code (an AI of another family, on commit 8716635): the findings of the page
+
+Each one has a test in `tests/entry.test.ts` (or `test_page.py`, marked E) that fails on page 2.2 and passes now: `WEB=<copy of page 2.2> node --test web/tests/entry.test.ts`.
+
+| Finding | What was done | Its brothers, found by looking for the same mistake next door |
+|---|---|---|
+| 26 hidden sheets, rows and columns reach the model (E) | they are not read, the page counts them, and nothing goes to a model until its exact text has been shown and somebody presses «Send it» | rows of no height, columns of no width, cells written with the format «;;;». Comments, names and properties of the workbook are never opened |
+| 19 purchases added to the typical ones | a total takes their place, in the same period as the sales | purchases of a year with sales of a month; purchases without sales, which are asked |
+| 20 what is owed read as what is paid | whole phrases first; balances apart from payments; a label with another word beside it is shown without a tick | «cash flow», «owner salary», «rent received», «sales manager salary», «overdraft»; a row with several figures; a second sheet, that was dropped in silence; bills that add up and were not added |
+| 21 a limit with a minus | a minus stays; only what is paid can have one | cash and taxes with a minus |
+| 22 signs and thousands of a pasted month | the whole piece is a figure, or a month and a figure | percentages, two currencies, two columns copied from a sheet, «10 000 11 000» on one line, «Jan 25 100» |
+| 23 a gap of two years | months follow one another, with their years | the same months twice, weeks, days, day first and month first, more than 36 months cut in silence |
+| 24, 25 a company that the engine refuses | the limits of the engine in one place (`src/limits.js`), checked in the form, in the figures of the page and at both ends of a link. A test gives the 68 bad companies of the engine to both | days with decimals; blows of no kind, on nobody or larger than everything; a blow counted that does not come; months without sales |
+| 27 a new company inherits the blows of the one before | it starts clean | the blows of the AI, the switches, and the currency of the last file, that was chosen beforehand |
+| 36 a fall of 200% (E) | nothing falls by more than all of it | the credit line; interest of 2,000 points |
+| 37 a chance that changes nothing (E) | how often the sales fall is told, with where it comes from, and has no box | |
+| 42 a percentage in brackets | a percentage, and its minus is asked | «25％» |
+| 43 a figure in another currency | refused, with the figure | cells, headings and number formats of a file, pasted months, a figure typed on the page (E), an answer to a question, «USD 5 EUR», «€5%», «TAX 500» |
+| 44 no bills | said in words | |
+| 45 shares that do not add up to one | shown as the engine uses them, on the page and in the report | |
+| 50 an older file replaces the last one | each read has its turn | its failure, the answer of a model about an older file or about words, going back while it reads |
+| 66 a payment term without its customer | asked | the wages that go with that customer |
+| 67 separators inside quotes, CR alone | the separator that splits the rows evenly, outside quotes | a quote that never closes, «sep=;», UTF-16 of the other order, our own table when it goes to the AI side |
+| 68 rows and letters cut in silence | counted, said, and accepted with a tick before they are used; more words than a model reads are neither cut nor sent | columns, sheets, rows far down, the rows that a model does not get, formulas without their result |
+| 71 full-width signs | read | Arabic comma and percentage |
+
+Found besides: an error of Excel (#REF!) became «NaN» and a «yes» became a 1; dates of a workbook with the calendar of 1904 were four years off.
+Sentences that changed with the core: «none found on the dates tried» in the place of «it takes more than three blows» and «gets through any two»; «weak sales» only when the core says so; the protections that do harm have their own heading.
+
+Connected with the AI side (tag ai-v3), each with its test: the sentence that says why an answer cannot be taken; a box for what only the person knows (sales of zero, a figure left in doubt), where «It is right» used to accept our estimate; of two figures, the
+chosen one is asked again when it cannot be read by itself; a total of purchases keeps its cell.
+
+Found with the core's new texts: **the second page of the report could lose its end on paper.** The test measured it on a screen of 1,440 pixels, and the paper has 673. The report now measures itself with the style of the printer and gets smaller by what is missing (between
+0.90 and 1 in the six examples), «How far to trust it» went to the first page, and the test looks for the last line of each page in the real PDF.

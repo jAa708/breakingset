@@ -1,6 +1,9 @@
 // The company inside the address, after the # sign: browsers never send that part to a server.
 // What goes in comes out equal, or it is refused with words: a company is never cut or mended in silence. Whatever comes in a
-// link was written by somebody else, so every field has a shape and a field without one is refused.
+// link was written by somebody else, so every field has a shape and a field without one is refused, and the company that they make has to be one
+// that the engine can run.
+
+import { LIMIT, TYPES, blowProblem, companyProblem } from './limits.js'
 
 const KEY = 'c=', VERSION = 2
 const MOST = { packed: 60_000, open: 400_000, list: 300, text: 120 }
@@ -29,10 +32,10 @@ const money = number(0, 1e13), share = number(0, 1), days = number(0, 3650, true
 /** Every field of the engine's Company and of the core's Context and Options that can change a result. */
 export const SHAPES = {
   company: object({
-    name: text(), sector: text(60), currency: v => (v === '' || /^[A-Z]{3}$/.test(v) ? v : fail('currency', 'not a currency')), start_day: number(0, 364, true), revenue_per_day: number(1e-6, 1e12), season: list(number(0, 100), 12, 12), cash: money,
-    customers: list(object({ id, name: text(), share, pays_in_days: number(-3650, 3650, true), crowd: flag, payroll_share: maybe(share) }), 1),
-    suppliers: list(object({ id, name: text(), cost_rate: rate, paid_in_days: number(-3650, 3650, true), stops_share: share, buffer_days: days, replace_days: days, stock_days: maybe(days) })),
-    other_variable_rate: rate, payroll_month: money, rent_month: money, other_fixed_month: money, owner_month: money, grow_costs: maybe(share), tax_month: maybe(money), scheduled: maybe(list(object({ day: days, amount: number(-1e13, 1e13) }))),
+    name: text(), sector: text(60), currency: v => (/^[A-Z]{3}$/.test(v) ? v : fail('currency', v === '' ? 'nobody has said it yet' : 'not a currency')), start_day: number(0, 364, true), revenue_per_day: number(1e-6, 1e12), season: list(number(0, 100), 12, 12), cash: money,
+    customers: list(object({ id, name: text(), share, pays_in_days: number(-LIMIT.before, LIMIT.days, true), crowd: flag, payroll_share: maybe(share) }), 1),
+    suppliers: list(object({ id, name: text(), cost_rate: rate, paid_in_days: days, stops_share: share, buffer_days: days, replace_days: days, stock_days: maybe(days) })),
+    other_variable_rate: rate, payroll_month: money, rent_month: money, other_fixed_month: money, owner_month: money, grow_costs: maybe(share), tax_month: maybe(money), scheduled: maybe(list(object({ day: days, amount: money }))), owner_keeps: maybe(list(money, 0, 12)),
     loans: list(object({ id, balance: money, payment_month: money, months_left: number(0, 1200, true) })), line: object({ limit: money, drawn: money, rate_year: number(0, 10) }),
     can_cut: object({ payroll: share, other: share, lag_days: days, notice_days: maybe(days) }),
     insurance: object({ credit_cover: share, interruption_cover: share, interruption_wait_days: days, cyber_cover: share, credit_wait_days: maybe(days), cyber_interruption_cover: maybe(share) })
@@ -44,8 +47,8 @@ export const SHAPES = {
   history: object({ month: number(1, 12, true), values: list((v, at) => (v === null ? null : money(v, at)), 12, 36) }),
   options: object({
     edits: maybe(map(object({ per_year: maybe(share), size_median: maybe(money), size_bad: maybe(money), days_median: maybe(days), days_bad: maybe(days), off: maybe(flag) }))),
-    extra_blows: maybe(list(object({ id, name: text(), sentence: text(400), type: text(30), target: (v, at) => (v === null ? null : id(v, at)), per_year: share, size: object({ median: money, bad: money, max: money }), duration: object({ median: rate1(), bad: rate1() }), share: maybe(share),
-      also: maybe(object({ type: text(30), target: (v, at) => (v === null ? null : id(v, at)), size: object({ median: money, bad: money, max: money }), duration: object({ median: rate1(), bad: rate1() }), share: maybe(share), later: days })) }), 0, 40)),
+    extra_blows: maybe(list(object({ id, name: text(), sentence: text(400), type: oneOf(...TYPES), target: (v, at) => (v === null ? null : id(v, at)), per_year: share, size: object({ median: money, bad: money, max: money }), duration: object({ median: rate1(), bad: rate1() }), share: maybe(share),
+      also: maybe(object({ type: oneOf(...TYPES), target: (v, at) => (v === null ? null : id(v, at)), size: object({ median: money, bad: money, max: money }), duration: object({ median: rate1(), bad: rate1() }), share: maybe(share), later: days })) }), 0, 40)),
     accepted: maybe(list(id)), crisis: maybe(object({ per_year: maybe(share) })), regain: maybe(object({ part: share, days })), frequency: maybe(oneOf('by-company', 'low', 'high'))
   })
 }
@@ -84,7 +87,20 @@ export async function linkOf({ company, context, history, options = {} }) {
   if (packed.length > MOST.packed) throw new LinkProblem('This company is too long for a link.')
   return location.href.split('#')[0] + '#' + KEY + packed
 }
-function check({ company, context, history, options }) {
+function check(given) {
+  const said = shaped(given), wrong = companyProblem(said.company, said.context) ?? strange(said)
+  if (wrong) throw new LinkProblem(wrong)
+  return said
+}
+/** What no shape can see: a history without sales, a fall of more than everything, a blow on nobody, something counted that is not there. */
+function strange({ company, context, history, options }) {
+  if (history && !history.values.some(v => v > 0)) return 'Its months have no sales.'
+  for (const [key, edit] of Object.entries(options.edits ?? {})) if (/^(?:sales_fall|credit_cut)\b/.test(key) && (edit.size_bad > 1 || edit.size_median > 1)) return 'It has a fall larger than everything there is.'
+  for (const b of options.extra_blows ?? []) { const wrong = blowProblem(b, company, context); if (wrong) return wrong }
+  if ((options.accepted ?? []).some(id => !options.extra_blows?.some(b => b.id === id))) return 'It counts a blow that it does not bring.'
+  return null
+}
+function shaped({ company, context, history, options }) {
   return { company: SHAPES.company(company, 'company'), context: SHAPES.context(context ?? {}, 'context'), history: history === undefined ? undefined : SHAPES.history(history, 'history'), options: options === undefined ? {} : SHAPES.options(options, 'options') }
 }
 
@@ -98,6 +114,5 @@ export async function companyFromLink(hash = location.hash) {
   catch (error) { throw error instanceof LinkProblem ? error : new LinkProblem('The link is broken or incomplete.') }
   if (!isObject(said) || said.v !== VERSION) throw new LinkProblem('The link is of another version of this page.')
   const { company, context, history, options } = check(said)
-  if (Math.abs(company.customers.reduce((a, k) => a + k.share, 0)) < 1e-9) throw new LinkProblem('company.customers: nobody buys')
   return { own: true, id: 'link', company, context, origins: null, history, options }
 }

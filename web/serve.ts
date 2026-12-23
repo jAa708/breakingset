@@ -11,7 +11,7 @@ const prefix = '/' + (process.argv[3] ?? '').replaceAll('/', '')
 const dist = process.env.DIST ?? fileURLToPath(new URL('./dist/', import.meta.url))
 const kbps = Number(process.env.KBPS ?? 0), delay = Number(process.env.DELAY ?? 0)
 const types: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
 }
 const wait = (ms: number) => new Promise((go) => setTimeout(go, ms))

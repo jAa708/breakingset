@@ -1,7 +1,8 @@
 // Step 1: the company told in a paragraph. Every number can be dragged, typed or moved with the arrows, and says where it comes from.
 // What nobody gave is filled in by the core, each figure with its source: here it is shown with dots under it, and it can be changed too.
 
-import { readNumber } from './numbers.js'
+import { LIMIT } from './limits.js'
+import { isPercent, otherCurrency, readNumber } from './numbers.js'
 import { $, count, currencyName, days, el, inside, list, money, percent, rounded, tidy, upper } from './format.js'
 
 export const MONTH = 30.4375
@@ -19,7 +20,7 @@ const KINDS = {
   worked: { show: rounded, read: v => v, write: v => v, min: 0, max: 1e12 },
   share: { show: percent, read: v => v * 100, write: v => v / 100, min: 0, max: 100, unit: '%' },
   days: { show: days, read: v => v, write: Math.round, min: 0, max: 365, whole: true, unit: 'days' },
-  terms: { show: v => (v < 0 ? `${days(-v)} before` : v === 0 ? 'at once' : `${days(v)} later`), read: v => v, write: Math.round, min: -365, max: 365, whole: true, unit: 'days; with a minus, in advance' },
+  terms: { show: v => (v < 0 ? `${days(-v)} before` : v === 0 ? 'at once' : `${days(v)} later`), read: v => v, write: Math.round, min: -LIMIT.before, max: 365, whole: true, unit: 'days; with a minus, in advance' },
   months: { show: v => `${count(v)} months`, read: v => v, write: Math.round, min: 0, max: 600, whole: true, unit: 'months' }
 }
 /** A step a hand can feel: about one hundredth of the number, always round. */
@@ -155,7 +156,9 @@ export function number(app, path, kind, name) {
       const written = input.value.trim(), typed = readNumber(written)
       input.remove(); show()
       if (!keep || written === '') return
-      // never another number in the place of the one that was written
+      // never another number in the place of the one that was written, nor in another currency
+      const odd = isPercent(written) && kind !== 'share' ? 'is a percentage, and this is not' : otherCurrency(written, kind === 'money' || kind === 'worked' ? app.company.currency : 'none') ? (kind === 'money' || kind === 'worked' ? `is not in ${app.company.currency}, like the rest` : 'is money, and this is not') : null
+      if (odd) { quiet = performance.now() + 1500; app.tellOrigin(name, K.show(value()), null, `«${written}» ${odd}, so nothing changed.`); return }
       if (Number.isNaN(typed) || typed < K.min || typed > K.max) { quiet = performance.now() + 1500; app.tellOrigin(name, K.show(value()), null, Number.isNaN(typed) ? `«${written}» cannot be read as a number, so nothing changed.` : `«${written}» is out of what this can be (from ${count(K.min)} to ${count(K.max)}), so nothing changed.`); return }
       if (Math.abs(typed - now) > 1e-9) set(typed, true)
       tell()

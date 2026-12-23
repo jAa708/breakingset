@@ -69,7 +69,7 @@ def route(size):
         check(t.evaluate('app.result.blows.needed') == 2 and 'It takes 2 blows to leave it without cash in a year of normal sales' in said(t) and 'simulated years' in said(t), said(t))
         check(t.inner_text('#p2 .measure span >> nth=0') == 'Weak sales, no blow', 'what the blows do not explain is the first line of the list'); check(t.locator('#p2 details[open]').count() == 0, 'the rest is one level down')
         t.click('#go'); t.mouse.move(3, 3); t.wait_for_timeout(1300); shot('two_blows_playing'); t.wait_for_timeout(3000); shot('two_blows'); recovers = t.evaluate('app.shown().set.hole.recovers')
-        check(re.search(r'Two blows leave it short of .[\d,]+ ' + ('and it does not recover this year' if recovers is None else r'for \d+ days, then it recovers'), said(t)), 'the hole is the headline: ' + said(t))
+        check(re.search(r'Two blows leave it short of .[\d,]+ ' + ('and it does not recover this year' if recovers is None else r'for \d+ days(?: in all)?, then it recovers'), said(t)), 'the hole is the headline: ' + said(t))
         check(t.locator('.tri .sel').count() == 1, 'the pair of the chart is in the triangle')
         check(size in ('phone', 'tablet') or t.evaluate("(()=>{const n=document.getElementById('note').getBoundingClientRect(),r=document.querySelector('.readout').getBoundingClientRect();return n.top>=r.top&&n.bottom<=r.bottom+1})()"), 'the note stays in its place')
         # the years come back by themselves, once, in less than two seconds, and the slider is ready
@@ -88,7 +88,7 @@ def route(size):
 def bridge():
     """A hole that passes: its size is the headline, a bridge fills it, and step 4 opens with that and not with a yearly plan."""
     with page('1440', URL) as t:
-        example(t, 'cleaning'); t.click('#go'); finish(t); t.click('#t3'); t.mouse.move(3, 3); t.wait_for_timeout(4300); check('leave it short of £56,300 for 25 days, then it recovers' in said(t), said(t)); missing = t.evaluate('(()=>{const h=app.shown().set.hole;return [Math.max(...h.missing),h.deepest,[...h.missing].filter(v=>v>0).length,h.days]})()'); check(abs(missing[0] - missing[1]) < 1 and missing[2] == missing[3], f'drawn and told: {missing}')
+        example(t, 'cleaning'); t.click('#go'); finish(t); t.click('#t3'); t.mouse.move(3, 3); t.wait_for_timeout(4300); check('leave it short of £56,300 for 25 days in all, then it recovers' in said(t), said(t)); missing = t.evaluate('(()=>{const h=app.shown().set.hole;return [Math.max(...h.missing),h.deepest,[...h.missing].filter(v=>v>0).length,h.days]})()'); check(abs(missing[0] - missing[1]) < 1 and missing[2] == missing[3], f'drawn and told: {missing}')
         t.screenshot(path=str(SHOTS / 'other' / 'a_hole_that_passes.png')); t.click('#fill'); t.mouse.move(3, 3); t.wait_for_timeout(4200); check('with a bridge of £62,000 it does not run out of cash' in said(t) and t.is_hidden('#fill'), said(t)); t.screenshot(path=str(SHOTS / 'other' / 'the_hole_filled.png'))
         t.click('#go'); t.wait_for_timeout(2500); check('First, the size of the hole' in t.inner_text('#p4 h2 >> nth=0') and t.evaluate('app.plan') is None and t.evaluate("document.getElementById('slider').value") == '0', 'the bridge is the answer and the slider waits at zero'); t.screenshot(path=str(SHOTS / 'other' / 'the_bridge_first.png'))
         t.click('#seeBridge'); t.wait_for_timeout(4200); check(t.evaluate('app.step') == 3 and 'bridge of £62,000' in said(t), 'and it can be seen'); check(not t.problems, t.problems)
@@ -110,6 +110,8 @@ def numbers():
         t.click(cash); t.keyboard.type('45,000'); t.keyboard.press('Enter'); t.wait_for_timeout(200)
         check(t.evaluate('app.company.cash') == 45000, 'typed'); check('45,000' in t.inner_text(cash), 'shown'); check('Changed by you' in t.inner_text('#origin') or t.hover(cash) is None and 'Changed by you' in t.inner_text('#origin'), 'origin')
         t.click('.num[data-path="cash"]'); t.keyboard.type('12 apples'); t.keyboard.press('Enter'); check(t.evaluate('app.company.cash') == 45000 and 'cannot be read' in t.inner_text('#origin'), 'half a number is not a number, and it says so')
+        for wrong, why in (('USD 90,000', 'not in EUR'), ('90%', 'percentage')): t.click(cash); t.keyboard.press('Control+A'); t.keyboard.type(wrong); t.keyboard.press('Enter'); check(t.evaluate('app.company.cash') == 45000 and why in t.inner_text('#origin'), f'{wrong}: {t.inner_text("#origin")}')
+        t.click('.num[data-path="customers.0.pays_in_days"]'); t.keyboard.press('Control+A'); t.keyboard.type('-240'); t.keyboard.press('Enter'); check('-180' in t.inner_text('#origin'), 'the limit of the engine is said: ' + t.inner_text('#origin'))
         t.click('.num[data-path="customers.0.pays_in_days"]'); t.keyboard.press('Control+A'); t.keyboard.type('-20'); t.keyboard.press('Enter'); t.wait_for_timeout(200); check(t.evaluate('app.company.customers[0].pays_in_days') == -20 and '20 days before' in t.inner_text('.tale'), 'a customer can pay before')
         t.focus('.num[data-path="customers.0.share"]'); share = t.evaluate('app.company.customers[0].share'); t.keyboard.press('ArrowUp'); t.wait_for_timeout(100)
         check(abs(t.evaluate('app.company.customers[0].share') - share - .01) < 1e-9, 'arrow'); check(abs(t.evaluate('app.company.customers.reduce((a,c)=>a+c.share,0)') - 1) < 1e-9, 'the shares add up to all the sales')
@@ -121,6 +123,8 @@ def numbers():
         t.click(cash); t.keyboard.type('abc'); t.keyboard.press('Enter'); check(t.evaluate('app.company.cash') < 45000 and 'NaN' not in t.inner_text('body'), 'letters are ignored')
         t.click('#t3'); t.wait_for_timeout(500); t.evaluate("document.getElementById('catalogue').open=true"); t.click('#catalogue .blow summary >> nth=0'); t.wait_for_timeout(200); t.screenshot(path=str(SHOTS / 'other' / 'sources.png'))
         t.fill('.blow[open] .box >> nth=0', '60'); t.keyboard.press('Enter'); t.wait_for_timeout(300); finish(t); check(t.evaluate('app.result.library.some(b=>b.edited)'), 'the yearly chance of a blow can be changed')
+        fall = t.evaluate("(()=>{const d=[...document.querySelectorAll('#p3 details.blow')].find(d=>d.querySelector('summary').innerText.startsWith('Sales fall'));for(let e=d;e;e=e.parentElement)if(e.tagName==='DETAILS')e.open=true;d.id='fall';return [d.querySelectorAll('.box').length,d.innerText]})()"); check(fall[0] == 2 and 'counted in the sales' in fall[1], f'how often the sales fall is told, not set: {fall}')
+        t.fill('#fall .box >> nth=0', '200'); t.keyboard.press('Enter'); t.wait_for_timeout(200); check('from 0 to 100' in t.inner_text('#fall .problem') and not t.evaluate("app.options.edits.sales_fall"), 'nothing falls by more than everything: ' + t.inner_text('#fall .problem'))
         check(not t.problems, t.problems)
 
 
@@ -245,7 +249,7 @@ def with_ai():
             mock.Handler.letter = 'Our trade has quiet months and busy ones, and we prefer to talk about it while everything is calm.'; t.click('#withModel'); t.wait_for_timeout(1500); check(t.is_visible('#byModel') and 'quiet months' in t.inner_text('#byModel'), 'the words of the model are marked: ' + t.inner_text('#by')); t.select_option('#letterLang', 'es'); t.wait_for_timeout(700); check('Buenos días' in t.input_value('#letter'), 'letters in Spanish'); t.keyboard.press('Escape')
             check(not t.problems, t.problems)
             mock.Handler.mode = 'down'; t.click('#t1'); t.click('.which .mine'); t.click('[data-way=words]'); t.fill('#words', mock.WORDS); t.click('#readWords'); t.wait_for_function("document.querySelector('#p1 .problem').innerText.includes('did not answer')", timeout=60000)
-            mock.Handler.mode = 'good'; mock.Handler.seen.clear(); t.click('[data-way=file]'); t.set_input_files('#file', {'name': 'Secret Client Ltd.csv', 'mimeType': 'text/csv', 'buffer': b'Item,Amount\nSales a month,42000\nCash,9000\n'}); t.wait_for_selector('.found'); t.click('#fileAfter .where .quiet'); t.wait_for_selector('.tale', timeout=60000); check(mock.Handler.seen and 'Secret Client' not in everything(), 'the name of the file does not travel')
+            mock.Handler.mode = 'good'; mock.Handler.seen.clear(); t.click('[data-way=file]'); t.set_input_files('#file', {'name': 'Secret Client Ltd.csv', 'mimeType': 'text/csv', 'buffer': b'Item,Amount\nSales a month,42000\nCash,9000\n'}); t.wait_for_selector('.found'); t.click('#readFile'); t.wait_for_selector('#sendFile'); check(not mock.Handler.seen, 'it is shown before it goes'); t.click('#sendFile'); t.wait_for_selector('.tale', timeout=60000); check(mock.Handler.seen and 'Secret Client' not in everything(), 'the name of the file does not travel')
     finally:
         mock.Handler.mode = 'good'; mock.Handler.draft = mock.DRAFT; server.shutdown()
 
@@ -269,26 +273,30 @@ def without_network():
 def report():
     """Two whole pages for every example, with nothing cut; and never the screen instead of the report."""
     import pymupdf
+    sizes = []
     with page('1440', URL) as t:
         t.evaluate('()=>{window.print=()=>{window.printed=(window.printed??0)+1}}')      # in braces: Playwright calls any function that an expression returns
         for i, name in enumerate(('transport', 'cleaning', 'restaurant', 'bookshop', 'seller', 'laboratory')):
             example(t, name)
             t.click('#go'); check(t.is_disabled('#print'), 'no report before the whole result'); finish(t); t.click('#print'); t.wait_for_function(f'window.printed==={i + 1}', timeout=15000); t.emulate_media(media='print')
-            cut = t.evaluate("[...document.querySelectorAll('#report section')].map(s=>s.scrollHeight-s.offsetHeight)"); check(max(cut) <= 1, f'example {i}: text cut in the report, px: {cut}')
-            over = t.evaluate("[...document.querySelectorAll('#report section')].map(s=>s.querySelector('footer').getBoundingClientRect().top-Math.max(...[...s.children].filter(e=>e.tagName!=='FOOTER').map(e=>e.getBoundingClientRect().bottom)))"); check(min(over) >= 0, f'example {i}: the text reaches the foot: {over}')
             out = SHOTS / 'other' / 'report.pdf'; t.pdf(path=str(out), prefer_css_page_size=True, print_background=True); pdf = pymupdf.open(out); words = re.sub(r'\s+', ' ', ' '.join(p.get_text() for p in pdf))
             check(len(pdf) == 2, f'example {i}: {len(pdf)} pages. It begins: {words[:200]}')
+            # on the paper itself: the screen is wider, and there everything seems to fit
+            sizes.append(t.evaluate("[...document.querySelectorAll('#report .content')].map(e=>+(e.style.zoom||1))"))
+            for n, last in enumerate(('marked on the page', 'open this company again')): end, foot = pdf[n].search_for(last), pdf[n].search_for('For the owner and the accountant'); check(end and foot and end[-1].y1 <= foot[0].y0, f'example {i}, page {n + 1}: the end is cut or reaches the foot, at size {sizes[-1]}')
+            check(min(sizes[-1]) >= .84, f'example {i}: too small to be read, {sizes[-1]}')
             if t.evaluate('app.result.blows.needed') == 0: check('No single blow' not in words and 'any two blows' not in words and 'accountant this week' in words, 'a company that needs no blow is told so')
             check(('First, the size of the hole' in words) == t.evaluate('Boolean(app.result.blows.sets[app.result.blows.main]?.bridge)'), f'example {i}: the bridge')
             for piece in ('not financial advice', 'invented', 'does not predict bankruptcy'): check(piece in words, f'example {i}: {piece}')
             if i == 0:
-                check('it takes two blows' in words and '2026' in words, 'the headline and the date'); check('Pairs of blows' in words or 'gets through any two' in words, 'what the plan leaves')
+                check('it takes two blows' in words and '2026' in words, 'the headline and the date'); check('Pairs of blows' in words or 'no pair of the list was found' in words, 'what the plan leaves')
                 for k, p in enumerate(pdf): p.get_pixmap(dpi=110).save(SHOTS / f'{14 + k}_report_page_{k + 1}.png')
             t.emulate_media(media='screen')
         check(not t.problems, t.problems)
     with page('1440', None, service_workers='block') as t:
         t.route('**/print.css', lambda r: r.abort()); t.goto(URL); t.wait_for_function('window.app&&app.ready'); t.evaluate('()=>{window.print=()=>{window.printed=1}}'); t.click('#go'); finish(t); t.click('#print'); t.wait_for_function("document.getElementById('print').textContent.includes('did not load')", timeout=15000)
         check(t.evaluate('window.printed') is None, 'without its style nothing is printed')
+    return sizes
 
 
 def access():
@@ -326,6 +334,26 @@ def without_sales():
         t.route('**/library.json', lambda r: r.abort()); t.goto(URL); t.wait_for_function('window.app&&app.ready'); t.click('#go'); finish(t); check(t.evaluate('app.result.settings.sales_from') == 'formula', 'the formula'); said = t.inner_text('#p2'); check('made with a formula' in said and 'lived by real' not in said, said)
 
 
+def hidden_file():
+    """A real workbook with a hidden sheet, row and column and a comment, read with a model: nothing of them leaves, and what leaves is what was shown. Needs openpyxl."""
+    from openpyxl import Workbook
+    from openpyxl.comments import Comment
+    book = Workbook(); s = book.active; s.title = 'Ledger77'
+    for row in (['Item', 'Monthly', 'Partner split'], ['Sales', 52000, 7654321], ['Wages', 17000, 7654322], ['PrivateRow', 7654323, None], ['Rent', 4000, None], ['Loan balance', 90000, None], ['Loan', 90000, None], ['Credit line', -30000, None], ['Purchases', '(35%)', None], ['Cash at bank', 33000, None], ['Rent received', 500, None]): s.append(row)
+    s.row_dimensions[4].hidden = True; s.column_dimensions['C'].hidden = True; s['B2'].comment = Comment('PrivateComment 7654324', 'x')
+    for (cell,) in s.iter_rows(min_row=2, min_col=2, max_col=2): cell.number_format = '#,##0 [$€-407]' if isinstance(cell.value, int) else 'General'
+    p = book.create_sheet('PrivateArchive'); p.sheet_state = 'veryHidden'; p.append(['PrivateSheet', 7654325]); out = io.BytesIO(); book.save(out)
+    server = mock.start(); mock.Handler.seen.clear()
+    try:
+        with page('1440', URL) as t:
+            t.click('.which .mine'); t.click('[data-way=words]'); t.click('#where .quiet'); t.fill('#doorAddress', 'http://127.0.0.1:8139/v1'); t.click('text=Use this one'); t.wait_for_timeout(300); t.click('[data-way=file]')
+            t.set_input_files('#file', {'name': 'Partner book.xlsx', 'mimeType': 'x/y', 'buffer': out.getvalue()}); t.wait_for_selector('.found'); said = t.inner_text('#fileAfter'); check('1 sheet, 1 row and 1 column' in said, said[:400]); check('765432' not in said and 'Private' not in said, 'nor is it shown')
+            check(t.input_value('#fileCurrency') == 'EUR', 'the format of the cells says the currency'); t.set_viewport_size({'width': 1440, 'height': 1400}); t.wait_for_timeout(300); t.screenshot(path=str(SHOTS / 'other' / 'hidden_file.png')); ticked = t.evaluate("[...document.querySelectorAll('.found input[type=checkbox]')].map(i=>[i.ariaLabel.slice(4),i.checked,i.disabled])"); check([x[0] for x in ticked if x[1]] == ['Sales', 'Wages', 'Rent', 'Loan balance', 'Cash at bank'] and ['Credit line', False, True] in ticked, ticked)
+            t.click('#useFile'); check('still owed' in t.inner_text('#p1 .problem'), 'what is owed is not what is paid'); t.click('#readFile'); t.wait_for_selector('#sendFile'); shown = t.inner_text('#exactFile'); check(not mock.Handler.seen and '52000' in shown, 'first it is shown')
+            t.click('#sendFile'); t.wait_for_selector('.tale', timeout=60000); sent = json.dumps(mock.Handler.seen, ensure_ascii=False); check(not [w for w in ('765432', 'Private', 'Partner', 'Ledger77') if w in sent], 'nothing hidden and no name leaves'); check(any(m['content'] == shown for b in mock.Handler.seen for m in b['messages']), 'what was shown is what went'); check(not t.problems, t.problems)
+    finally: server.shutdown()
+
+
 def front_door():
     """What somebody meets before the page: a shared link, a wrong address, a slow line. And the step of the checks whole on one screen."""
     with page('1440', URL) as t:
@@ -350,7 +378,7 @@ def evidence():
         t.wait_for_timeout(300); t.screenshot(path=str(SHOTS / 'other' / 'evidence.png')); check(not t.problems, t.problems)
 
 
-TESTS = {**{f'route {s}': (lambda s=s: route(s)) for s in SIZES}, 'bridge': bridge, 'slider': slider, 'numbers': numbers, 'switches': switches, 'plans': plans, 'own company': own_company, 'without sales': without_sales, 'with AI': with_ai, 'broken blow': broken_blow, 'without network': without_network, 'report': report, 'access': access, 'words': words, 'evidence': evidence, 'front door': front_door}
+TESTS = {**{f'route {s}': (lambda s=s: route(s)) for s in SIZES}, 'bridge': bridge, 'slider': slider, 'numbers': numbers, 'switches': switches, 'plans': plans, 'own company': own_company, 'without sales': without_sales, 'with AI': with_ai, 'broken blow': broken_blow, 'without network': without_network, 'report': report, 'access': access, 'words': words, 'evidence': evidence, 'hidden file': hidden_file, 'front door': front_door}
 if __name__ == '__main__':
     wanted, failed = ' '.join(sys.argv[1:]), 0
     for name, test in TESTS.items():

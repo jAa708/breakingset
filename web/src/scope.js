@@ -2,7 +2,7 @@
 // everything with an edge: scales, months, single years, names. It only draws; what it shows is decided in main.js.
 
 import { Cloud, paint } from './raster.js'
-import { MONTHS, about, calm, count, date, lower, monthBands, money, narrow, plural, short, unitNote } from './format.js'
+import { MONTHS, about, calm, count, date, lower, monthBands, money, narrow, plural, short, unitNote, lasts } from './format.js'
 import { ofHundred } from './dials.js'
 
 export const COLOURS = { well: [10, 36, 40], ink: [244, 236, 218], danger: [255, 98, 66], back: [63, 216, 207] }
@@ -461,7 +461,7 @@ export class Scope {
     c.fillStyle = css(colour); for (const r of runs) c.fillRect(this.x(r.from), zero, Math.max(1.5, this.x(r.to + 1) - this.x(r.from)), small ? 3 : 5)
     c.restore()
     if (end < hole.deepest_day) return
-    const x = this.x(hole.deepest_day), words = hole.bridge ? `${about(hole.bridge.amount)}, ${small ? '' : 'from '}${hole.bridge.from_date} to ${hole.bridge.to_date}` : small ? `${about(hole.deepest)} missing` : over ? `${about(hole.deepest)} missing, and it does not recover` : `${about(hole.deepest)} missing at worst: ${plural(hole.days, 'day')} short, then it recovers`
+    const x = this.x(hole.deepest_day), words = hole.bridge ? `${about(hole.bridge.amount)}, ${small ? '' : 'from '}${hole.bridge.from_date} to ${hole.bridge.to_date}` : small ? `${about(hole.deepest)} missing` : over ? `${about(hole.deepest)} missing, and it does not recover` : `${about(hole.deepest)} missing at worst: ${lasts(hole)} short, then it recovers`
     c.font = `700 ${small ? 11 : 13}px B612, sans-serif`
     const wide = c.measureText(words).width, right = x + wide + 24 > x1
     if (this.shallow(hole) && this.x(hole.from) + wide + 10 < x1) { this.text(words, this.x(hole.from) + 10, zero + (small ? 35 : 48), { size: small ? 11 : 13, bold: true }); return }

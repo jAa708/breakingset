@@ -3,7 +3,7 @@
 html, body { height: auto; background: #fff !important; display: block !important; }
 body { color: #14272a; font: 400 9.6pt/1.5 B612, sans-serif; }
 body > *:not(#report) { display: none !important; }
-#report { display: block; }
+#report { display: block; text-rendering: geometricPrecision; }
 #report section { position: relative; height: 266mm; overflow: hidden; break-after: page; break-inside: avoid; }
 #report section:last-child { break-after: auto; }
 #report header { display: block; border: 0; border-bottom: 1px solid #14272a; padding-bottom: 5px; font-size: 8.5pt; }

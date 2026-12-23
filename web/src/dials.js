@@ -1,5 +1,5 @@
 // The large readings. Each figure has its place: words may change around it, the figure does not jump.
-import { $, about, days, el } from './format.js'
+import { $, about, days, el, lasts } from './format.js'
 
 /** `reading`: { before: [..], n, after: [..], tone } · n null = still working, with `done` 0..1. */
 export function dial({ before = [], n, after = [], note = '', tone = '', done = 0, digits = 0, second = false }) {
@@ -34,9 +34,9 @@ const NORMAL = 'in a year of normal sales'
 export function blowsDial(needed, { tone = 'bad', now = false, done = 0, note = '' } = {}) {
   const takes = now ? ['With the plan', 'it takes'] : ['It', 'takes']
   if (needed === null) return { before: takes, n: null, after: LEAVE(2), note: NORMAL, done }
-  const over = needed === 4, n = over ? 3 : needed
-  if (over && !now) tone = ''                                         // nothing that was tried leaves it without cash
-  return { before: over ? [now ? 'Now it takes' : 'It takes', 'more than'] : takes, n, after: LEAVE(n), tone, note: note || NORMAL }
+  // nothing that was tried leaves it without cash: that is what was found on some dates, and not a promise for all of them
+  if (needed === 4) return { before: now ? ['With the plan,', 'none with up to'] : ['None was found', 'with up to'], n: 3, after: ['blows, on the', 'dates tried'], tone: now ? tone : '', note: note || NORMAL }
+  return { before: takes, n: needed, after: LEAVE(needed), tone, note: note || NORMAL }
 }
 /** Step 3: the hole of the set on the screen, how deep and whether it ends. `now` = the same set on the same days, with the plan of
  *  step 4; `bridge` = the money that closes it for those days. Red is for the ones that do not recover. */
@@ -44,5 +44,5 @@ export function setDial(now, set, bridge = null) {
   if (now !== set && now.ran_out === null) return { before: ['That same year,', 'with the plan, it'], n: 'gets through', tone: 'good' }
   if (bridge) return { before: ['That same year,', 'with a bridge of'], n: about(bridge.amount), after: ['it does not run', 'out of cash'], tone: 'good hole' }
   const { hole } = now, many = ['', 'One blow', 'Two blows', 'Three blows'][set.blows.length]
-  return { before: [now === set ? many : 'Even with the plan,', now !== set ? 'it is short of' : set.blows.length === 1 ? 'leaves it short of' : 'leave it short of'], n: about(hole.deepest), after: hole.recovers === null ? ['and it does not', 'recover this year'] : [`for ${days(hole.days)},`, 'then it recovers'], tone: hole.recovers === null ? 'bad hole' : 'passing hole' }
+  return { before: [now === set ? many : 'Even with the plan,', now !== set ? 'it is short of' : set.blows.length === 1 ? 'leaves it short of' : 'leave it short of'], n: about(hole.deepest), after: hole.recovers === null ? ['and it does not', 'recover this year'] : [`for ${lasts(hole)},`, 'then it recovers'], tone: hole.recovers === null ? 'bad hole' : 'passing hole' }
 }

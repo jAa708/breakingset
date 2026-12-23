@@ -56,6 +56,10 @@ export const percent = v => {
   const p = v * 100
   return (p > 0 && p < 10 && Math.abs(p - Math.round(p)) > 0.05 ? p.toFixed(1) : Math.round(p)) + '%'
 }
+/** How long a hole lasts: «25 days», and «25 days in all» when they are not in a row. */
+export const lasts = hole => `${days(hole.days)}${hole.times > 1 ? ' in all' : ''}`
+/** «42 days of all its bills». A company without bills has no such number, and it is said in words. */
+export const cashPays = (n, bills) => (typeof n === 'number' && Number.isFinite(n) ? `${days(n)} of ${bills}` : 'It has no bills to pay')
 export const days = n => `${count(n)} ${Math.round(n) === 1 ? 'day' : 'days'}`
 
 // ---- the calendar ------------------------------------------------------------------------------------

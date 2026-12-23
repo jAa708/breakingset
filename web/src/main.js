@@ -9,6 +9,7 @@ import { drawAdversary } from './adversary.js'
 import { drawProtect, goTo, planFor, refreshProtect } from './protect.js'
 import { PROOF_DIAL, PROOF_NOTE, drawProof, drawProofChart } from './proof.js'
 import * as dials from './dials.js'
+import { shareOf } from './limits.js'
 import { LinkProblem, companyFromLink, linkOf } from './link.js'
 
 const SWEEP = 4600                                           // milliseconds that the year takes to be lived on the chart
@@ -41,6 +42,8 @@ app.choose = async source => {
     example: source.own ? null : source.id, company: structuredClone(source.company), context: structuredClone(source.context ?? {}), origins: source.origins ? { ...source.origins } : null,
     history: source.history ? structuredClone(source.history) : undefined, about: source.about ?? null, options: source.options ? structuredClone(source.options) : {}, checks: source.checks ?? [], run: null, average: null, state: 'idle', changed: false, notice: ''
   })
+  // shares as the engine uses them: parts of what all of them buy
+  for (const [k, part] of app.company.customers.map(k => [k, shareOf(app.company, k)])) k.share = part
   setUnits(app.company)
   $('invented').hidden = !app.example
   app.scope.begin(); app.scope.set = null; app.scope.average = null; app.scope.play = 1
@@ -464,7 +467,7 @@ function fewer(plan) {
   return was.needed > 0 && was.needed < 3 && now < before ? `${count(now)} ${now === 1 ? one : more}, where there were ${count(before)}` : ''
 }
 function planLines(plan, years) {
-  const out = [el('p', {}, rich(`It was ${years.of_100}. **${money(plan.price)}** the first year${plan.price_next ? `, then ${money(plan.price_next)} a year` : ''}${plan.kept_apart ? `, and **${about(plan.kept_apart.week)}** a week kept apart` : ''}.`))]
+  const out = [el('p', {}, rich(`It was ${years.of_100}. **${money(plan.price)}** the first year${plan.price_next ? `, then ${money(plan.price_next)} a year` : ''}${plan.kept_apart ? `, and **${about(plan.kept_apart.month)}** a month kept apart` : ''}.`))]
   if (plan.back_with_debt > 0) out.push(el('p', {}, `${count(plan.back_with_debt)} of the ${count(plan.back)} years that come back end owing about ${about(plan.owes_after)}.`))
   return out
 }
@@ -473,8 +476,8 @@ function beside(years, blows) {
   if (years.got_through === years.n) return [el('p', {}, 'Not one of the 10,000 simulated years runs out of cash.')]
   const { library } = app.result, of = n => blows?.sets.filter(s => s.blows.length === n) ?? []
   if (blows?.needed === 1) { const all = of(1); return [el('p', {}, rich(all.length === 1 ? `One is enough: **${lower(library[all[0].blows[0]].name)}**.` : `**${count(all.length)} blows** are enough, each on its own.`))] }
-  if (blows?.needed === 2) return [el('p', {}, rich(`With normal sales no blow of our list does it alone. **${count(of(2).length)} ${of(2).length === 1 ? 'pair does' : 'pairs do'}.**`))]
-  if (blows?.needed === 3) return [el('p', {}, rich('No pair of blows does it. **Three at once do.**'))]
+  if (blows?.needed === 2) return [el('p', {}, rich(`With normal sales no blow of our list was found that does it alone. **${count(of(2).length)} ${of(2).length === 1 ? 'pair does' : 'pairs do'}.**`))]
+  if (blows?.needed === 3) return [el('p', {}, rich('No pair of blows was found that does it. **Three at once do.**'))]
   return []
 }
 

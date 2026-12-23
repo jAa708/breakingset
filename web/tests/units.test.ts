@@ -56,7 +56,7 @@ test('R01 the cell is the one of the file, blank rows included', () => {
 })
 test('a history of sales keeps its order, its zeros and its blanks', () => {
   const rows = (list: string[][]) => files.readHistory(files.readCsv(list.map(r => r.join(',')).join('\n')), readNumber)
-  const up = rows([['Month', 'Sales'], ...Array.from({ length: 14 }, (_, i) => [`2025-${String(i % 12 + 1).padStart(2, '0')}`, String(1000 + i)])]); assert.equal(up.values.length, 14)
+  const up = rows([['Month', 'Sales'], ...Array.from({ length: 14 }, (_, i) => [`${2025 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`, String(1000 + i)])]); assert.equal(up.values.length, 14)
   const down = rows([['Month', 'Sales'], ...Array.from({ length: 12 }, (_, i) => [`2025-${String(12 - i).padStart(2, '0')}`, String(100 * (12 - i))])]); assert.deepEqual([down.month, down.values[0], down.values[11]], [12, 100, 1200], 'newest first is turned round')
   const holes = rows([['Month', 'Sales'], ...Array.from({ length: 13 }, (_, i) => [`${2025 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`, i === 4 ? '' : i === 6 ? '0' : '500'])]); assert.deepEqual([holes.values.length, holes.values[4], holes.values[6], holes.month], [13, null, 0, 1])
   assert.equal(rows([['Day', 'Sales'], ...Array.from({ length: 20 }, (_, i) => [`2025-01-${String(i + 1).padStart(2, '0')}`, '500'])]), null, 'days are not months')
