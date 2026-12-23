@@ -1,0 +1,74 @@
+{
+ "sector": "farming",
+ "currency": "BRL",
+ "sales": {
+  "v": 800000,
+  "unit": "year",
+  "quote": "a receita do ano passado foi de oitocentos mil"
+ },
+ "best_months": [
+  9,
+  10
+ ],
+ "worst_months": [
+  1
+ ],
+ "customers": [
+  {
+   "name": "Floraria Jasmurim",
+   "amount": {
+    "v": 20,
+    "unit": "percent",
+    "quote": "leva vinte por cento das vendas"
+   },
+   "pays_in": {
+    "v": 28,
+    "unit": "days",
+    "quote": "paga em vinte e oito dias"
+   }
+  }
+ ],
+ "small_customers": {
+  "amount": {
+   "v": 80,
+   "unit": "percent",
+   "quote": "O resto sai em bancas, por encomenda e para quem vem buscar no portão"
+  }
+ },
+ "payroll": {
+  "v": 23000,
+  "unit": "month",
+  "quote": "A folha fica em 23 mil por mês"
+ },
+ "rent": {
+  "v": 4800,
+  "unit": "month",
+  "quote": "Pago 4.800 por mês pelo arrendamento das estufas"
+ },
+ "channels": [
+  {
+   "name": "bancas",
+   "share": {
+    "v": 80,
+    "unit": "percent",
+    "quote": "O resto sai em bancas, por encomenda e para quem vem buscar no portão"
+   }
+  },
+  {
+   "name": "encomenda",
+   "share": {
+    "v": 80,
+    "unit": "percent",
+    "quote": "O resto sai em bancas, por encomenda e para quem vem buscar no portão"
+   }
+  },
+  {
+   "name": "portão",
+   "share": {
+    "v": 80,
+    "unit": "percent",
+    "quote": "O resto sai em bancas, por encomenda e para quem vem buscar no portão"
+   }
+  }
+ ]
+}

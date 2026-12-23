@@ -1,0 +1,51 @@
+{
+  "sector": "food",
+  "customers": [
+    {
+      "name": "Mercearia Gomo Torto",
+      "amount": {
+        "v": 25,
+        "unit": "percent",
+        "quote": "um quarto das vendas"
+      },
+      "pays_in": {
+        "v": 10,
+        "unit": "days",
+        "quote": "dez dias"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "BRL",
+  "sales": {
+    "v": 12000,
+    "unit": "month",
+    "quote": "doze mil por mês"
+  },
+  "best_months": [
+    6
+  ],
+  "worst_months": [
+    2
+  ],
+  "rent": {
+    "v": 1100,
+    "unit": "month",
+    "quote": "mil e cem por mês"
+  },
+  "premises_share": {
+    "v": 80,
+    "unit": "percent",
+    "quote": "sem ela para oitenta por cento da venda"
+  },
+  "cash": {
+    "v": 3000,
+    "unit": "money",
+    "quote": "três mil no caixa agora"
+  },
+  "missing": [],
+  "traps": []
+}

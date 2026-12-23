@@ -1,0 +1,8 @@
+{
+  "id": "c59",
+  "language": "es",
+  "sector": "repairs",
+  "words": "En el taller de radios en Puerto Nimbote trabajamos doce. No sé por qué en el recibo anterior le puse MXN a esta cuenta. Ya revisé el libro: todas estas operaciones van en CLP. Copié el cuadro como sale del programa, que corta el nombre de la columna a media palabra. Mes significa mes normal, salvo el plazo de Quisco Remanso que sí está anotado en días. Ese cliente tiene la manía de mandar los radios envueltos en funda de almohada y quiere la funda de vuelta. Para las reparaciones de calle sirvió el timbre que rescaté de mi casa, ahora cada vez que suena vuelvo la cabeza. En caja quedan siete millones disponibles al cierre de ayer.",
+  "table_csv": "Rubro,Val. reg.,Unidad\nVentas,29000000,CLP por mes\nQuisco Remanso,3400000,CLP por mes\nPlazo Quisco Remanso,48,días\nSueldos,9100000,CLP por mes\n",
+  "kind": "contradiction"
+}

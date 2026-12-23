@@ -1,0 +1,75 @@
+{
+  "sector": "health services",
+  "customers": [],
+  "suppliers": [
+    {
+      "name": "Schnarr & Finkler",
+      "what": "Schlucktrainer",
+      "amount": {
+        "v": 1450,
+        "unit": "quarter",
+        "quote": "1.450 im Quartal"
+      },
+      "paid_in": {
+        "v": 14,
+        "unit": "days",
+        "quote": "nach vierzehn Tagen"
+      }
+    }
+  ],
+  "loans": [
+    {
+      "name": "Umbau",
+      "payment": {
+        "v": 850,
+        "unit": "month",
+        "quote": "850 je Monat"
+      },
+      "months_left": {
+        "v": 18,
+        "unit": "months",
+        "quote": "achtzehn Monate offen"
+      }
+    }
+  ],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "EUR",
+  "best_months": [
+    6,
+    9
+  ],
+  "worst_months": [
+    1
+  ],
+  "systems_share": {
+    "v": 20,
+    "unit": "percent",
+    "quote": "20 Prozent vom Umsatz weg"
+  },
+  "rent": {
+    "v": 4000,
+    "unit": "month",
+    "quote": "viertausend im Monat"
+  },
+  "sales": {
+    "v": 620000,
+    "unit": "year",
+    "quote": "Aufs Jahr gerechnet kommen aus den Behandlungen rund 620.000 rein"
+  },
+  "premises_share": {
+    "v": 80,
+    "unit": "percent",
+    "quote": "80 Prozent vom Umsatz verloren"
+  },
+  "payroll": {
+    "v": 24000,
+    "unit": "month",
+    "quote": "24.000 pro Monat"
+  },
+  "missing": [
+    "cash",
+    "customers"
+  ],
+  "traps": []
+}

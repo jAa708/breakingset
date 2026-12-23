@@ -1,0 +1,8 @@
+{
+  "id": "d05",
+  "language": "fr",
+  "sector": "construction",
+  "words": "Je suis de Puits d’Orvale, entreprise de pose de toitures à Motu-Paréna. On embauche rarement, cette année on est seize avec la secrétaire. À l'arrière il y a un plan de la toiture dessiné sur un couvercle, parce que les feuilles s'envolent vite dans le camion. Dans le tableau la colonne des montants est entièrement en XPF. La ligne École de Pahurina correspond à notre plus gros client et le délai est celui qu'il tient en pratique. Je fais une note à part pour la clientèle des particuliers, disons 35 % de nos ventes en tout. Ils règlent sous quinze jours en moyenne. Les mois qui fonctionnent le mieux sont août et septembre, le moins bon c'est janvier. La responsable de paie préfère que je la laisse transcrire les chèques au crayon.",
+  "table_csv": "Intitulé,Montant,Délai\nVentes,12 800 000 par mois,\nPaie,4 150 000 par mois,\nÉcole de Pahurina,2 600 000 par mois,50 jours\n",
+  "kind": "plain"
+}

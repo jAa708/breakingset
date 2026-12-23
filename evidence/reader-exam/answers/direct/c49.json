@@ -1,0 +1,57 @@
+{
+ "sector": "farming",
+ "currency": "INR",
+ "sales": {
+  "v": 2.4,
+  "unit": "money",
+  "quote": "2.4 crore"
+ },
+ "best_months": [
+  4
+ ],
+ "worst_months": [
+  8
+ ],
+ "customers": [
+  {
+   "name": "Ujal Pankh Nursery",
+   "amount": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "चौथाई"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "पैंतालीस दिन"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Ralgir Supply",
+   "what": "jaali for beej saf karne wali machine",
+   "amount": {
+    "v": 80000,
+    "unit": "month",
+    "quote": "80 hazaar har mahine"
+   },
+   "only_source": true,
+   "replace_in": {
+    "v": 3,
+    "unit": "months",
+    "quote": "teen mahine"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 650000,
+  "unit": "month",
+  "quote": "6.5 lakh"
+ },
+ "cash": {
+  "v": 1200000,
+  "unit": "money",
+  "quote": "12 lakh"
+ }
+}

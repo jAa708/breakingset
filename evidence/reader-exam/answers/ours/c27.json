@@ -1,0 +1,71 @@
+{
+ "customers": [
+  {
+   "name": "Turnos Aljunar",
+   "amount": {
+    "v": 20000,
+    "unit": "month",
+    "quote": "El contrato con Turnos Aljunar nos da veinte mil al mes y nos pagan contra factura a sesenta días"
+   },
+   "pays_in": {
+    "v": 60,
+    "unit": "days",
+    "quote": "El contrato con Turnos Aljunar nos da veinte mil al mes y nos pagan contra factura a sesenta días"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [
+  {
+   "name": "Buses Morados",
+   "payment": {
+    "v": 17500,
+    "unit": "month",
+    "quote": "quedan 19 meses y pagamos 17.500 cada mes"
+   },
+   "months_left": {
+    "v": 19,
+    "unit": "months",
+    "quote": "quedan 19 meses y pagamos 17.500 cada mes"
+   }
+  }
+ ],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "transport",
+ "currency": "PEN",
+ "best_months": [
+  7,
+  8
+ ],
+ "worst_months": [
+  2
+ ],
+ "premises_share": {
+  "v": 60,
+  "unit": "percent",
+  "quote": "sin ella perdemos 60 % de las ventas porque no tenemos dónde sacar los buses grandes"
+ },
+ "cash": {
+  "v": 73000,
+  "unit": "money",
+  "quote": "A mí para el negocio me quedan disponibles 73 mil PEN entre efectivo y banco"
+ },
+ "sales": {
+  "v": 2600000,
+  "unit": "year",
+  "quote": "El negocio entero factura 2,6 millones al año"
+ },
+ "small_customers": {
+  "amount": {
+   "v": 90000,
+   "unit": "month",
+   "quote": "Los pequeños sumados dejan 90 mil por mes en pasajes"
+  },
+  "pays_in": {
+   "v": 0,
+   "unit": "days",
+   "quote": "cero días"
+  }
+ }
+}

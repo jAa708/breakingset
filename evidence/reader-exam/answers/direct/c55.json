@@ -1,0 +1,37 @@
+{
+ "sector": "professional services",
+ "currency": "FJD",
+ "sales": {
+  "v": 115000,
+  "unit": "month",
+  "quote": "115k a month"
+ },
+ "worst_months": [
+  2
+ ],
+ "customers": [
+  {
+   "name": "Agave Hook Association",
+   "amount": {
+    "v": 19000,
+    "unit": "month",
+    "quote": "gives us 19k a month"
+   },
+   "pays_in": {
+    "v": 14,
+    "unit": "days",
+    "quote": "pays within fourteen days"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 3500,
+  "unit": "month",
+  "quote": "My own salary is 3,500 per month"
+ },
+ "cash": {
+  "v": 42500,
+  "unit": "money",
+  "quote": "42,500 in cash available"
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [
+  {
+   "name": "Chair",
+   "payment": {
+    "v": 32000,
+    "unit": "month",
+    "quote": "Chair ke loan ki EMI 32,000 prati mahina hai"
+   },
+   "months_left": {
+    "v": 20,
+    "unit": "months",
+    "quote": "abhi bees mahine baaki hain"
+   }
+  }
+ ],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "health services",
+ "currency": "INR",
+ "rent": {
+  "v": 68000,
+  "unit": "month",
+  "quote": "Kiraya 68 hazaar mahine ka jaata hai"
+ },
+ "sales": {
+  "v": 750000,
+  "unit": "month",
+  "quote": "Patients ke ilaaj se sales saadhe saat lakh mahine ki hai"
+ }
+}

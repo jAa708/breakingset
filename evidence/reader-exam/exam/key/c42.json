@@ -1,0 +1,60 @@
+{
+  "sector": "tourism",
+  "customers": [
+    {
+      "name": "Rastro Cimero",
+      "amount": {
+        "v": 22,
+        "unit": "percent",
+        "quote": "La agencia Rastro Cimero representa el 22%"
+      },
+      "pays_in": {
+        "v": 20,
+        "unit": "days",
+        "quote": "a los veinte días"
+      }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "Pastos Bermejuco",
+      "what": "alimento de los caballos",
+      "amount": {
+        "v": 12000000,
+        "unit": "quarter",
+        "quote": "doce millones por trimestre"
+      },
+      "paid_in": {
+        "v": 30,
+        "unit": "days",
+        "quote": "a 30 días"
+      }
+    }
+  ],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "ARS",
+  "sales": {
+    "v": 180000000,
+    "unit": "year",
+    "quote": "ciento ochenta millones por año"
+  },
+  "small_customers": {
+    "pays_in": {
+      "v": 0,
+      "unit": "days",
+      "quote": "cero días de plazo"
+    }
+  },
+  "best_months": [
+    1,
+    2
+  ],
+  "missing": [
+    "small_customers.amount",
+    "cash",
+    "payroll"
+  ],
+  "traps": []
+}

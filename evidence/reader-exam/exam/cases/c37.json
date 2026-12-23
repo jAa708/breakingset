@@ -1,0 +1,8 @@
+{
+  "id": "c37",
+  "language": "es",
+  "sector": "education",
+  "words": "Me quedó el papel del cierre abajo del teclado, donde también están las tarjetas de los casilleros que nunca devuelven. Te mando lo que dice ese papel. Acá trabajamos 24 en Patio de Tiza Ocre, en Villa Brumal. Damos apoyo escolar y talleres de lectura. El techo hace ruido cuando calienta, sobre todo en la sala baja, y el señor de mantenimiento se empeña en subir con sus zapatos buenos. De lo que se cobra, marzo y agosto son los meses más fuertes. Enero es el más flojo, el resto se parece bastante.\n\nAbrí bien la planilla, que todavía tiene una columna para cosas que no se usan. Todo en UYU. Los papeles y materiales de dibujo los trae Trazoluna, es el único proveedor de esos insumos que tenemos. Si se cae nos tomaría quince días conseguir reemplazo. En la columna de plazo está lo que tardamos nosotros en pagar, nadie nos presta mercadería: las cajas que se ven al lado de la puerta ya son nuestras. Por una parte llegan familias que preguntan de pasada, eso aporta el 35 % de las ventas. Me avisa la docente de la tarde que cambió de salón. Y quedó fuera de la planilla la caja disponible: 210.500. No metí ahí el vale de la excursión, eso es de los alumnos.",
+  "table_csv": "Concepto,Medida,Valor\nIngresos por clases,Mes,418000\nSueldos,Mes,187000\nAlquiler,Mes,41800\nTrazoluna - papel y materiales de dibujo,Trimestre,37420\nPlazo Trazoluna,Días,30\n",
+  "kind": "disordered"
+}

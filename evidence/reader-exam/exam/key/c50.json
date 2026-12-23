@@ -1,0 +1,62 @@
+{
+  "customers": [
+    {
+      "name": "Dockle Seed Rooms",
+      "amount": {
+        "v": 920000,
+        "unit": "year",
+        "quote": "920000"
+      },
+      "pays_in": {
+        "v": 60,
+        "unit": "days",
+        "quote": "sixty days"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "DKK",
+  "sales": {
+    "v": 3800000,
+    "unit": "year",
+    "quote": "3800000"
+  },
+  "small_customers": {
+    "amount": {
+      "v": 380000,
+      "unit": "year",
+      "quote": "380000"
+    },
+    "pays_in": {
+      "v": 0,
+      "unit": "days",
+      "quote": "zero days"
+    }
+  },
+  "payroll": {
+    "v": 240000,
+    "unit": "quarter",
+    "quote": "240,000 per quarter"
+  },
+  "premises_share": {
+    "v": 40,
+    "unit": "percent",
+    "quote": "forty per cent"
+  },
+  "systems_share": {
+    "v": 5,
+    "unit": "percent",
+    "quote": "five per cent"
+  },
+  "owner": {
+    "v": 15000,
+    "unit": "month",
+    "quote": "15,000 a month"
+  },
+  "sector": "farming",
+  "missing": [],
+  "traps": []
+}

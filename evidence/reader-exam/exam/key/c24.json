@@ -1,0 +1,81 @@
+{
+  "sector": "construction",
+  "customers": [
+    {
+      "name": "Ferncourt Nursery Estate",
+      "amount": {
+        "v": 860000,
+        "unit": "quarter",
+        "quote": "860k a quarter"
+      },
+      "pays_in": {
+        "v": 60,
+        "unit": "days",
+        "quote": "pays in sixty days"
+      }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "Seki Talus Copper",
+      "what": "copper clamps",
+      "amount": {
+        "v": 365000,
+        "unit": "month",
+        "quote": "365,000 a month"
+      },
+      "paid_in": {
+        "v": 14,
+        "unit": "days",
+        "quote": "pay them in 14 days"
+      },
+      "only_source": true,
+      "replace_in": {
+        "v": 42,
+        "unit": "days",
+        "quote": "42 days, to get the clamp supply replaced"
+      }
+    }
+  ],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "KES",
+  "sales": {
+    "v": 27000000,
+    "unit": "year",
+    "quote": "27 million a year in revenue"
+  },
+  "best_months": [
+    8,
+    9
+  ],
+  "worst_months": [
+    4,
+    5
+  ],
+  "premises_share": {
+    "v": 0,
+    "unit": "percent",
+    "quote": "zero percent"
+  },
+  "small_customers": {
+    "amount": {
+      "v": 55,
+      "unit": "percent",
+      "quote": "55 percent of sales"
+    },
+    "pays_in": {
+      "v": 10,
+      "unit": "days",
+      "quote": "pay within ten days on average"
+    }
+  },
+  "owner": {
+    "v": 80000,
+    "unit": "month",
+    "quote": "80k a month for myself"
+  },
+  "missing": [],
+  "traps": []
+}

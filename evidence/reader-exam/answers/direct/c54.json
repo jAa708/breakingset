@@ -1,0 +1,93 @@
+{
+ "sector": "professional services",
+ "currency": "EUR",
+ "sales": {
+  "v": 1800000,
+  "unit": "year",
+  "quote": "1,8 Millionen im Jahr"
+ },
+ "best_months": [
+  3
+ ],
+ "worst_months": [
+  7,
+  8
+ ],
+ "customers": [
+  {
+   "name": "Prüfverbund Fennklang",
+   "amount": {
+    "v": 120000,
+    "unit": "quarter",
+    "quote": "hundertzwanzigtausend je Quartal"
+   },
+   "pays_in": {
+    "v": 7,
+    "unit": "weeks",
+    "quote": "bezahlt wird nach sieben Wochen"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 84000,
+  "unit": "month",
+  "quote": "Gehälter kosten 84.000 monatlich"
+ },
+ "owner": {
+  "v": 5000,
+  "unit": "month",
+  "quote": "Ich entnehme 5.000 pro Monat"
+ },
+ "loans": [
+  {
+   "name": "Messwagen",
+   "payment": {
+    "v": 2400,
+    "unit": "month",
+    "quote": "2.400 im Monat"
+   },
+   "months_left": {
+    "v": 19,
+    "unit": "months",
+    "quote": "neunzehn Monate"
+   },
+   "balance": {
+    "v": 43200,
+    "unit": "money",
+    "quote": "offene Saldo steht bei 43.200"
+   }
+  }
+ ],
+ "line": {
+  "limit": {
+   "v": 70000,
+   "unit": "money",
+   "quote": "Kreditlinie liegt bei siebzigtausend"
+  },
+  "drawn": {
+   "v": 12000,
+   "unit": "money",
+   "quote": "davon sind 12.000 gezogen"
+  },
+  "rate": {
+   "v": 6.2,
+   "unit": "percent",
+   "quote": "Jahreszins der Linie beträgt 6,2 Prozent"
+  }
+ },
+ "premises_share": {
+  "v": 30,
+  "unit": "percent",
+  "quote": "Wenn das Gebäude mal zu ist, fallen dreißig Prozent vom Umsatz weg"
+ },
+ "channels": [
+  {
+   "name": "On-site (Auftraggeber)",
+   "share": {
+    "v": 70,
+    "unit": "percent",
+    "quote": "viele Messungen machen wir ohnehin bei den Auftraggebern vor Ort"
+   }
+  }
+ ]
+}

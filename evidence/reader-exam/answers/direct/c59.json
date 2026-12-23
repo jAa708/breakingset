@@ -1,0 +1,34 @@
+{
+ "sector": "repairs",
+ "currency": "CLP",
+ "sales": {
+  "v": 29000000,
+  "unit": "month",
+  "quote": "29000000,CLP por mes"
+ },
+ "customers": [
+  {
+   "name": "Quisco Remanso",
+   "amount": {
+    "v": 3400000,
+    "unit": "month",
+    "quote": "3400000,CLP por mes"
+   },
+   "pays_in": {
+    "v": 48,
+    "unit": "days",
+    "quote": "48,días"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 9100000,
+  "unit": "month",
+  "quote": "9100000,CLP por mes"
+ },
+ "cash": {
+  "v": 7000000,
+  "unit": "money",
+  "quote": "siete millones disponibles al cierre de ayer"
+ }
+}

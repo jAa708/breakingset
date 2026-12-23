@@ -1,0 +1,54 @@
+{
+  "sector": "food",
+  "customers": [
+    {
+      "name": "बड़सीढ़ी छात्रावास",
+      "amount": {
+        "v": 550000,
+        "unit": "month",
+        "quote": "महीने के साढ़े पाँच लाख"
+      },
+      "pays_in": {
+        "v": 45,
+        "unit": "days",
+        "quote": "पैंतालीस दिन"
+      }
+    },
+    {
+      "name": "काँचपंख कैंटीन",
+      "amount": {
+        "v": 400000,
+        "unit": "month",
+        "quote": "महीने के चार लाख"
+      },
+      "pays_in": {
+        "v": 10,
+        "unit": "days",
+        "quote": "दस दिन"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "INR",
+  "sales": {
+    "v": 800000,
+    "unit": "month",
+    "quote": "हर महीने आठ लाख INR"
+  },
+  "missing": [],
+  "traps": [
+    {
+      "field": "customer_total",
+      "expected": "ask",
+      "evidence": [
+        "हर महीने आठ लाख INR",
+        "महीने के साढ़े पाँच लाख",
+        "महीने के चार लाख"
+      ],
+      "anchors": []
+    }
+  ]
+}

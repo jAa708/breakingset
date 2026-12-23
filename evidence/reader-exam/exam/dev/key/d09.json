@@ -1,0 +1,50 @@
+{
+  "sector": "tourism",
+  "customers": [],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "INR",
+  "sales": {
+    "v": 1000000,
+    "unit": "month",
+    "quote": "दस लाख महीना"
+  },
+  "rent": {
+    "v": 125000,
+    "unit": "month",
+    "quote": "सवा लाख हर महीने"
+  },
+  "cash": {
+    "v": 250000,
+    "unit": "money",
+    "quote": "ढाई लाख पड़े हैं"
+  },
+  "worst_months": [
+    7
+  ],
+  "payroll": {
+    "v": 280000,
+    "unit": "month",
+    "quote": "2,80,000"
+  },
+  "missing": [
+    "customers",
+    "suppliers"
+  ],
+  "traps": [
+    {
+      "field": "rent",
+      "expected": {
+        "v": 125000,
+        "unit": "month",
+        "quote": "सवा लाख हर महीने"
+      },
+      "evidence": [
+        "90,000",
+        "सवा लाख हर महीने"
+      ]
+    }
+  ]
+}

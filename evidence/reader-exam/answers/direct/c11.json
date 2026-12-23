@@ -1,0 +1,53 @@
+{
+ "sector": "software",
+ "currency": "AUD",
+ "sales": {
+  "v": 1.24,
+  "unit": "money",
+  "quote": "1.24 million per quarter"
+ },
+ "customers": [
+  {
+   "name": "Foammere Wallworks",
+   "amount": {
+    "v": 28000,
+    "unit": "month",
+    "quote": "twenty-eight thousand a month"
+   },
+   "pays_in": {
+    "v": 2,
+    "unit": "months",
+    "quote": "they pay us in two months"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Foammere Wallworks",
+   "what": "mats",
+   "amount": {
+    "v": 28000,
+    "unit": "month",
+    "quote": "spend a bit more than that on new mats"
+   }
+  }
+ ],
+ "key_person": {
+  "role": "release lead",
+  "share": {
+   "v": 30,
+   "unit": "percent",
+   "quote": "Thirty per cent of sales stop without her"
+  },
+  "replace_in": {
+   "v": 3,
+   "unit": "months",
+   "quote": "it would take three months to replace her"
+  }
+ },
+ "systems_share": {
+  "v": 95,
+  "unit": "percent",
+  "quote": "A full outage of our computer systems stops ninety-five per cent of sales"
+ }
+}

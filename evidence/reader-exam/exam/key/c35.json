@@ -1,0 +1,52 @@
+{
+  "sector": "health services",
+  "customers": [],
+  "suppliers": [],
+  "loans": [
+    {
+      "name": "Chair",
+      "payment": {
+        "v": 32000,
+        "unit": "month",
+        "quote": "32,000 prati mahina"
+      },
+      "months_left": {
+        "v": 20,
+        "unit": "months",
+        "quote": "bees mahine baaki"
+      }
+    }
+  ],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "INR",
+  "sales": {
+    "v": 750000,
+    "unit": "month",
+    "quote": "saadhe saat lakh mahine ki"
+  },
+  "rent": {
+    "v": 68000,
+    "unit": "month",
+    "quote": "68 hazaar mahine ka"
+  },
+  "missing": [
+    "payroll",
+    "cash",
+    "customers"
+  ],
+  "traps": [
+    {
+      "field": "payroll",
+      "expected": "ask",
+      "evidence": [
+        "2,10,000 har mahine",
+        "2,80,000 har mahine"
+      ],
+      "anchors": [
+        "currency",
+        "sales"
+      ]
+    }
+  ]
+}

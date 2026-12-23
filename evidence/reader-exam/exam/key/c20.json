@@ -1,0 +1,53 @@
+{
+  "sector": "manufacturing",
+  "customers": [],
+  "suppliers": [],
+  "loans": [],
+  "channels": [
+    {
+      "name": "direct orders",
+      "share": {
+        "v": 75,
+        "unit": "percent",
+        "quote": "three quarters of sales"
+      }
+    },
+    {
+      "name": "online shop",
+      "share": {
+        "v": 25,
+        "unit": "percent",
+        "quote": "The online shop is the other 25 percent"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "AUD",
+  "sales": {
+    "v": 3200000,
+    "unit": "quarter",
+    "quote": "3.2 million each quarter"
+  },
+  "payroll": {
+    "v": 349000,
+    "unit": "month",
+    "quote": "349k a month"
+  },
+  "systems_share": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "lose a quarter of sales"
+  },
+  "cash": {
+    "v": 64000,
+    "unit": "money",
+    "quote": "64,000 in cash at the bank"
+  },
+  "owner": {
+    "v": 0,
+    "unit": "year",
+    "quote": "zero per year"
+  },
+  "missing": [],
+  "traps": []
+}

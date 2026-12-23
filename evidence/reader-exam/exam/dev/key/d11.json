@@ -1,0 +1,45 @@
+{
+  "customers": [
+    {
+      "name": "Keevar Sabha",
+      "amount": {
+        "v": 30,
+        "unit": "percent",
+        "quote": "tees percent"
+      },
+      "pays_in": {
+        "v": 40,
+        "unit": "days",
+        "quote": "chaalis din"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "INR",
+  "sales": {
+    "v": 700000,
+    "unit": "month",
+    "quote": "saat lakh"
+  },
+  "payroll": {
+    "v": 240000,
+    "unit": "month",
+    "quote": "2.4 lakh har mahine"
+  },
+  "key_person": {
+    "role": "mixing engineer",
+    "replace_in": {
+      "v": 4,
+      "unit": "months",
+      "quote": "chaar mahine"
+    }
+  },
+  "sector": "professional services",
+  "missing": [
+    "rent"
+  ],
+  "traps": []
+}

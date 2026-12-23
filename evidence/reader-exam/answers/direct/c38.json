@@ -1,0 +1,47 @@
+{
+ "sector": "education",
+ "currency": "BRL",
+ "sales": {
+  "v": 78000,
+  "unit": "month",
+  "quote": "Faturamento de todos os cursos,Mensal,\"78.000,00\""
+ },
+ "customers": [
+  {
+   "name": "Tervalume",
+   "amount": {
+    "v": 45000,
+    "unit": "month",
+    "quote": "Tervalume,Mensal,\"45.000,00\""
+   },
+   "pays_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "Tervalume paga em trinta dias"
+   }
+  },
+  {
+   "name": "Vitracê",
+   "amount": {
+    "v": 39500,
+    "unit": "month",
+    "quote": "Vitracê,Mensal,\"39.500,00\""
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "Vitracê em quarenta e cinco dias"
+   }
+  }
+ ],
+ "rent": {
+  "v": 8200,
+  "unit": "month",
+  "quote": "Aluguel,Mensal,\"8.200,00\""
+ },
+ "cash": {
+  "v": 62000,
+  "unit": "money",
+  "quote": "Guardo 62 mil no caixa da escola"
+ }
+}

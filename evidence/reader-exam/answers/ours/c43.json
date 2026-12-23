@@ -1,0 +1,36 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [
+  {
+   "name": "Anrufe von Gästen",
+   "share": {
+    "v": 15,
+    "unit": "percent",
+    "quote": "Über Anrufe von Gästen kommen fünfzehn Prozent des Umsatzes herein"
+   }
+  }
+ ],
+ "existing_protections": [],
+ "sector": "tourism",
+ "currency": "NOK",
+ "best_months": [
+  8
+ ],
+ "payroll": {
+  "v": 318500,
+  "unit": "month",
+  "quote": "318500"
+ },
+ "rent": {
+  "v": 72000,
+  "unit": "month",
+  "quote": "72000"
+ },
+ "sales": {
+  "v": 9140000,
+  "unit": "year",
+  "quote": "9140000"
+ }
+}

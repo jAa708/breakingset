@@ -1,0 +1,8 @@
+{
+  "id": "c02",
+  "language": "es",
+  "sector": "food",
+  "words": "En Miga de Zarcillo hacemos obleas para cafeterías. Somos once y, desde el patio, se ve toda la loma de Calabruma. Te paso la hoja de egresos que hice antes de que cerraran la calle. La columna de ventas la tenía mi primo en su teléfono y el teléfono acabó en el lavadero. El total no te lo sé decir de memoria. Sí sé que a la gente de Vitrina Tambor le facturamos cuatro millones al mes; esos pagan a los quince días porque pasan por aquí a recoger el sobre. En diciembre y enero nos va mejor. Dejé en la hojita hasta lo del taburete, por si luego me preguntan por qué cojea.",
+  "table_csv": "Apunte,Valor,Frecuencia,Moneda\nNómina,18.650.000,mensual,COP\nArriendo del local,2.300.000,mensual,COP\nAltura del taburete,73 cm,medición única,",
+  "kind": "missing"
+}

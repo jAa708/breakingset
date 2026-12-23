@@ -1,0 +1,45 @@
+{
+  "customers": [
+    {
+      "name": "Agave Hook Association",
+      "amount": {
+        "v": 19000,
+        "unit": "month",
+        "quote": "19k a month"
+      },
+      "pays_in": {
+        "v": 14,
+        "unit": "days",
+        "quote": "fourteen days"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "FJD",
+  "sales": {
+    "v": 115000,
+    "unit": "month",
+    "quote": "115k a month"
+  },
+  "cash": {
+    "v": 42500,
+    "unit": "money",
+    "quote": "42,500"
+  },
+  "owner": {
+    "v": 3500,
+    "unit": "month",
+    "quote": "3,500 per month"
+  },
+  "worst_months": [
+    2
+  ],
+  "sector": "professional services",
+  "missing": [
+    "payroll"
+  ],
+  "traps": []
+}

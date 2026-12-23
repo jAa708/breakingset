@@ -1,0 +1,44 @@
+{
+ "sector": "manufacturing",
+ "currency": "ZAR",
+ "sales": {
+  "v": 690,
+  "unit": "month",
+  "quote": "690k per month"
+ },
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Haskel Reed Metals",
+   "what": "aluminium strip",
+   "amount": {
+    "v": 275,
+    "unit": "quarter",
+    "quote": "275k a quarter"
+   },
+   "paid_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "due in 30 days"
+   },
+   "only_source": true,
+   "replace_in": {
+    "v": 3,
+    "unit": "months",
+    "quote": "three months to replace"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 420,
+  "unit": "month",
+  "quote": "420k per month for payroll now"
+ },
+ "rent": {
+  "v": 31,
+  "unit": "month",
+  "quote": "31k per month"
+ },
+ "loans": [],
+ "existing_protections": []
+}

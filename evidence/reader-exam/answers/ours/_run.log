@@ -1,0 +1,60 @@
+{"id":"c01","ms":37006,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["48k"],"orders":[]}
+{"id":"c02","ms":31216,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["73"],"orders":[]}
+{"id":"c03","ms":19988,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c04","ms":34704,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["37"],"orders":[]}
+{"id":"c05","ms":18494,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c06","ms":31506,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["6"],"orders":[]}
+{"id":"c07","ms":37521,"calls":2,"by":"local","refused":[{"path":"rent","reason":"no-quote","said":{"conflict":true,"quotes":["el alquiler de los dos locales juntos son 38 mil al mes","el alquiler total de los dos locales es 52 mil al mes"]}}],"conflicts":[{"field":"rent","quotes":["En cambio en la carta de la administradora dice que el alquiler total de los dos locales es 52 mil al mes","donde dice que el alquiler de los dos locales juntos son 38 mil al mes","En cambio en la carta de la administradora dice que el alquiler total de los dos locales es 52 mil al mes"],"values":[2,38000,52000]}],"mentioned":[],"unused":["sesenta y cuatro mil"],"orders":[]}
+{"id":"c08","ms":41251,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["11"],"orders":[]}
+{"id":"c09","ms":16530,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c10","ms":17395,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c11","ms":15922,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c12","ms":34639,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["Half"],"orders":[]}
+{"id":"c13","ms":43734,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["mitad","5"],"orders":[]}
+{"id":"c14","ms":34739,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["15 900"],"orders":[]}
+{"id":"c15","ms":16567,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c16","ms":39138,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["460k","460k"],"orders":[]}
+{"id":"c17","ms":14689,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c18","ms":32133,"calls":2,"by":"local","refused":[{"path":"small_customers.pays_in","reason":"no-number-in-quote","quote":"on s'en sort en encaissant de suite","said":{"v":0,"unit":"days","quote":"on s'en sort en encaissant de suite"}}],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c19","ms":37694,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["42 Tage"],"orders":[]}
+{"id":"c20","ms":16250,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c21","ms":14993,"calls":1,"by":"local","refused":[],"conflicts":[{"field":"payroll","quotes":["Una da 138 mil por quincena y la otra 161 mil por quincena","Una da 138 mil por quincena y la otra 161 mil por quincena"],"values":[138000,161000]}],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c22","ms":19500,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c23","ms":32946,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[{"kind":"customer","name":"Eibenwinkel Gips","lacks":"amount"}],"unused":[],"orders":[]}
+{"id":"c24","ms":29095,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["six weeks"],"orders":[]}
+{"id":"c25","ms":3368,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c26","ms":5410,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c27","ms":24704,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c28","ms":33311,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["un quart"],"orders":[]}
+{"id":"c29","ms":20356,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c30","ms":18523,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c31","ms":34019,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["16,400"],"orders":[]}
+{"id":"c32","ms":2861,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c33","ms":6136,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c34","ms":4228,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c35","ms":5397,"calls":2,"by":"local","refused":[{"path":"payroll","reason":"no-quote","said":{"conflict":true,"quotes":["2,10,000 har mahine likha hai","2,80,000 har mahine"]}}],"conflicts":[{"field":"payroll","quotes":["Pichhle payroll sheet mein 2,10,000 har mahine likha hai","aaj wali payroll sheet mein 2,80,000 har mahine"],"values":[210000,280000]}],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c36","ms":3371,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c37","ms":10965,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c38","ms":5942,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c39","ms":5037,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["vingt-huit jours"],"orders":[]}
+{"id":"c40","ms":6130,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c41","ms":6862,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["860,000","forty-two days","ninety thousand"],"orders":[]}
+{"id":"c42","ms":3239,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c43","ms":2348,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c44","ms":10337,"calls":2,"by":"local","refused":[{"path":"customers.0.amount","reason":"number-differs","quote":"teen mahine mein 6 lakh ki sales unke naam","said":{"v":200000,"unit":"month","quote":"teen mahine mein 6 lakh ki sales unke naam"}}],"conflicts":[],"mentioned":[{"kind":"customer","name":"Naksh Pankh","lacks":"amount"}],"unused":["teen mahine","6 lakh","paintaalis din"],"orders":[]}
+{"id":"c45","ms":3074,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c46","ms":5049,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["900"],"orders":[]}
+{"id":"c47","ms":2538,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c48","ms":2471,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c49","ms":6604,"calls":2,"by":"local","refused":[{"path":"suppliers.0","reason":"name-not-found","said":{"name":"Ralgir Supply","what":"jaali","amount":{"v":80000,"unit":"month","quote":"unko 80 hazaar har mahine dete hain"},"only_source":{"is":true,"quote":"Ye jaali sirf unke paas milti hai"},"replace_in":{"v":3,"unit":"months","quote":"doosri jaali set karne mein teen mahine lagenge"}}}],"conflicts":[],"mentioned":[],"unused":["80 hazaar","teen mahine"],"orders":[]}
+{"id":"c50","ms":6797,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["half"],"orders":[]}
+{"id":"c51","ms":2872,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c52","ms":5236,"calls":2,"by":"local","refused":[],"conflicts":[{"field":"sales","quotes":["mon carnet dit 72 000 par mois et le récapitulatif joint affiche autre chose pour ce même mois type","68000"],"values":[72000,68000]}],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c53","ms":6132,"calls":2,"by":"local","refused":[{"path":"systems_share","reason":"wrong-kind","quote":"Dos quintas partes de lo que vendemos deja de salir si se caen los ordenadores","said":{"v":40,"unit":"percent","quote":"Dos quintas partes de lo que vendemos deja de salir si se caen los ordenadores"}}],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c54","ms":4879,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c55","ms":2391,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c56","ms":4567,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["teen lakh"],"orders":[]}
+{"id":"c57","ms":3427,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c58","ms":8095,"calls":2,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":["144 mil"],"orders":[]}
+{"id":"c59","ms":4715,"calls":1,"by":"local","refused":[],"conflicts":[],"mentioned":[],"unused":[],"orders":[]}
+{"id":"c60","ms":5073,"calls":2,"by":"local","refused":[{"path":"customers.0.amount","reason":"no-number-in-quote","quote":"For a fourth of that you can thank Harrowkeel Charter","said":{"v":25,"unit":"percent","quote":"For a fourth of that you can thank Harrowkeel Charter"}}],"conflicts":[],"mentioned":[{"kind":"customer","name":"Harrowkeel Charter","lacks":"amount"}],"unused":["thirty days"],"orders":[]}

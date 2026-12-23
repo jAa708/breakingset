@@ -1,0 +1,8 @@
+{
+  "id": "c26",
+  "language": "en",
+  "sector": "transport",
+  "words": "Gullspoke Haulage is the parcel truck business on the east dyke at Larch Eddy. There are seventeen of us now. The export below is in CAD and I filtered it down to last year's numbers. Those customer rows are monthly averages over the same year as total sales, both customers distinct. Our invoices carry a route code patterned on the old bus map, so you can see why my sister keeps thinking they refer to districts. No, it really is what each customer paid us in transport revenue. I copied the totals before tea and I can't make them square. We run wages of 57k per month. What's freely available at the bank is 48k. The rubber mat by the garage door is there so the dispatcher can hear the bell.",
+  "table_csv": "Account,Revenue,Collection\nAll customers,1.0 million per year,\nBrindlewharf Cold Rooms,59k per month,net 30 days\nRilltassel Paper,36k per month,net 45 days\n",
+  "kind": "contradiction"
+}

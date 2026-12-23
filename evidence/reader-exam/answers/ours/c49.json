@@ -1,0 +1,44 @@
+{
+ "customers": [
+  {
+   "name": "Ujal Pankh Nursery",
+   "amount": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "uska hissa bikri ka चौथाई hai"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "Unke payment ka rule पैंतालीस दिन hai"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "farming",
+ "currency": "INR",
+ "best_months": [
+  4
+ ],
+ "worst_months": [
+  8
+ ],
+ "payroll": {
+  "v": 650000,
+  "unit": "month",
+  "quote": "Har mahine salaries 6.5 lakh padti hain"
+ },
+ "cash": {
+  "v": 1200000,
+  "unit": "money",
+  "quote": "aaj khate aur peti mein mila ke 12 lakh hain"
+ },
+ "sales": {
+  "v": 24000000,
+  "unit": "year",
+  "quote": "Pichhle saal ki total bikri 2.4 crore"
+ }
+}

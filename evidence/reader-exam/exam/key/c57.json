@@ -1,0 +1,57 @@
+{
+  "customers": [
+    {
+      "name": "Slatebird Rentals",
+      "amount": {
+        "v": 6300,
+        "unit": "month",
+        "quote": "6300"
+      },
+      "pays_in": {
+        "v": 21,
+        "unit": "days",
+        "quote": "21 days"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [
+    {
+      "name": "phone",
+      "share": {
+        "v": 60,
+        "unit": "percent",
+        "quote": "three fifths"
+      }
+    },
+    {
+      "name": "counter",
+      "share": {
+        "v": 40,
+        "unit": "percent",
+        "quote": "two fifths"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "CAD",
+  "sales": {
+    "v": 36000,
+    "unit": "month",
+    "quote": "36000"
+  },
+  "payroll": {
+    "v": 12000,
+    "unit": "month",
+    "quote": "12000"
+  },
+  "rent": {
+    "v": 2700,
+    "unit": "month",
+    "quote": "2700"
+  },
+  "sector": "repairs",
+  "missing": [],
+  "traps": []
+}

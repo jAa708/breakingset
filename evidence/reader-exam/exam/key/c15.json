@@ -1,0 +1,50 @@
+{
+  "sector": "software",
+  "customers": [],
+  "suppliers": [],
+  "loans": [
+    {
+      "name": "Equipment",
+      "payment": {
+        "v": 1200,
+        "unit": "month",
+        "quote": "twelve hundred a month"
+      },
+      "months_left": {
+        "v": 9,
+        "unit": "months",
+        "quote": "nine months left"
+      }
+    }
+  ],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "SGD",
+  "sales": {
+    "v": 500000,
+    "unit": "year",
+    "quote": "half a million a year"
+  },
+  "worst_months": [
+    5
+  ],
+  "rent": {
+    "v": 3600,
+    "unit": "month",
+    "quote": "thirty-six hundred a month"
+  },
+  "small_customers": {
+    "amount": {
+      "v": 30,
+      "unit": "percent",
+      "quote": "thirty per cent of total sales"
+    },
+    "pays_in": {
+      "v": 7,
+      "unit": "days",
+      "quote": "within seven days"
+    }
+  },
+  "missing": [],
+  "traps": []
+}

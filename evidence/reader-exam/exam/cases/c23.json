@@ -1,0 +1,8 @@
+{
+  "id": "c23",
+  "language": "de",
+  "sector": "construction",
+  "words": "Hier ist die Monatsübersicht von Ziegelbogen Riemsteg, wir sitzen in Dornbrückenweide. Seit der alten Halle ist auf unserer Baustellentafel übrigens ein Foto mit einem falschen Dachdeckerhelm. Wir machen Innenausbau und Trockenbau, acht Leute einschließlich Bauleiter. Die Übersicht ist in EUR. Eibenwinkel Gips liefert die Platten. Der Chef fährt morgens selber, und bei Schnee legt er einen Beutel Sand hinter den Sitz. Das Zahlungsziel steht in der letzten Spalte. Der Kontostand ist frei verfügbar und war am Montag früh abgelesen. Schwach sind bei uns Dezember und Januar, weil die Bauherren vor den Feiertagen keine Baustelle im Haus wollen. Im Juni läuft es am besten. Dass die Materialpreise rot geschrieben sind, hat mit dem Buchungsprogramm zu tun.",
+  "table_csv": "Posten,Betrag,Zahlungsziel\nUmsatz,74.000 pro Monat,\nMiete,1.900 pro Monat,\nFreies Bankguthaben,27.300 EUR,\nEibenwinkel Gips,8.400 pro Monat,30 Tage\n",
+  "kind": "plain"
+}

@@ -1,0 +1,50 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Saafgir Dhulai",
+   "amount": {
+    "v": 56000,
+    "unit": "month",
+    "quote": "Usko mahine ke 56 hazaar jaate hain aur 15 din mein chuka dete hain"
+   },
+   "paid_in": {
+    "v": 15,
+    "unit": "days",
+    "quote": "Usko mahine ke 56 hazaar jaate hain aur 15 din mein chuka dete hain"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "tourism",
+ "currency": "INR",
+ "best_months": [
+  10,
+  11
+ ],
+ "worst_months": [
+  6
+ ],
+ "systems_share": {
+  "v": 25,
+  "unit": "percent",
+  "quote": "Computer bandh ho jaye toh ek chauthai revenue ruk jata hai"
+ },
+ "payroll": {
+  "v": 340000,
+  "unit": "month",
+  "quote": "Staff ki salary har mahine 3,40,000 hai"
+ },
+ "owner": {
+  "v": 65000,
+  "unit": "month",
+  "quote": "khud main mahine ke 65,000 khinchwata hoon"
+ },
+ "sales": {
+  "v": 12000000,
+  "unit": "year",
+  "quote": "Kamron aur guided walks ki kul sales saal ki ek crore bees lakh hain"
+ }
+}

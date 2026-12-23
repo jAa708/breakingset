@@ -1,0 +1,48 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [
+  {
+   "name": "Equipment",
+   "payment": {
+    "v": 1200,
+    "unit": "month",
+    "quote": "The Equipment loan payment is twelve hundred a month and it has nine months left"
+   },
+   "months_left": {
+    "v": 9,
+    "unit": "months",
+    "quote": "The Equipment loan payment is twelve hundred a month and it has nine months left"
+   }
+  }
+ ],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "software",
+ "currency": "SGD",
+ "worst_months": [
+  5
+ ],
+ "rent": {
+  "v": 3600,
+  "unit": "month",
+  "quote": "Office rent is thirty-six hundred a month"
+ },
+ "sales": {
+  "v": 500000,
+  "unit": "year",
+  "quote": "We do half a million a year in SGD"
+ },
+ "small_customers": {
+  "amount": {
+   "v": 30,
+   "unit": "percent",
+   "quote": "Small customers together bring in thirty per cent of total sales and pay within seven days"
+  },
+  "pays_in": {
+   "v": 7,
+   "unit": "days",
+   "quote": "Small customers together bring in thirty per cent of total sales and pay within seven days"
+  }
+ }
+}

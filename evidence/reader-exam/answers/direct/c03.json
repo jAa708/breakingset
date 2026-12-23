@@ -1,0 +1,52 @@
+{
+ "sector": "food",
+ "currency": "BRL",
+ "sales": {
+  "v": 12000,
+  "unit": "month",
+  "quote": "A gente vende doze mil por mês"
+ },
+ "best_months": [
+  6
+ ],
+ "worst_months": [
+  2
+ ],
+ "customers": [
+  {
+   "name": "Mercearia Gomo Torto",
+   "amount": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "fica com um quarto das vendas"
+   },
+   "pays_in": {
+    "v": 10,
+    "unit": "days",
+    "quote": "paga em dez dias"
+   }
+  }
+ ],
+ "small_customers": {
+  "amount": {
+   "v": 75,
+   "unit": "percent",
+   "quote": "O resto é uma linha feita sob encomenda"
+  }
+ },
+ "rent": {
+  "v": 1100,
+  "unit": "month",
+  "quote": "mil e cem por mês de aluguel"
+ },
+ "premises_share": {
+  "v": 80,
+  "unit": "percent",
+  "quote": "sem ela para oitenta por cento da venda"
+ },
+ "cash": {
+  "v": 3000,
+  "unit": "money",
+  "quote": "Temos três mil no caixa agora"
+ }
+}

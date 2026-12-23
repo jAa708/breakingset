@@ -1,0 +1,73 @@
+{
+  "sector": "food",
+  "customers": [
+    {
+      "name": "Oriole Mat Trays",
+      "amount": {
+        "v": 16,
+        "unit": "percent",
+        "quote": "16% of total sales"
+      },
+      "pays_in": {
+        "v": 21,
+        "unit": "days",
+        "quote": "three weeks"
+      }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "Akaro Sieve",
+      "what": "dal flour",
+      "amount": {
+        "v": 22800,
+        "unit": "month",
+        "quote": "22800"
+      },
+      "paid_in": {
+        "v": 12,
+        "unit": "days",
+        "quote": "twelve days"
+      },
+      "only_source": false
+    }
+  ],
+  "loans": [],
+  "channels": [
+    {
+      "name": "walk-up stalls",
+      "share": {
+        "v": 40,
+        "unit": "percent",
+        "quote": "Forty percent of all sales"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "GHS",
+  "sales": {
+    "v": 830000,
+    "unit": "month",
+    "quote": "830000"
+  },
+  "payroll": {
+    "v": 198000,
+    "unit": "month",
+    "quote": "198000"
+  },
+  "key_person": {
+    "role": "chief cook",
+    "share": {
+      "v": 20,
+      "unit": "percent",
+      "quote": "twenty percent of our sales"
+    },
+    "replace_in": {
+      "v": 42,
+      "unit": "days",
+      "quote": "six weeks"
+    }
+  },
+  "missing": [],
+  "traps": []
+}

@@ -1,0 +1,8 @@
+{
+  "id": "c16",
+  "language": "en",
+  "sector": "manufacturing",
+  "words": "I'm typing from the cutting room at Rivetwren Works in Little Drail. We bend housings for other people's lamps. Thirty-seven of us, if you count me, and apparently nobody knows where the blue stapler goes. The figures are in ZAR. I put 460k per month for payroll on the sheet by hand in the car. Ignore it. I left the agency crew in there after their job ended. It's 420k per month for payroll now, all in for the regular staff. Sole source of aluminium strip is Haskel Reed Metals, which I reckon would take three months to replace. Their bill runs at 275k a quarter and is due in 30 days. The sales and floor lease boxes were copied straight from the ledger. The red trays in the photo belong to the landlord.",
+  "table_csv": "Ledger heading,Amount,Status\nSales,690k per month,Current\nFloor lease,31k per month,Current\nPayroll,460k per month,Superseded\n",
+  "kind": "contradiction"
+}

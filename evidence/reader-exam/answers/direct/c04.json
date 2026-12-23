@@ -1,0 +1,53 @@
+{
+ "sector": "food",
+ "currency": "XOF",
+ "sales": {
+  "v": 58400000,
+  "unit": "year",
+  "quote": "Ventes nettes,58 400 000,an"
+ },
+ "best_months": [
+  8,
+  9
+ ],
+ "customers": [
+  {
+   "name": "Marmite des Cordes",
+   "amount": {
+    "v": 18,
+    "unit": "percent",
+    "quote": "prend dix-huit pour cent de nos ventes"
+   },
+   "pays_in": {
+    "v": 40,
+    "unit": "days",
+    "quote": "il nous règle en quarante jours"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 1420000,
+  "unit": "month",
+  "quote": "Paie de l'atelier,1 420 000,mois"
+ },
+ "premises_share": {
+  "v": 67,
+  "unit": "percent",
+  "quote": "deux tiers de nos ventes s'arrêtent"
+ },
+ "loans": [
+  {
+   "name": "Séchoir",
+   "payment": {
+    "v": 275000,
+    "unit": "month",
+    "quote": "Échéance du prêt Séchoir,275 000,mois"
+   },
+   "months_left": {
+    "v": 11,
+    "unit": "months",
+    "quote": "Il reste onze mois à payer"
+   }
+  }
+ ]
+}

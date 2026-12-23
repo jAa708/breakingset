@@ -1,0 +1,49 @@
+{
+ "sector": "construction",
+ "currency": "MXN",
+ "sales": {
+  "v": 1700000,
+  "unit": "month",
+  "quote": "1,7 millones de MXN al mes"
+ },
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Roca Sietepuntas",
+   "what": "concreto",
+   "amount": {
+    "v": 210000,
+    "unit": "month",
+    "quote": "210 mil al mes"
+   },
+   "paid_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "le pagamos a treinta días"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 299000,
+  "unit": "month",
+  "quote": "Una da 138 mil por quincena y la otra 161 mil por quincena"
+ },
+ "loans": [],
+ "line": {
+  "limit": {
+   "v": 800000,
+   "unit": "money",
+   "quote": "tope de 800 mil"
+  },
+  "drawn": {
+   "v": 290000,
+   "unit": "money",
+   "quote": "ahorita tengo dispuestos 290 mil"
+  },
+  "rate": {
+   "v": 17,
+   "unit": "percent",
+   "quote": "tasa del 17 % anual"
+  }
+ }
+}

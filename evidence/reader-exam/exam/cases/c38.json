@@ -1,0 +1,8 @@
+{
+  "id": "c38",
+  "language": "pt",
+  "sector": "education",
+  "words": "Sou do Instituto Lua de Jatobim, aqui em Porto Marulé. A gente ensina desenho técnico para turmas que vêm de fábrica. Tem dezessete pessoas trabalhando aqui. A moeda dos nossos livros é BRL. Estou mandando o quadro com o faturamento total dos cursos e com as duas empresas que compram vagas da gente. As duas linhas são de vendas já incluídas no total, no mesmo mês. Não tem despesa reembolsada ou bolsa que fique por fora. Foi a auxiliar que copiou para mim e não consigo conferir os originais até ela voltar. A Tervalume paga em trinta dias e a Vitracê em quarenta e cinco dias. Guardo 62 mil no caixa da escola. Ah, as pranchetas riscadas podem ficar; quem paga por aula não se importa com isso.",
+  "table_csv": "Lançamento,Período,Valor\nFaturamento de todos os cursos,Mensal,\"78.000,00\"\nTervalume,Mensal,\"45.000,00\"\nVitracê,Mensal,\"39.500,00\"\nAluguel,Mensal,\"8.200,00\"\n",
+  "kind": "contradiction"
+}

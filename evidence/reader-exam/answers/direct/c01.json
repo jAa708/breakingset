@@ -1,0 +1,46 @@
+{
+ "sector": "food",
+ "currency": "CAD",
+ "sales": {
+  "v": 42000,
+  "unit": "month",
+  "quote": "Ours is 42k a month"
+ },
+ "customers": [
+  {
+   "name": "Knurlcap Ferry Kiosk",
+   "amount": {
+    "v": 6000,
+    "unit": "month",
+    "quote": "six thousand a month"
+   },
+   "pays_in": {
+    "v": 21,
+    "unit": "days",
+    "quote": "pays at twenty-one days"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Turnstitch Mill",
+   "what": "rye flour",
+   "amount": {
+    "v": 800,
+    "unit": "week",
+    "quote": "800 a week"
+   },
+   "paid_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "settle in thirty days"
+   },
+   "only_source": true
+  }
+ ],
+ "owner": {
+  "v": 3000,
+  "unit": "month",
+  "quote": "three grand a month"
+ }
+}

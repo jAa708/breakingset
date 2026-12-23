@@ -1,0 +1,47 @@
+{
+  "customers": [
+    {
+      "name": "Floraria Jasmurim",
+      "amount": {
+        "v": 20,
+        "unit": "percent",
+        "quote": "vinte por cento"
+      },
+      "pays_in": {
+        "v": 28,
+        "unit": "days",
+        "quote": "vinte e oito dias"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "BRL",
+  "sales": {
+    "v": 800000,
+    "unit": "year",
+    "quote": "oitocentos mil"
+  },
+  "payroll": {
+    "v": 23000,
+    "unit": "month",
+    "quote": "23 mil por mês"
+  },
+  "rent": {
+    "v": 4800,
+    "unit": "month",
+    "quote": "4.800 por mês"
+  },
+  "best_months": [
+    9,
+    10
+  ],
+  "worst_months": [
+    1
+  ],
+  "sector": "farming",
+  "missing": [],
+  "traps": []
+}

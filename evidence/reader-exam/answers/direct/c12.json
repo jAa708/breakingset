@@ -1,0 +1,29 @@
+{
+ "sector": "software",
+ "currency": "KES",
+ "sales": {
+  "v": 9800000,
+  "unit": "month",
+  "quote": "about 9.8 million a month"
+ },
+ "customers": [
+  {
+   "name": "Livelark Growers",
+   "amount": {
+    "v": 20,
+    "unit": "percent",
+    "quote": "one in every five shillings of sales"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "Pay time for Livelark is forty-five days"
+   }
+  }
+ ],
+ "rent": {
+  "v": 800000,
+  "unit": "month",
+  "quote": "eight hundred thousand per month"
+ }
+}

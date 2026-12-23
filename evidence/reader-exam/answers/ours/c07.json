@@ -1,0 +1,19 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "retail",
+ "currency": "MXN",
+ "payroll": {
+  "v": 128000,
+  "unit": "month",
+  "quote": "De nómina salen ciento veintiocho mil al mes"
+ },
+ "sales": {
+  "v": 180000,
+  "unit": "week",
+  "quote": "Las ventas son ciento ochenta mil a la semana"
+ }
+}

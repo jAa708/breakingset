@@ -1,0 +1,42 @@
+{
+ "sector": "tourism",
+ "currency": "AUD",
+ "sales": {
+  "v": 860000,
+  "unit": "year",
+  "quote": "860,000 for the full year"
+ },
+ "customers": [
+  {
+   "name": "Skipper (night endorsement)",
+   "amount": {
+    "v": 40,
+    "unit": "percent",
+    "quote": "covers about 40% of the revenue on his own"
+   }
+  }
+ ],
+ "key_person": {
+  "role": "Skipper with night endorsement",
+  "share": {
+   "v": 40,
+   "unit": "percent",
+   "quote": "covers about 40% of the revenue on his own"
+  },
+  "replace_in": {
+   "v": 42,
+   "unit": "days",
+   "quote": "six weeks, forty-two days if you want the calendar figure"
+  }
+ },
+ "rent": {
+  "v": 1550,
+  "unit": "month",
+  "quote": "1,550 a month"
+ },
+ "cash": {
+  "v": 89200,
+  "unit": "money",
+  "quote": "89,200 exactly"
+ }
+}

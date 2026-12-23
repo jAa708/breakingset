@@ -1,0 +1,29 @@
+{
+ "sector": "retail",
+ "currency": "MXN",
+ "sales": {
+  "v": 180000,
+  "unit": "week",
+  "quote": "ciento ochenta mil a la semana"
+ },
+ "customers": [],
+ "suppliers": [],
+ "payroll": {
+  "v": 128000,
+  "unit": "month",
+  "quote": "ciento veintiocho mil al mes"
+ },
+ "rent": {
+  "v": 38000,
+  "unit": "month",
+  "quote": "el alquiler de los dos locales juntos son 38 mil al mes"
+ },
+ "other_fixed": {
+  "v": 52000,
+  "unit": "month",
+  "quote": "el alquiler total de los dos locales es 52 mil al mes"
+ },
+ "loans": [],
+ "channels": [],
+ "existing_protections": []
+}

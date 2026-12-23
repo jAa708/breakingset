@@ -1,0 +1,71 @@
+{
+  "sector": "tourism",
+  "customers": [
+    {
+      "name": "Naksh Pankh",
+      "amount": {
+        "v": 600000,
+        "unit": "quarter",
+        "quote": "teen mahine mein 6 lakh ki sales"
+      },
+      "pays_in": {
+        "v": 45,
+        "unit": "days",
+        "quote": "paintaalis din baad"
+      }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "Saafgir Dhulai",
+      "what": "bistar dhulvate hain",
+      "amount": {
+        "v": 56000,
+        "unit": "month",
+        "quote": "mahine ke 56 hazaar"
+      },
+      "paid_in": {
+        "v": 15,
+        "unit": "days",
+        "quote": "15 din mein chuka dete hain"
+      }
+    }
+  ],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "INR",
+  "sales": {
+    "v": 12000000,
+    "unit": "year",
+    "quote": "saal ki ek crore bees lakh"
+  },
+  "best_months": [
+    10,
+    11
+  ],
+  "worst_months": [
+    6
+  ],
+  "payroll": {
+    "v": 340000,
+    "unit": "month",
+    "quote": "har mahine 3,40,000"
+  },
+  "owner": {
+    "v": 65000,
+    "unit": "month",
+    "quote": "mahine ke 65,000 khinchwata hoon"
+  },
+  "systems_share": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "ek chauthai revenue ruk jata hai"
+  },
+  "missing": [
+    "cash",
+    "rent",
+    "small_customers.amount"
+  ],
+  "traps": []
+}

@@ -1,0 +1,39 @@
+{
+ "sector": "repairs",
+ "currency": "INR",
+ "sales": {
+  "v": 3600000,
+  "unit": "quarter",
+  "quote": "Har quarter ki bikri chhattis lakh hai"
+ },
+ "customers": [
+  {
+   "name": "Hiraun Service Yard",
+   "amount": {
+    "v": 15,
+    "unit": "percent",
+    "quote": "bikri ka pandrah percent aata hai"
+   },
+   "pays_in": {
+    "v": 20,
+    "unit": "days",
+    "quote": "payment woh bees din mein bhejte hain"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 200000,
+  "unit": "month",
+  "quote": "staff ki tankhah do lakh mahine ki"
+ },
+ "rent": {
+  "v": 42000,
+  "unit": "month",
+  "quote": "Workshop ka kiraya 42 hazaar mahine ka"
+ },
+ "cash": {
+  "v": 440000,
+  "unit": "money",
+  "quote": "aaj cash available saade chaar lakh hai"
+ }
+}

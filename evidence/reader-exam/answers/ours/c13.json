@@ -1,0 +1,71 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Viento de Caja",
+   "what": "servicio de nube",
+   "amount": {
+    "v": 2100000,
+    "unit": "month",
+    "quote": "2100000"
+   },
+   "paid_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "La cuenta se paga a cuarenta y cinco días y conseguir un sustituto nos tomaría dos meses"
+   },
+   "only_source": true,
+   "replace_in": {
+    "v": 2,
+    "unit": "months",
+    "quote": "La cuenta se paga a cuarenta y cinco días y conseguir un sustituto nos tomaría dos meses"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [
+  {
+   "name": "tienda de aplicaciones",
+   "share": {
+    "v": 33.3333333333,
+    "unit": "percent",
+    "quote": "Nosotros cobramos un tercio de las ventas por la tienda de aplicaciones"
+   }
+  }
+ ],
+ "existing_protections": [],
+ "sector": "software",
+ "currency": "CLP",
+ "line": {
+  "limit": {
+   "v": 50000000,
+   "unit": "money",
+   "quote": "50000000"
+  },
+  "drawn": {
+   "v": 11500000,
+   "unit": "money",
+   "quote": "11500000"
+  },
+  "rate": {
+   "v": 13.5,
+   "unit": "percent",
+   "quote": "13,5 %"
+  }
+ },
+ "systems_share": {
+  "v": 90,
+  "unit": "percent",
+  "quote": "Si no funcionan los computadores se cae el noventa por ciento de las ventas"
+ },
+ "cash": {
+  "v": 19200000,
+  "unit": "money",
+  "quote": "19200000"
+ },
+ "sales": {
+  "v": 222000000,
+  "unit": "quarter",
+  "quote": "222000000"
+ }
+}

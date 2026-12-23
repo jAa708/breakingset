@@ -1,0 +1,40 @@
+{
+ "sector": "health services",
+ "currency": "INR",
+ "sales": {
+  "v": 700000,
+  "unit": "month",
+  "quote": "saadhe saat lakh mahine ki"
+ },
+ "customers": [],
+ "suppliers": [],
+ "payroll": {
+  "v": 280000,
+  "unit": "month",
+  "quote": "aaj wali payroll sheet mein 2,80,000 har mahine"
+ },
+ "rent": {
+  "v": 68000,
+  "unit": "month",
+  "quote": "Kiraya 68 hazaar mahine ka jaata hai"
+ },
+ "loans": [
+  {
+   "name": "Chair loan",
+   "payment": {
+    "v": 32000,
+    "unit": "month",
+    "quote": "Chair ke loan ki EMI 32,000 prati mahina hai"
+   },
+   "months_left": {
+    "v": 20,
+    "unit": "months",
+    "quote": "abhi bees mahine baaki hain"
+   }
+  }
+ ],
+ "key_person": {
+  "role": "dentist and shutter closer",
+  "quote": "main hi dentist aur main hi woh aadmi jo raat ko shutter band karta hai"
+ }
+}

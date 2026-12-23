@@ -1,0 +1,38 @@
+{
+  "sector": "software",
+  "customers": [
+    {
+      "name": "Livelark Growers",
+      "amount": {
+        "v": 20,
+        "unit": "percent",
+        "quote": "one in every five shillings of sales"
+      },
+      "pays_in": {
+        "v": 45,
+        "unit": "days",
+        "quote": "forty-five days"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "KES",
+  "sales": {
+    "v": 9800000,
+    "unit": "month",
+    "quote": "9.8 million a month"
+  },
+  "rent": {
+    "v": 800000,
+    "unit": "month",
+    "quote": "eight hundred thousand per month"
+  },
+  "missing": [
+    "payroll",
+    "cash"
+  ],
+  "traps": []
+}

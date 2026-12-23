@@ -1,0 +1,49 @@
+{
+  "sector": "retail",
+  "customers": [
+    {
+      "name": "Tilting Tern Resthomes",
+      "amount": {
+        "v": 9,
+        "unit": "percent",
+        "quote": "9% of all sales"
+      },
+      "pays_in": {
+        "v": 30,
+        "unit": "days",
+        "quote": "thirty days after the invoice"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [
+    {
+      "name": "website",
+      "share": {
+        "v": 20,
+        "unit": "percent",
+        "quote": "A fifth of our sales"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "NZD",
+  "sales": {
+    "v": 18600,
+    "unit": "week",
+    "quote": "18600"
+  },
+  "rent": {
+    "v": 2700,
+    "unit": "month",
+    "quote": "2700"
+  },
+  "cash": {
+    "v": 15900,
+    "unit": "money",
+    "quote": "15900"
+  },
+  "missing": [],
+  "traps": []
+}

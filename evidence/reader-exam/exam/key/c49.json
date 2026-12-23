@@ -1,0 +1,62 @@
+{
+  "customers": [
+    {
+      "name": "Ujal Pankh Nursery",
+      "amount": {
+        "v": 25,
+        "unit": "percent",
+        "quote": "चौथाई"
+      },
+      "pays_in": {
+        "v": 45,
+        "unit": "days",
+        "quote": "पैंतालीस दिन"
+      }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "Raalgir Supply",
+      "what": "jaali",
+      "amount": {
+        "v": 80000,
+        "unit": "month",
+        "quote": "80 hazaar har mahine"
+      },
+      "only_source": true,
+      "replace_in": {
+        "v": 3,
+        "unit": "months",
+        "quote": "teen mahine"
+      }
+    }
+  ],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "INR",
+  "sales": {
+    "v": 24000000,
+    "unit": "year",
+    "quote": "2.4 crore"
+  },
+  "cash": {
+    "v": 1200000,
+    "unit": "money",
+    "quote": "12 lakh"
+  },
+  "payroll": {
+    "v": 650000,
+    "unit": "month",
+    "quote": "6.5 lakh"
+  },
+  "best_months": [
+    4
+  ],
+  "worst_months": [
+    8
+  ],
+  "sector": "farming",
+  "missing": [],
+  "traps": []
+}

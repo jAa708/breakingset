@@ -1,0 +1,38 @@
+{
+ "sector": "farming",
+ "currency": "PEN",
+ "sales": {
+  "v": 480000,
+  "unit": "year",
+  "quote": "cuatrocientos ochenta mil"
+ },
+ "customers": [
+  {
+   "name": "La Cesta de Lirquenal",
+   "amount": {
+    "v": 10000,
+    "unit": "month",
+    "quote": "nos compra diez mil al mes"
+   },
+   "pays_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "liquida a treinta días"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 17000,
+  "unit": "month",
+  "quote": "Los sueldos andan en 17 000 al mes"
+ },
+ "key_person": {
+  "role": "bookkeeping / account access",
+  "quote": "mi cuñada me lleva los libros desde su casa"
+ },
+ "systems_share": {
+  "v": 100,
+  "unit": "percent",
+  "quote": "El acceso de la cuenta lo tiene mi cuñada y la caja chica sale en el mismo cierre"
+ }
+}

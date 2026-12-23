@@ -1,0 +1,46 @@
+{
+  "sector": "education",
+  "customers": [],
+  "suppliers": [],
+  "loans": [
+    {
+      "name": "presse",
+      "payment": {
+        "v": 420,
+        "unit": "month",
+        "quote": "mensualités de 420"
+      },
+      "months_left": {
+        "v": 9,
+        "unit": "months",
+        "quote": "neuf mensualités"
+      }
+    }
+  ],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "CHF",
+  "sales": {
+    "v": 13000,
+    "unit": "month",
+    "quote": "treize mille par mois"
+  },
+  "small_customers": {
+    "pays_in": {
+      "v": 28,
+      "unit": "days",
+      "quote": "vingt-huit jours"
+    }
+  },
+  "rent": {
+    "v": 2100,
+    "unit": "month",
+    "quote": "deux mille cent par mois"
+  },
+  "missing": [
+    "cash",
+    "payroll",
+    "small_customers.amount"
+  ],
+  "traps": []
+}

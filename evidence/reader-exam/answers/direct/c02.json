@@ -1,0 +1,33 @@
+{
+ "sector": "food",
+ "currency": "COP",
+ "customers": [
+  {
+   "name": "Vitrina Tambor",
+   "amount": {
+    "v": 4000000,
+    "unit": "month",
+    "quote": "a la gente de Vitrina Tambor le facturamos cuatro millones al mes"
+   },
+   "pays_in": {
+    "v": 15,
+    "unit": "days",
+    "quote": "pagan a los quince días"
+   }
+  }
+ ],
+ "best_months": [
+  12,
+  1
+ ],
+ "payroll": {
+  "v": 18650000,
+  "unit": "month",
+  "quote": "Nómina,18.650.000,mensual,COP"
+ },
+ "rent": {
+  "v": 2300000,
+  "unit": "month",
+  "quote": "Arriendo del local,2.300.000,mensual,COP"
+ }
+}

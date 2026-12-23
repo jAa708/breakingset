@@ -1,0 +1,56 @@
+{
+  "sector": "education",
+  "customers": [],
+  "suppliers": [],
+  "loans": [],
+  "channels": [
+    {
+      "name": "employer bookings",
+      "share": {
+        "v": 28,
+        "unit": "percent",
+        "quote": "28% of sales"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "QAR",
+  "best_months": [
+    2,
+    10
+  ],
+  "worst_months": [
+    7
+  ],
+  "rent": {
+    "v": 7500,
+    "unit": "month",
+    "quote": "7.5k each month"
+  },
+  "other_fixed": {
+    "v": 2200,
+    "unit": "month",
+    "quote": "overheads that repeat every month are 2,200"
+  },
+  "systems_share": {
+    "v": 30,
+    "unit": "percent",
+    "quote": "three tenths of our revenue"
+  },
+  "premises_share": {
+    "v": 80,
+    "unit": "percent",
+    "quote": "Four fifths of sales stop"
+  },
+  "sales": {
+    "v": 500000,
+    "unit": "year",
+    "quote": "Sales for a year run around half a million"
+  },
+  "missing": [
+    "payroll",
+    "cash",
+    "customers"
+  ],
+  "traps": []
+}

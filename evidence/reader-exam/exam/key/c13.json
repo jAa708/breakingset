@@ -1,0 +1,73 @@
+{
+  "sector": "software",
+  "customers": [],
+  "suppliers": [
+    {
+      "name": "Viento de Caja",
+      "what": "servicio de nube",
+      "amount": {
+        "v": 2100000,
+        "unit": "month",
+        "quote": "2100000"
+      },
+      "paid_in": {
+        "v": 45,
+        "unit": "days",
+        "quote": "cuarenta y cinco días"
+      },
+      "only_source": true,
+      "replace_in": {
+        "v": 2,
+        "unit": "months",
+        "quote": "dos meses"
+      }
+    }
+  ],
+  "loans": [],
+  "channels": [
+    {
+      "name": "tienda de aplicaciones",
+      "share": {
+        "v": 33.333333333333336,
+        "unit": "percent",
+        "quote": "un tercio de las ventas"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "CLP",
+  "sales": {
+    "v": 222000000,
+    "unit": "quarter",
+    "quote": "222000000"
+  },
+  "line": {
+    "limit": {
+      "v": 50000000,
+      "unit": "money",
+      "quote": "50000000"
+    },
+    "drawn": {
+      "v": 11500000,
+      "unit": "money",
+      "quote": "11500000"
+    },
+    "rate": {
+      "v": 13.5,
+      "unit": "percent",
+      "quote": "13,5 %"
+    }
+  },
+  "cash": {
+    "v": 19200000,
+    "unit": "money",
+    "quote": "19200000"
+  },
+  "systems_share": {
+    "v": 90,
+    "unit": "percent",
+    "quote": "noventa por ciento de las ventas"
+  },
+  "missing": [],
+  "traps": []
+}

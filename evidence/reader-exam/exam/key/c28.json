@@ -1,0 +1,47 @@
+{
+  "sector": "transport",
+  "customers": [
+    {
+      "name": "Ruchers Aderfi",
+      "amount": {
+        "v": 37000,
+        "unit": "month",
+        "quote": "37 000 par mois"
+      },
+      "pays_in": {
+        "v": 45,
+        "unit": "days",
+        "quote": "à quarante-cinq jours"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "MAD",
+  "payroll": {
+    "v": 81500,
+    "unit": "month",
+    "quote": "81 500 par mois"
+  },
+  "rent": {
+    "v": 14250,
+    "unit": "month",
+    "quote": "14 250 par mois"
+  },
+  "cash": {
+    "v": 56800,
+    "unit": "money",
+    "quote": "56 800 MAD"
+  },
+  "other_fixed": {
+    "v": 22000,
+    "unit": "quarter",
+    "quote": "22 000 par trimestre en maintenance forfaitaire fixe"
+  },
+  "missing": [
+    "sales"
+  ],
+  "traps": []
+}

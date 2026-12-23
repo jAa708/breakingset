@@ -1,0 +1,46 @@
+{
+  "sector": "retail",
+  "customers": [
+    {
+      "name": "Garça de Zinco",
+      "amount": {
+        "v": 10,
+        "unit": "percent",
+        "quote": "dez por cento das nossas vendas"
+      },
+      "pays_in": {
+        "v": 8,
+        "unit": "days",
+        "quote": "oito dias"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [
+    {
+      "name": "balcão",
+      "share": {
+        "v": 80,
+        "unit": "percent",
+        "quote": "oitenta por cento do total"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "MZN",
+  "sales": {
+    "v": 600000,
+    "unit": "month",
+    "quote": "seiscentos mil por mês"
+  },
+  "rent": {
+    "v": 40000,
+    "unit": "month",
+    "quote": "quarenta mil por mês"
+  },
+  "missing": [
+    "payroll"
+  ],
+  "traps": []
+}

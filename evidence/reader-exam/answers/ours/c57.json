@@ -1,0 +1,55 @@
+{
+ "customers": [
+  {
+   "name": "Slatebird Rentals",
+   "amount": {
+    "v": 6300,
+    "unit": "month",
+    "quote": "6300"
+   },
+   "pays_in": {
+    "v": 21,
+    "unit": "days",
+    "quote": "They pay us in 21 days"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [
+  {
+   "name": "job bookings over the phone",
+   "share": {
+    "v": 60,
+    "unit": "percent",
+    "quote": "job bookings over the phone are three fifths of sales"
+   }
+  },
+  {
+   "name": "jobs booked at the counter",
+   "share": {
+    "v": 40,
+    "unit": "percent",
+    "quote": "and jobs booked at the counter are the other two fifths"
+   }
+  }
+ ],
+ "existing_protections": [],
+ "sector": "repairs",
+ "currency": "CAD",
+ "payroll": {
+  "v": 12000,
+  "unit": "month",
+  "quote": "12000"
+ },
+ "rent": {
+  "v": 2700,
+  "unit": "month",
+  "quote": "2700"
+ },
+ "sales": {
+  "v": 36000,
+  "unit": "month",
+  "quote": "36000"
+ }
+}

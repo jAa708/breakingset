@@ -1,0 +1,82 @@
+{
+ "sector": "transport",
+ "currency": "INR",
+ "sales": {
+  "v": 4.8,
+  "unit": "money",
+  "quote": "ढुलाई की कुल बिक्री 4.8 करोड़ साल की है"
+ },
+ "best_months": [
+  10,
+  11
+ ],
+ "customers": [
+  {
+   "name": "कुँवरसूत मिल",
+   "amount": {
+    "v": 22,
+    "unit": "percent",
+    "quote": "कुँवरसूत मिल से 22 फ़ीसदी बिक्री आती है"
+   },
+   "pays_in": {
+    "v": 1,
+    "unit": "month",
+    "quote": "पैसे एक महीने में देते हैं"
+   }
+  }
+ ],
+ "small_customers": {
+  "amount": {
+   "v": 25,
+   "unit": "percent",
+   "quote": "छोटे ग्राहक मिलाकर बिक्री का चौथाई करते हैं"
+  },
+  "pays_in": {
+   "v": 8,
+   "unit": "days",
+   "quote": "औसतन 8 दिन में भुगतान"
+  }
+ },
+ "payroll": {
+  "v": 750000,
+  "unit": "month",
+  "quote": "स्टाफ की तनख्वाह कुल साढ़े सात लाख हर महीने जाती है"
+ },
+ "loans": [
+  {
+   "name": "नीला ट्रक",
+   "payment": {
+    "v": 180000,
+    "unit": "month",
+    "quote": "1.8 लाख हर महीने जाता है"
+   },
+   "months_left": {
+    "v": 16,
+    "unit": "months",
+    "quote": "गिनकर 16 महीने बाकी हैं"
+   }
+  }
+ ],
+ "line": {
+  "limit": {
+   "v": 4000000,
+   "unit": "money",
+   "quote": "क्रेडिट सीमा 40 लाख है"
+  },
+  "drawn": {
+   "v": 2400000,
+   "unit": "money",
+   "quote": "24 लाख ले रखे हैं"
+  }
+ },
+ "cash": {
+  "v": 1100000,
+  "unit": "money",
+  "quote": "हाथ में खर्च करने लायक 11 लाख बैंक में हैं"
+ },
+ "systems_share": {
+  "v": 35,
+  "unit": "percent",
+  "quote": "35 प्रतिशत बिक्री रुक जाती है"
+ }
+}

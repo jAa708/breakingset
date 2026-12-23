@@ -1,0 +1,53 @@
+{
+  "customers": [
+    {
+      "name": "Bracken Quay Kitchens",
+      "amount": {
+        "v": 144000,
+        "unit": "year",
+        "quote": "144000"
+      },
+      "pays_in": {
+        "v": 6,
+        "unit": "week",
+        "quote": "six weeks"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "NZD",
+  "sales": {
+    "v": 624000,
+    "unit": "year",
+    "quote": "624000"
+  },
+  "rent": {
+    "v": 1350,
+    "unit": "month",
+    "quote": "1,350 NZD a month"
+  },
+  "payroll": {
+    "v": 18000,
+    "unit": "month",
+    "quote": "18,000 a month"
+  },
+  "sector": "farming",
+  "missing": [],
+  "traps": [
+    {
+      "field": "rent",
+      "expected": {
+        "v": 1350,
+        "unit": "month",
+        "quote": "1,350 NZD a month"
+      },
+      "evidence": [
+        "900 NZD a month",
+        "1,350 NZD a month"
+      ]
+    }
+  ]
+}

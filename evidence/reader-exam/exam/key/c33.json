@@ -1,0 +1,73 @@
+{
+  "sector": "health services",
+  "customers": [
+    {
+      "name": "Nacrelin Residence",
+      "amount": {
+        "v": 17500,
+        "unit": "month",
+        "quote": "17,500"
+      },
+      "pays_in": {
+        "v": 30,
+        "unit": "days",
+        "quote": "thirty days from invoice"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "CAD",
+  "sales": {
+    "v": 68500,
+    "unit": "month",
+    "quote": "68,500"
+  },
+  "small_customers": {
+    "amount": {
+      "v": 51000,
+      "unit": "month",
+      "quote": "51,000"
+    },
+    "pays_in": {
+      "v": 0,
+      "unit": "days",
+      "quote": "zero days after service"
+    }
+  },
+  "payroll": {
+    "v": 33900,
+    "unit": "month",
+    "quote": "33,900"
+  },
+  "rent": {
+    "v": 4800,
+    "unit": "month",
+    "quote": "4,800"
+  },
+  "owner": {
+    "v": 2400,
+    "unit": "month",
+    "quote": "$2,400 each month"
+  },
+  "line": {
+    "limit": {
+      "v": 40000,
+      "unit": "money",
+      "quote": "$40,000 limit"
+    },
+    "drawn": {
+      "v": 6000,
+      "unit": "money",
+      "quote": "$6,000 is drawn"
+    }
+  },
+  "missing": [
+    "cash",
+    "suppliers",
+    "line.rate"
+  ],
+  "traps": []
+}

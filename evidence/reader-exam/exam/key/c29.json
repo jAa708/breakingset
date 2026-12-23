@@ -1,0 +1,64 @@
+{
+  "sector": "transport",
+  "customers": [],
+  "suppliers": [
+    {
+      "name": "Waspthread Fuels",
+      "what": "diesel",
+      "amount": {
+        "v": 755000,
+        "unit": "quarter",
+        "quote": "755,000 per quarter"
+      },
+      "paid_in": {
+        "v": 15,
+        "unit": "days",
+        "quote": "at 15 days"
+      },
+      "only_source": true,
+      "replace_in": {
+        "v": 2,
+        "unit": "months",
+        "quote": "two months"
+      }
+    }
+  ],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "USD",
+  "sales": {
+    "v": 2100000,
+    "unit": "month",
+    "quote": "2.1 million USD per month"
+  },
+  "payroll": {
+    "v": 950000,
+    "unit": "month",
+    "quote": "950k a month"
+  },
+  "rent": {
+    "v": 48000,
+    "unit": "month",
+    "quote": "48 grand a month"
+  },
+  "line": {
+    "limit": {
+      "v": 900000,
+      "unit": "money",
+      "quote": "capped at 900k"
+    },
+    "drawn": {
+      "v": 318000,
+      "unit": "money",
+      "quote": "drawn down by 318k"
+    },
+    "rate": {
+      "v": 8,
+      "unit": "percent",
+      "quote": "interest at eight percent"
+    }
+  },
+  "missing": [],
+  "traps": []
+}

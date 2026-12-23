@@ -1,0 +1,52 @@
+{
+  "sector": "health services",
+  "customers": [],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "NZD",
+  "sales": {
+    "v": 42600,
+    "unit": "month",
+    "quote": "42,600"
+  },
+  "payroll": {
+    "v": 18700,
+    "unit": "month",
+    "quote": "eighteen thousand seven hundred a month"
+  },
+  "rent": {
+    "v": 3150,
+    "unit": "month",
+    "quote": "3,150"
+  },
+  "other_fixed": {
+    "v": 460,
+    "unit": "month",
+    "quote": "460"
+  },
+  "cash": {
+    "v": 8000,
+    "unit": "money",
+    "quote": "eight grand"
+  },
+  "missing": [
+    "customers",
+    "suppliers"
+  ],
+  "traps": [
+    {
+      "field": "payroll",
+      "expected": {
+        "v": 18700,
+        "unit": "month",
+        "quote": "eighteen thousand seven hundred a month"
+      },
+      "evidence": [
+        "16,400",
+        "eighteen thousand seven hundred a month"
+      ]
+    }
+  ]
+}

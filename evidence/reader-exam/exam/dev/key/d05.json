@@ -1,0 +1,54 @@
+{
+  "sector": "construction",
+  "customers": [
+    {
+      "name": "École de Pahurina",
+      "amount": {
+        "v": 2600000,
+        "unit": "month",
+        "quote": "2 600 000 par mois"
+      },
+      "pays_in": {
+        "v": 50,
+        "unit": "days",
+        "quote": "50 jours"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "XPF",
+  "sales": {
+    "v": 12800000,
+    "unit": "month",
+    "quote": "12 800 000 par mois"
+  },
+  "payroll": {
+    "v": 4150000,
+    "unit": "month",
+    "quote": "4 150 000 par mois"
+  },
+  "small_customers": {
+    "amount": {
+      "v": 35,
+      "unit": "percent",
+      "quote": "35 % de nos ventes en tout"
+    },
+    "pays_in": {
+      "v": 15,
+      "unit": "days",
+      "quote": "sous quinze jours en moyenne"
+    }
+  },
+  "best_months": [
+    8,
+    9
+  ],
+  "worst_months": [
+    1
+  ],
+  "missing": [],
+  "traps": []
+}

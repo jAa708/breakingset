@@ -1,0 +1,41 @@
+{
+  "sector": "food",
+  "customers": [
+    {
+      "name": "Vitrina Tambor",
+      "amount": {
+        "v": 4000000,
+        "unit": "month",
+        "quote": "cuatro millones al mes"
+      },
+      "pays_in": {
+        "v": 15,
+        "unit": "days",
+        "quote": "quince días"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "COP",
+  "best_months": [
+    1,
+    12
+  ],
+  "payroll": {
+    "v": 18650000,
+    "unit": "month",
+    "quote": "18.650.000"
+  },
+  "rent": {
+    "v": 2300000,
+    "unit": "month",
+    "quote": "2.300.000"
+  },
+  "missing": [
+    "sales"
+  ],
+  "traps": []
+}

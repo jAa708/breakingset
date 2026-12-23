@@ -1,0 +1,8 @@
+{
+  "id": "c43",
+  "language": "de",
+  "sector": "tourism",
+  "words": "Moin aus Raukelsund, ich bin die Betreiberin vom Haus auf der Rietstufe. Bei uns sind 21 Leute beschäftigt, Küche und Zimmer zusammen. Das ist eine Herberge. Die Zahlen in der Anlage hat mir die Frau aus dem Büro zwischen zwei Anreisen geschickt. Bei dem Kontostand hängt noch der Abgleich mit der Kasse, ich möchte dir da nichts Falsches nennen. Für die Buchungskanäle kann ich es dir sagen: Über Anrufe von Gästen kommen fünfzehn Prozent des Umsatzes herein. Der Rest verteilt sich, da kenne ich die Aufteilung nicht. Im August läuft der Umsatz am besten. Die abgebrochene Fahnenstange taucht auf dem Foto noch auf, die kommt im Frühjahr aus dem Gestell. Wir zahlen dem Personal keine unterschiedlichen Sätze je nach Buchungsweg, das hatte einer der Gäste gefragt.",
+  "table_csv": "Position,Bezugszeitraum,Betrag in NOK\nÜbernachtungen und Verpflegung,Jahr,9140000\nPersonalaufwand,Monat,318500\nGebäudemiete,Monat,72000\nKassenbestand,Stichtag,\n",
+  "kind": "missing"
+}

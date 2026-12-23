@@ -1,0 +1,8 @@
+{
+  "id": "c52",
+  "language": "fr",
+  "sector": "professional services",
+  "words": "Je tiens un atelier de traduction à Anse-de-Mirelin avec six salariés. On facture en CHF. Je n'arrive pas à valider le total mensuel : mon carnet dit 72 000 par mois et le récapitulatif joint affiche autre chose pour ce même mois type. Les deux sont censés inclure les mêmes prestations; il me faut les factures pour savoir lequel garder. Le tableau est juste sauf, peut-être, cette ligne de ventes. Les pigistes viennent chercher les épreuves dans une boîte à pain, c'est le format idéal. Nacrelune Éditions nous règle à quarante jours. C'est bien un pourcentage du chiffre d'affaires pour ce client dans le tableau, je n'ai pas donné son montant en francs. Les frais fixes hors salaires et loyer sont de huit mille par trimestre.",
+  "table_csv": "Poste,Valeur,Unité\nVentes du mois type,68000,CHF par mois\nSalaires,29500,CHF par mois\nLoyer,6200,CHF par mois\nNacrelune Éditions,18 %,part des ventes\n",
+  "kind": "contradiction"
+}

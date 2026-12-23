@@ -1,0 +1,8 @@
+{
+  "id": "c50",
+  "language": "en",
+  "sector": "farming",
+  "words": "You found the office in the end then? This is Saltmoth Fen, and we grow seed potatoes. The visitor bell is next to the hose and half the time somebody rings it by leaning a spade there. I switched the export to DKK; the broken characters in the older one drove me mad. We have fifty on the crew through the season. I'm going backwards a bit here. The small row I left in the sheet is annual seed sales to our little regulars put together. They pay on delivery, so zero days. The total in the first line is all seed sales, also annual. I don't know where the person who moved our sample jars put the lids. Oh, and Dockle Seed Rooms is the big buyer in the sheet. They pay at sixty days, and I mean sixty from invoice date. There's a roadside stall but honestly the best thing it does is give the field hands shelter while they wait for their lifts. The 240,000 per quarter for wages is the amount we budget and actually pay. When the sorting barn is out, forty per cent of our sales stop. With the computers down it's only five per cent; the field crew has a stash of grease pencils. I take 15,000 a month myself. Sorry about the damp corner on the sheet.",
+  "table_csv": "Ledger item,Annual amount (DKK)\nSeed sales total,3800000\nSmall regulars combined,380000\nDockle Seed Rooms,920000\n",
+  "kind": "disordered"
+}

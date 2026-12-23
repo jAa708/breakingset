@@ -1,0 +1,64 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Trazoluna",
+   "what": "papel y materiales de dibujo",
+   "amount": {
+    "v": 37420,
+    "unit": "quarter",
+    "quote": "37420"
+   },
+   "paid_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "30"
+   },
+   "only_source": true,
+   "replace_in": {
+    "v": 15,
+    "unit": "days",
+    "quote": "Si se cae nos tomaría quince días conseguir reemplazo"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "education",
+ "currency": "UYU",
+ "best_months": [
+  3,
+  8
+ ],
+ "worst_months": [
+  1
+ ],
+ "payroll": {
+  "v": 187000,
+  "unit": "month",
+  "quote": "187000"
+ },
+ "rent": {
+  "v": 41800,
+  "unit": "month",
+  "quote": "41800"
+ },
+ "cash": {
+  "v": 210500,
+  "unit": "money",
+  "quote": "210.500"
+ },
+ "sales": {
+  "v": 418000,
+  "unit": "month",
+  "quote": "418000"
+ },
+ "small_customers": {
+  "amount": {
+   "v": 35,
+   "unit": "percent",
+   "quote": "eso aporta el 35 % de las ventas"
+  }
+ }
+}

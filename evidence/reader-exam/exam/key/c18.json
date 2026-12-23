@@ -1,0 +1,53 @@
+{
+  "sector": "manufacturing",
+  "customers": [
+    {
+      "name": "Galerie Toumbi",
+      "amount": {
+        "v": 8750000,
+        "unit": "month",
+        "quote": "8 750 000 par mois"
+      },
+      "pays_in": {
+        "v": 60,
+        "unit": "days",
+        "quote": "à 60 jours"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [
+    {
+      "name": "boutique",
+      "share": {
+        "v": 20,
+        "unit": "percent",
+        "quote": "20 % des ventes"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "XOF",
+  "sales": {
+    "v": 29500000,
+    "unit": "month",
+    "quote": "29 500 000 par mois"
+  },
+  "payroll": {
+    "v": 6800000,
+    "unit": "month",
+    "quote": "6 800 000 par mois"
+  },
+  "best_months": [
+    5,
+    6
+  ],
+  "premises_share": {
+    "v": 90,
+    "unit": "percent",
+    "quote": "90 % des ventes qui s'arrêtent"
+  },
+  "missing": [],
+  "traps": []
+}

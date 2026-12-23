@@ -1,0 +1,33 @@
+{
+ "customers": [
+  {
+   "name": "La Cesta de Lirquenal",
+   "amount": {
+    "v": 10000,
+    "unit": "month",
+    "quote": "nos compra diez mil al mes y liquida a treinta días"
+   },
+   "pays_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "nos compra diez mil al mes y liquida a treinta días"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "farming",
+ "currency": "PEN",
+ "payroll": {
+  "v": 17000,
+  "unit": "month",
+  "quote": "Los sueldos andan en 17 000 al mes"
+ },
+ "sales": {
+  "v": 480000,
+  "unit": "year",
+  "quote": "El año pasado las ventas quedaron en cuatrocientos ochenta mil"
+ }
+}

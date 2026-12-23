@@ -1,0 +1,55 @@
+{
+  "customers": [
+    {
+      "name": "Nacrelune Éditions",
+      "amount": {
+        "v": 18,
+        "unit": "percent",
+        "quote": "18 %"
+      },
+      "pays_in": {
+        "v": 40,
+        "unit": "days",
+        "quote": "quarante jours"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "CHF",
+  "payroll": {
+    "v": 29500,
+    "unit": "month",
+    "quote": "29500"
+  },
+  "rent": {
+    "v": 6200,
+    "unit": "month",
+    "quote": "6200"
+  },
+  "other_fixed": {
+    "v": 8000,
+    "unit": "quarter",
+    "quote": "huit mille par trimestre"
+  },
+  "sector": "professional services",
+  "missing": [
+    "sales"
+  ],
+  "traps": [
+    {
+      "field": "sales",
+      "expected": "ask",
+      "evidence": [
+        "72 000 par mois",
+        "68000"
+      ],
+      "anchors": [
+        "currency",
+        "payroll"
+      ]
+    }
+  ]
+}

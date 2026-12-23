@@ -1,0 +1,80 @@
+{
+ "sector": "farming",
+ "currency": "CLP",
+ "sales": {
+  "v": 222000000,
+  "unit": "money",
+  "quote": "222000000,trimestre"
+ },
+ "customers": [
+  {
+   "name": "tienda de aplicaciones",
+   "amount": {
+    "v": 33.3,
+    "unit": "percent",
+    "quote": "un tercio de las ventas"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Viento de Caja",
+   "what": "nube",
+   "amount": {
+    "v": 2100000,
+    "unit": "money",
+    "quote": "2100000,mes"
+   },
+   "paid_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "se paga a cuarenta y cinco días"
+   },
+   "only_source": true,
+   "replace_in": {
+    "v": 2,
+    "unit": "months",
+    "quote": "dos meses"
+   }
+  }
+ ],
+ "loans": [],
+ "line": {
+  "limit": {
+   "v": 50000000,
+   "unit": "money",
+   "quote": "50000000,vigente"
+  },
+  "drawn": {
+   "v": 11500000,
+   "unit": "money",
+   "quote": "11500000,al cierre"
+  },
+  "rate": {
+   "v": 13.5,
+   "unit": "percent",
+   "quote": "13,5 %,año"
+  }
+ },
+ "cash": {
+  "v": 19200000,
+  "unit": "money",
+  "quote": "19200000,al cierre"
+ },
+ "systems_share": {
+  "v": 90,
+  "unit": "percent",
+  "quote": "se cae el noventa por ciento de las ventas"
+ },
+ "channels": [
+  {
+   "name": "tienda de aplicaciones",
+   "share": {
+    "v": 33.3,
+    "unit": "percent",
+    "quote": "un tercio de las ventas"
+   }
+  }
+ ],
+ "existing_protections": []
+}

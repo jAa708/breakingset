@@ -1,0 +1,37 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "tourism",
+ "currency": "AUD",
+ "key_person": {
+  "role": "skipper who has the night endorsement",
+  "share": {
+   "v": 40,
+   "unit": "percent",
+   "quote": "The skipper who has the night endorsement covers about 40% of the revenue on his own"
+  },
+  "replace_in": {
+   "v": 42,
+   "unit": "days",
+   "quote": "and a replacement takes six weeks"
+  }
+ },
+ "rent": {
+  "v": 1550,
+  "unit": "month",
+  "quote": "We pay the ticket shed rent at 1,550 a month"
+ },
+ "cash": {
+  "v": 89200,
+  "unit": "money",
+  "quote": "89,200 exactly"
+ },
+ "sales": {
+  "v": 860000,
+  "unit": "year",
+  "quote": "It's 860,000 for the full year"
+ }
+}

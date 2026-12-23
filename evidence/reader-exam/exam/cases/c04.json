@@ -1,0 +1,8 @@
+{
+  "id": "c04",
+  "language": "fr",
+  "sector": "food",
+  "words": "Le nom sur les sachets, c’est Fenouil Chaviré. Dans le bourg de Mbolafène, on m’appelle encore la dame du savon parce que j’en vendais au marché avant. La fabrique, maintenant, c’est vingt-trois personnes. Je reprends depuis la pause de midi, on m’avait appelée parce qu’une bassine fuyait. On met en sachets du fonio cuit et séché. Il ne faut pas confondre avec les sachets vides, j’en ai gardé tout un carton de travers pour la kermesse. Le chiffre des ventes? Un peu plus bas dans le relevé que je vous ai joint. Cet extrait est en XOF. Le client qui s’appelle Marmite des Cordes prend dix-huit pour cent de nos ventes; il nous règle en quarante jours. Ils n’ont rien à voir avec la boutique de ma cousine, même si la devanture est peinte de la même couleur. Ah, et tout part du hangar du bas. À la saison des pluies on l’entend jusque chez moi, tellement le toit fait du bruit. Sans ce hangar, deux tiers de nos ventes s’arrêtent. Pour le prêt, la caisse avait écrit « séchoir » sur le carnet alors qu’avec une partie on a aussi changé le câblage. Il reste onze mois à payer. Les meilleurs mois sont août et septembre, quand les commandes pour les internats arrivent ensemble.",
+  "table_csv": "Libellé,Montant,Période\nVentes nettes,58 400 000,an\nÉchéance du prêt Séchoir,275 000,mois\nPaie de l’atelier,1 420 000,mois\nSacs mis de côté pour la kermesse,37,comptage",
+  "kind": "disordered"
+}

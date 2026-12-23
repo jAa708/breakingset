@@ -1,0 +1,39 @@
+{
+ "sector": "professional services",
+ "currency": "CHF",
+ "sales": {
+  "v": 68000,
+  "unit": "month",
+  "quote": "Ventes du mois type,68000,CHF par mois"
+ },
+ "customers": [
+  {
+   "name": "Nacrelune Éditions",
+   "amount": {
+    "v": 18,
+    "unit": "percent",
+    "quote": "Nacrelune Éditions,18 %,part des ventes"
+   },
+   "pays_in": {
+    "v": 40,
+    "unit": "days",
+    "quote": "Nacrelune Éditions nous règle à quarante jours"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 29500,
+  "unit": "month",
+  "quote": "Salaires,29500,CHF par mois"
+ },
+ "rent": {
+  "v": 6200,
+  "unit": "month",
+  "quote": "Loyer,6200,CHF par mois"
+ },
+ "other_fixed": {
+  "v": 8000,
+  "unit": "quarter",
+  "quote": "Les frais fixes hors salaires et loyer sont de huit mille par trimestre"
+ }
+}

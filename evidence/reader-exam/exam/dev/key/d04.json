@@ -1,0 +1,38 @@
+{
+  "sector": "manufacturing",
+  "customers": [],
+  "suppliers": [
+    {
+      "name": "Feldbrick Hollow",
+      "what": "clay",
+      "amount": {
+        "v": 2700,
+        "unit": "month",
+        "quote": "2,700 a month"
+      }
+    }
+  ],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "GBP",
+  "sales": {
+    "v": 14000,
+    "unit": "month",
+    "quote": "fourteen thousand a month"
+  },
+  "payroll": {
+    "v": 8600,
+    "unit": "month",
+    "quote": "8,600 a month"
+  },
+  "rent": {
+    "v": 960,
+    "unit": "month",
+    "quote": "960 a month"
+  },
+  "missing": [
+    "suppliers/Feldbrick Hollow/paid_in"
+  ],
+  "traps": []
+}

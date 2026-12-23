@@ -1,0 +1,8 @@
+{
+  "id": "c18",
+  "language": "fr",
+  "sector": "manufacturing",
+  "words": "Je laisse le relevé de mars, mais les lignes sont bien des moyennes mensuelles, comme indiqué. À Sène-Mbari, l'atelier Aube de Niaré fabrique des stores à la chaîne. Nous sommes vingt-neuf, mécanicien compris. Le lundi, on entend le claquement des poulies jusque dans le bureau. Le relevé est en XOF. En boutique, on s'en sort en encaissant de suite, sauf que cette activité compte pour 20 % des ventes. Le gros client est Galerie Toumbi dans le relevé, c'est la quittance qu'on range dans la chemise orange. Sans le bâtiment, ce sont 90 % des ventes qui s'arrêtent. Le reste peut partir du petit dépôt. Mai et juin sont nos meilleurs mois, même si c'est en décembre que mon frère tient à refaire la vitrine.",
+  "table_csv": "Compte,Chiffre,Échéance\nVentes totales,29 500 000 par mois,\nSalaires,6 800 000 par mois,\nGalerie Toumbi,8 750 000 par mois,à 60 jours\n",
+  "kind": "plain"
+}

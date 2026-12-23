@@ -16,7 +16,9 @@ the United States, 2 to 1,000 million dollars in assets); settings fixed on 2017
 3. «How often each blow happens and how hard it hits come from published surveys and statistics, each with its source on the screen; what is an assumption says so.»
 4. «We looked at the 15 closest tools: we did not find another one for ordinary companies that searches both the smallest set of blows that breaks the company and the cheapest set of protections that
    prevents it.» Always «we did not find», never «the first» or «the only».
-5. The AI never writes a figure: code puts them in. (Only once its test passes.)
+5. The AI never writes a figure: code puts them in (tests in `ai/tests/`).
+6. «On a sealed exam of 60 invented businesses in six languages, our reader got 92.5 % of the facts right and 1.3 % wrong; the same model asked directly, 80.6 % and 11.5 %. It noticed 15 of 15
+   contradictions; the model alone, 8.» Facts present without being said: 4.0 % against 14.9 %. Never the practice figure (125 of 125).
 
 ## We may not say
 0. «The first stress test for small companies», «only banks do this», «we invented the reverse test», «what breaks first?» (a line of Risk Sovereignty). Regulators and safety engineers already use the idea

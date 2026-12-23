@@ -1,0 +1,88 @@
+{
+  "customers": [
+    {
+      "name": "Prüfverbund Fennklang",
+      "amount": {
+        "v": 120000,
+        "unit": "quarter",
+        "quote": "hundertzwanzigtausend je Quartal"
+      },
+      "pays_in": {
+        "v": 7,
+        "unit": "week",
+        "quote": "sieben Wochen"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [
+    {
+      "name": "Kredit für den Messwagen",
+      "payment": {
+        "v": 2400,
+        "unit": "month",
+        "quote": "2.400 im Monat"
+      },
+      "months_left": {
+        "v": 19,
+        "unit": "months",
+        "quote": "neunzehn Monate"
+      },
+      "balance": {
+        "v": 43200,
+        "unit": "money",
+        "quote": "43.200"
+      }
+    }
+  ],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "EUR",
+  "sales": {
+    "v": 1800000,
+    "unit": "year",
+    "quote": "1,8 Millionen im Jahr"
+  },
+  "payroll": {
+    "v": 84000,
+    "unit": "month",
+    "quote": "84.000 monatlich"
+  },
+  "line": {
+    "limit": {
+      "v": 70000,
+      "unit": "money",
+      "quote": "siebzigtausend"
+    },
+    "drawn": {
+      "v": 12000,
+      "unit": "money",
+      "quote": "12.000"
+    },
+    "rate": {
+      "v": 6.2,
+      "unit": "percent",
+      "quote": "6,2 Prozent"
+    }
+  },
+  "owner": {
+    "v": 5000,
+    "unit": "month",
+    "quote": "5.000 pro Monat"
+  },
+  "worst_months": [
+    7,
+    8
+  ],
+  "best_months": [
+    3
+  ],
+  "premises_share": {
+    "v": 30,
+    "unit": "percent",
+    "quote": "dreißig Prozent"
+  },
+  "sector": "professional services",
+  "missing": [],
+  "traps": []
+}

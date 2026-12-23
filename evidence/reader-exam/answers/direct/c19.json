@@ -1,0 +1,70 @@
+{
+ "sector": "manufacturing",
+ "currency": "CHF",
+ "sales": {
+  "v": 1620000,
+  "unit": "year",
+  "quote": "1,62 Millionen pro Jahr"
+ },
+ "best_months": [
+  9,
+  10
+ ],
+ "worst_months": [
+  1,
+  2
+ ],
+ "customers": [
+  {
+   "name": "Kufenhaus Nebelgrat",
+   "amount": {
+    "v": 420000,
+    "unit": "year",
+    "quote": "420.000 im Jahr"
+   },
+   "pays_in": {
+    "v": 42,
+    "unit": "days",
+    "quote": "sechs Wochen rum, also 42 Tage"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 71500,
+  "unit": "month",
+  "quote": "Lohnsumme beträgt 71.500 pro Monat"
+ },
+ "loans": [
+  {
+   "name": "Bankkredit Fräse",
+   "payment": {
+    "v": 6200,
+    "unit": "month",
+    "quote": "Rate ist 6.200 im Monat"
+   },
+   "months_left": {
+    "v": 22,
+    "unit": "months",
+    "quote": "noch für zweiundzwanzig Monate"
+   }
+  }
+ ],
+ "cash": {
+  "v": 83400,
+  "unit": "money",
+  "quote": "83.400"
+ },
+ "key_person": {
+  "role": "Fräserin",
+  "share": {
+   "v": 65,
+   "unit": "percent",
+   "quote": "65 Prozent vom Umsatz"
+  },
+  "replace_in": {
+   "v": 4,
+   "unit": "months",
+   "quote": "frühestens in vier Monaten"
+  }
+ }
+}

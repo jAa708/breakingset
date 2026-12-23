@@ -1,0 +1,8 @@
+{
+  "id": "d01",
+  "language": "en",
+  "sector": "food",
+  "words": "I'm in the loading yard, so if the voice cuts out I'll start again when the crates stop coming. Hushcalabash Kitchens, Dzenvuro Crossing. We're eighty-six people across the cookhouse and the stalls. There used to be a red chalkboard with the hours behind me. Someone used that for a shelf and now customers knock even when the kitchen is closed. You asked about the food stalls. Forty percent of all sales go through walk-up stalls; the other bit I can tell you off the top of my head is the caterer Oriole Mat Trays, they account for 16% of total sales and pay inside three weeks. The amount the bookkeeper has entered for dal flour is the monthly spend with Akaro Sieve. We pay them after twelve days. Could I get the same flour somewhere else? Yes, there's a second mill we use when Akaro runs short. I wish they'd print smaller invoices; they use half a page for a logo shaped like a sunflower. Things have got easier since the chief cook came back. Without the chief cook we lose twenty percent of our sales, and I'd need six weeks to fill that post. Anyway the first two rows from her sheet are the proper turnover and wages lines. The amounts are GHS. The delivery cart count is there because I forget who's taken the spare.",
+  "table_csv": "Ledger label,Amount,Time basis\nTurnover,830000,month\nWages,198000,month\nDal flour,22800,month\nDelivery carts,9,count",
+  "kind": "disordered"
+}

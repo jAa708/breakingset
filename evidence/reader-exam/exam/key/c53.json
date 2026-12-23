@@ -1,0 +1,50 @@
+{
+  "customers": [
+    {
+      "name": "Gabinete Trisenda",
+      "amount": {
+        "v": 22000,
+        "unit": "quarter",
+        "quote": "22.000 por trimestre"
+      },
+      "pays_in": {
+        "v": 90,
+        "unit": "days",
+        "quote": "noventa días"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "EUR",
+  "sales": {
+    "v": 93000,
+    "unit": "quarter",
+    "quote": "93.000 al trimestre"
+  },
+  "payroll": {
+    "v": 17500,
+    "unit": "month",
+    "quote": "17.500 al mes"
+  },
+  "rent": {
+    "v": 2100,
+    "unit": "month",
+    "quote": "2.100 al mes"
+  },
+  "cash": {
+    "v": 20000,
+    "unit": "money",
+    "quote": "veinte mil"
+  },
+  "systems_share": {
+    "v": 40,
+    "unit": "percent",
+    "quote": "Dos quintas partes"
+  },
+  "sector": "professional services",
+  "missing": [],
+  "traps": []
+}

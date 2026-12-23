@@ -1,0 +1,89 @@
+{
+  "sector": "transport",
+  "customers": [
+    {
+      "name": "कुँवरसूत मिल",
+      "amount": {
+        "v": 22,
+        "unit": "percent",
+        "quote": "22 फ़ीसदी बिक्री"
+      },
+      "pays_in": {
+        "v": 1,
+        "unit": "months",
+        "quote": "पैसे एक महीने में देते हैं"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [
+    {
+      "name": "नीले ट्रक",
+      "payment": {
+        "v": 180000,
+        "unit": "month",
+        "quote": "1.8 लाख हर महीने"
+      },
+      "months_left": {
+        "v": 16,
+        "unit": "months",
+        "quote": "16 महीने बाकी"
+      }
+    }
+  ],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "INR",
+  "best_months": [
+    10,
+    11
+  ],
+  "payroll": {
+    "v": 750000,
+    "unit": "month",
+    "quote": "साढ़े सात लाख हर महीने"
+  },
+  "sales": {
+    "v": 48000000,
+    "unit": "year",
+    "quote": "4.8 करोड़ साल की"
+  },
+  "small_customers": {
+    "amount": {
+      "v": 25,
+      "unit": "percent",
+      "quote": "बिक्री का चौथाई"
+    },
+    "pays_in": {
+      "v": 8,
+      "unit": "days",
+      "quote": "8 दिन में भुगतान"
+    }
+  },
+  "cash": {
+    "v": 1100000,
+    "unit": "money",
+    "quote": "11 लाख बैंक में"
+  },
+  "line": {
+    "limit": {
+      "v": 4000000,
+      "unit": "money",
+      "quote": "क्रेडिट सीमा 40 लाख"
+    },
+    "drawn": {
+      "v": 2400000,
+      "unit": "money",
+      "quote": "24 लाख ले रखे हैं"
+    }
+  },
+  "systems_share": {
+    "v": 35,
+    "unit": "percent",
+    "quote": "35 प्रतिशत बिक्री रुक जाती है"
+  },
+  "missing": [
+    "line.rate"
+  ],
+  "traps": []
+}

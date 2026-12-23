@@ -1,0 +1,56 @@
+{
+ "customers": [
+  {
+   "name": "Marmite des Cordes",
+   "amount": {
+    "v": 18,
+    "unit": "percent",
+    "quote": "Le client qui s’appelle Marmite des Cordes prend dix-huit pour cent de nos ventes"
+   },
+   "pays_in": {
+    "v": 40,
+    "unit": "days",
+    "quote": "il nous règle en quarante jours"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [
+  {
+   "name": "séchoir",
+   "payment": {
+    "v": 275000,
+    "unit": "month",
+    "quote": "275 000"
+   },
+   "months_left": {
+    "v": 11,
+    "unit": "months",
+    "quote": "Il reste onze mois à payer"
+   }
+  }
+ ],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "manufacturing",
+ "currency": "XOF",
+ "best_months": [
+  8,
+  9
+ ],
+ "premises_share": {
+  "v": 66.6666666667,
+  "unit": "percent",
+  "quote": "deux tiers de nos ventes s’arrêtent"
+ },
+ "payroll": {
+  "v": 1420000,
+  "unit": "month",
+  "quote": "1 420 000"
+ },
+ "sales": {
+  "v": 58400000,
+  "unit": "year",
+  "quote": "58 400 000"
+ }
+}

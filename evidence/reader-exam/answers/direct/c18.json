@@ -1,0 +1,60 @@
+{
+ "sector": "manufacturing",
+ "currency": "XOF",
+ "sales": {
+  "v": 29500000,
+  "unit": "month",
+  "quote": "29 500 000 par mois"
+ },
+ "best_months": [
+  5,
+  6
+ ],
+ "customers": [
+  {
+   "name": "Galerie Toumbi",
+   "amount": {
+    "v": 8750000,
+    "unit": "month",
+    "quote": "8 750 000 par mois"
+   },
+   "pays_in": {
+    "v": 60,
+    "unit": "days",
+    "quote": "à 60 jours"
+   }
+  }
+ ],
+ "small_customers": {
+  "amount": {
+   "v": 20,
+   "unit": "percent",
+   "quote": "cette activité compte pour 20 % des ventes"
+  },
+  "pays_in": {
+   "v": 0,
+   "unit": "days",
+   "quote": "on s'en sort en encaissant de suite"
+  }
+ },
+ "payroll": {
+  "v": 6800000,
+  "unit": "month",
+  "quote": "6 800 000 par mois"
+ },
+ "premises_share": {
+  "v": 90,
+  "unit": "percent",
+  "quote": "Sans le bâtiment, ce sont 90 % des ventes qui s'arrêtent"
+ },
+ "channels": [
+  {
+   "name": "Boutique",
+   "share": {
+    "v": 20,
+    "unit": "percent",
+    "quote": "cette activité compte pour 20 % des ventes"
+   }
+  }
+ ]
+}

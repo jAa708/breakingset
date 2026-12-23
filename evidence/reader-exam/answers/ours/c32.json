@@ -1,0 +1,38 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [
+  {
+   "name": "recomendación",
+   "share": {
+    "v": 70,
+    "unit": "percent",
+    "quote": "La gente que viene por recomendación trae el 70 por ciento de las ventas"
+   }
+  }
+ ],
+ "existing_protections": [],
+ "sector": "health services",
+ "currency": "CLP",
+ "premises_share": {
+  "v": 90,
+  "unit": "percent",
+  "quote": "se para el 90 por ciento de las ventas"
+ },
+ "payroll": {
+  "v": 6000000,
+  "unit": "month",
+  "quote": "En nómina se van seis millones al mes"
+ },
+ "rent": {
+  "v": 940000,
+  "unit": "month",
+  "quote": "Por el alquiler del local salen 940.000 cada mes"
+ },
+ "cash": {
+  "v": 3500000,
+  "unit": "money",
+  "quote": "En la cuenta del negocio quedaron tres millones y medio disponibles"
+ }
+}

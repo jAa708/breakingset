@@ -1,0 +1,67 @@
+{
+ "sector": "education",
+ "currency": "UYU",
+ "sales": {
+  "v": 418000,
+  "unit": "month",
+  "quote": "Ingresos por clases,Mes,418000"
+ },
+ "best_months": [
+  3,
+  8
+ ],
+ "worst_months": [
+  1
+ ],
+ "customers": [
+  {
+   "name": "walk-in families",
+   "amount": {
+    "v": 35,
+    "unit": "percent",
+    "quote": "llegan familias que preguntan de pasada, eso aporta el 35 % de las ventas"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Trazoluna",
+   "what": "papel y materiales de dibujo",
+   "amount": {
+    "v": 37420,
+    "unit": "quarter",
+    "quote": "Trazoluna - papel y materiales de dibujo,Trimestre,37420"
+   },
+   "paid_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "Plazo Trazoluna,Días,30"
+   },
+   "only_source": true,
+   "replace_in": {
+    "v": 15,
+    "unit": "days",
+    "quote": "quince días conseguir reemplazo"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 187000,
+  "unit": "month",
+  "quote": "Sueldos,Mes,187000"
+ },
+ "rent": {
+  "v": 41800,
+  "unit": "month",
+  "quote": "Alquiler,Mes,41800"
+ },
+ "cash": {
+  "v": 210500,
+  "unit": "money",
+  "quote": "la caja disponible: 210.500"
+ },
+ "key_person": {
+  "role": "afternoon teacher",
+  "quote": "la docente de la tarde"
+ }
+}

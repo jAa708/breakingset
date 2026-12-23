@@ -1,0 +1,38 @@
+{
+ "customers": [
+  {
+   "name": "Quisco Remanso",
+   "amount": {
+    "v": 3400000,
+    "unit": "month",
+    "quote": "3400000"
+   },
+   "pays_in": {
+    "v": 48,
+    "unit": "days",
+    "quote": "48"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "repairs",
+ "currency": "CLP",
+ "payroll": {
+  "v": 9100000,
+  "unit": "month",
+  "quote": "9100000"
+ },
+ "cash": {
+  "v": 7000000,
+  "unit": "money",
+  "quote": "En caja quedan siete millones disponibles al cierre de ayer"
+ },
+ "sales": {
+  "v": 29000000,
+  "unit": "month",
+  "quote": "29000000"
+ }
+}

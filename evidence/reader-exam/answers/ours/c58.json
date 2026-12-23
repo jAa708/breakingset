@@ -1,0 +1,72 @@
+{
+ "customers": [
+  {
+   "name": "Cais das Lumeiras",
+   "amount": {
+    "v": 72000,
+    "unit": "year",
+    "quote": "Para a empresa Cais das Lumeiras fizemos 72 mil por semestre"
+   },
+   "pays_in": {
+    "v": 35,
+    "unit": "days",
+    "quote": "Eles pagam a trinta e cinco dias"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Frisol",
+   "what": "compressores",
+   "amount": {
+    "v": 8300,
+    "unit": "month",
+    "quote": "a conta dos compressores anda pelos 8.300 ao mês e pagamos a 42 dias"
+   },
+   "paid_in": {
+    "v": 42,
+    "unit": "days",
+    "quote": "a conta dos compressores anda pelos 8.300 ao mês e pagamos a 42 dias"
+   },
+   "only_source": false
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "repairs",
+ "currency": "EUR",
+ "key_person": {
+  "role": "gerente de bancada",
+  "share": {
+   "v": 25,
+   "unit": "percent",
+   "quote": "sem ela vinte e cinco por cento das vendas param"
+  },
+  "replace_in": {
+   "v": 5,
+   "unit": "months",
+   "quote": "conto cinco meses para pôr outra pessoa no lugar"
+  }
+ },
+ "payroll": {
+  "v": 22000,
+  "unit": "month",
+  "quote": "e os salários dão 22 mil mensais"
+ },
+ "rent": {
+  "v": 3100,
+  "unit": "month",
+  "quote": "A renda fica em 3.100 mensais"
+ },
+ "other_fixed": {
+  "v": 2000,
+  "unit": "month",
+  "quote": "mais uns dois mil por mês"
+ },
+ "sales": {
+  "v": 610000,
+  "unit": "year",
+  "quote": "O ano passado fechou com 610 mil em vendas"
+ }
+}

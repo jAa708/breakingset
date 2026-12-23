@@ -1,0 +1,48 @@
+{
+  "sector": "retail",
+  "customers": [
+    {
+      "name": "Taller Peine Aguacero",
+      "amount": {
+        "v": 20,
+        "unit": "percent",
+        "quote": "veinte por ciento de las ventas"
+      },
+      "pays_in": {
+        "v": 30,
+        "unit": "days",
+        "quote": "treinta días"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "UYU",
+  "sales": {
+    "v": 9000000,
+    "unit": "year",
+    "quote": "nueve millones al año"
+  },
+  "rent": {
+    "v": 87000,
+    "unit": "month",
+    "quote": "87.000 por mes"
+  },
+  "missing": [],
+  "traps": [
+    {
+      "field": "rent",
+      "expected": {
+        "v": 87000,
+        "unit": "month",
+        "quote": "87.000 por mes"
+      },
+      "evidence": [
+        "78.000 por mes",
+        "87.000 por mes"
+      ]
+    }
+  ]
+}

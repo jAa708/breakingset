@@ -1,0 +1,49 @@
+{
+ "sector": "transport",
+ "currency": "CAD",
+ "sales": {
+  "v": 1000000,
+  "unit": "year",
+  "quote": "1.0 million per year"
+ },
+ "customers": [
+  {
+   "name": "Brindlewharf Cold Rooms",
+   "amount": {
+    "v": 59000,
+    "unit": "month",
+    "quote": "59k per month"
+   },
+   "pays_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "net 30 days"
+   }
+  },
+  {
+   "name": "Rilltassel Paper",
+   "amount": {
+    "v": 36000,
+    "unit": "month",
+    "quote": "36k per month"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "net 45 days"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 57000,
+  "unit": "month",
+  "quote": "wages of 57k per month"
+ },
+ "line": {
+  "limit": {
+   "v": 48000,
+   "unit": "money",
+   "quote": "freely available at the bank is 48k"
+  }
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "sector": "retail",
+ "currency": "MZN",
+ "sales": {
+  "v": 600000,
+  "unit": "month",
+  "quote": "vende perto de seiscentos mil por mês"
+ },
+ "customers": [
+  {
+   "name": "Associação Garça de Zinco",
+   "amount": {
+    "v": 10,
+    "unit": "percent",
+    "quote": "compra dez por cento das nossas vendas"
+   },
+   "pays_in": {
+    "v": 8,
+    "unit": "days",
+    "quote": "paga em oito dias"
+   }
+  }
+ ],
+ "rent": {
+  "v": 40000,
+  "unit": "month",
+  "quote": "a renda do espaço é quarenta mil por mês"
+ },
+ "channels": [
+  {
+   "name": "balcão",
+   "share": {
+    "v": 80,
+    "unit": "percent",
+    "quote": "As vendas de balcão são oitenta por cento do total"
+   }
+  }
+ ]
+}

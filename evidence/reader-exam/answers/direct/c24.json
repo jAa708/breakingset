@@ -1,0 +1,77 @@
+{
+ "sector": "construction",
+ "currency": "KES",
+ "sales": {
+  "v": 27,
+  "unit": "money",
+  "quote": "27 million a year in revenue"
+ },
+ "best_months": [
+  8,
+  9
+ ],
+ "worst_months": [
+  4,
+  5
+ ],
+ "customers": [
+  {
+   "name": "Ferncourt Nursery Estate",
+   "amount": {
+    "v": 860,
+    "unit": "money",
+    "quote": "860k a quarter"
+   },
+   "pays_in": {
+    "v": 60,
+    "unit": "days",
+    "quote": "pays in sixty days"
+   }
+  },
+  {
+   "name": "Independent households",
+   "amount": {
+    "v": 55,
+    "unit": "percent",
+    "quote": "about 55 percent of sales"
+   },
+   "pays_in": {
+    "v": 10,
+    "unit": "days",
+    "quote": "pay within ten days on average"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Seki Talus Copper",
+   "what": "copper clamps",
+   "amount": {
+    "v": 365000,
+    "unit": "money",
+    "quote": "365,000 a month"
+   },
+   "paid_in": {
+    "v": 14,
+    "unit": "days",
+    "quote": "I pay them in 14 days"
+   },
+   "only_source": true,
+   "replace_in": {
+    "v": 42,
+    "unit": "days",
+    "quote": "six weeks, call it 42 days"
+   }
+  }
+ ],
+ "owner": {
+  "v": 80000,
+  "unit": "money",
+  "quote": "I draw 80k a month for myself"
+ },
+ "premises_share": {
+  "v": 0,
+  "unit": "percent",
+  "quote": "the share of sales that stops without the yard is zero percent"
+ }
+}

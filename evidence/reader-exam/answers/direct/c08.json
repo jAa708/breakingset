@@ -1,0 +1,33 @@
+{
+ "sector": "retail",
+ "sales": {
+  "v": 1050000,
+  "unit": "year",
+  "quote": "Warenumsatz,1.050.000,Jahr"
+ },
+ "customers": [
+  {
+   "name": "Kostümwerkstatt Mondschlaufe",
+   "amount": {
+    "v": 3000,
+    "unit": "month",
+    "quote": "bestellt für dreitausend im Monat"
+   },
+   "pays_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "zahlt gewöhnlich nach dreißig Tagen"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 24500,
+  "unit": "month",
+  "quote": "Lohnsumme,24.500,Monat"
+ },
+ "rent": {
+  "v": 3150,
+  "unit": "month",
+  "quote": "Miete,3150,Monat"
+ }
+}

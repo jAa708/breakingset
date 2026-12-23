@@ -1,0 +1,8 @@
+{
+  "id": "c06",
+  "language": "en",
+  "sector": "retail",
+  "words": "Sticky note from the shop at Rindle Inlet. It's called Kettle & Dovetail, and we sell homewares, mostly the sort people can give as wedding presents without knowing the couple particularly well. Eight staff, including me. The spreadsheet is the one I keep under the till. The workshop down the road is part of a separate outfit and none of its figures are in there. All entries in NZD. A fifth of our sales is through the website. Tilting Tern Resthomes accounts for 9% of all sales, paid thirty days after the invoice. They buy the mugs with the handles you can fit four fingers through. The other side of the shop is full of lamps we haven't found sensible boxes for yet.",
+  "table_csv": "My till sheet,Value,Frequency\nTotal turnover,18600,week\nShop rent,2700,month\nAvailable cash,15900,today\nWedding register folders,6,count",
+  "kind": "plain"
+}

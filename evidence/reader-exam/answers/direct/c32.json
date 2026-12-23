@@ -1,0 +1,34 @@
+{
+ "sector": "health services",
+ "currency": "CLP",
+ "payroll": {
+  "v": 6000000,
+  "unit": "month",
+  "quote": "seis millones al mes"
+ },
+ "rent": {
+  "v": 940000,
+  "unit": "month",
+  "quote": "940.000 cada mes"
+ },
+ "cash": {
+  "v": 3500000,
+  "unit": "money",
+  "quote": "tres millones y medio disponibles"
+ },
+ "premises_share": {
+  "v": 90,
+  "unit": "percent",
+  "quote": "se para el 90 por ciento de las ventas"
+ },
+ "channels": [
+  {
+   "name": "recomendación",
+   "share": {
+    "v": 70,
+    "unit": "percent",
+    "quote": "el 70 por ciento de las ventas"
+   }
+  }
+ ]
+}

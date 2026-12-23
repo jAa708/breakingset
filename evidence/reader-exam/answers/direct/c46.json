@@ -1,0 +1,34 @@
+{
+ "sector": "farming",
+ "currency": "NZD",
+ "sales": {
+  "v": 624000,
+  "unit": "year",
+  "quote": "Total herb sales,624000"
+ },
+ "customers": [
+  {
+   "name": "Bracken Quay Kitchens",
+   "amount": {
+    "v": 144000,
+    "unit": "year",
+    "quote": "Bracken Quay Kitchens,144000"
+   },
+   "pays_in": {
+    "v": 6,
+    "unit": "weeks",
+    "quote": "pays in six weeks"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 18000,
+  "unit": "month",
+  "quote": "18,000 a month on payroll"
+ },
+ "rent": {
+  "v": 1350,
+  "unit": "month",
+  "quote": "1,350 NZD a month is the signed rent after we took the second tunnel"
+ }
+}

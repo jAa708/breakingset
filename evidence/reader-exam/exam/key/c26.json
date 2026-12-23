@@ -1,0 +1,64 @@
+{
+  "sector": "transport",
+  "customers": [
+    {
+      "name": "Brindlewharf Cold Rooms",
+      "amount": {
+        "v": 59000,
+        "unit": "month",
+        "quote": "59k per month"
+      },
+      "pays_in": {
+        "v": 30,
+        "unit": "days",
+        "quote": "net 30 days"
+      }
+    },
+    {
+      "name": "Rilltassel Paper",
+      "amount": {
+        "v": 36000,
+        "unit": "month",
+        "quote": "36k per month"
+      },
+      "pays_in": {
+        "v": 45,
+        "unit": "days",
+        "quote": "net 45 days"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "CAD",
+  "sales": {
+    "v": 1000000,
+    "unit": "year",
+    "quote": "1.0 million per year"
+  },
+  "payroll": {
+    "v": 57000,
+    "unit": "month",
+    "quote": "wages of 57k per month"
+  },
+  "cash": {
+    "v": 48000,
+    "unit": "money",
+    "quote": "available at the bank is 48k"
+  },
+  "missing": [],
+  "traps": [
+    {
+      "field": "customer_total",
+      "expected": "ask",
+      "evidence": [
+        "1.0 million per year",
+        "59k per month",
+        "36k per month"
+      ],
+      "anchors": []
+    }
+  ]
+}

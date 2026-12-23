@@ -1,0 +1,38 @@
+{
+  "sector": "manufacturing",
+  "customers": [],
+  "suppliers": [
+    {
+      "name": "Ovillo Nimbral",
+      "what": "fibra cruda",
+      "amount": {
+        "v": 9000000,
+        "unit": "quarter",
+        "quote": "9 millones por trimestre"
+      },
+      "paid_in": {
+        "v": 45,
+        "unit": "days",
+        "quote": "a los cuarenta y cinco días"
+      }
+    }
+  ],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "COP",
+  "payroll": {
+    "v": 26000000,
+    "unit": "month",
+    "quote": "26 millones de COP al mes"
+  },
+  "rent": {
+    "v": 4800000,
+    "unit": "month",
+    "quote": "4,8 millones por mes"
+  },
+  "missing": [
+    "sales"
+  ],
+  "traps": []
+}

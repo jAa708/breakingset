@@ -1,0 +1,68 @@
+{
+ "sector": "transport",
+ "currency": "PEN",
+ "sales": {
+  "v": 2600000,
+  "unit": "year",
+  "quote": "El negocio entero factura 2,6 millones al año"
+ },
+ "best_months": [
+  7,
+  8
+ ],
+ "worst_months": [
+  2
+ ],
+ "customers": [
+  {
+   "name": "Turnos Aljunar",
+   "amount": {
+    "v": 20000,
+    "unit": "month",
+    "quote": "El contrato con Turnos Aljunar nos da veinte mil al mes"
+   },
+   "pays_in": {
+    "v": 60,
+    "unit": "days",
+    "quote": "nos pagan contra factura a sesenta días"
+   }
+  }
+ ],
+ "small_customers": {
+  "amount": {
+   "v": 90000,
+   "unit": "month",
+   "quote": "Los pequeños sumados dejan 90 mil por mes en pasajes"
+  },
+  "pays_in": {
+   "v": 0,
+   "unit": "days",
+   "quote": "se cobra en el acto, cero días"
+  }
+ },
+ "loans": [
+  {
+   "name": "Buses Morados",
+   "payment": {
+    "v": 17500,
+    "unit": "month",
+    "quote": "pagamos 17.500 cada mes"
+   },
+   "months_left": {
+    "v": 19,
+    "unit": "months",
+    "quote": "quedan 19 meses"
+   }
+  }
+ ],
+ "cash": {
+  "v": 73000,
+  "unit": "money",
+  "quote": "me quedan disponibles 73 mil PEN entre efectivo y banco"
+ },
+ "premises_share": {
+  "v": 60,
+  "unit": "percent",
+  "quote": "sin ella perdemos 60 % de las ventas porque no tenemos dónde sacar los buses grandes"
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "sector": "construction",
+ "currency": "NZD",
+ "sales": {
+  "v": 125000,
+  "unit": "week",
+  "quote": "turn over roughly 125,000 NZD a week"
+ },
+ "customers": [
+  {
+   "name": "Thornpipe Estates",
+   "amount": {
+    "v": 20,
+    "unit": "percent",
+    "quote": "accounts for one fifth of sales"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "pays in 45 days"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 264000,
+  "unit": "month",
+  "quote": "Wages run 264,000 a month"
+ },
+ "key_person": {
+  "role": "dispatcher",
+  "quote": "my dispatcher still answers to Dad's nickname for the yard"
+ }
+}

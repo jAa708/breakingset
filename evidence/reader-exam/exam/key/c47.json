@@ -1,0 +1,37 @@
+{
+  "customers": [
+    {
+      "name": "La Cesta de Lirquenal",
+      "amount": {
+        "v": 10000,
+        "unit": "month",
+        "quote": "diez mil al mes"
+      },
+      "pays_in": {
+        "v": 30,
+        "unit": "days",
+        "quote": "treinta días"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "PEN",
+  "sales": {
+    "v": 480000,
+    "unit": "year",
+    "quote": "cuatrocientos ochenta mil"
+  },
+  "payroll": {
+    "v": 17000,
+    "unit": "month",
+    "quote": "17 000 al mes"
+  },
+  "sector": "farming",
+  "missing": [
+    "cash"
+  ],
+  "traps": []
+}

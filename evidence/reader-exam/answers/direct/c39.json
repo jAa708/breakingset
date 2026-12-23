@@ -1,0 +1,44 @@
+{
+ "sector": "education",
+ "currency": "CHF",
+ "sales": {
+  "v": 13000,
+  "unit": "month",
+  "quote": "treize mille par mois en inscriptions"
+ },
+ "customers": [
+  {
+   "name": "petits clients",
+   "amount": {
+    "v": 0,
+    "unit": "money",
+    "quote": "je n'ai pas le total de ce qu'ils achètent"
+   },
+   "pays_in": {
+    "v": 28,
+    "unit": "days",
+    "quote": "quatre semaines après la facture, donc vingt-huit jours"
+   }
+  }
+ ],
+ "rent": {
+  "v": 2100,
+  "unit": "month",
+  "quote": "loyer est de deux mille cent par mois"
+ },
+ "loans": [
+  {
+   "name": "prêt pour la presse",
+   "payment": {
+    "v": 420,
+    "unit": "month",
+    "quote": "neuf mensualités de 420"
+   },
+   "months_left": {
+    "v": 9,
+    "unit": "months",
+    "quote": "il reste neuf mensualités"
+   }
+  }
+ ]
+}

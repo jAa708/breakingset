@@ -1,0 +1,46 @@
+{
+ "sector": "repairs",
+ "currency": "GBP",
+ "sales": {
+  "v": 400000,
+  "unit": "year",
+  "quote": "Sales run four hundred thousand a year"
+ },
+ "customers": [
+  {
+   "name": "Harrowkeel Charter",
+   "amount": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "For a fourth of that you can thank Harrowkeel Charter"
+   },
+   "pays_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "pays in thirty days"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 18300,
+  "unit": "month",
+  "quote": "Staff wages are 18,300 a month"
+ },
+ "rent": {
+  "v": 1600,
+  "unit": "month",
+  "quote": "The workshop rent is 1,600 a month"
+ },
+ "line": {
+  "drawn": {
+   "v": 8840,
+   "unit": "money",
+   "quote": "8,840 drawn"
+  },
+  "rate": {
+   "v": 7,
+   "unit": "percent",
+   "quote": "seven per cent annual interest"
+  }
+ }
+}

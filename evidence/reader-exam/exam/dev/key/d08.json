@@ -1,0 +1,57 @@
+{
+  "sector": "education",
+  "customers": [
+    {
+      "name": "Sazabila",
+      "amount": {
+        "v": 15,
+        "unit": "percent",
+        "quote": "15 por cento das aulas em valor"
+      },
+      "pays_in": {
+        "v": 20,
+        "unit": "days",
+        "quote": "a vinte dias"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [
+    {
+      "name": "balcão próprio",
+      "share": {
+        "v": 50,
+        "unit": "percent",
+        "quote": "metade das vendas"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "AOA",
+  "sales": {
+    "v": 26000000,
+    "unit": "year",
+    "quote": "26 milhões por ano"
+  },
+  "payroll": {
+    "v": 900000,
+    "unit": "month",
+    "quote": "novecentos mil por mês"
+  },
+  "rent": {
+    "v": 400000,
+    "unit": "month",
+    "quote": "quatrocentos mil ao mês"
+  },
+  "cash": {
+    "v": 3200000,
+    "unit": "money",
+    "quote": "três milhões e duzentos mil"
+  },
+  "missing": [
+    "suppliers",
+    "small_customers.amount"
+  ],
+  "traps": []
+}

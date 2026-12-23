@@ -1,0 +1,52 @@
+{
+  "sector": "retail",
+  "customers": [],
+  "suppliers": [],
+  "loans": [
+    {
+      "name": "Shelving",
+      "payment": {
+        "v": 90000,
+        "unit": "month",
+        "quote": "ninety thousand a month"
+      },
+      "balance": {
+        "v": 1080000,
+        "unit": "money",
+        "quote": "1.08 million JMD"
+      }
+    }
+  ],
+  "channels": [
+    {
+      "name": "Counter",
+      "share": {
+        "v": 40,
+        "unit": "percent",
+        "quote": "forty per cent of turnover"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "JMD",
+  "sales": {
+    "v": 68000000,
+    "unit": "year",
+    "quote": "68 million a year"
+  },
+  "worst_months": [
+    7
+  ],
+  "premises_share": {
+    "v": 60,
+    "unit": "percent",
+    "quote": "sixty per cent of sales without the shop"
+  },
+  "other_fixed": {
+    "v": 36000,
+    "unit": "month",
+    "quote": "thirty-six thousand a month"
+  },
+  "missing": [],
+  "traps": []
+}

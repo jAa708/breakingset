@@ -1,0 +1,8 @@
+{
+  "id": "d10",
+  "language": "fr",
+  "sector": "farming",
+  "words": "À Rouvellande, nous faisons du miel. Nous sommes cinq aux ruchers et à la mise en pots, les vestes traînent toujours près du radiateur parce qu'on vient les reprendre en vitesse. Je te mets les chiffres mensuels en EUR de mon cahier, et le chiffre de la Cantine des Vaux-Peines est bien compris dans le total. Ils paient à quinze jours. Les pots s'achètent chez Verrerie Loufred, qui prend huit cents par mois et que je paie à vingt jours. En juin, le mois où nous vendons le mieux, j'accroche le voile à un clou au lieu de le plier. Février est le pire mois pour les ventes. Le cahier a pris l'humidité mais j'ai pu lire chaque nombre.",
+  "table_csv": "Libellé,Montant mensuel (EUR)\nVentes de miel,14000\nCantine des Vaux-Peines,2800\nSalaires,5100\n",
+  "kind": "plain"
+}

@@ -1,0 +1,74 @@
+{
+  "customers": [
+    {
+      "name": "Cais das Lumeiras",
+      "amount": {
+        "v": 144000,
+        "unit": "year",
+        "quote": "144 mil no ano"
+      },
+      "pays_in": {
+        "v": 35,
+        "unit": "days",
+        "quote": "trinta e cinco dias"
+      }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "Frisol de Medral",
+      "what": "compressores",
+      "amount": {
+        "v": 8300,
+        "unit": "month",
+        "quote": "8.300 ao mês"
+      },
+      "paid_in": {
+        "v": 42,
+        "unit": "days",
+        "quote": "42 dias"
+      },
+      "only_source": false
+    }
+  ],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "EUR",
+  "sales": {
+    "v": 610000,
+    "unit": "year",
+    "quote": "610 mil"
+  },
+  "payroll": {
+    "v": 22000,
+    "unit": "month",
+    "quote": "22 mil mensais"
+  },
+  "rent": {
+    "v": 3100,
+    "unit": "month",
+    "quote": "3.100 mensais"
+  },
+  "other_fixed": {
+    "v": 2000,
+    "unit": "month",
+    "quote": "dois mil por mês"
+  },
+  "key_person": {
+    "role": "gerente de bancada",
+    "share": {
+      "v": 25,
+      "unit": "percent",
+      "quote": "vinte e cinco por cento"
+    },
+    "replace_in": {
+      "v": 5,
+      "unit": "months",
+      "quote": "cinco meses"
+    }
+  },
+  "sector": "repairs",
+  "missing": [],
+  "traps": []
+}

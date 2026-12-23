@@ -1,0 +1,8 @@
+{
+  "id": "c08",
+  "language": "de",
+  "sector": "retail",
+  "words": "Schrägband Krummlin in Zinnwacht verkauft Stoffe, Garne und Knöpfe. Wenn Ihnen die Geschäftstür so klein vorkommt: Hinter der zweiten Wand haben wir noch den Zuschneidetisch, wie früher beim Schuster. Zu neunt kommen wir uns trotzdem selten in die Quere. Anbei ein paar Zeilen aus meiner Liste. Beim Kontostand kann ich gerade nicht helfen. Der Zugang ist gesperrt, und in der Liste fehlt der Betrag absichtlich, weil einige Kartengutschriften noch unterwegs sind. Ich habe die Währung in diesem Export weggelassen. Die Kostümwerkstatt Mondschlaufe bestellt für dreitausend im Monat und zahlt gewöhnlich nach dreißig Tagen. Die eine Lieferung mit den roten Kordeln ging übrigens zurück, weil sie nach Keller roch.",
+  "table_csv": "Posten,Betrag,Zeitraum\nWarenumsatz,1.050.000,Jahr\nLohnsumme,24.500,Monat\nMiete,3150,Monat\nRaumlänge in Metern,11,",
+  "kind": "missing"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "c13",
+  "language": "es",
+  "sector": "software",
+  "words": "Te mandé el recorte de la planilla donde no sale el nombre porque tenía congelada justo esa columna. Es de Bordún de Niebla, el equipo de aplicaciones de pesca de Bahía Chisguén. Somos noventa y dos. A alguien se le ocurrió regalar gorros a toda la oficina y dejó cinco cajas en el pasillo, por eso se ve tan apretado en la foto. Mira, la fila «motores» no es de lanchas: dice así porque anoté los cargos automáticos de la nube como me acordé. Viento de Caja nos presta el servicio de nube, es nuestro único proveedor de eso. La cuenta se paga a cuarenta y cinco días y conseguir un sustituto nos tomaría dos meses. La moneda de esa hoja es CLP, hasta en las celdas que salen sin el signo. Nosotros cobramos un tercio de las ventas por la tienda de aplicaciones. Dejé afuera el dato de descargas porque mi hermano insiste en que son lo mismo que ventas y no, si la mitad abre el mapa una vez y no vuelve. Ah, de la línea bancaria, esa es la tasa anual, no una comisión de desembolso. La caja que queda está en la última fila útil, arriba de los gorros. Si no funcionan los computadores se cae el noventa por ciento de las ventas.",
+  "table_csv": "Renglón,Importe,Período\nVentas netas,222000000,trimestre\nMotores nube,2100000,mes\nTope línea bancaria,50000000,vigente\nLínea usada,11500000,al cierre\nTasa anual línea,\"13,5 %\",año\nCaja disponible,19200000,al cierre\nGorros en pasillo,5,cajas",
+  "kind": "disordered"
+}

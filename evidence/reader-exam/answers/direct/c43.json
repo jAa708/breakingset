@@ -1,0 +1,36 @@
+{
+ "sector": "tourism",
+ "currency": "NOK",
+ "sales": {
+  "v": 9140000,
+  "unit": "year",
+  "quote": "9140000"
+ },
+ "best_months": [
+  8
+ ],
+ "payroll": {
+  "v": 318500,
+  "unit": "month",
+  "quote": "318500"
+ },
+ "rent": {
+  "v": 72000,
+  "unit": "month",
+  "quote": "72000"
+ },
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [
+  {
+   "name": "Anrufe von Gästen",
+   "share": {
+    "v": 15,
+    "unit": "percent",
+    "quote": "fünfzehn Prozent"
+   }
+  }
+ ],
+ "existing_protections": []
+}

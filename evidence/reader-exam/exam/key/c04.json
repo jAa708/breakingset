@@ -1,0 +1,58 @@
+{
+  "sector": "food",
+  "customers": [
+    {
+      "name": "Marmite des Cordes",
+      "amount": {
+        "v": 18,
+        "unit": "percent",
+        "quote": "dix-huit pour cent"
+      },
+      "pays_in": {
+        "v": 40,
+        "unit": "days",
+        "quote": "quarante jours"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [
+    {
+      "name": "Séchoir",
+      "payment": {
+        "v": 275000,
+        "unit": "month",
+        "quote": "275 000"
+      },
+      "months_left": {
+        "v": 11,
+        "unit": "months",
+        "quote": "onze mois à payer"
+      }
+    }
+  ],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "XOF",
+  "sales": {
+    "v": 58400000,
+    "unit": "year",
+    "quote": "58 400 000"
+  },
+  "best_months": [
+    8,
+    9
+  ],
+  "payroll": {
+    "v": 1420000,
+    "unit": "month",
+    "quote": "1 420 000"
+  },
+  "premises_share": {
+    "v": 66.66666666666667,
+    "unit": "percent",
+    "quote": "deux tiers de nos ventes"
+  },
+  "missing": [],
+  "traps": []
+}

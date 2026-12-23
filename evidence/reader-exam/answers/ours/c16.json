@@ -1,0 +1,45 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Haskel Reed Metals",
+   "what": "aluminium strip",
+   "amount": {
+    "v": 275000,
+    "unit": "quarter",
+    "quote": "Their bill runs at 275k a quarter and is due in 30 days"
+   },
+   "paid_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "Their bill runs at 275k a quarter and is due in 30 days"
+   },
+   "only_source": true,
+   "replace_in": {
+    "v": 3,
+    "unit": "months",
+    "quote": "which I reckon would take three months to replace"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "manufacturing",
+ "currency": "ZAR",
+ "payroll": {
+  "v": 420000,
+  "unit": "month",
+  "quote": "It's 420k per month for payroll now"
+ },
+ "rent": {
+  "v": 31000,
+  "unit": "month",
+  "quote": "31k per month"
+ },
+ "sales": {
+  "v": 690000,
+  "unit": "month",
+  "quote": "690k per month"
+ }
+}

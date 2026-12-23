@@ -1,0 +1,51 @@
+{
+ "customers": [
+  {
+   "name": "Looru House",
+   "amount": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "Looru House funds classes for its apprentices and accounts for one quarter of our sales"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "and the bursar pays us in forty-five days"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "education",
+ "currency": "KES",
+ "key_person": {
+  "role": "instructor for the tall loom",
+  "share": {
+   "v": 30,
+   "unit": "percent",
+   "quote": "thirty percent of sales would stop"
+  },
+  "replace_in": {
+   "v": 4,
+   "unit": "months",
+   "quote": "It would take four months to find someone who can teach on that frame"
+  }
+ },
+ "rent": {
+  "v": 18000,
+  "unit": "month",
+  "quote": "Rent is eighteen thousand a month"
+ },
+ "cash": {
+  "v": 340000,
+  "unit": "money",
+  "quote": "We have 340,000 available in the business account"
+ },
+ "sales": {
+  "v": 2400000,
+  "unit": "year",
+  "quote": "Tuition brings in two million four hundred thousand a year"
+ }
+}

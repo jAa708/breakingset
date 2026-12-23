@@ -1,0 +1,33 @@
+{
+ "customers": [
+  {
+   "name": "Livelark Growers",
+   "amount": {
+    "v": 20,
+    "unit": "percent",
+    "quote": "The Livelark Growers contract makes up one in every five shillings of sales"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "Pay time for Livelark is forty-five days"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "software",
+ "currency": "KES",
+ "rent": {
+  "v": 800000,
+  "unit": "month",
+  "quote": "Rent is eight hundred thousand per month"
+ },
+ "sales": {
+  "v": 9800000,
+  "unit": "month",
+  "quote": "The business brings in about 9.8 million a month in KES"
+ }
+}

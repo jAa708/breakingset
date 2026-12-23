@@ -1,0 +1,8 @@
+{
+  "id": "c57",
+  "language": "en",
+  "sector": "repairs",
+  "words": "The bench at Crescent Rill does camera repairs, mostly shutters and old battery doors. Four of us work here. Please leave the boxes with the handwriting facing up; our postie matches the boxes to the people quicker than we do. I put the figures I trust in the little sheet. All the amounts are CAD and they're for a regular month, including the amount for Slatebird Rentals. They pay us in 21 days. For sales channels, job bookings over the phone are three fifths of sales, and jobs booked at the counter are the other two fifths. I make the tea strong because if I don't, the cups go cold by the time a spring is back in a shutter.",
+  "table_csv": "Account,CAD per month\nRepair sales,36000\nSlatebird Rentals,6300\nPayroll,12000\nShop rent,2700\n",
+  "kind": "plain"
+}

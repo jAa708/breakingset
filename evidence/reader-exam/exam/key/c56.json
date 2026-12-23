@@ -1,0 +1,58 @@
+{
+  "customers": [
+    {
+      "name": "Hiraun Service Yard",
+      "amount": {
+        "v": 15,
+        "unit": "percent",
+        "quote": "pandrah percent"
+      },
+      "pays_in": {
+        "v": 20,
+        "unit": "days",
+        "quote": "bees din"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "INR",
+  "sales": {
+    "v": 3600000,
+    "unit": "quarter",
+    "quote": "chhattis lakh"
+  },
+  "cash": {
+    "v": 450000,
+    "unit": "money",
+    "quote": "saade chaar lakh"
+  },
+  "rent": {
+    "v": 42000,
+    "unit": "month",
+    "quote": "42 hazaar mahine ka"
+  },
+  "payroll": {
+    "v": 200000,
+    "unit": "month",
+    "quote": "do lakh mahine ki"
+  },
+  "sector": "repairs",
+  "missing": [],
+  "traps": [
+    {
+      "field": "cash",
+      "expected": {
+        "v": 450000,
+        "unit": "money",
+        "quote": "saade chaar lakh"
+      },
+      "evidence": [
+        "teen lakh",
+        "saade chaar lakh"
+      ]
+    }
+  ]
+}

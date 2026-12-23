@@ -1,0 +1,49 @@
+{
+ "sector": "software",
+ "currency": "SGD",
+ "sales": {
+  "v": 500000,
+  "unit": "money",
+  "quote": "half a million a year"
+ },
+ "worst_months": [
+  5
+ ],
+ "small_customers": {
+  "amount": {
+   "v": 30,
+   "unit": "percent",
+   "quote": "thirty per cent of total sales"
+  },
+  "pays_in": {
+   "v": 7,
+   "unit": "days",
+   "quote": "pay within seven days"
+  }
+ },
+ "rent": {
+  "v": 3600,
+  "unit": "month",
+  "quote": "thirty-six hundred a month"
+ },
+ "payroll": {
+  "v": 10,
+  "unit": "money",
+  "quote": "ten staff"
+ },
+ "loans": [
+  {
+   "name": "Equipment loan",
+   "payment": {
+    "v": 1200,
+    "unit": "month",
+    "quote": "twelve hundred a month"
+   },
+   "months_left": {
+    "v": 9,
+    "unit": "months",
+    "quote": "nine months left"
+   }
+  }
+ ]
+}

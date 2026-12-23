@@ -1,0 +1,34 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "health services",
+ "currency": "NZD",
+ "payroll": {
+  "v": 18700,
+  "unit": "month",
+  "quote": "Correct wages now are eighteen thousand seven hundred a month"
+ },
+ "rent": {
+  "v": 3150,
+  "unit": "month",
+  "quote": "3,150"
+ },
+ "other_fixed": {
+  "v": 460,
+  "unit": "month",
+  "quote": "460"
+ },
+ "cash": {
+  "v": 8000,
+  "unit": "money",
+  "quote": "I keep a cash float of eight grand and that's all the cash the business has available"
+ },
+ "sales": {
+  "v": 42600,
+  "unit": "month",
+  "quote": "42,600"
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "sector": "professional services",
+ "currency": "KES",
+ "sales": {
+  "v": 480000,
+  "unit": "week",
+  "quote": "Most weeks we bill around 480,000"
+ },
+ "customers": [
+  {
+   "name": "Kavunji Estate Desk",
+   "amount": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "a quarter of our sales"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 91000,
+  "unit": "week",
+  "quote": "Salaries are 91,000 a week"
+ },
+ "rent": {
+  "v": 130000,
+  "unit": "month",
+  "quote": "Rent is 130,000 per month"
+ },
+ "key_person": {
+  "role": "survey lead who can sign off the hill maps",
+  "share": {
+   "v": 30,
+   "unit": "percent",
+   "quote": "we'd lose thirty per cent of sales"
+  },
+  "replace_in": {
+   "v": 4,
+   "unit": "months",
+   "quote": "need four months to replace her"
+  }
+ },
+ "channels": [
+  {
+   "name": "Kavunji Estate Desk",
+   "share": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "a quarter of our sales"
+   }
+  }
+ ]
+}

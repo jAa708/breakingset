@@ -1,0 +1,39 @@
+{
+ "sector": "construction",
+ "sales": {
+  "v": 185000,
+  "unit": "month",
+  "quote": "De venda dá 185 mil por mês"
+ },
+ "customers": [
+  {
+   "name": "Horta do Brejume",
+   "amount": {
+    "v": 34,
+    "unit": "percent",
+    "quote": "responde por 34% do faturamento"
+   },
+   "pays_in": {
+    "v": 2,
+    "unit": "months",
+    "quote": "paga em dois meses"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Cascalho Nuviante",
+   "what": "brita",
+   "amount": {
+    "v": 29000,
+    "unit": "month",
+    "quote": "fica em 29 mil mensais"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 47000,
+  "unit": "month",
+  "quote": "A folha fica em quarenta e sete mil por mês"
+ }
+}

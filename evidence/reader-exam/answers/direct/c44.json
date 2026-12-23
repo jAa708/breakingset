@@ -1,0 +1,62 @@
+{
+ "sector": "tourism",
+ "currency": "INR",
+ "sales": {
+  "v": 12000000,
+  "unit": "year",
+  "quote": "saal ki ek crore bees lakh"
+ },
+ "best_months": [
+  10,
+  11
+ ],
+ "worst_months": [
+  6
+ ],
+ "customers": [
+  {
+   "name": "Naksh Pankh",
+   "amount": {
+    "v": 600000,
+    "unit": "quarter",
+    "quote": "teen mahine mein 6 lakh ki sales unke naam"
+   },
+   "pays_in": {
+    "v": 40,
+    "unit": "days",
+    "quote": "paintaalis din baad dete hain"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "Saafgir Dhulai",
+   "what": "bistar dhulai",
+   "amount": {
+    "v": 56000,
+    "unit": "month",
+    "quote": "mahine ke 56 hazaar jaate hain"
+   },
+   "paid_in": {
+    "v": 15,
+    "unit": "days",
+    "quote": "15 din mein chuka dete hain"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 340000,
+  "unit": "month",
+  "quote": "Staff ki salary har mahine 3,40,000 hai"
+ },
+ "owner": {
+  "v": 65000,
+  "unit": "month",
+  "quote": "khud main mahine ke 65,000 khinchwata hoon"
+ },
+ "systems_share": {
+  "v": 25,
+  "unit": "percent",
+  "quote": "Computer bandh ho jaye toh ek chauthai revenue ruk jata hai"
+ }
+}

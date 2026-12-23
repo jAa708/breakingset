@@ -1,0 +1,56 @@
+{
+ "sector": "farming",
+ "currency": "DKK",
+ "sales": {
+  "v": 3800000,
+  "unit": "year",
+  "quote": "Seed sales total,3800000"
+ },
+ "customers": [
+  {
+   "name": "Dockle Seed Rooms",
+   "amount": {
+    "v": 920000,
+    "unit": "year",
+    "quote": "Dockle Seed Rooms,920000"
+   },
+   "pays_in": {
+    "v": 60,
+    "unit": "days",
+    "quote": "They pay at sixty days, and I mean sixty from invoice date"
+   }
+  }
+ ],
+ "small_customers": {
+  "amount": {
+   "v": 380000,
+   "unit": "year",
+   "quote": "Small regulars combined,380000"
+  },
+  "pays_in": {
+   "v": 0,
+   "unit": "days",
+   "quote": "They pay on delivery, so zero days"
+  }
+ },
+ "payroll": {
+  "v": 240000,
+  "unit": "quarter",
+  "quote": "The 240,000 per quarter for wages is the amount we budget and actually pay"
+ },
+ "owner": {
+  "v": 15000,
+  "unit": "month",
+  "quote": "I take 15,000 a month myself"
+ },
+ "premises_share": {
+  "v": 40,
+  "unit": "percent",
+  "quote": "When the sorting barn is out, forty per cent of our sales stop"
+ },
+ "systems_share": {
+  "v": 5,
+  "unit": "percent",
+  "quote": "With the computers down it's only five per cent"
+ }
+}

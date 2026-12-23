@@ -1,0 +1,33 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Ovillo Nimbral",
+   "what": "fibra cruda",
+   "amount": {
+    "v": 9000000,
+    "unit": "quarter",
+    "quote": "9 millones por trimestre"
+   },
+   "paid_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "y tienen pactado que les gire a los cuarenta y cinco días"
+   }
+  }
+ ],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "currency": "COP",
+ "payroll": {
+  "v": 26000000,
+  "unit": "month",
+  "quote": "La nómina se nos queda en 26 millones de COP al mes y pago 4,8 millones por mes por el galpón"
+ },
+ "rent": {
+  "v": 4800000,
+  "unit": "month",
+  "quote": "La nómina se nos queda en 26 millones de COP al mes y pago 4,8 millones por mes por el galpón"
+ }
+}

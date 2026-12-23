@@ -1,0 +1,45 @@
+{
+ "sector": "transport",
+ "currency": "MAD",
+ "customers": [
+  {
+   "name": "Ruchers Aderfi",
+   "amount": {
+    "v": 37000,
+    "unit": "month",
+    "quote": "Ce client nous fait 37 000 par mois"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "règle à quarante-cinq jours"
+   }
+  }
+ ],
+ "suppliers": [
+  {
+   "name": "L'atelier",
+   "what": "maintenance forfaitaire fixe",
+   "amount": {
+    "v": 22000,
+    "unit": "quarter",
+    "quote": "22 000 par trimestre en maintenance forfaitaire fixe"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 81500,
+  "unit": "month",
+  "quote": "Paie,81 500 par mois"
+ },
+ "rent": {
+  "v": 14250,
+  "unit": "month",
+  "quote": "Location du dépôt,14 250 par mois"
+ },
+ "cash": {
+  "v": 56800,
+  "unit": "money",
+  "quote": "Banque disponible,56 800 MAD"
+ }
+}

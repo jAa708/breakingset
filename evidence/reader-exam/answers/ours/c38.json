@@ -1,0 +1,51 @@
+{
+ "customers": [
+  {
+   "name": "Tervalume",
+   "amount": {
+    "v": 45000,
+    "unit": "month",
+    "quote": "45.000,00"
+   },
+   "pays_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "A Tervalume paga em trinta dias e a Vitracê em quarenta e cinco dias"
+   }
+  },
+  {
+   "name": "Vitracê",
+   "amount": {
+    "v": 39500,
+    "unit": "month",
+    "quote": "39.500,00"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "A Tervalume paga em trinta dias e a Vitracê em quarenta e cinco dias"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "education",
+ "currency": "BRL",
+ "rent": {
+  "v": 8200,
+  "unit": "month",
+  "quote": "8.200,00"
+ },
+ "cash": {
+  "v": 62000,
+  "unit": "money",
+  "quote": "Guardo 62 mil no caixa da escola"
+ },
+ "sales": {
+  "v": 78000,
+  "unit": "month",
+  "quote": "78.000,00"
+ }
+}

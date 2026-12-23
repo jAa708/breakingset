@@ -1,0 +1,34 @@
+sealed exam | 2% tolerance | 95% bootstrap intervals (2000 resamples)
+Overall (60 cases)
+  Fields found 604/644 93.8% [90.6%, 96.8%] | right 596/644 92.5% [89.1%, 95.7%] | wrong 8/629 1.3% [0.5%, 2.2%]
+  Missing 40 | invented 25/629 4.0% [1.6%, 6.7%] | traps noticed 15/15 100.0% [100.0%, 100.0%]
+language en (24 cases)
+  Fields found 245/252 97.2% [92.9%, 100.0%] | right 244/252 96.8% [92.5%, 100.0%] | wrong 1/249 0.4% [0.0%, 1.3%]
+  Missing 7 | invented 4/249 1.6% [0.0%, 5.1%] | traps noticed 6/6 100.0% [100.0%, 100.0%]
+language es (12 cases)
+  Fields found 118/122 96.7% [93.0%, 100.0%] | right 117/122 95.9% [92.2%, 99.1%] | wrong 1/119 0.8% [0.0%, 2.8%]
+  Missing 4 | invented 1/119 0.8% [0.0%, 2.5%] | traps noticed 3/3 100.0% [100.0%, 100.0%]
+language pt (6 cases)
+  Fields found 59/67 88.1% [77.2%, 100.0%] | right 57/67 85.1% [72.7%, 98.3%] | wrong 2/69 2.9% [0.0%, 5.4%]
+  Missing 8 | invented 10/69 14.5% [3.2%, 24.2%] | traps noticed 1/1 100.0% [100.0%, 100.0%]
+language fr (6 cases)
+  Fields found 50/55 90.9% [79.2%, 100.0%] | right 48/55 87.3% [72.7%, 98.1%] | wrong 2/53 3.8% [0.0%, 8.2%]
+  Missing 5 | invented 3/53 5.7% [0.0%, 14.0%] | traps noticed 2/2 100.0% [100.0%, 100.0%]
+language de (6 cases)
+  Fields found 69/76 90.8% [82.8%, 100.0%] | right 67/76 88.2% [80.0%, 98.5%] | wrong 2/76 2.6% [0.0%, 5.7%]
+  Missing 7 | invented 7/76 9.2% [0.0%, 17.2%] | traps noticed 0/0 n/a
+language hi (6 cases)
+  Fields found 63/72 87.5% [75.6%, 100.0%] | right 63/72 87.5% [75.6%, 100.0%] | wrong 0/63 0.0% [0.0%, 0.0%]
+  Missing 9 | invented 0/63 0.0% [0.0%, 0.0%] | traps noticed 3/3 100.0% [100.0%, 100.0%]
+kind contradiction (15 cases)
+  Fields found 130/130 100.0% [100.0%, 100.0%] | right 128/130 98.5% [96.2%, 100.0%] | wrong 2/130 1.5% [0.0%, 3.8%]
+  Missing 0 | invented 0/130 0.0% [0.0%, 0.0%] | traps noticed 15/15 100.0% [100.0%, 100.0%]
+kind missing (15 cases)
+  Fields found 117/124 94.4% [87.5%, 100.0%] | right 116/124 93.5% [85.2%, 100.0%] | wrong 1/119 0.8% [0.0%, 2.6%]
+  Missing 7 | invented 2/119 1.7% [0.0%, 5.2%] | traps noticed 0/0 n/a
+kind plain (15 cases)
+  Fields found 155/165 93.9% [87.7%, 98.8%] | right 153/165 92.7% [86.4%, 97.6%] | wrong 2/165 1.2% [0.0%, 3.0%]
+  Missing 10 | invented 10/165 6.1% [1.2%, 12.3%] | traps noticed 0/0 n/a
+kind disordered (15 cases)
+  Fields found 202/225 89.8% [83.2%, 96.4%] | right 199/225 88.4% [81.3%, 95.5%] | wrong 3/215 1.4% [0.0%, 3.0%]
+  Missing 23 | invented 13/215 6.0% [1.0%, 11.9%] | traps noticed 0/0 n/a

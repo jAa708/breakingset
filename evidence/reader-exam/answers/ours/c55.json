@@ -1,0 +1,41 @@
+{
+ "customers": [
+  {
+   "name": "Agave Hook Association",
+   "amount": {
+    "v": 19000,
+    "unit": "month",
+    "quote": "The Agave Hook Association gives us 19k a month and pays within fourteen days"
+   },
+   "pays_in": {
+    "v": 14,
+    "unit": "days",
+    "quote": "The Agave Hook Association gives us 19k a month and pays within fourteen days"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "sector": "professional services",
+ "currency": "FJD",
+ "worst_months": [
+  2
+ ],
+ "owner": {
+  "v": 3500,
+  "unit": "month",
+  "quote": "My own salary is 3,500 per month"
+ },
+ "cash": {
+  "v": 42500,
+  "unit": "money",
+  "quote": "At the end of yesterday we had 42,500 in cash available"
+ },
+ "sales": {
+  "v": 115000,
+  "unit": "month",
+  "quote": "The normal billing run is 115k a month"
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "sector": "education",
+ "currency": "QAR",
+ "sales": {
+  "v": 500000,
+  "unit": "year",
+  "quote": "Sales for a year run around half a million"
+ },
+ "best_months": [
+  10,
+  2
+ ],
+ "worst_months": [
+  7
+ ],
+ "customers": [
+  {
+   "name": "Employer bookings",
+   "amount": {
+    "v": 28,
+    "unit": "percent",
+    "quote": "employer bookings bring in 28% of sales"
+   }
+  }
+ ],
+ "suppliers": [],
+ "payroll": {
+  "v": 18,
+  "unit": "money",
+  "quote": "Eighteen of us work here"
+ },
+ "rent": {
+  "v": 7500,
+  "unit": "month",
+  "quote": "7.5k each month"
+ },
+ "other_fixed": {
+  "v": 2200,
+  "unit": "month",
+  "quote": "other overheads that repeat every month are 2,200"
+ },
+ "loans": [],
+ "systems_share": {
+  "v": 30,
+  "unit": "percent",
+  "quote": "we lose three tenths of our revenue"
+ },
+ "premises_share": {
+  "v": 80,
+  "unit": "percent",
+  "quote": "Four fifths of sales stop without the space"
+ },
+ "channels": [
+  {
+   "name": "In person",
+   "share": {
+    "v": 0,
+    "unit": "percent",
+    "quote": "We run classes in person and over video"
+   }
+  },
+  {
+   "name": "Video",
+   "share": {
+    "v": 0,
+    "unit": "percent",
+    "quote": "We run classes in person and over video"
+   }
+  }
+ ],
+ "existing_protections": []
+}

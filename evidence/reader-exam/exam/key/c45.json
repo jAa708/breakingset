@@ -1,0 +1,51 @@
+{
+  "sector": "tourism",
+  "customers": [],
+  "suppliers": [],
+  "loans": [],
+  "channels": [
+    {
+      "name": "ticket booth",
+      "share": {
+        "v": 60,
+        "unit": "percent",
+        "quote": "60 percent of sales"
+      }
+    }
+  ],
+  "existing_protections": [],
+  "currency": "JMD",
+  "sales": {
+    "v": 21000000,
+    "unit": "year",
+    "quote": "This year the walks did 21 million in sales"
+  },
+  "line": {
+    "limit": {
+      "v": 3000000,
+      "unit": "money",
+      "quote": "limit is three million"
+    },
+    "drawn": {
+      "v": 800000,
+      "unit": "money",
+      "quote": "drawn eight hundred thousand"
+    },
+    "rate": {
+      "v": 12.5,
+      "unit": "percent",
+      "quote": "twelve and a half percent"
+    }
+  },
+  "cash": {
+    "v": 665000,
+    "unit": "money",
+    "quote": "$665,000 right now"
+  },
+  "missing": [
+    "payroll",
+    "rent",
+    "customers"
+  ],
+  "traps": []
+}

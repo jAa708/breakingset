@@ -1,0 +1,51 @@
+{
+ "sector": "health services",
+ "currency": "NZD",
+ "sales": {
+  "v": 42600,
+  "unit": "month",
+  "quote": "Treatment sales,Month,\"42,600\""
+ },
+ "customers": [],
+ "suppliers": [],
+ "payroll": {
+  "v": 18700,
+  "unit": "month",
+  "quote": "Correct wages now are eighteen thousand seven hundred a month"
+ },
+ "rent": {
+  "v": 3150,
+  "unit": "month",
+  "quote": "Rent,Month,\"3,150\""
+ },
+ "other_fixed": {
+  "v": 460,
+  "unit": "month",
+  "quote": "Laundry and other fixed overhead,Month,460"
+ },
+ "loans": [],
+ "cash": {
+  "v": 8000,
+  "unit": "money",
+  "quote": "cash float of eight grand and that's all the cash the business has available"
+ },
+ "channels": [
+  {
+   "name": "Referrals",
+   "share": {
+    "v": 0,
+    "unit": "percent",
+    "quote": "mostly referrals"
+   }
+  },
+  {
+   "name": "Insole fitting",
+   "share": {
+    "v": 0,
+    "unit": "percent",
+    "quote": "people who need fitting for insoles"
+   }
+  }
+ ],
+ "existing_protections": []
+}

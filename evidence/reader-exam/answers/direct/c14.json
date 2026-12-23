@@ -1,0 +1,29 @@
+{
+ "sector": "software",
+ "currency": "EUR",
+ "sales": {
+  "v": 72000,
+  "unit": "month",
+  "quote": "72 000 euros par mois"
+ },
+ "worst_months": [
+  11
+ ],
+ "small_customers": {
+  "amount": {
+   "v": 25,
+   "unit": "percent",
+   "quote": "vingt-cinq pour cent des ventes"
+  },
+  "pays_in": {
+   "v": 15,
+   "unit": "days",
+   "quote": "règlent sous quinze jours"
+  }
+ },
+ "cash": {
+  "v": 19500,
+  "unit": "money",
+  "quote": "19 500 euros de disponible ce matin"
+ }
+}

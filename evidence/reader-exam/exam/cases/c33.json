@@ -1,0 +1,8 @@
+{
+  "id": "c33",
+  "language": "en",
+  "sector": "health services",
+  "words": "I'm the person signing the invoices at Ternmoss Physio, over in Reedhook. Eighteen people work here. Our books are in CAD, and the export is for an ordinary month. Nacrelin Residence sends us residents for exercises and usually pays thirty days from invoice. The rest are small patients and pay at the appointment itself, zero days after service. We've left wearable braces to the pharmacy down the road; people were always asking our receptionist why the pretty colour cost the same as the plain one. I take a regular owner draw of $2,400 each month. The $75 in the old coin jar belongs to the staff lunch club. There's a line of credit with a $40,000 limit, of which $6,000 is drawn.",
+  "table_csv": "Entry,Monthly value CAD,Ledger\nTreatment revenue,\"68,500\",Sales\nNacrelin Residence,\"17,500\",Customer\nAll small patients,\"51,000\",Customer group\nPay and benefits,\"33,900\",Payroll\nBuilding lease,\"4,800\",Occupancy\n",
+  "kind": "plain"
+}

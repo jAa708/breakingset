@@ -1,0 +1,73 @@
+{
+  "sector": "transport",
+  "customers": [
+    {
+      "name": "Turnos Aljunar",
+      "amount": {
+        "v": 20000,
+        "unit": "month",
+        "quote": "veinte mil al mes"
+      },
+      "pays_in": {
+        "v": 60,
+        "unit": "days",
+        "quote": "a sesenta días"
+      }
+    }
+  ],
+  "suppliers": [],
+  "loans": [
+    {
+      "name": "Buses Morados",
+      "payment": {
+        "v": 17500,
+        "unit": "month",
+        "quote": "17.500 cada mes"
+      },
+      "months_left": {
+        "v": 19,
+        "unit": "months",
+        "quote": "quedan 19 meses"
+      }
+    }
+  ],
+  "channels": [],
+  "existing_protections": [],
+  "currency": "PEN",
+  "cash": {
+    "v": 73000,
+    "unit": "money",
+    "quote": "disponibles 73 mil PEN"
+  },
+  "worst_months": [
+    2
+  ],
+  "best_months": [
+    7,
+    8
+  ],
+  "premises_share": {
+    "v": 60,
+    "unit": "percent",
+    "quote": "perdemos 60 % de las ventas"
+  },
+  "sales": {
+    "v": 2600000,
+    "unit": "year",
+    "quote": "2,6 millones al año"
+  },
+  "small_customers": {
+    "amount": {
+      "v": 90000,
+      "unit": "month",
+      "quote": "90 mil por mes en pasajes"
+    },
+    "pays_in": {
+      "v": 0,
+      "unit": "days",
+      "quote": "cero días"
+    }
+  },
+  "missing": [],
+  "traps": []
+}

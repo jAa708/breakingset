@@ -1,0 +1,52 @@
+{
+ "sector": "education",
+ "currency": "KES",
+ "sales": {
+  "v": 2400000,
+  "unit": "year",
+  "quote": "two million four hundred thousand a year"
+ },
+ "customers": [
+  {
+   "name": "Looru House",
+   "amount": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "accounts for one quarter of our sales"
+   },
+   "pays_in": {
+    "v": 45,
+    "unit": "days",
+    "quote": "pays us in forty-five days"
+   }
+  }
+ ],
+ "payroll": {
+  "v": 8,
+  "unit": "times",
+  "quote": "I employ a team of eight"
+ },
+ "rent": {
+  "v": 18000,
+  "unit": "month",
+  "quote": "eighteen thousand a month"
+ },
+ "cash": {
+  "v": 340000,
+  "unit": "money",
+  "quote": "340,000 available in the business account"
+ },
+ "key_person": {
+  "role": "instructor for the tall loom",
+  "share": {
+   "v": 30,
+   "unit": "percent",
+   "quote": "thirty percent of sales would stop"
+  },
+  "replace_in": {
+   "v": 4,
+   "unit": "months",
+   "quote": "four months to find someone who can teach on that frame"
+  }
+ }
+}
