@@ -1,0 +1,150 @@
+"""Invented companies and an invented library, only for the tests. No figure here comes from anywhere."""
+import copy
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from engine_check.simulate import simulate          # noqa: E402
+
+ONES = [1.0] * 12
+
+
+def base(**changes):
+    """+500 a day, -12,000 every 30 days, closing cash 138,500 (tests/hand.md)."""
+    company = {
+        "name": "Base", "sector": "test", "currency": "X", "start_day": 0, "revenue_per_day": 1000,
+        "season": [1] * 12, "cash": 100000,
+        "customers": [{"id": "A", "name": "A", "share": 0.4, "pays_in_days": 30, "crowd": False},
+                      {"id": "B", "name": "B", "share": 0.6, "pays_in_days": 30, "crowd": False}],
+        "suppliers": [{"id": "S1", "name": "S1", "cost_rate": 0.3, "paid_in_days": 30, "stops_share": 0.5,
+                       "buffer_days": 10, "replace_days": 40},
+                      {"id": "S2", "name": "S2", "cost_rate": 0.1, "paid_in_days": 30, "stops_share": 0,
+                       "buffer_days": 0, "replace_days": 0}],
+        "other_variable_rate": 0.1,
+        "payroll_month": 6000, "rent_month": 2000, "other_fixed_month": 1000, "owner_month": 3000,
+        "loans": [], "line": {"limit": 0, "drawn": 0, "rate_year": 0.12},
+        "can_cut": {"payroll": 0, "other": 0, "lag_days": 30},
+        "insurance": {"credit_cover": 0, "interruption_cover": 0, "interruption_wait_days": 0, "cyber_cover": 0},
+    }
+    company.update(copy.deepcopy(changes))
+    return company
+
+
+def idle(**changes):
+    """Sells nothing and pays nothing except what the test adds. Cash 5,000."""
+    empty = {"revenue_per_day": 0, "cash": 5000, "payroll_month": 0, "rent_month": 0, "other_fixed_month": 0,
+             "owner_month": 0}
+    empty.update(changes)
+    return base(**empty)
+
+
+def event(kind, day, target=None, size=0.0, duration=1, share=0.0):
+    return {"type": kind, "target": target, "day": day, "size": size, "duration": duration, "share": share}
+
+
+def run(company, *events, path=None, H=365, opts=None):
+    return simulate(company, list(events), ONES if path is None else path, H, opts)
+
+
+LIBRARY = {"blows": [
+    {"type": "customer_lost", "rate": 0.10, "size": [0.3, 0.9, 1.0], "duration": [1, 1]},
+    {"type": "customer_late", "rate": 0.30, "size": [25, 70, 180], "duration": [60, 180],
+     "travels_with": [{"type": "customer_lost", "s": 0.2}]},
+    {"type": "demand_fall", "rate": 0.15, "size": [0.12, 0.35, 0.8], "duration": [90, 240],
+     "travels_with": [{"type": "customer_late", "s": 0.3}, {"type": "credit_cut", "s": 0.15}]},
+    {"type": "supplier_fails", "rate": 0.08, "size": [1, 1, 1], "duration": [20, 60]},
+    {"type": "input_price", "rate": 0.25, "size": [0.10, 0.35, 1.0], "duration": [90, 270]},
+    {"type": "cyberattack", "rate": 0.10, "size": [2, 15, 90], "duration": [5, 21], "share": 0.5,
+     "travels_with": [{"type": "lawsuit", "s": 0.1}]},
+    {"type": "key_person", "rate": 0.12, "size": [3, 10, 40], "duration": [60, 150], "share": 0.1},
+    {"type": "credit_cut", "rate": 0.05, "size": [1, 1, 1], "duration": [365, 365]},
+    {"type": "rates_up", "rate": 0.20, "size": [0.02, 0.05, 0.15], "duration": [180, 365]},
+    {"type": "premises_stop", "rate": 0.04, "size": [5, 30, 120], "duration": [10, 60], "share": 0.8},
+    {"type": "lawsuit", "rate": 0.05, "size": [5, 40, 200], "duration": [1, 1]},
+    {"type": "channel_closed", "rate": 0.06, "size": [1, 1, 1], "duration": [30, 120]},
+    {"type": "staff_cost", "rate": 0.20, "size": [0.05, 0.15, 0.4], "duration": [365, 365]},
+    {"type": "currency", "rate": 0.15, "size": [0.08, 0.25, 0.8], "duration": [120, 365]},
+]}
+
+CONTEXT = {"channels": [{"id": "shop", "name": "Shop", "share": 0.6}, {"id": "web", "name": "Web", "share": 0.3},
+                        {"id": "fair", "name": "Fair", "share": 0.05}],
+           "systems_share": 0.5, "key_person_share": 0.15, "premises_share": 0.7}
+
+
+def bakery(**changes):
+    """An invented food maker with thin margins, used by stress, why, reverse and protect."""
+    company = {
+        "name": "Invented Foods", "sector": "food", "currency": "X", "start_day": 60, "revenue_per_day": 4000,
+        "season": [0.9, 0.9, 1, 1, 1, 0.95, 0.95, 1, 1, 1.05, 1.1, 1.3], "cash": 60000,
+        "customers": [{"id": "big", "name": "Big", "share": 0.35, "pays_in_days": 60, "crowd": False},
+                      {"id": "mid", "name": "Mid", "share": 0.15, "pays_in_days": 45, "crowd": False},
+                      {"id": "rest", "name": "Rest", "share": 0.50, "pays_in_days": 3, "crowd": True}],
+        "suppliers": [{"id": "flour", "name": "Flour", "cost_rate": 0.28, "paid_in_days": 30, "stops_share": 0.6,
+                       "buffer_days": 12, "replace_days": 25},
+                      {"id": "box", "name": "Boxes", "cost_rate": 0.07, "paid_in_days": 45, "stops_share": 0.2,
+                       "buffer_days": 20, "replace_days": 15}],
+        "other_variable_rate": 0.12,
+        "payroll_month": 34000, "rent_month": 7000, "other_fixed_month": 9000, "owner_month": 6000,
+        "loans": [{"id": "oven", "balance": 60000, "payment_month": 2600, "months_left": 26}],
+        "line": {"limit": 30000, "drawn": 8000, "rate_year": 0.14},
+        "can_cut": {"payroll": 0.2, "other": 0.25, "lag_days": 30},
+        "insurance": {"credit_cover": 0, "interruption_cover": 0, "interruption_wait_days": 3, "cyber_cover": 0},
+    }
+    company.update(copy.deepcopy(changes))
+    return company
+
+
+def random_company(rng):
+    def ids(prefix, n):
+        return [f"{prefix}{i}" for i in range(n)]
+    revenue = 10 ** rng.uniform(2, 6)
+    month = revenue * 30.4375
+    suppliers = [{"id": i, "name": i, "cost_rate": rng.uniform(0, 0.25), "paid_in_days": rng.choice([0, 7, 30, 60, 90]),
+                  "stops_share": rng.choice([0, 0.2, 0.7, 1]), "buffer_days": rng.randint(0, 40),
+                  "replace_days": rng.randint(0, 120)} for i in ids("s", rng.randint(0, 4))]
+    return {
+        "name": "random", "sector": "", "currency": "X", "start_day": rng.randint(0, 364), "revenue_per_day": revenue,
+        "season": [rng.uniform(0.3, 2) for _ in range(12)], "cash": month * rng.uniform(0, 3),
+        "customers": [{"id": i, "name": i, "share": rng.uniform(0.02, 1), "crowd": rng.random() < 0.2,
+                       "pays_in_days": rng.choice([0, 1, 15, 30, 45, 60, 90, 120, 400])}
+                      for i in ids("c", rng.randint(1, 5))],
+        "suppliers": suppliers, "other_variable_rate": rng.uniform(0, 0.2),
+        "payroll_month": month * rng.uniform(0, 0.3), "rent_month": month * rng.uniform(0, 0.1),
+        "other_fixed_month": month * rng.uniform(0, 0.1), "owner_month": month * rng.uniform(0, 0.08),
+        "loans": [{"id": i, "balance": 1, "payment_month": month * rng.uniform(0, 0.05),
+                   "months_left": rng.randint(0, 20)} for i in ids("l", rng.randint(0, 2))],
+        "line": {"limit": month * 0.6, "drawn": month * rng.uniform(0, 0.6), "rate_year": rng.uniform(0, 0.4)},
+        "can_cut": {"payroll": rng.uniform(0, 0.5), "other": rng.uniform(0, 0.6), "lag_days": rng.randint(0, 60)},
+        "insurance": {"credit_cover": rng.choice([0, 0.8]), "interruption_cover": rng.choice([0, 0.7]),
+                      "interruption_wait_days": rng.randint(0, 5), "cyber_cover": rng.choice([0, 0.5])},
+    }
+
+
+def random_events(rng, company, how_many=8, H=365):
+    sizes = {"customer_lost": (0, 1), "customer_late": (0, 90), "demand_fall": (0, 1), "supplier_fails": (0, 1),
+             "input_price": (0, 1), "cyberattack": (0, 40), "key_person": (0, 40), "credit_cut": (0, 1),
+             "rates_up": (0, 0.2), "premises_stop": (0, 40), "lawsuit": (0, 100), "channel_closed": (0, 1),
+             "staff_cost": (0, 0.5), "currency": (0, 0.6)}
+    events = []
+    for _ in range(rng.randint(0, how_many)):
+        kind = rng.choice(list(sizes))
+        target = None
+        if kind.startswith("customer"):
+            target = rng.choice(company["customers"])["id"]
+        if kind == "supplier_fails":
+            if not company["suppliers"]:
+                continue
+            target = rng.choice(company["suppliers"])["id"]
+        if kind == "input_price" and company["suppliers"] and rng.random() < 0.7:
+            target = rng.choice(company["suppliers"])["id"]
+        events.append(event(kind, rng.randint(0, H + 5), target, rng.uniform(*sizes[kind]), rng.randint(1, 200),
+                            rng.random()))
+    return events
+
+
+def random_case(seed):
+    rng = random.Random(seed)
+    company = random_company(rng)
+    return company, random_events(rng, company), [rng.uniform(0.6, 1.4) for _ in range(12)]

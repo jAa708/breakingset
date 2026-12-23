@@ -1,4 +1,4 @@
-# Engine specification, v1
+# Engine specification, v1.1
 
 Two programs are written from this text by two different authors who do not see each other's code: `engine/` (TypeScript, runs in
 the browser) and `engine-check/` (Python). They must agree on every cash balance to 1e-6 relative. If a rule here is ambiguous, stop and
@@ -73,12 +73,12 @@ Receivables are kept by customer and by due day, so that `customer_lost` and `cu
 6. `cash += collected today - suppliers due today - other variable - monthly - one-off costs + insurance received today`.
 7. Credit due from `credit_cut`: on `day + 60`, `cash -= drawn; drawn = 0; limit = 0`.
 8. Line: if `cash < 0`, draw `min(-cash, limit - drawn)`. Else if `drawn > 0` and `cash > opening cash`, repay `min(drawn, cash - opening cash)`. (opening cash = `company.cash`)
-9. Management reacts once: let `fixed_day = (payroll_month + rent_month + other_fixed_month + owner_month) / 30.4375` (base values, without multipliers). If it has not reacted and `cash + limit - drawn < 30 * fixed_day`, it reacts on day `t + lag_days` (at least t + 1): from that day on the cuts of `can_cut` apply and the owner takes nothing, and that same day a one-off cost of `payroll_month * can_cut.payroll` is paid (one month of what was cut).
+9. Management reacts once: let `fixed_day = (payroll_month + rent_month + other_fixed_month + owner_month) / 30.4375` (base values, without multipliers). Let `opening_room = company.cash + line.limit - line.drawn` and `react_below = min(30 * fixed_day, 0.5 * opening_room)`. If it has not reacted and `cash + limit - drawn < react_below`, it reacts on day `t + lag_days` (at least t + 1): from that day on the cuts of `can_cut` apply and the owner takes nothing, and that same day a one-off cost of `payroll_month * can_cut.payroll` is paid (one month of what was cut).
 10. Trouble: if `cash < -1e-9` then `short += 1`, else `short = 0`. When `short` reaches `grace_days` (default 10), the company broke on day `t - grace_days + 1`: stop. The cash of the remaining days is not defined (`NaN`).
 
 **Insurance** (only if its cover > 0): credit: 90 days after a `customer_lost`, receive `credit_cover * erased receivables`. Interruption: for each day with `ops < 1` caused by `premises_stop` or `cyberattack`, after `interruption_wait_days` from the start of that event, receive 45 days later `interruption_cover * lost sales * (1 - other_variable_rate - sum of cost rates)`, where lost sales are those the two kinds of event took away that day. Cyber: 45 days after a `cyberattack`, `cyber_cover * its one-off cost`.
 
-Returns `{ broke: number | null, min_cash, min_cash_day, cash: Float64Array(H), drawn: Float64Array(H), sales_total, reacted: number | null }`.
+Returns `{ broke: number | null, min_cash, min_cash_day, min_room, min_room_day` (room = `cash + limit - drawn` at the end of the day)`, cash: Float64Array(H), drawn: Float64Array(H), sales_total, reacted: number | null }`.
 
 ## 4. Randomness without order
 
@@ -121,3 +121,36 @@ Blows that travel together: process the blows that happen in order of `(T, index
 3. One test per blow with the effect worked out by hand.
 4. A protection never lowers survival when it is free. More cash never makes it break earlier.
 5. `u` : the first 20 values for seed 1 are written in `tests/uniform.json` by the TypeScript program and read by the Python one.
+
+## 8. Decisions of v1.1 (they win over the text above)
+Taken on 23-Dec after the questions of the first author. Codes are those of `engine-check/QUESTIONS.md`.
+
+**Company.** S1 days before day 0 wrap: day -1 is day 364. S2 thresholds are applied after normalising once, sums from left to right. S3 also an error: days or months that are not
+integers, repeated ids, shares or season that add up to 0, `salesPath` too short, unknown event type or target. `null` size, share or duration in an event = 0. S9 `drawn` above
+`limit` is accepted; a draw is `max(0, min(-cash, limit - drawn))`.
+
+**Events.** S4 with duration 0, what happens «on `day`» still happens. S5 erased receivables include what was due after H - 1 (needed for the credit insurance). S6 rounding is half up.
+S7 two active delays on the same customer add up. S8 the end of `supplier_fails` is the first normal day, `max(duration, replace_days)` replaces the duration; if `buffer_days` is not shorter,
+sales never stop; two failures multiply. S10 the frozen limit does not go down when the line is repaid.
+
+**Simulation.** S12 short of cash at the end with fewer than `grace_days` days left is not broken. S13 `reacted` is the day the cuts start, null if never reached. S15 first paid day is `day + wait`;
+sales taken away = sales of that day without the insured events already past their wait, all else equal, minus the real ones; margin with base cost rates; a negative margin pays 0. S16 `cash` and
+`drawn` are at the end of the day, after the line; they are `NaN` only after the stop (day `broke + grace_days - 1` is the last with value). S17 `-1e-9` is absolute. S18 the cross-check divides
+by the larger of the two balances and one day of sales. S14 more cash may, in rare cases, break a company earlier because management reacts later: the test of section 7.4 is required
+only when there is nothing to cut.
+
+**Uniform numbers.** R1 no refinement in Acklam. R2 `tests/uniform.json` is a list of `{seed, path, stream, k, u}`: 200 of them, over several seeds, paths and streams.
+
+**Blows.** B2 the context is `{ channels: [{id, name, share}], systems_share, key_person_share, premises_share }`; an unknown name is an error, a missing one takes the library's typical value.
+B3 pair streams use `a * 4096 + b`. B4 median 0 gives 0, rate 0 never happens. B5 a blow that was not going to happen this year can be pulled in. B6 `exp(s_m - sd^2 / 2)`, outside the recursion.
+B7 only customer with customer needs the same target.
+
+**Results.** T1 paths start at 0. T2 percentiles interpolate between neighbours; the median day is the mean of the two in the middle. T3 the number of blows counts all those of the year. Y1 `why` repeats
+the pass until nothing can be removed; on the same day the highest index goes first; a cause is the set of (type, target). V1 the worst start is the earliest day of breaking, then the lowest room, then the
+earliest start. V2 where the text says «lowest cash» in `reverse`, use the lowest **room**. V3 `limit` is null when size has no effect, 0 if it breaks with size 0. V4 in triples each of the three goes first at
+0, 60, .., 300 and the other two come 0, 30, 60 or 90 days after the first. V5 chance of a triple: `pa pb pc` times `P(xy) / (px py)` for each pair, capped by the smallest pair. V6 a company that breaks with no blow has
+no pairs or triples and says so in `without_blows`.
+
+**Protections.** P1 the company pays: yearly cost / 12 with each monthly payment, together with the rent, and management cannot cut it; a one-off cost is paid on day 0. P2 every blow keeps the index
+it has with no protection; a protection never removes a blow, it sets its rate to 0 or changes its size. P3 budgets: 0 to `budget` (or the price of everything) in 12 equal steps; only plans that no cheaper one
+equals are returned. P4 order: company and context, then blows. P5 greedy by gain of survival per money, then swaps, removals and additions **two at a time**, until nothing improves.
