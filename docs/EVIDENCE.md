@@ -104,7 +104,7 @@ By language:
 
 **The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses, so those columns are rough. The exam covers one model and one of the four jobs. The adversary, the adviser and the interviewer have tests on what they may not do, and no exam on how well they do it.
 
-**Repeat it.** The first command checks the seal. The other two grade the saved answers. On Windows, clone with `git clone -c core.autocrlf=false`: Git changes the ends of the lines otherwise, and then the seal does not match.
+**Repeat it.** The first command checks the seal. The other two grade the saved answers.
 
 ```
 cd evidence/reader-exam
