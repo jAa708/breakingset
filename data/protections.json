@@ -93,38 +93,38 @@
   {
    "id": "cash_reserve",
    "name": "Cash reserve, from your own savings",
-   "plain": "Part of what the owners take stays in the company every week, in a separate account, until it covers a number of days of bills.",
-   "monday": "Open a second account for the company and set the weekly transfer. Write down who can touch it, and for what.",
+   "plain": "Part of what the owners take stays in the company every month, in a separate account, until it covers a number of days of bills.",
+   "monday": "Open a second account for the company and set the monthly transfer. Write down who can touch it, and for what.",
    "talk_to": "Your partners, and whoever does your bookkeeping",
    "needs": "always",
    "cannot": "The owners take nothing out of it: there is nothing to leave inside. What a normal year leaves is already counted as staying in the company.",
    "ready_in": 7,
-   "waits": "It fills week by week.",
+   "waits": "It fills month by month.",
    "answers": "all: it buys days and repairs none",
    "changes": [
     "company.owner_month"
    ],
-   "how": "Own savings, never a loan. Each week part of what the owners take stays in the company, until there are {days} days of bills; then they take it all again. While it fills, the company only has what it has saved. What a normal year leaves is already in the simulation, so it is not counted twice.",
+   "how": "Own savings, never a loan. Each month part of what the owners take stays in the company, until there are {days} days of bills; then they take it all again. While it fills, the company only has what it has saved. What a normal year leaves is already in the simulation, so it is not counted twice.",
    "numbers": {
-    "weeks_most": 156,
+    "months_most": 36,
     "weigh": 1.0
    },
    "levels": [
     {
      "name": "10 days of bills",
-     "what": "A quarter of what the owners take, every week, until there are 10 days of bills",
+     "what": "A quarter of what the owners take, every month, until there are 10 days of bills",
      "days": 10,
      "part": 0.25
     },
     {
      "name": "20 days of bills",
-     "what": "Half of what the owners take, every week, until there are 20 days of bills",
+     "what": "Half of what the owners take, every month, until there are 20 days of bills",
      "days": 20,
      "part": 0.5
     },
     {
      "name": "30 days of bills",
-     "what": "Three quarters of what the owners take, every week, until there are 30 days of bills",
+     "what": "Three quarters of what the owners take, every month, until there are 30 days of bills",
      "days": 30,
      "part": 0.75
     }

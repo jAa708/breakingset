@@ -24,7 +24,7 @@ export function runPlain(company: Company, context: Context = {}, options: Optio
   if (average.broke !== null) blows_needed = 0
   else if (!options.parts || options.parts.includes('blows')) {
     const fixed = prepare(k.state, { fixedSales: true }), finish = (g: ReturnType<typeof search>) => { let v = g.next(); while (!v.done) v = g.next(); return v.value }
-    blows_needed = finish(search(fixed, k.rows, { pairs: false })).alone.some((a) => a?.broke != null) ? 1 : finish(search(fixed, k.rows, { first: true, stop: 1 })).pairs.length ? 2 : 3
+    blows_needed = finish(search(fixed, k.rows, { pairs: false, refine: true })).alone.some((a) => a?.broke != null) ? 1 : finish(search(fixed, k.rows, { first: true, stop: 1, refine: true })).pairs.length ? 2 : 3
   }
   return { average_runs_out_day: average.broke, through_share: got / n, blows_needed, smallest_room: average.min_room }
 }

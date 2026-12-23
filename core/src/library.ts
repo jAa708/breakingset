@@ -39,7 +39,7 @@ export interface Row {
   dial: Dial
   holds?: string                                       // channel_closed: customer whose payments the platform keeps meanwhile
   wait: number                                         // lawsuit: days from arriving to being paid
-  also?: { type: EventType; target: string | null; later: number; size: Row['size']; duration: Row['duration']; share: number; bad_share: number }      // made of two
+  also?: { type: EventType; target: string | null; later: number; size: Row['size']; duration: Row['duration']; share: number; bad_share: number; imported: boolean }      // made of two
   kinds: string[]                                      // entries of the library that it is like: what a protection answers
   passed: number                                       // part of a rise in its costs that the company puts into its own prices; `size` is what is left after it
   imported: boolean                                    // input_price: this supplier is one of those paid in another currency
@@ -79,6 +79,7 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
   const bought = c.suppliers.reduce((s, a) => s + a.cost_rate, 0), abroad = new Set<string>()
   let covered = 0
   for (const a of [...c.suppliers].sort((p, q) => q.cost_rate - p.cost_rate)) if (covered < (x.imports_share ?? 0) * bought - 1e-9) { abroad.add(a.id); covered += a.cost_rate }
+  const imported = (id: string | null) => id === null ? abroad.size > 0 : abroad.has(id)
   const channels = (x.channels ?? []).filter((a) => a.share >= 0.1)
   const days = (m: number) => m / c.revenue_per_day
   const size = sizeClass(x)
@@ -87,23 +88,28 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
     q: { size: Row['size']; duration: Row['duration']; share: number; bad_share: number; stops: boolean }, extra: Partial<Row> = {}) => {
     const k = who ? `${e.id}:${who.id}` : e.id, edit: BlowEdit = { ...o.edits?.[e.id], ...o.edits?.[k] }
     const good = (v: number | undefined): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
-    if (good(edit.per_year)) chance = Math.min(0.999, edit.per_year)
+    // How often sales fall is read off the sales themselves, that already hold the falls: a chance written by hand would change nothing.
+    const by_hand = good(edit.per_year) && e.in_years
+    if (by_hand) chance = Math.min(0.999, edit.per_year!)
     const s = { ...q.size }, d = { ...q.duration }
     if (good(edit.size_bad)) { if (!good(edit.size_median) && s.bad > 0) s.median *= edit.size_bad / s.bad; s.bad = edit.size_bad }
     if (good(edit.size_median)) s.median = edit.size_median
     s.bad = Math.max(s.bad, s.median); s.max = Math.max(s.max, s.bad)
+    const top = MOST[e.type] ?? 3650
+    s.median = Math.min(top, s.median); s.bad = Math.min(top, s.bad); s.max = Math.min(top, s.max)
     if (good(edit.days_bad)) { if (!good(edit.days_median)) d.median *= edit.days_bad / d.bad; d.bad = edit.days_bad }
     if (good(edit.days_median)) d.median = edit.days_median
     d.median = Math.max(1, d.median); d.bad = Math.max(d.bad, d.median)
+    const { per_year: _, ...others } = edit, edited = by_hand || Object.keys(others).length > 0
     const { dial, unit } = DIAL[e.type]
-    const row: Row = { index: rows.length, id: e.id, key: k, type: e.type, target: who?.id ?? null, r: edit.off ? 0 : chanceToRate(chance), size: s, duration: d, share: q.share, bad_share: q.bad_share, in_years: e.in_years, off: edit.off === true, links: [], dial, wait: e.wait_days, kinds: [e.id], passed: 0, imported: e.type === 'input_price' && abroad.has(who?.id ?? ''), regain: e.type === 'customer_lost' ? Math.min(1, Math.max(0, o.regain?.part ?? 0)) : 0, regain_days: Math.max(1, Math.round(o.regain?.days ?? 365)), ...extra }
+    const row: Row = { index: rows.length, id: e.id, key: k, type: e.type, target: who?.id ?? null, r: edit.off ? 0 : chanceToRate(chance), size: s, duration: d, share: q.share, bad_share: q.bad_share, in_years: e.in_years, off: edit.off === true, links: [], dial, wait: e.wait_days, kinds: [e.id], passed: 0, imported: e.type === 'input_price' && imported(who?.id ?? null), regain: e.type === 'customer_lost' ? Math.min(1, Math.max(0, o.regain?.part ?? 0)) : 0, regain_days: Math.max(1, Math.round(o.regain?.days ?? 365)), ...extra }
     rows.push(row)
     const agree = (t: string) => t.replace(/\{who\} (\w+s)\b/g, (_, v) => `{who} ${verb(who?.name ?? '', v)}`), fillIn = (t: string) => upper(agree(t).replaceAll('{who}', inside(who?.name ?? '')))
     infos.push({
       key: k, id: e.id, type: e.type, target: row.target, target_name: who?.name ?? null, name: who ? agree(e.name).replace('{who}', bare(who.name)) : e.name, sentence: fillIn(e.sentence),
       per_year: edit.off ? 0 : chance, once_in: onceIn(edit.off ? 0 : chance), size: { ...s }, days: { ...d }, share: q.stops ? { typical: q.share, bad: q.bad_share } : null,
       bad_case: badCase(row, c, who?.name ?? null), bad_value: dial === 'size' ? s.bad : dial === 'duration' ? d.bad : dial === 'share' ? q.bad_share : 0, bad_unit: unit,
-      confidence: e.confidence, assumptions: e.assumptions, sources: e.sources, in_years: e.in_years, same_measure: e.same_measure, wait_days: e.wait_days, made_of: null, edited: Object.keys(edit).length > 0, proposed_by_ai: e.ai,
+      confidence: e.confidence, assumptions: e.assumptions, sources: e.sources, in_years: e.in_years, same_measure: e.same_measure, wait_days: e.wait_days, made_of: null, per_year_from: by_hand ? 'person' : e.ai ? 'ai' : e.in_years ? 'library' : 'sales', edited, proposed_by_ai: e.ai,
     })
   }
 
@@ -186,17 +192,19 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
   const like = (type: EventType, size: number) => type === 'customer_lost' ? [size >= 0.5 ? 'customer_fails' : 'customer_loss'] : LIBRARY.filter((e) => e.engine === type).map((e) => e.id)
   const chanceOf = (type: EventType, id: string | null, size: number) => { const same = known.filter((r) => r.type === type && like(type, size).includes(r.id)), near = same.filter((r) => r.target === id), list = near.length ? near : same; return list.length ? Math.max(...list.map((r) => infos[r.index].per_year)) : 1 }
   const held = (type: EventType, id: string | null) => type === 'channel_closed' ? c.customers.find((k) => k.id === (x.channels ?? []).find((a) => a.id === id)?.paid_by)?.id : undefined
+  const back = { regain: Math.min(1, Math.max(0, o.regain?.part ?? 0)) }
   for (const b of o.extra_blows ?? []) {
-    const who = target(b.type, b.target), cut = inRange(known, b.type, b.target, b.size, b.duration), two = b.also, pair = two ? { who: target(two.type, two.target), cut: inRange(known, two.type, two.target, two.size, two.duration) } : null
+    const who = target(b.type, b.target), cut = inRange(known, b.type, b.target, b.size, b.duration), share = shareOf(x, b.type, b.target, b.share), two = b.also, pair = two ? { who: target(two.type, two.target), cut: inRange(known, two.type, two.target, two.size, two.duration) } : null
     // two events at once are as rare as the rarer of the two
     const chance = two ? Math.min(b.per_year, chanceOf(b.type, b.target, cut.size.bad), chanceOf(two.type, two.target, pair!.cut.size.bad)) : b.per_year, wait = LIBRARY.find((e) => e.engine === 'lawsuit')!.wait_days
     push({ id: b.id, type: b.type, name: b.name, sentence: b.sentence, confidence: { per_year: 'assumption', size: 'assumption', duration: 'assumption' }, assumptions: ['Size and days proposed by the AI, inside the range of the library. Its chance is that of the published blow it resembles.', ...(two ? ['Two things that come together and count as one blow: as rare in a year as the rarer of the two.'] : [])], sources: [], in_years: true, ai: true, same_measure: 'Its chance is that of the published blow it resembles; its size and days are of the AI, inside the range of the library.', wait_days: b.type === 'lawsuit' || two?.type === 'lawsuit' ? wait : 0 },
-      who, chance, { size: cut.size, duration: cut.duration, share: b.share ?? 0, bad_share: b.share ?? 0, stops: (b.share ?? 0) > 0 }, { holds: held(b.type, b.target) })
+      who, chance, { size: cut.size, duration: cut.duration, share, bad_share: share, stops: share > 0 }, { holds: held(b.type, b.target), ...(two?.type === 'customer_lost' ? back : {}) })
     const row = rows[rows.length - 1], info = infos[row.index]
     row.kinds = like(b.type, cut.size.bad)
     if (!two || !pair) continue
     const later = Math.max(0, Math.min(364, Math.round(two.later)))
-    row.also = { type: two.type, target: two.target, later, size: { ...pair.cut.size }, duration: { median: Math.max(1, pair.cut.duration.median), bad: Math.max(1, pair.cut.duration.bad) }, share: two.share ?? 0, bad_share: two.share ?? 0 }
+    row.also = { type: two.type, target: two.target, later, size: { ...pair.cut.size }, duration: { median: Math.max(1, pair.cut.duration.median), bad: Math.max(1, pair.cut.duration.bad) }, share: shareOf(x, two.type, two.target, two.share), bad_share: shareOf(x, two.type, two.target, two.share), imported: two.type === 'input_price' && imported(two.target) }
+    if (info.per_year_from === 'person') info.assumptions = info.assumptions.map((t, i) => i === info.assumptions.length - 1 ? 'Two things that come together and count as one blow. You wrote how often it comes: it is not held to the rarer of the two.' : t)
     row.kinds.push(...like(two.type, pair.cut.size.bad)); row.dial = null
     const second = badCase({ ...row, ...row.also, wait, holds: held(two.type, two.target) }, c, pair.who?.name ?? null)
     info.made_of = [{ type: b.type, target: b.target, target_name: who?.name ?? null, bad_case: info.bad_case, later: 0 }, { type: two.type, target: two.target, target_name: pair.who?.name ?? null, bad_case: second, later }]
@@ -229,15 +237,32 @@ export function oneBlow(blows: ExtraBlow[], later = 0, sentence?: string): Extra
  *  goes over a month of sales. */
 export function inRange(rows: readonly Row[], type: EventType, target: string | null, size: Row['size'], duration: Row['duration']): { size: Row['size']; duration: Row['duration']; cut: boolean } {
   const same = rows.filter((b) => b.type === type && b.id !== undefined), near = same.filter((b) => b.target === target), list = near.length ? near : same
-  if (!list.length) return { size, duration, cut: false }
-  const most = Math.min(type === 'lawsuit' ? 30.4375 : Infinity, Math.max(...list.map((b) => b.size.bad))), days = Math.max(...list.map((b) => b.duration.bad))
+  // A kind of blow that this company does not have is held to the published case one in ten all the same: a charge, to a month of sales.
+  const none = LIBRARY.filter((e) => e.engine === type), charge = type === 'lawsuit' || type === 'key_person' ? 30.4375 : Infinity
+  const most = Math.min(type === 'lawsuit' || !list.length ? charge : Infinity, MOST[type] ?? Infinity, Math.max(...(list.length ? list : none).map((b) => b.size.bad))), days = Math.max(...(list.length ? list : none).map((b) => b.duration.bad))
   const s = { median: Math.min(size.median, most), bad: Math.min(size.bad, most), max: Math.min(size.max, most) }, d = { median: Math.min(duration.median, days), bad: Math.min(duration.bad, days) }
   return { size: s, duration: d, cut: s.bad < size.bad || d.bad < duration.bad }
 }
-/** Two blows that cannot both count: the same customer leaves and goes bust, or what is imported gets dearer twice, once by its price and once by the currency. */
+/** Two blows that cannot come together: the same customer leaves and goes bust, or what is imported gets dearer twice, once by its price and once by the
+ *  currency. One rule for the triangle, the plans and the random years: there the first one that is drawn stays. */
 export const impossible = (a: Row, b: Row): boolean => {
-  if (a.also || b.also || a.id.startsWith('ai_') || b.id.startsWith('ai_')) { const other = [b, b.also]; if ([a, a.also].some((p) => p && other.some((q) => q && p.type === q.type && p.target === q.target && p.target !== null))) return true }
-  return a.type === 'customer_lost' && b.type === 'customer_lost' ? a.target === b.target : (a.type === 'currency' && b.type === 'input_price' && b.imported) || (b.type === 'currency' && a.type === 'input_price' && a.imported)
+  const ai = a.also || b.also || a.id.startsWith('ai_') || b.id.startsWith('ai_'), halves = (r: Row) => r.also ? [r, r.also] : [r]
+  return halves(a).some((p) => halves(b).some((q) => (ai && p.type === q.type && p.target === q.target && p.target !== null) || (p.type === 'customer_lost' && q.type === 'customer_lost' && p.target === q.target)
+    || (p.type === 'currency' && q.type === 'input_price' && q.imported) || (q.type === 'currency' && p.type === 'input_price' && p.imported)))
+}
+/** The most that a size can be: nobody loses more than all its sales. */
+const MOST: Partial<Record<EventType, number>> = { demand_fall: 1, credit_cut: 1, customer_lost: 1, customer_late: 365, input_price: 100, currency: 100, staff_cost: 100, rates_up: 10 }
+/** Part of the sales that an event stops: what this company said, and for a platform the part that is sold through that one. Without either, what was given or
+ *  the typical one of the library. */
+export function shareOf(x: Context, type: EventType, target: string | null, given?: number): number {
+  const typical = () => LIBRARY.find((e) => e.engine === type)?.share?.typical ?? 0, one = (v: number) => Math.min(1, Math.max(0, v))
+  switch (type) {
+    case 'channel_closed': return one((x.channels ?? []).find((a) => a.id === target)?.share ?? given ?? 0)
+    case 'cyberattack': return one(given ?? x.systems_share ?? typical())
+    case 'key_person': return one(given ?? x.key_person_share ?? typical())
+    case 'premises_stop': return one(given ?? x.premises_share ?? typical())
+    default: return 0
+  }
 }
 
 export function badCase(b: Row, c: Company, who: string | null): string {

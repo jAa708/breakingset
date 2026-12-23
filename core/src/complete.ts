@@ -25,12 +25,18 @@ export function accountsOf(c: Company, x: Context): Accounts {
   const profit = sales - purchases - wages - other_costs - owner - interest - equipment, loan_payments = sum(loans, (l) => l.paid), left = profit - tax - sum(loans, (l) => l.principal)
   const bills_day = (purchases + wages + other_costs + owner + tax + equipment + loan_payments + c.line.drawn * c.line.rate_year) / 365, money = moneyIn(c.currency)
   return {
-    sales, purchases, wages, other_costs, owner, interest, profit, tax, equipment, loan_payments, left, bills_day, cash_days: c.cash / bills_day,
+    sales, purchases, wages, other_costs, owner, interest, profit, tax, equipment, loan_payments, left, bills_day, cash_days: bills_day > 0 ? c.cash / bills_day : null,
     text: profit >= 0 ? `This says that you sell ${money(sales)} a year and earn ${money(profit)} before tax. Does it match your last accounts?` : `This says that you sell ${money(sales)} a year and lose ${money(-profit)} before tax. Does it match your last accounts?`,
   }
 }
 
-export function complete(company: Company, context: Context): { company: Company; context: Context; filled: Filled[] } {
+/** Parts of the sales that add up to one: the engine divides by the sum, and what is shown is what it uses. */
+function whole(company: Company): Company {
+  const total = sum(company.customers, (a) => a.share)
+  return !(total > 0) || Math.abs(total - 1) <= 1e-9 ? company : { ...company, customers: company.customers.map((a) => ({ ...a, share: a.share / total })) }
+}
+export function complete(given: Company, context: Context): { company: Company; context: Context; filled: Filled[] } {
+  const company = whole(given)
   const filled: Filled[] = [], s = DATA.sectors[company.sector], x: Context = { ...context }
   const add = (field: string, name: string, value: number, unit: Filled['unit'], t: Typical, why = t.how) => { filled.push({ field, name, value, unit, why, source: source(t.source, t.how), assumption: !t.source || t.assumption === true }); return value }
   const c: Company = {

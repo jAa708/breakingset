@@ -25,8 +25,8 @@ gbp = lambda a: {"amount": a, "currency": "GBP"}
 
 SPEC = {
  "cash_reserve": dict(needs="always", cannot="The owners take nothing out of it: there is nothing to leave inside. What a normal year leaves is already counted as staying in the company.", days_ready=7, reads=["company.owner_month"], blows="all: it buys days and repairs none",
-  how="Own savings, never a loan. Each week part of what the owners take stays in the company, until there are {days} days of bills; then they take it all again. While it fills, the company only has what it has saved. What a normal year leaves is already in the simulation, so it is not counted twice.", numbers={"weeks_most": 156, "weigh": 1.0},
-  levels=[lv("10 days of bills", "A quarter of what the owners take, every week, until there are 10 days of bills", days=10, part=0.25), lv("20 days of bills", "Half of what the owners take, every week, until there are 20 days of bills", days=20, part=0.5), lv("30 days of bills", "Three quarters of what the owners take, every week, until there are 30 days of bills", days=30, part=0.75)],
+  how="Own savings, never a loan. Each month part of what the owners take stays in the company, until there are {days} days of bills; then they take it all again. While it fills, the company only has what it has saved. What a normal year leaves is already in the simulation, so it is not counted twice.", numbers={"months_most": 36, "weigh": 1.0},
+  levels=[lv("10 days of bills", "A quarter of what the owners take, every month, until there are 10 days of bills", days=10, part=0.25), lv("20 days of bills", "Half of what the owners take, every month, until there are 20 days of bills", days=20, part=0.5), lv("30 days of bills", "Three quarters of what the owners take, every month, until there are 30 days of bills", days=30, part=0.75)],
   assumptions=["The owners can live with less for that time.", "If you already have the money outside the company, putting it in is quicker: change the cash of today."],
   limits=["It takes months to fill: in the first ones it protects little.", "It buys time and does not repair the loss that caused the fall.", "Once used, it has to be filled again."]),
  "credit_line": dict(needs="customers that owe it money", cannot="Banks usually lend against what customers owe, and there is too little of it here, or the company loses money in a normal year.", days_ready=45, reads=["company.line.limit", "company.line.rate_year"], blows="most of them, as debt",
@@ -88,7 +88,7 @@ LIABILITY = {
  "proxy": "One seller's average price in the United States, for all kinds of small firms.",
  "limits": ["It does not pay claims by your own staff, fines, broken contracts or professional mistakes."],
  "sources": [{"publisher": "Insureon", "url": "https://www.insureon.com/small-business-insurance/general-liability/cost", "year": 2026, "geography": "United States", "figure": "45 dollars a month on average; 250 to over 3,000 a year"}]}
-SPEC["cash_reserve"].update(name="Cash reserve, from your own savings", plain="Part of what the owners take stays in the company every week, in a separate account, until it covers a number of days of bills.", monday="Open a second account for the company and set the weekly transfer. Write down who can touch it, and for what.", talk_to="Your partners, and whoever does your bookkeeping")
+SPEC["cash_reserve"].update(name="Cash reserve, from your own savings", plain="Part of what the owners take stays in the company every month, in a separate account, until it covers a number of days of bills.", monday="Open a second account for the company and set the monthly transfer. Write down who can touch it, and for what.", talk_to="Your partners, and whoever does your bookkeeping")
 SPEC["credit_line"].update(name="Credit line agreed in advance", plain="A bank agrees to lend up to a limit when you ask, before you need it.", monday="Ask your bank how much it would lend against what your customers owe you, what it costs to open and to keep unused, what you have to sign, and when it can cut it.", talk_to="Your bank's business lending officer. Ask a second bank too")
 SPEC["liability_insurance"] = dict(needs="always", days_ready=7, reads=["blows.lawsuit.r"], blows=["lawsuit"],
   how="The chance of a claim that you pay goes down by the part of claims it answers. The bad case stays possible: the policy does not cover every kind.", numbers={},
@@ -97,7 +97,7 @@ SPEC["liability_insurance"] = dict(needs="always", days_ready=7, reads=["blows.l
 P["liability_insurance"] = LIABILITY
 
 WAITS = {"credit_insurance": "The money arrives about 150 days after the customer stops paying.", "business_interruption": "It pays from the fourth day closed, and the money arrives weeks later.", "cyber_cover": "The money of the policy arrives weeks after the attack.",
-         "customer_cap": "It takes about a year to change the mix of customers.", "cash_reserve": "It fills week by week.", "second_channel": "It takes about half a year to make the second channel sell."}
+         "customer_cap": "It takes about a year to change the mix of customers.", "cash_reserve": "It fills month by month.", "second_channel": "It takes about half a year to make the second channel sell."}
 # A10. What a single year does not show, and why it is still sound.
 BEYOND = {
  "customer_cap": "Depending less on one customer costs now and pays in later years: the day it leaves hurts less, and until then you can say no to its terms.",

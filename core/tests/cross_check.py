@@ -78,10 +78,11 @@ for case in data["companies"]:
     print(f"{co['name']}: {len(ts['alone'])} blows, {len(ts['pairs'])} pairs, {len(ts['triples'])} triples, {len(case['protect']['frontier'])} plans · {'agree' if not bad else 'DIFFERENT: ' + '; '.join(bad[:6])}", flush=True)
 far = 0.0
 for y in data["years"]:                                            # each year exactly as core sent it to its engine
-    r = simulate(y["company"], y["events"], y["sales_path"], 365, {"keep_going": True}); bad = []
+    r = simulate(y["company"], y["events"], y["sales_path"], 365, {"keep_going": True, "payroll_cut_on": lambda t, v=y["payroll_cut"]: v}); bad = []
     for k in ("broke", "reacted", "recovered"):
         if r[k] != y[k]: bad.append(f"{k} {r[k]} / {y[k]}")
-    for k in ("cash", "drawn"):
+    if not close(r["payroll_cut"], y["payroll_cut"]): bad.append(f"payroll_cut {r['payroll_cut']} / {y['payroll_cut']}")
+    for k in ("cash", "drawn", "limit"):
         d = max(abs(a - b) / max(1.0, abs(a), abs(b)) for a, b in zip(r[k], y[k], strict=True)); far = max(far, d)
         if d > 1e-6: bad.append(f"{k} {d:.2e}")
     if bad: wrong += 1; print("DIFFERENT", y["name"], *bad)

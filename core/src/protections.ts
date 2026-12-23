@@ -14,14 +14,18 @@ interface Entry {
 }
 export const PROTECTIONS = FILE.protections as unknown as Entry[]
 
+/** What a level costs and gives a company, with the other measures of the plan already in place. */
+export interface Quote { price: number; price_next: number; day0: number; amount: number | null; name: string; what: string }
 export interface Level {
-  name: string; what: string; price: number; price_next: number; ready_in: number
+  name: string; what: string; price: number; price_next: number; ready_in: number      // of the level on its own
   monday: string; talk_to: string; limit: string       // of this level: a discount and invoice finance are asked of different people
   kept: KeptApart | null                               // own savings: not a price, but money that cannot be used
   money: number                                        // what it takes in the first year: price + what is kept apart. Plans are compared by this
   amount: number | null                                // money it puts within reach: the reserve, or the credit line in all
   bank: boolean                                        // it is a promise of the bank
-  apply(s: State): void                                // on a private copy
+  invoices: boolean                                    // its fee, or what it gives, depends on what customers owe
+  quote(c: Company): Quote                             // on what the other measures leave
+  apply(s: State): Quote                               // on a private copy: changes the company and charges its price
 }
 export interface Offer { entry: Entry; levels: Level[]; answers: Set<string> | null }   // answers: blows it changes; null = it brings or saves cash in any year
 
@@ -53,43 +57,52 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
     const n = e.numbers, levels: Level[] = []
     let answers: string[] | null = null, reason: string | null = null
     unpriced = false
-    const add = (i: number, once: number, yearly: number, apply: (s: State) => void, o: { next?: number; first?: number; what?: string; charge?: boolean; amount?: number; name?: string; kept?: KeptApart } = {}) => {
-      const l = e.levels[i], first = price(o.first ?? once + yearly), next = price(o.next ?? yearly)
-      // What is charged is what is shown: the rounded price. When the cost already runs through the books (interest, dearer staff) nothing is added.
-      const charge = o.charge ?? true, day0 = charge ? Math.min(first, price(once)) : 0
-      levels.push({ monday: l.monday ?? e.monday, talk_to: l.talk_to ?? e.talk_to, limit: l.limit ?? e.limits[0] ?? '', name: o.name ?? l.name, what: o.what ?? l.what, price: first, price_next: next, ready_in: e.ready_in, amount: o.amount ?? null, kept: o.kept ?? null, money: first + (o.kept?.first_year ?? 0), bank: e.id === 'credit_line', apply(s) { apply(s); if (charge) { s.one_off += day0; s.yearly += first - day0 } } })
+    type Fee = { once: number; yearly: number; amount?: number; name?: string; what?: string }
+    /** `fee`: when the price depends on what customers owe, it is worked out on the company that the other measures leave. */
+    const add = (i: number, once: number, yearly: number, change: (s: State, q: Quote) => void, o: { next?: number; first?: number; what?: string; charge?: boolean; amount?: number; name?: string; kept?: KeptApart; fee?: (c: Company) => Fee } = {}) => {
+      const l = e.levels[i], charge = o.charge ?? true
+      const quote = (now: Company): Quote => {
+        const f: Fee = o.fee ? o.fee(now) : { once, yearly }
+        if (![f.once, f.yearly, o.first ?? 0, o.next ?? 0].every((v) => Number.isFinite(v) && v >= 0)) throw new Error(`The price of ${e.id} is not a number`)
+        const first = price(o.first ?? f.once + f.yearly)
+        // What is charged is what is shown: the rounded price. When the cost already runs through the books (interest, dearer staff) nothing is added.
+        return { price: first, price_next: price(o.next ?? f.yearly), day0: charge ? Math.min(first, price(f.once)) : 0, amount: f.amount ?? o.amount ?? null, name: f.name ?? o.name ?? l.name, what: f.what ?? o.what ?? l.what }
+      }
+      const q = quote(c)
+      levels.push({
+        monday: l.monday ?? e.monday, talk_to: l.talk_to ?? e.talk_to, limit: l.limit ?? e.limits[0] ?? '', name: q.name, what: q.what, price: q.price, price_next: q.price_next, ready_in: e.ready_in, amount: q.amount, kept: o.kept ?? null, money: q.price + (o.kept?.first_year ?? 0), bank: e.id === 'credit_line', invoices: !!o.fee, quote,
+        apply(s) { const now = quote(s.company); change(s, now); if (charge) { s.one_off += now.day0; s.yearly += now.price - now.day0 } return now },
+      })
     }
     switch (e.id) {
       case 'cash_reserve': {
-        const owner = c.owner_month * 12
+        // Payday by payday: the owners take less until the target is there, to the cent. The books, the price and the words follow this one list.
         let before = 0
         e.levels.forEach((l, i) => {
-          const week = round3(l.part * owner / 52), days = Math.min(l.days, Math.floor(week * n.weeks_most / a.bills_day))
-          if (days < 3 || week * 52 < 1.2 * before) return
-          const target = round3(days * a.bills_day), weeks = Math.ceil(target / week), first_year = Math.min(target, week * 52), full = Math.floor(weeks * 7 / 30)
+          const month = Math.min(c.owner_month, round3(l.part * c.owner_month)), days = Math.min(l.days, Math.floor(month * n.months_most / a.bills_day))
+          if (!(a.bills_day > 0) || days < 3) return
+          const target = round3(days * a.bills_day), months = Math.ceil(target / month - 1e-9), keeps = Array.from({ length: Math.min(12, months) }, (_, k) => Math.min(month, target - k * month)), first_year = sum(keeps, (v) => v)
+          if (first_year < 1.2 * before) return
           before = first_year
-          const kept: KeptApart = { week, target, days_of_bills: days, weeks, first_year, text: `${money(week)} a week that the owners do not take, until there are ${money(target)}, ${days} days of bills: full in ${weeks} weeks` }
-          add(i, 0, 0, (s) => {
-            const takes = s.company.owner_month
-            s.company.owner_month = takes * (1 - l.part)
-            // once it is full, the owners take it all again
-            if (full < 12) s.company.scheduled = [...(s.company.scheduled ?? []), ...Array.from({ length: 12 - full }, (_, k) => ({ day: 30 * (full + k) + 29, amount: takes * l.part }))]
-          }, { name: `${days} days of bills`, charge: false, amount: target, kept, what: kept.text })
+          const kept: KeptApart = { month, target, days_of_bills: days, months, first_year, text: `${money(month)} a month that the owners do not take, until there are ${money(target)}, ${days} days of bills: full in ${months} month${months === 1 ? '' : 's'}` }
+          add(i, 0, 0, (s) => { s.company.owner_keeps = keeps }, { name: `${days} days of bills`, charge: false, amount: target, kept, what: kept.text })
         })
         if (!levels.length) reason = e.cannot
         break
       }
       case 'credit_line': {
-        const owed = sum(c.customers, (k) => k.share / total * Math.max(0, k.pays_in_days)) * c.revenue_per_day, most = Math.min(n.of_invoices * owed, n.of_sales * year), free = most - c.line.limit, rate_ = c.line.limit > 0 || c.line.drawn > 0 ? c.line.rate_year : n.rate
+        // A bank lends on what customers owe: when the plan already turns those invoices into money, there is less left to lend on.
+        const most = (now: Company) => Math.min(n.of_invoices * sum(now.customers, (k) => k.share * Math.max(0, k.pays_in_days)) / sum(now.customers, (k) => k.share) * now.revenue_per_day, n.of_sales * now.revenue_per_day * 365)
+        const top = most(c), free = top - c.line.limit, rate_ = c.line.limit > 0 || c.line.drawn > 0 ? c.line.rate_year : n.rate
         if (c.line.limit > 0 && c.line.drawn / c.line.limit > n.too_used) { reason = `It already uses ${percent(c.line.drawn / c.line.limit)} of the line it has: a bank would hardly give more now.`; break }
         if (a.profit <= 0) { reason = 'It loses money in a normal year: we assume that a bank says no.'; break }
+        const more = (part: number, now: Company) => Math.max(0, round3(part * (most(now) - now.line.limit)))
         e.levels.forEach((l, i) => {
-          const L = round3(l.part * free)
-          if (L < 0.005 * year) return
-          add(i, 0, Math.max(amount(n.fee_min), n.fee * L), (s) => { s.company.line = { ...s.company.line, limit: s.company.line.limit + L, rate_year: rate_ }; for (const b of s.rows) if (b.type === 'credit_cut' || b.type === 'rates_up') b.off = false },
-            { amount: c.line.limit + L, name: `${money(c.line.limit + L)} in all`, what: `${money(L)} of ${c.line.limit > 0 ? `more credit, ${money(c.line.limit + L)} in all,` : 'credit'} agreed before you need it, if your bank says yes; what you use costs ${Number((rate_ * 100).toFixed(1))}% a year` })
+          if (round3(l.part * free) < 0.005 * year) return
+          add(i, 0, 0, (s, q) => { s.company.line = { ...s.company.line, limit: Math.max(s.company.line.limit, q.amount!), rate_year: rate_ }; for (const b of s.rows) if (b.type === 'credit_cut' || b.type === 'rates_up') b.off = false },
+            { fee: (now) => { const L = more(l.part, now), all = now.line.limit + L; return { once: 0, yearly: L > 0 ? Math.max(amount(n.fee_min), n.fee * L) : 0, amount: all, name: `${money(all)} in all`, what: L > 0 ? `${money(L)} of ${now.line.limit > 0 ? `more credit, ${money(all)} in all,` : 'credit'} agreed before you need it, if your bank says yes; what you use costs ${Number((rate_ * 100).toFixed(1))}% a year` : `No more credit than the ${money(all)} it has: the rest of the plan already turns the invoices into money` } } })
         })
-        if (!levels.length) reason = c.line.limit >= most ? `Its line already reaches ${money(most)}, the most we assume a bank gives it.` : e.cannot
+        if (!levels.length) reason = c.line.limit >= top ? `Its line already reaches ${money(top)}, the most we assume a bank gives it.` : e.cannot
         break
       }
       case 'customer_cap': {
@@ -116,7 +129,7 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
         e.levels.forEach((l, i) => add(i, approve, n.premium * l.moved * spent, (s) => {
           const a = s.company.suppliers.find((k) => k.id === main.id)!
           a.stops_share *= 1 - l.moved; a.replace_days = Math.max(Math.min(a.replace_days, n.days_least), a.replace_days - n.days_saved)
-          for (const b of halves(s.rows)) if (b.type === 'supplier_fails' && b.target === main.id) b.duration = { median: Math.max(n.days_least, b.duration.median - n.days_saved), bad: Math.max(n.days_least, b.duration.bad - n.days_saved) }
+          for (const b of halves(s.rows)) if (b.type === 'supplier_fails' && b.target === main.id) b.duration = { median: Math.min(b.duration.median, Math.max(n.days_least, b.duration.median - n.days_saved)), bad: Math.min(b.duration.bad, Math.max(n.days_least, b.duration.bad - n.days_saved)) }
         }, { what: `${l.what.replace('the purchases', `what you buy from ${inside(main.name)}`)}, approved and delivering` }))
         break
       }
@@ -132,32 +145,34 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
         break
       }
       case 'faster_collection': {
-        const slow = c.customers.filter((a) => a.pays_in_days > 12), named = slow.filter((a) => !a.crowd)
-        if (sum(slow, (a) => a.share) / total < 0.05) { reason = e.cannot; break }
+        // Who qualifies, and for how much, on the company that the other measures leave.
+        const slow = (now: Company) => now.customers.filter((k) => k.pays_in_days > 12 && k.share > 0), who = (now: Company, kind: string) => kind === 'discount' ? slow(now) : slow(now).filter((k) => !k.crowd)
+        if (sum(slow(c), (k) => k.share) / total < 0.05) { reason = e.cannot; break }
         e.levels.forEach((l, i) => {
-          const who = l.kind === 'discount' ? slow : named
-          if (!who.length) return
-          const sales = sum(who, (a) => a.share) / total * year, waits = sum(who, (a) => a.share * a.pays_in_days) / sum(who, (a) => a.share)
+          if (!who(c, l.kind).length) return
           const part = l.kind === 'discount' ? n.discount_part : n.advance, soon = l.kind === 'discount' ? n.discount_days : n.advance_days
-          const cost = l.kind === 'discount' ? n.discount * n.discount_part * sales : sales * (n.fee + (l.kind === 'finance_no_recourse' ? n.no_recourse : 0) + n.advance * n.interest * waits / 365)
-          const ids = new Set(who.map((a) => a.id))
-          add(i, 0, cost, (s) => {
-            const t = sum(s.company.customers, (a) => a.share)
-            for (const a of s.company.customers) if (ids.has(a.id)) {
-              const then = Math.round(part * soon + (1 - part) * a.pays_in_days)
-              if (l.kind !== 'discount') s.finance.set(a.id, { advance: n.advance, days: a.pays_in_days, recourse: l.kind === 'finance' })
-              s.company.cash += a.share / t * c.revenue_per_day * (a.pays_in_days - then); a.pays_in_days = then
+          const fee = (now: Company) => {
+            const list = who(now, l.kind), weight = sum(list, (k) => k.share), sales = weight / sum(now.customers, (k) => k.share) * now.revenue_per_day * 365, waits = weight > 0 ? sum(list, (k) => k.share * k.pays_in_days) / weight : 0
+            return { once: 0, yearly: l.kind === 'discount' ? n.discount * n.discount_part * sales : sales * (n.fee + (l.kind === 'finance_no_recourse' ? n.no_recourse : 0) + n.advance * n.interest * waits / 365) }
+          }
+          add(i, 0, 0, (s) => {
+            const list = who(s.company, l.kind), ids = new Set(list.map((k) => k.id)), t = sum(s.company.customers, (k) => k.share)
+            for (const k of list) {
+              const then = Math.round(part * soon + (1 - part) * k.pays_in_days)
+              if (l.kind !== 'discount') s.finance.set(k.id, { advance: n.advance, days: k.pays_in_days, recourse: l.kind === 'finance' })
+              s.company.cash += k.share / t * s.company.revenue_per_day * (k.pays_in_days - then); k.pays_in_days = then
             }
             for (const b of halves(s.rows)) if (b.type === 'customer_late' && ids.has(b.target!)) b.size = { median: b.size.median * (1 - part), bad: b.size.bad * (1 - part), max: b.size.max * (1 - part) }
-          })
+          }, { fee })
         })
+        if (!levels.length) reason = e.cannot
         break
       }
       case 'credit_insurance': {
         if (!credit.length) { reason = e.cannot; break }
         answers = ['customer_fails']
-        const insured = sum(c.customers, (k) => k.pays_in_days >= 7 ? k.share : 0) / total * year
-        e.levels.forEach((l, i) => add(i, 0, Math.max(amount(n.min), (l.rate ?? n.rate) * insured), (s) => { s.company.insurance.credit_cover = Math.max(s.company.insurance.credit_cover, l.cover); s.company.insurance.credit_wait_days = n.wait_days }, { what: `${percent(l.cover)} of what customers on credit owe, paid about ${n.wait_days} days after one stops paying` }))
+        const insured = (now: Company) => sum(now.customers, (k) => k.pays_in_days >= 7 ? k.share : 0) / sum(now.customers, (k) => k.share) * now.revenue_per_day * 365
+        e.levels.forEach((l, i) => add(i, 0, 0, (s) => { s.company.insurance.credit_cover = Math.max(s.company.insurance.credit_cover, l.cover); s.company.insurance.credit_wait_days = n.wait_days }, { fee: (now) => ({ once: 0, yearly: Math.max(amount(n.min), (l.rate ?? n.rate) * insured(now)) }), what: `${percent(l.cover)} of what customers on credit owe, paid about ${n.wait_days} days after one stops paying` }))
         break
       }
       case 'business_interruption': {

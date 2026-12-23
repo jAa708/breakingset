@@ -1,8 +1,7 @@
 // The year of a set of blows told as dated facts. Every figure comes from the company or from the engine's books of that year.
 
 import type { Company, Hole, StoryFact, StoryKind, MoneyLeft } from './types.ts'
-import type { Simulation } from '../../engine/src/types.ts'
-import type { Runner, State } from './model.ts'
+import { forDays, type Ledger, type Runner, type State } from './model.ts'
 import { H, INSURANCE_WAIT } from './model.ts'
 import { apartEvents, type Played } from './draw.ts'
 import { bare, dateOf, inside, moneyIn, percent, upper, verb } from './format.ts'
@@ -33,7 +32,7 @@ export function phrase(s: State, x: { channels?: { id: string; name: string }[] 
   }
 }
 
-export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }, given: readonly Played[], sim: Simulation, left: MoneyLeft, names?: (string | undefined)[], hole?: Hole | null, back: number | null = null): StoryFact[] {
+export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }, given: readonly Played[], sim: Ledger, left: MoneyLeft, names?: (string | undefined)[], hole?: Hole): StoryFact[] {
   // a blow made of two is told as two facts of the same blow
   const events = apartEvents(given), half = (e: Played) => { const i = given.findIndex((o) => o.row === e.row), o = given[i]; return { i, two: o?.also !== undefined, first: o?.type === e.type && o.day === e.day } }
   const s = r.state, c = s.company, money = moneyIn(c.currency), facts: StoryFact[] = [], rev = c.revenue_per_day
@@ -44,10 +43,13 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
   }
   const month = rev * MONTH, unused = c.line.limit - c.line.drawn
   at(0, 'start', `It starts with ${money(c.cash)} in cash${unused > 0 ? ` and ${money(unused)} of unused credit` : ''}.`, c.cash)
-  /** Part of the sales that the other blows leave on a day. */
-  const left_ = (day: number, others: readonly Played[]) => others.reduce((f, o) => {
+  /** Part of the sales that a customer still brings on a day, with its losses and what somebody else took of them. */
+  const brings = (id: string, day: number, others: readonly Played[]) => others.reduce((f, o) => o.type === 'customer_lost' && o.target === id && day >= o.day ? (o.regain && day >= o.day + (o.regain_days ?? 365) ? o.regain : 0) : f, 1)
+  /** Part of the sales that the customers who are left bring: each one is a part of its own, and they add up. */
+  const buyers = (day: number, others: readonly Played[]) => others.some((o) => o.type === 'customer_lost') ? c.customers.reduce((f, a) => f + a.share * brings(a.id, day, others), 0) / total(c) : 1
+  /** What the blows that touch every sale leave of them: these multiply. */
+  const general = (day: number, others: readonly Played[]) => others.reduce((f, o) => {
     if (day < o.day) return f
-    if (o.type === 'customer_lost') return f * (1 - c.customers.find((a) => a.id === o.target)!.share / total(c))
     if (o.type === 'demand_fall') return day < o.day + o.duration ? f * Math.max(0, 1 - o.size) : f
     if (o.type === 'cyberattack' || o.type === 'key_person' || o.type === 'premises_stop' || o.type === 'channel_closed') return day < o.day + o.duration ? f * (1 - o.share) : f
     if (o.type === 'supplier_fails') { const s_ = c.suppliers.find((a) => a.id === o.target)!; return day >= o.day + s_.buffer_days && day < o.day + Math.max(o.duration, s_.replace_days) ? f * (1 - s_.stops_share) : f }
@@ -55,7 +57,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
   }, 1)
   events.forEach((e, i) => {
     // sales are lost one blow after another; what is bought is dearer on the sales that all of them leave
-    const sold = left_(e.day, events.slice(0, i)), bought = left_(e.day, events.filter((o) => o !== e)), passed = s.rows[e.row]?.passed ?? 0, at_left = bought < 0.995 ? ', at the sales it has left' : ''
+    const before = events.slice(0, i), rest = events.filter((o) => o !== e), sold = general(e.day, before) * buyers(e.day, before), bought = general(e.day, rest) * buyers(e.day, rest), passed = s.rows[e.row]?.passed ?? 0, at_left = bought < 0.995 ? ', at the sales it has left' : ''
     const dear = (what: string, amount: number) => passed > 0 ? `${what} ${percent(e.size / (1 - passed))} dearer ${lasts}. After putting ${percent(passed)} of that rise into its own prices, the company pays ${percent(e.size)} more: ${money(amount)} a month${at_left}.` : `${what} ${percent(e.size)} dearer ${lasts}: ${money(amount)} more a month${at_left}.`
     const name = nameOf(c, x, e.target), who = upper(name), does = (v: string) => verb(name, v), d = e.day, until = Math.min(H, d + e.duration)
     const customer = c.customers.find((a) => a.id === e.target), supplier = c.suppliers.find((a) => a.id === e.target)
@@ -64,7 +66,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     const blow = (text: string, amount: number | null) => at(d, 'blow', own + text, amount, e.row)
     switch (e.type) {
       case 'customer_lost': {
-        const m = month * sold * customer!.share / total(c), o = r.owes(customer!.id, d, events.filter((a) => a !== e), s.flat), lost = Math.min(1, e.size)
+        const m = month * general(d, before) * brings(customer!.id, d, before) * customer!.share / total(c), o = r.owes(customer!.id, d, events.filter((a) => a !== e), s.flat), lost = Math.min(1, e.size)
         blow(`${who} ${lost >= 0.995 ? does('goes') + ' bust' : does('stops') + ' buying'}: ${money(m)} of sales a month are gone${e.regain ? `. Somebody else takes ${percent(e.regain)} of them after ${e.regain_days} days` : ', and nobody takes its place in twelve months'}.`, m)
         const goes = (customer!.payroll_share ?? 0) * c.payroll_month, stops = d + (c.can_cut.notice_days ?? 60)
         if (goes > 0) at(stops, 'wages-stop', `The wages that went with ${inside(name)} stop: ${money(goes)} a month less.`, goes, e.row)
@@ -72,7 +74,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
           at(d, 'unpaid', `The ${money(o * lost)} it owed never arrives.`, o * lost, e.row)
           const k = c.insurance.credit_cover
           if (k) { const day = d + (c.insurance.credit_wait_days ?? 150); if (sim.broke !== null && day > sim.broke) at(day, 'insurance', `The credit insurer would pay ${money(k * lost * o)} today, ${day - sim.broke} days after cash ran out.`, k * lost * o, e.row); else at(day, 'insurance', `The credit insurer pays ${money(k * lost * o)}.`, k * lost * o, e.row) }
-        } else if (o > 0) at(d + Math.max(0, customer!.pays_in_days), 'invoices-late', `The last invoice of ${inside(customer!.name)} is paid.`, null, e.row)
+        } else if (o > 0) at(r.lastDue(customer!.id, d, events, s.flat) ?? d, 'invoices-late', `The last invoice of ${inside(customer!.name)} is paid.`, null, e.row)
         break
       }
       case 'customer_late': {
@@ -98,40 +100,43 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
         break
       }
       case 'credit_cut': {
-        const now = c.line.limit * (1 - Math.min(1, e.size)), day = Math.min(H - 1, d + 59), over = Math.max(0, sim.drawn[day] - now)
-        blow(now > 0 ? `The bank cuts the credit line from ${money(c.line.limit)} to ${money(now)}. What is owed above that is due in 60 days.` : `The bank cancels the credit line of ${money(c.line.limit)}. What is owed is due in 60 days.`, c.line.limit - now)
-        if (d + 60 < H && over > 0) at(d + 60, 'credit-due', `The bank wants ${money(over)} back.`, over, e.row)
+        // on the limit that there is that day: another cut may have come before
+        const was = d > 0 ? sim.limit[d - 1] : c.line.limit, now = was * (1 - Math.min(1, e.size)), due = d + 60, over = due < H ? Math.max(0, sim.drawn[due - 1] - sim.limit[due]) : 0
+        blow(now > 0 ? `The bank cuts the credit line from ${money(was)} to ${money(now)}. What is owed above that is due in 60 days.` : `The bank cancels the credit line of ${money(was)}. What is owed is due in 60 days.`, was - now)
+        if (over > 0) at(due, 'credit-due', `The bank wants ${money(over)} back.`, over, e.row)
         break
       }
       case 'rates_up': blow(`Interest rates go up ${(e.size * 100).toFixed(1)} points ${lasts}.`, null); break
       case 'lawsuit': { const w = s.rows[e.row]?.wait ?? 300; blow(`A claim or a fine arrives: ${money(e.size * rev)}, to be paid in about ${w} days.`, e.size * rev); at(d + w, 'payday', `The claim is paid: ${money(e.size * rev)}.`, e.size * rev, e.row); break }
       case 'channel_closed': {
         const held = s.rows.find((b) => b.type === 'channel_closed' && b.target === e.target && b.holds)?.holds, o = held ? r.owes(held, d, events.filter((a) => a !== e), s.flat) : 0
-        blow(`${who} ${does('closes')} the account ${lasts}: ${percent(e.share)} of sales stop, ${money(month * sold * e.share)} a month.${o > 0 ? ` It holds the ${money(o)} it owes.` : ''}`, month * e.share)
+        const m = month * sold * e.share
+        blow(`${who} ${does('closes')} the account ${lasts}: ${percent(e.share)} of sales stop, ${money(m)} a month.${o > 0 ? ` It holds the ${money(o)} it owes.` : ''}`, m)
         break
       }
       case 'staff_cost': { const m = c.payroll_month * e.size; blow(dear('Staff gets', m).replace(', at the sales it has left', ''), m); break }
     }
   })
-  const first = (f: (t: number) => boolean) => { for (let t = 0; t <= (sim.broke ?? H - 1); t++) if (f(t)) return t; return -1 }
-  const cut = events.find((e) => e.type === 'credit_cut')?.day ?? Infinity, end = sim.broke ?? H - 1
+  const first = (f: (t: number) => boolean) => { for (let t = 0; t < H; t++) if (f(t)) return t; return -1 }
+  const cut = events.find((e) => e.type === 'credit_cut')?.day ?? Infinity, end = sim.broke ?? H - 1, days = (n: number) => `${n} day${n === 1 ? '' : 's'}`
   if (c.line.limit > c.line.drawn) {
-    const used = first((t) => sim.drawn[t] > c.line.drawn + 1e-6 && (t === 0 || sim.drawn[t - 1] <= c.line.drawn + 1e-6)), full = first((t) => t < cut && sim.drawn[t] >= c.line.limit - 1e-6)
+    const used = first((t) => t <= end && sim.drawn[t] > c.line.drawn + 1e-6 && (t === 0 || sim.drawn[t - 1] <= c.line.drawn + 1e-6)), full = first((t) => t <= end && t < cut && sim.drawn[t] >= sim.limit[t] - 1e-6)
     if (used >= 0 && used !== full) at(used, 'credit-used', 'The cash is gone: the credit line starts to be used.', sim.drawn[used])
-    if (full >= 0) at(full, 'credit-full', `The credit line of ${money(c.line.limit)} is used up.`, c.line.limit)
+    if (full >= 0) at(full, 'credit-full', `The credit line of ${money(sim.limit[full])} is used up.`, sim.limit[full])
   }
-  if (sim.reacted !== null && sim.reacted <= end) {
-    const cut = r.cutOf(events, s.flat), less = r.savings(events, s.flat, sim.reacted)
-    at(sim.reacted, 'cuts', `Only now are costs cut: ${money(less)} a month less${c.owner_month > 0 ? '. The owner takes nothing' : ''}, no machines are bought and taxes wait.${cut > 0 ? ` There is less work, so people are let go: that costs ${money(c.payroll_month * cut)} on the day.` : ' Wages stay: the work is still there.'}`, less)
-    if (back !== null) at(back - 29, 'normal', `The company has the money it started with: costs go back to normal.`, less)
-  }
+  sim.cuts.forEach((k, i) => {
+    const part = sim.payroll_cut ?? 0, payday = Math.min(H - 1, k.from - k.from % 30 + 29), less = r.savings(events, s.flat, payday, part), fired = c.payroll_month * part
+    at(k.from, 'cuts', `${i ? 'Costs are cut again' : 'Only now are costs cut'}: ${money(less)} a month less${c.owner_month > 0 ? '. The owner takes nothing' : ''}, no machines are bought and taxes wait.${fired > 0 ? ` There is less work, so people are let go: that costs ${money(fired)} on the day.` : ' Wages stay: the work is still there.'}`, less)
+    if (k.back !== null) at(k.back - 30, 'normal', `The company has the money it started with: from the next payday its costs go back to normal.`, less)
+  })
   if (sim.broke !== null) {
-    const d = sim.broke, payday = (d + 1) % 30 === 0, fixed = r.bills(events, s.flat, sim, back)(d)
+    const d = sim.broke, payday = (d + 1) % 30 === 0, fixed = r.bills(events, s.flat, sim)(d)
     at(d, 'ran-out', payday ? `Wages, rent and the other bills of the month come to ${money(fixed)}, and ${money(-sim.cash[d])} is missing. Cash runs out.` : `${money(-sim.cash[d])} is missing to pay the bills of the day. Cash runs out.`, -sim.cash[d])
-    if (hole) {
-      if (hole.deepest_day > d) at(hole.deepest_day, 'deepest', `The worst day: ${money(hole.deepest)} is missing.`, hole.deepest)
-      if (hole.recovers !== null) at(hole.recovers, 'recovers', `There is money again. It was short for ${hole.days} days${hole.ends_with > 0 ? `, and it ends the year with ${money(hole.ends_with)}` : ''}.`, hole.ends_with)
-    }
+  }
+  if (hole && hole.days > 0) {
+    if (hole.from < end || sim.broke === null) at(hole.from, 'short', `${money(hole.missing[hole.from])} is missing that day.${sim.broke === null ? ` It is short ${forDays(hole)}, fewer than ten in a row: it does not run out of cash.` : ''}`, hole.missing[hole.from])
+    if (hole.deepest_day !== hole.from && hole.deepest_day !== sim.broke) at(hole.deepest_day, 'deepest', `The worst day: ${money(hole.deepest)} is missing.`, hole.deepest)
+    if (hole.recovers !== null) at(hole.recovers, 'recovers', `There is money again. It was short ${forDays(hole)}${hole.ends_with > 0 ? `, and it ends the year with ${money(hole.ends_with)}` : ''}.`, hole.ends_with)
   } else {
     let low = 0
     for (let t = 1; t < H; t++) if (left[t] < left[low]) low = t
@@ -143,6 +148,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
 
 /** «The hotel pays 73 days late and, 30 days later, the oven stops: cash runs out on 27 April, day 117.» */
 export function sentence(r: Runner, x: { channels?: { id: string; name: string }[] }, events: readonly Played[], broke: number | null, names?: (string | undefined)[]): string {
+  if (!events.length) return broke === null ? 'No blow: it gets through the year.' : `No blow: cash runs out on ${dateOf(r.state.company.start_day, broke)}.`
   const parts = events.map((e, i) => {
     const gap = i ? e.day - events[i - 1].day : 0, last = i === events.length - 1
     return (i === 0 ? '' : gap ? `${last ? ' and' : ''}, ${gap} days later, ` : last ? ' and ' : ', ') + phrase(r.state, x, e, names?.[i])

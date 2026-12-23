@@ -5,13 +5,13 @@
 
 import type { State } from './model.ts'
 import { prepare } from './model.ts'
-import { copy, type Offer } from './protections.ts'
+import { copy, type Offer, type Quote } from './protections.ts'
 import { bad, createDraw, type Luck, type Played } from './draw.ts'
 import type { SalesPaths } from './sales.ts'
 import { search } from './sets.ts'
 
 /** What each year did as it is: day it ran out or -1, lowest room, whether costs were cut, what letting people go would cost it, whether its sales were a tenth under normal all year, and its blows. */
-export interface Base { n: number; ran_out: Int16Array; room: Float32Array; cut: Uint8Array; fire: Float32Array; fell: Uint8Array; events: (Played[] | null)[] }
+export interface Base { n: number; ran_out: Int16Array; room: Float32Array; cut: Uint8Array; fire: Float32Array; go: Float32Array; gain: Float32Array; fell: Uint8Array; events: (Played[] | null)[] }
 export type Choice = Uint8Array                        // one entry per offer: 0 = without it, k = its level k
 export interface Judged { choice: Choice; price: number; score: number }
 
@@ -20,17 +20,40 @@ export class Workshop {
   private sales = new Float64Array(12)
   constructor(base: State, offers: Offer[], luck: Luck, paths: SalesPaths, years: Base) { this.base = base; this.offers = offers; this.luck = luck; this.paths = paths; this.years = years }
 
-  build(choice: Choice): State {
-    const s = copy(this.base)
-    // the company first (a cap changes what a finance company advances), in the order of the file, except cash measured in days
-    choice.forEach((k, i) => { if (k) this.offers[i].levels[k - 1].apply(s) })
-    return s
+  /** The company with a plan in place, and what each of its measures costs there. In the order of the file; the bank last, because it lends on the invoices
+   *  that the rest of the plan leaves. */
+  private put(choice: Choice): { state: State; quotes: (Quote | null)[] } {
+    const state = copy(this.base), quotes: (Quote | null)[] = this.offers.map(() => null), bank = this.offers.findIndex((o) => o.levels[0].bank)
+    const one = (i: number) => { if (i >= 0 && choice[i]) quotes[i] = this.offers[i].levels[choice[i] - 1].apply(state) }
+    for (let i = 0; i < choice.length; i++) if (i !== bank) one(i)
+    one(bank)
+    return { state, quotes }
   }
-  /** What it takes in the first year: the price and what is kept apart. Plans are compared by this. */
-  price(choice: Choice): number { let p = 0; choice.forEach((k, i) => { if (k) p += this.offers[i].levels[k - 1].money }); return p }
+  build(choice: Choice): State { return this.put(choice).state }
+  private known = new Map<string, (Quote | null)[]>()
+  /** The price of each measure inside this plan: the one that is charged in the books, compared in the search and shown on the screen. */
+  quotes(choice: Choice): (Quote | null)[] {
+    let mixed = 0
+    choice.forEach((k, i) => { if (k && (this.offers[i].levels[k - 1].invoices || this.offers[i].entry.id === 'customer_cap')) mixed++ })
+    if (mixed < 2) return this.offers.map((o, i) => choice[i] ? o.levels[choice[i] - 1] as unknown as Quote : null)        // nothing depends on another one
+    const key = choice.join()
+    let q = this.known.get(key)
+    if (!q) { if (this.known.size > 4000) this.known.clear(); q = this.put(choice).quotes; this.known.set(key, q) }
+    return q
+  }
+  /** Whether one measure of this plan takes from another: the bank lends less when the invoices are already sold or their customer weighs less. Then what a
+   *  smaller plan won cannot be taken as won. */
+  crossed(choice: Choice): boolean { return choice.some((k, i) => k > 0 && this.offers[i].levels[k - 1].bank) && choice.some((k, i) => k > 0 && !this.offers[i].levels[k - 1].bank && (this.offers[i].levels[k - 1].invoices || this.offers[i].entry.id === 'customer_cap')) }
+  /** The plan without the measures that give nothing once the others are in place: a bank has nothing more to lend on invoices already turned into money. */
+  clean(choice: Choice): Choice {
+    const i = this.offers.findIndex((o) => o.levels[0].bank)
+    return i >= 0 && choice[i] && (this.quotes(choice)[i]!.amount ?? 0) <= this.base.company.line.limit ? choice.with(i, 0) : choice
+  }
   /** What is gone in the first year. */
-  cost(choice: Choice): number { let p = 0; choice.forEach((k, i) => { if (k) p += this.offers[i].levels[k - 1].price }); return p }
-  next(choice: Choice): number { let p = 0; choice.forEach((k, i) => { if (k) p += this.offers[i].levels[k - 1].price_next }); return p }
+  cost(choice: Choice): number { return this.quotes(choice).reduce((p, q) => p + (q?.price ?? 0), 0) }
+  next(choice: Choice): number { return this.quotes(choice).reduce((p, q) => p + (q?.price_next ?? 0), 0) }
+  /** What it takes in the first year: the price and what is kept apart. Plans are compared by this. */
+  price(choice: Choice): number { let p = this.cost(choice); choice.forEach((k, i) => { if (k) p += this.offers[i].levels[k - 1].kept?.first_year ?? 0 }); return p }
   salesOf(p: number): Float64Array { this.paths.fill(p, this.sales); return this.sales }
   /** The part of a plan that has something to do with these blows: what answers one of them, and what brings cash. The rest only costs money, and
    *  paying can save a simulated year by accident: with less room the owner reacts sooner. A plan never gets credit for that. */
@@ -41,18 +64,18 @@ export class Workshop {
   }
   idsOf(events: readonly Played[] | null): Set<string> { return new Set((events ?? []).flatMap((e) => this.base.rows[e.row].kinds)) }
   /** More cash or credit can make management react later, and lose months of cuts (ENGINE_SPEC, S14): years with cuts are run again. */
-  later(s: State): boolean { const a = s.company, b = this.base.company; return a.cash + a.line.limit > b.cash + b.line.limit || a.owner_month < b.owner_month }
+  later(s: State): boolean { const a = s.company, b = this.base.company; return a.cash + a.line.limit > b.cash + b.line.limit || (a.owner_keeps?.length ?? 0) > 0 }
   /** Whether the blows of the year have to be drawn again: only when a chance, a size, a length or a share changed. */
   redraws(s: State): boolean { return JSON.stringify(s.rows) !== JSON.stringify(this.base.rows) }
 
   /** How much room a year that gets through needs to be sure that the plan does not sink it: the price, what a dearer cost can add in a good
-   *  year, the cash of longer terms going back. To it each year adds what letting people go would cost it (`fire`): the plan can bring that day forward.
+   *  year, the cash of longer terms going back. To it each year adds what letting people go would cost it (`fire`): the plan can bring that day forward; a year that already paid for it adds
+   *  what a larger cut would cost and the wages that it saves, because a cut decided earlier can be smaller. And a plan that brings money can put that day off (`later`): then the year adds what cutting costs gave it (`gain`).
    *  tests/plans.test.ts runs plans on every year and checks that no year is missed. */
   slack(choice: Choice, s: State): number {
     const c = this.base.company, moved = Math.abs(s.company.other_variable_rate - c.other_variable_rate) * c.revenue_per_day * 365
     const own = s.company.cash - c.cash
-    const again = (s.company.scheduled ?? []).slice((c.scheduled ?? []).length).reduce((a, k) => a + k.amount, 0)     // a full reserve: the owners take their money again
-    return this.cost(choice) * 1.02 + again + 0.35 * moved + 0.5 * Math.max(0, own) + 0.02 * c.revenue_per_day * 30
+    return this.cost(choice) * 1.02 + 0.35 * moved + 0.5 * Math.max(0, own) + 0.02 * c.revenue_per_day * 30
   }
 }
 
@@ -74,7 +97,7 @@ export function* frontier(w: Workshop, sizes = { out: 400, near: 150 }, report?:
   for (let p = 0; p < n; p++) if (ran_out[p] >= 0) out.push(p)
   const got = n - out.length
   if (!out.length || !w.offers.length) return { best: [{ choice: zero, price: 0, score: got }], close: [] }
-  const little = 0.35 * (w.base.company.cash + w.base.company.line.limit), fire = w.years.fire
+  const little = 0.35 * (w.base.company.cash + w.base.company.line.limit), fire = w.years.go     // to choose with, the cost of letting people go is enough; what is published is counted with `fire`
   for (let p = 0; p < n; p++) if (ran_out[p] < 0 && room[p] < little + fire[p]) near.push(p)
   const sample = (xs: number[], k: number) => xs.length <= k ? xs : Array.from({ length: k }, (_, i) => xs[Math.floor((i + 0.5) * xs.length / k)])
   const A = sample(out, sizes.out), B = sample(near, sizes.near), weightA = out.length / A.length, weightB = B.length ? near.length / B.length : 0
@@ -82,9 +105,11 @@ export function* frontier(w: Workshop, sizes = { out: 400, near: 150 }, report?:
   type Seen = Judged & { win: Uint8Array; sure: boolean }
   const seen = new Map<string, Seen>()
   let done = 0
-  const cap = 0.025 * w.base.company.revenue_per_day * 365          // nobody pays over 2.5 % of its sales for this
+  const cap = CEILING * w.base.company.revenue_per_day * 365
   /** Years brought back; `from` = a smaller plan whose years are taken as won. */
-  function* judge(choice: Choice, from?: Seen, added?: number): Generator<number, Seen> {
+  function* judge(given: Choice, from?: Seen, added?: number): Generator<number, Seen> {
+    const choice = w.clean(given)
+    if (w.crossed(choice)) from = added = undefined
     const key = choice.join(), old = seen.get(key)
     if (old) return old
     const s = w.build(choice), win = from ? from.win.slice() : new Uint8Array(A.length), kinds = added === undefined ? null : w.offers[added].answers, todo: number[] = [], back: number[] = [], cash = choice.some((k, i) => k > 0 && w.offers[i].answers === null)
@@ -234,13 +259,13 @@ export function* unbroken(w: Workshop, size: 1 | 2, known: Played[][], allowed: 
   for (let round = 0; round < 25; round++) {
     const c = yield* cheapest()
     if (!c) return null
-    const state = w.build(c), run = prepare(state, { fixedSales: true }), steps = search(run, state.rows, { first: true, skip: skipOver(state), stop: 8, pairs: size === 2 })
+    const state = w.build(c), run = prepare(state, { fixedSales: true }), steps = search(run, state.rows, { first: true, skip: skipOver(state), stop: 8, pairs: size === 2, refine: true })
     let n = steps.next()
     while (!n.done) { yield tried; n = steps.next() }
     const s = n.value, broken = [...(s.base.broke !== null ? [[]] : []), ...s.alone.filter((a) => a?.broke != null).map((a) => [a!.event]), ...s.pairs.map((p) => p.events)]
     tried += s.tested.single + s.tested.pairs
-    if (!broken.length && size === 2) {                   // nothing found with the short cut: the same search, whole, before saying so
-      const whole = search(prepare(state, { fixedSales: true }), state.rows, { first: true, stop: 8 })
+    if (!broken.length && size === 2) {                   // nothing found with the short cut: the same search, whole and with the dates around the worst ones, before saying so
+      const whole = search(prepare(state, { fixedSales: true }), state.rows, { first: true, stop: 8, refine: true })
       let m = whole.next()
       while (!m.done) { yield tried; m = whole.next() }
       broken.push(...m.value.pairs.map((p) => p.events)); tried += m.value.tested.pairs
@@ -250,6 +275,8 @@ export function* unbroken(w: Workshop, size: 1 | 2, known: Played[][], allowed: 
   }
   return null
 }
+/** The most that a plan takes in its first year, as a part of a year's sales. Ours: said wherever it decides something. */
+export const CEILING = 0.025
 /** A pair is not searched when adding up, day by day, what each blow takes alone on its worst days leaves this much room (core/tools/skip.ts). */
 export const skipOver = (s: State) => SKIP * (s.company.cash + s.company.line.limit)
 export const SKIP = 0.15                             // of 1,290 pairs that break 141 companies none is missed, not even at 0.05

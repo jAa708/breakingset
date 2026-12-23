@@ -3,7 +3,7 @@
 
 import type { Accounts, Company, Repair } from './types.ts'
 import type { Simulation } from '../../engine/src/types.ts'
-import { moneyIn, percent, round3 } from './format.ts'
+import { dateOf, moneyIn, percent, round3 } from './format.ts'
 
 /** `run`: three years with today's sales and no blow, for a changed company. */
 export function repairOf(c: Company, a: Accounts, ran_out: number | null, run: (c: Company, equipment?: number) => Simulation): Repair | null {
@@ -30,8 +30,9 @@ export function repairOf(c: Company, a: Accounts, ran_out: number | null, run: (
     }
   }
   // 2. the owners' money
-  const first = round3(Math.max(gap * 12, 0))
-  out.push({ id: 'owner_money', name: 'Your own money', amount: first, unit: 'money', enough: enough({ ...c, cash: c.cash + first }), text: `Putting in ${money(gap)} a month, ${money(first)} in a year. It buys a year and does not close the gap.` })
+  // Twelve months of the gap, put in today, and lived through: what it buys is what came out.
+  const first = round3(Math.max(gap * 12, 0)), put = run({ ...c, cash: c.cash + first }), lasts = put.broke === null ? `It is enough for the three years that we looked at, and it does not close the gap.` : put.broke >= 365 ? `It buys a year and does not close the gap: cash would run out in about ${Math.round(put.broke / 30.4375)} months.` : `Even so, cash runs out on ${dateOf(c.start_day, put.broke)}: something else has to change too.`
+  out.push({ id: 'owner_money', name: 'Your own money', amount: first, unit: 'money', enough: put.broke === null, text: `Putting in ${money(first)} now, ${money(gap)} for each month of a year. ${lasts}` })
   // 3. prices, with the same number of sales
   const up = gap * 12 / year, dearer: Company = { ...c, revenue_per_day: c.revenue_per_day * (1 + up), suppliers: c.suppliers.map((s) => ({ ...s, cost_rate: s.cost_rate / (1 + up) })), other_variable_rate: c.other_variable_rate / (1 + up) }
   out.push({ id: 'prices', name: 'Prices', amount: up, unit: 'percent', enough: enough(dearer), text: `Prices ${percent(up)} higher, if you sell the same.` })

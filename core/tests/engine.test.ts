@@ -42,7 +42,7 @@ test('the years drawn by core are those of the engine when the extras are off', 
     assert.deepEqual(list.map((b: any) => [b.type, b.target]), rows.map((b) => [b.type, b.target]), `rows of ${seed}`)
     for (let p = 0; p < 300; p++) {
       const mine = draw(p, Infinity, Infinity), theirs = drawPath(list, p, 7).events
-      assert.deepEqual(mine.map(({ row: _, ...e }) => e), theirs, `company ${seed}, year ${p}`)
+      assert.deepEqual(mine.map(({ row: _, blow_index: __, ...e }) => e), theirs, `company ${seed}, year ${p}`)
       years++; blows += mine.length
     }
     assert.ok(built > 5)
@@ -55,7 +55,7 @@ test('what breaks a company: same blows, days and sets as `reverse`', () => {
   let single = 0, pairs = 0, triples = 0, companies = 0
   for (const { c, x, rows } of cases(14)) {
     const theirs = reverse(c, engineContext(x), { library: engineLibrary(rows, true) })
-    const run = prepare(start(c, rows.map((b) => ({ ...b, share: b.bad_share }))), { fixedSales: true })
+    const run = prepare(start(c, rows.map((b) => ({ ...b, share: b.bad_share }))), { fixedSales: true, returns: false })
     let g = search(run, rows, { limits: true, triples: true }), n = g.next()
     while (!n.done) n = g.next()
     const mine = n.value

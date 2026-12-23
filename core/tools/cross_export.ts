@@ -34,10 +34,9 @@ for (const e of EXAMPLES) {
   let some = 0, back_ = 0
   for (let y = 0; y < 1200 && some < 60; y++) {
     k.paths.fill(y, path)
-    const events = draw(y, k.paths.slump(path), Infinity), first = run.run(events, path), was = first.broke
-    if (was === null && first.reacted === null && y % 20) continue                       // quiet years say little
-    const { sim, back } = run.settle(events, path, first), sent = run.sent(events, path, back)
-    years.push({ name: `${e.file} year ${y}`, company: sent.company, events: sent.events.map(({ row: _, ...v }: any) => v), sales_path: [...path], broke: sim.broke, reacted: sim.reacted, recovered: sim.recovered, min_room: sim.min_room, cash: [...sim.cash], drawn: [...sim.drawn] })
+    const events = draw(y, k.paths.slump(path), Infinity), { company: c, events: list, ledger: sim } = run.sent(events, path), back = sim.cuts[0]?.back ?? null
+    if (sim.broke === null && sim.reacted === null && y % 20) continue                       // quiet years say little
+    years.push({ name: `${e.file} year ${y}`, company: c, events: list.map(({ row: _, ...v }: any) => v), sales_path: [...path], payroll_cut: sim.payroll_cut, broke: sim.broke, reacted: sim.reacted, recovered: sim.recovered, min_room: sim.min_room, cash: [...sim.cash], drawn: [...sim.drawn], limit: [...sim.limit] })
     some++; if (back !== null) back_++
   }
   console.log(`${e.file}: ${some} years, ${years.slice(-some).filter((v) => v.broke !== null).length} ran out, in ${back_} costs came back`)

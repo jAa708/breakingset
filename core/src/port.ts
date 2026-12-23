@@ -5,8 +5,8 @@ import type { EnginePort, AimedBlow, LibraryBlow } from '../../ai/src/engine-por
 import type { Company, Context, EventType, Options, SalesLibrary } from './types.ts'
 import { open, survival, type Case } from './run.ts'
 import { prepare, type Runner } from './model.ts'
-import { LIBRARY, inRange } from './library.ts'
-import { active, schedules, type Outcome } from './sets.ts'
+import { LIBRARY, inRange, shareOf } from './library.ts'
+import { active, schedules, worse, type Outcome } from './sets.ts'
 import { bad, type Played } from './draw.ts'
 import { dateOf, moneyIn } from './format.ts'
 
@@ -34,7 +34,12 @@ export function portFromCore(company: Company, context: Context = {}, sales?: Sa
     return v
   }
   /** An event of the AI in the words of core: it takes the row of the blow it repeats, so that a closed platform also keeps its money. */
-  const played = (k: Case, e: ProposedEvent, day: number): Played => ({ row: k.rows.find((b) => b.type === e.type && b.target === e.target)?.index ?? -1, type: e.type, target: e.target, day, size: e.size, duration: Math.max(1, Math.round(e.duration)), share: e.share })
+  const played = (k: Case, e: ProposedEvent, day: number, place = 0): Played => {
+    const own = k.rows.find((b) => b.type === e.type && b.target === e.target)?.index ?? -1, at_ = own < 0 ? k.rows.length + place : own
+    const { part, days } = k.settings.regain, back = e.type === 'customer_lost' && part > 0 ? { regain: part, regain_days: days } : {}
+    // what this company said of itself is never more than that: its platforms, its computers, its premises
+    return { row: own, blow_index: at_, type: e.type, target: e.target, day, size: e.size, duration: Math.max(1, Math.round(e.duration)), share: shareOf(k.context, e.type, e.target, e.share), ...back }
+  }
   const check = (c: Company, x: Context, e: ProposedEvent) => {
     if (!(e.size >= 0 && e.duration >= 0 && e.share >= 0 && e.share <= 1) || ![e.size, e.duration].every(Number.isFinite)) throw new RangeError('A proposal needs a size, a duration and a share')
     const list = e.type === 'customer_lost' || e.type === 'customer_late' ? c.customers : e.type === 'supplier_fails' || (e.type === 'input_price' && e.target !== null) ? c.suppliers : e.type === 'channel_closed' ? x.channels ?? [] : null
@@ -53,7 +58,9 @@ export function portFromCore(company: Company, context: Context = {}, sales?: Sa
   /** The event inside the range of the library. */
   const cutTo = (k: Case, e: ProposedEvent): { event: ProposedEvent; cut: boolean } => {
     const r = inRange(k.rows, e.type, e.target, { median: e.size, bad: e.size, max: e.size }, { median: e.duration, bad: e.duration })
-    return { event: { ...e, size: r.size.bad, duration: r.duration.bad }, cut: r.cut }
+    // one more limit: computers, premises or a person that this company said it does not depend on cannot stop its sales
+    const said = e.type === 'cyberattack' ? k.context.systems_share : e.type === 'premises_stop' ? k.context.premises_share : e.type === 'key_person' ? k.context.key_person_share : undefined, share = said !== undefined && e.share > said ? said : e.share
+    return { event: { ...e, size: r.size.bad, duration: r.duration.bad, share }, cut: r.cut || share < e.share }
   }
 
   function tryBlow(proposed: ProposedEvent): Tried {
@@ -64,8 +71,7 @@ export function portFromCore(company: Company, context: Context = {}, sales?: Sa
       const left = Math.max(0, o.min_room)
       return { got_through: o.broke === null, day, ran_out: o.broke, ran_out_date: o.broke === null ? null : dateOf(k.company.start_day, o.broke), left: o.broke === null ? left : 0, text: o.broke === null ? (left > 0 ? `got through with ${money(left)} left` : 'got through, after some days with nothing left') : `ran out on day ${o.broke}` }
     }
-    const worse = (a: Outcome, b: Outcome) => a.broke !== b.broke ? (a.broke ?? Infinity) < (b.broke ?? Infinity) : a.min_room < b.min_room
-    const worst = (list: Played[][]) => { let best: { o: Outcome; events: Played[] } | null = null; for (const events of list) { const s = run.run(events, flat), o = { broke: s.broke, min_room: s.min_room }; if (!best || worse(o, best.o)) best = { o, events } } return best! }
+    const worst = (list: Played[][]) => { let best: { o: Outcome; events: Played[] } | null = null; for (const events of list) { const s = run.run(events, flat), o = { broke: s.broke, min_room: s.min_room }; if (!best || worse(o, best.o, k.company.revenue_per_day)) best = { o, events } } return best! }
     const days = Array.from({ length: 12 }, (_, i) => i * 30), one = worst(days.map((d) => [played(k, event, d)])), alone = verdict(one.o, one.events[0].day), with_each: Tried['with_each'] = []
     for (const b of k.rows) {
       if (!active(b) || (b.type === event.type && b.target === event.target)) continue
@@ -81,7 +87,7 @@ export function portFromCore(company: Company, context: Context = {}, sales?: Sa
     library: [...library.values()],
     simulate: (c, events, x) => {
       const { k, run } = at(c, x ?? home.context)
-      const s = run.run(events.map((e) => played(k, cutTo(k, e).event, e.day)).sort((a, b) => a.day - b.day), k.state.flat)
+      const s = run.run(events.map((e, i) => played(k, cutTo(k, e).event, e.day, i)).sort((a, b) => a.day - b.day), k.state.flat)
       return { broke: s.broke, min_room: s.min_room, min_room_day: s.min_room_day }
     },
     survival: (c, x, o) => survival(c, x, { ...options, sales, years: o.paths, seed: o.seed }),
