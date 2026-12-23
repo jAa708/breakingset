@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { reverse, reverseSteps } from '../src/reverse.ts'
 import { simulate } from '../src/simulate.ts'
+import { simulateReference } from '../src/simulate_reference.ts'
+import * as browser from '../browser/index.js'
 import type { BlowSpec, Company, EventType } from '../src/types.ts'
 
 // With variable cost equal to sales, only the shocks move cash.
@@ -23,6 +25,23 @@ function blow(type: EventType, bad: number, duration = 1, share = 0, max = bad):
   return { type, r: 0.2, size: { median: bad, bad, max },
     duration: { median: duration, bad: duration }, share }
 }
+
+test('§12 a tied triple keeps the original claim order after JSON export and replay', () => {
+  const c = firm({other_variable_rate: 0, season: [2, 0, ...Array(10).fill(1)],
+    insurance: {...firm().insurance, cyber_interruption_cover: 1},
+    scheduled: [{day: 45, amount: 300}]})
+  const library = [blow('cyberattack', 0, 31, .25), blow('premises_stop', 0, 31, .5), blow('lawsuit', 5)]
+  const opts = {library, H: 46, grace_days: 1}
+  for (const search of [reverse, browser.reverse]) {
+    const [group] = search(c, {}, opts).triples
+    assert.deepEqual(group.events.map(e => e.day), [0, 0, 0])
+    assert.equal(group.min_room, 100 + 31 * 20 * .75 * .5 - 50 + 5 - 300)
+    assert.equal(group.broke, 45)
+    const events = JSON.parse(JSON.stringify(group.events))
+    for (const run of [simulate, simulateReference, browser.simulate, browser.simulateReference])
+      assert.equal(run(c, events, [1, 1], 46, opts).min_room, group.min_room)
+  }
+})
 
 test('reverse brackets the first lethal size whether bad fails or survives', () => {
   const library = [blow('cyberattack', 11, 2.6, 0, 15), blow('lawsuit', 6, 1, 0, 20),

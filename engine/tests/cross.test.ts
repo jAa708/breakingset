@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { comparisonPlans, crossCase, daily, randomCase, stressCase } from '../cli.ts'
-import { buildBlows, drawPath, simulate, simulateReference } from '../src/index.ts'
+import { buildBlows, drawPath, protect, reverse, simulate, simulateReference } from '../src/index.ts'
 import * as browser from '../browser/index.js'
 import { createRunner } from '../src/simulate.ts'
 
@@ -72,6 +72,42 @@ test('batch reuse clears previous events, insurance, debt and failure tails', ()
 function readJSON(name: string) {
   return JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'))
 }
+
+test('§12 seed 22 case 0 uses the expanded blow order throughout the triple search', () => {
+  const [{company, context, library, opts}] = readJSON('./cross/ts_stress_22.json')
+  const sales = Array(12).fill(1)
+  for (const search of [reverse, browser.reverse]) {
+    const {triples, alone} = search(company, context, {...opts, library})
+    const trio = triples.find(group => [1, 9, 13].every(i => group.indices.includes(i)))!
+    assert.deepEqual(trio.indices, [13, 1, 9])
+    assert.deepEqual(trio.events.map(e => e.day), [0, 0, 60])
+    assert.equal(trio.broke, 89)
+    assert.equal(trio.min_room_day, 89)
+    assert.ok(Math.abs(trio.min_room + 10189.136120241848) < 1e-8)
+    const tied = [13, 9, 1].map(i => ({...alone[i].event, day: i === 1 ? 60 : 0, blow_index: i}))
+    for (const run of [simulate, simulateReference, browser.simulate, browser.simulateReference]) {
+      const other = run(company, tied, sales, opts.H, opts)
+      assert.ok(Math.abs(other.min_room + 9538.796734082698) < 1e-8)
+      assert.ok(Math.abs(run(company, trio.events, sales, opts.H, opts).min_room - trio.min_room) < 1e-8)
+    }
+  }
+})
+
+test('§12 seed 22 case 1 keeps the cheaper plan that saves 196 of 200 paths', () => {
+  const [, {company, context, library, protections, opts}] = readJSON('./cross/ts_stress_22.json')
+  const cheaper = {levels: [1, 2, 0, 1, 0, 0], cost: 3666, survival: 196 / 200}
+  for (const search of [protect, browser.protect]) {
+    const result = search(company, context, protections, {...opts, library, target: .98})
+    assert.deepEqual(result.best, cheaper)
+    assert.deepEqual(result.frontier.filter(p => p.survival === .98), [cheaper])
+  }
+  // Replay the more expensive alternative with all other choices disabled.
+  const levels = [2, 2, 0, 0, 2, 0]
+  const subset = levels.flatMap((k, i) => k ? [{id: protections[i].id,
+    levels: [protections[i].levels[k - 1]]}] : [])
+  assert.deepEqual(browser.exact(company, context, subset, {...opts, library}).best,
+    {levels: [1, 1, 1], cost: 4348, survival: cheaper.survival})
+})
 
 test('six exported batches replay 500 cases each with the requested stop policy', t => {
   for (const seed of [7, 8, 9, 11, 12, 13]) {

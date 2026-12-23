@@ -1,6 +1,6 @@
-# Motor de estrés de caja · v1.3.1
+# Cash flow stress test · v1.3.2
 
-Usa Node 26 y PowerShell desde la carpeta que contiene `engine/`. Funciona sin paquetes ni red.
+Run these commands in PowerShell from the directory containing `engine/`. Use Node 26. The engine needs no packages or network connection.
 
 ```powershell
 node engine/cli.ts engine/tests/fixtures/bakery.json engine/tests/fixtures/events.json
@@ -14,12 +14,12 @@ node --single-threaded engine/tests/search_speed.ts
 node engine/tests/progress.ts
 ```
 
-- `cli.ts` imprime la caja diaria. Acepta eventos o `{events,sales_path,opts:{H,grace_days,keep_going,context}}`. Sin senda usa unos. Los días sin saldo se escriben como `null`. Los lotes quedan en `tests/cross/`. Las semillas 7–9 conservan el formato anterior.
-- `--random-stress` con 21 y 22 genera seis empresas por semilla y 200 rutas por empresa. Incluye la frontera de `protect`. El exportador añade `exact` hasta 512 planes. Estos lotes tienen 3⁶ = 729 por empresa.
-- `src/index.ts` exporta la API. `types.ts` define y valida campos. `simulate.ts` liquida cada día y `simulate_reference.ts` sigue cada factura. `keep_going` conserva la primera quiebra y añade `short_days`, `deepest` y `recovered`.
-- `rng.ts` genera números por índice. `blows.ts` sortea eventos y ventas. Para usar ventas propias, pasa `options.salesPath(p, out)` y llena los `ceil(H/30.4375)` meses del año simulado `p`, desde cero.
-- `stress.ts` calcula supervivencia y bandas. `why.ts` reduce causas. `reverse.ts` busca escenarios y límites. `protect.ts` busca planes y ofrece `exact` hasta 4.096 combinaciones. `fees.ts` comprueba si varios precios comparten resultado.
-- `build.ts` regenera `browser/`. Importa desde `./engine/browser/index.js` y llama a `stress(company, context, {library, paths:10000, seed:1})` con la biblioteca ya leída. Si la omites solo varían las ventas.
-- Carga `browser/worker.js` como Worker de módulo. Envía `{id,op,company,context,options,protections}` o `{id,op:'cancel'}`. Para las cuatro operaciones, el Worker recibe ventas propias como tabla `options.salesPath[p][mes]`. Devuelve avance, resultado, cancelación o error.
+- `cli.ts` prints daily cash. Pass events or `{events,sales_path,opts:{H,grace_days,keep_going,context}}`. Sales multipliers default to 1. Undefined balances appear as `null`. Batches go to `tests/cross/`. Seeds 7–9 keep the earlier format.
+- For seeds 21 and 22, `--random-stress` above writes six companies per seed and 200 paths per company. Each includes the `protect` frontier. The export includes `exact` up to 512 plans. These companies have 3⁶ = 729 plans each.
+- `src/index.ts` exports the API. `types.ts` defines and validates inputs. `simulate.ts` settles each day. `simulate_reference.ts` tracks each invoice. Use `keep_going` to see `short_days`, `deepest` and `recovered` after failure.
+- `rng.ts` draws numbers by index. `blows.ts` draws events and sales. To supply sales, fill all `ceil(H/30.4375)` months in `options.salesPath(p, out)` for each path `p`, starting at 0.
+- `stress.ts` computes survival and cash bands. `why.ts` isolates causes. `reverse.ts` finds lethal scenarios and size limits. `protect.ts` searches for plans and offers `exact` up to 4,096 combinations. `fees.ts` checks when different prices give the same outcome.
+- `build.ts` rebuilds `browser/`. Import from `./engine/browser/index.js` and call `stress(company, context, {library, paths:10000, seed:1})` with the loaded library. Without it, only sales vary.
+- Load `browser/worker.js` as a module worker. Send `{id,op,company,context,options,protections}` or `{id,op:'cancel'}`. For all four operations, pass custom sales as `options.salesPath[p][month]`. The worker reports progress, results, cancellation or errors.
 
-[Ejemplos](tests/fixtures/README.md) · [Cuentas manuales](tests/hand.md) · [Resultados y pruebas](tests/results.md) · [Criterios de interpretación](QUESTIONS.md)
+[Examples](tests/fixtures/README.md) · [Hand calculations](tests/hand.md) · [Test results](tests/results.md) · [Interpretation notes](QUESTIONS.md)

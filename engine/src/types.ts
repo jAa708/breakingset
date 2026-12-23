@@ -37,6 +37,8 @@ export interface Event {
   type: EventType
   target: string | null
   day: number
+  // Direct callers can supply the original position in the expanded blow list.
+  blow_index?: number
   size: number
   duration: number
   share: number
@@ -243,6 +245,7 @@ export function validateSimulation(c: Company, events: readonly EventInput[], sa
   return events.map(e => {
     checkType(e.type)
     checkInt(e.day, 'event day')
+    if (e.blow_index !== undefined) checkInt(e.blow_index, 'blow_index')
     const duration = e.duration === null ? 0 : e.duration
     const size = e.size === null ? 0 : e.size === undefined && e.type === 'credit_cut' ? 1 : e.size!
     const share = e.share === null ? 0 : e.share

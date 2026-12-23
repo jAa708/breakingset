@@ -40,6 +40,18 @@ function adverse(b: Blow): Event {
   return event
 }
 
+function snapshotEvents(events: (Event & {blow_index: number})[]): Event[] {
+  // Keep the usual wire format unless a replay needs the original tie-breaker.
+  let previous: Event | undefined
+  for (const e of events) {
+    if (e.type !== 'cyberattack' && e.type !== 'premises_stop') continue
+    if (previous?.day === e.day && previous.blow_index! > e.blow_index)
+      return events.map(event => ({...event}))
+    previous = e
+  }
+  return events.map(({blow_index, ...event}) => event)
+}
+
 // Never retain the runner's reusable cash or credit buffers.
 function outcome({ broke, min_room, min_room_day }: ReverseOutcome): ReverseOutcome {
   return { broke, min_room, min_room_day }
@@ -166,7 +178,7 @@ export function* reverseSteps(company: Company, context: Context = {},
   function* search(orders: number[][]): Generator<Progress, LethalGroup | null, void> {
     let best: LethalGroup | null = null
     for (const [order, indices] of orders.entries()) {
-      const events = indices.map(i => adverse(blows[i]))
+      const events = indices.map(i => ({...adverse(blows[i]), blow_index: i}))
       const triple = events.length === 3
       const second = events[1], third = events[2]
       // In [b,a,c], a tied a was covered by [a,b,c]. In [c,a,b] either
@@ -191,8 +203,8 @@ export function* reverseSteps(company: Company, context: Context = {},
               if (trial.broke !== null && (!best || worse(trial, best, start, best.events[0].day))) {
                 const snapshot = { ...outcome(trial), broke: trial.broke }
                 if (minimal(events)) {
-                  const ordered = last < gap && triple ? [indices[0], indices[2], indices[1]] : indices
-                  best = { ...snapshot, indices: ordered, events: events.map(e => ({ ...e })),
+                  best = { ...snapshot, indices: events.map(e => e.blow_index),
+                    events: snapshotEvents(events),
                     chance: joint(indices, blows, alone) }
                 }
               }

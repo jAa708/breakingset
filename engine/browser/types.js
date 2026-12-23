@@ -142,6 +142,7 @@ export function validateSimulation(c         , events                       , sa
   return events.map(e => {
     checkType(e.type)
     checkInt(e.day, 'event day')
+    if (e.blow_index !== undefined) checkInt(e.blow_index, 'blow_index')
     const duration = e.duration === null ? 0 : e.duration
     const size = e.size === null ? 0 : e.size === undefined && e.type === 'credit_cut' ? 1 : e.size
     const share = e.share === null ? 0 : e.share

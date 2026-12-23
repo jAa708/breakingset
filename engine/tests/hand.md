@@ -228,8 +228,18 @@ until day 264 + ceil(26,217.50 / 825.75) = **296**. This gives 296 − 174 = 122
   excluded by the wait. When only the cyberattack has passed it, the site still halves
   the base. Recovery is 80 × 0.5 × 0.25 × 0.4 × 0.75 = 3. Once both qualify, cyber
   first gives (20 × 0.4 + 30 × 0.8) × 0.75 = 24. With the site first the amount is
-  (40 × 0.8 + 10 × 0.4) × 0.75 = 27. Equal starts follow input order. A zero second
-  cover leaves 6 or 24 respectively. Add each recovery to the ordinary 75 after 45 days.
+  (40 × 0.8 + 10 × 0.4) × 0.75 = 27. A zero second cover leaves 6 or 24 respectively.
+  Add each recovery to the ordinary 75 after 45 days.
+- **Simultaneous starts (§12).** In `v13.test.ts`, cyber index 9 precedes site index 13
+  even when the site comes first in the trial. Both orders pay 24. Moving the site
+  to index 0 gives 27, as does starting the site a day earlier. Direct events without
+  indices use their input positions.
+- **Triple replay (§12).** In `reverse.test.ts`, opening cash is 100. The first 31 days
+  bring in 20 each before interruptions. The rest through day 45 have zero sales.
+  The cyberattack at index 0 takes 25% and the premises stop at index 1 halves the rest.
+  The lawsuit costs 5 × 10 = 50. Only cyber losses have cover. Day 45 receives
+  20 × 0.25 = 5 for day 0 and pays 300. The minimum is
+  **100 + 31 × 20 × 0.75 × 0.5 − 50 + 5 − 300 = −12.50**.
 - **Credit cut.** Start with 100 cash, no sales and 800 drawn against 1,000.
   A half cut on day 2 freezes the limit at 800 through day 61. On day 62 repay
   800 − 500 = 300, leaving −200 and debt 500. A full cut, also the default when
@@ -243,6 +253,14 @@ until day 264 + ceil(26,217.50 / 825.75) = **296**. This gives 296 − 174 = 122
   800 × 0.5 = 400. The two maturities call 300 and 100 on consecutive days.
   With 100 drawn, the targets instead become 500 and 250. The first maturity keeps
   the lower cap. Paying 500 on day 62 leaves 100 − 500 + (250 − 100) = −250.
+
+## Equal survival at different prices
+
+In `cross/ts_stress_22.json`, case 1, the reserve, credit line and screening at
+level 2 cost 1,891 + 1,540 + 917 = 4,348. The alternative uses reserve level 1,
+line level 2 and backup level 1. Backup costs 891 a year plus 290 up front.
+The first-year total is 945 + 1,540 + 1,181 = 3,666. Both plans keep 196 of 200 paths alive in
+`cross.test.ts`. The saving at 196 / 200 = 98% survival is **4,348 − 3,666 = 682**.
 
 ## Daily reconciliation with all v1.3 features
 

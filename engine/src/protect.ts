@@ -144,7 +144,7 @@ function makeLayout(state: ProtectionState) {
     // New buyers and suppliers change the books but receive no new streams.
     return buildBlows(updated.company, updated.context, updated.blows, state)
   }
-  return { order, count: original.length }
+  return { order, original }
 }
 
 // Compare selected entries in input order, skipping the zero (omitted) levels.
@@ -184,6 +184,40 @@ function applyPlan(base: ProtectionState, selected: ProtectionLevel[]) {
   return state
 }
 
+// When groups change separate risks, each level always produces the same rows.
+// Cache those rows lazily so unaffordable levels are never applied.
+function independentBlows(groups: readonly Protection[], base: ProtectionState,
+                          layout: ReturnType<typeof makeLayout>) {
+  const owners = new Map<string, Protection>()
+  const rows = new Map<ProtectionLevel, number[]>()
+  for (const group of groups) {
+    for (const level of group.levels) {
+      if (!level.changes) return
+      const types = new Set<string>()
+      for (const {path} of level.changes) {
+        const [root, type] = path.split('.')
+        if (root !== 'blows' || (owners.has(type) && owners.get(type) !== group)) return
+        owners.set(type, group)
+        types.add(type)
+      }
+      rows.set(level, layout.original.flatMap((b, i) => types.has(b.type) ? [i] : []))
+    }
+  }
+  const cache = new Map<ProtectionLevel, typeof layout.original>()
+  return (selected: ProtectionLevel[]) => {
+    const blows = layout.original.slice()
+    for (const level of selected) {
+      let changed = cache.get(level)
+      if (!changed) {
+        changed = layout.order(applyPlan(base, [level]))
+        cache.set(level, changed)
+      }
+      for (const i of rows.get(level)!) blows[i] = changed[i]
+    }
+    return blows
+  }
+}
+
 function* search(
   company: Company, context: Context, groups: readonly Protection[], options: ProtectOptions, exhaustive: boolean
 ): Generator<Progress, ProtectResult, void> {
@@ -192,8 +226,11 @@ function* search(
   if (target !== undefined) checkNumber(target, 'target', 1)
   const count = checkGroups(groups)
   if (exhaustive && count > 4096) throw new RangeError('exact supports at most 4096 plans')
-  const base = { company, context, blows: (options.library ?? []).map(normalizeBlow) }
+  // Callers may reuse one set of quantiles for several unrelated risks.
+  const blows = (options.library ?? []).map(row => structuredClone(normalizeBlow(row)))
+  const base = { company, context, blows }
   const layout = makeLayout(base)
+  const combine = exhaustive ? undefined : independentBlows(groups, base, layout)
   const prices = groups.map(g => [0, ...g.levels.map(level => level.cost + (level.one_off ?? 0))])
   const budget = options.budget ?? prices.reduce((sum, row) => sum + Math.max(...row), 0)
   checkNumber(budget, 'budget')
@@ -202,7 +239,7 @@ function* search(
   const winners: Plan[] = []
   const scores = new Map<string, Plan | null>()
   const total = Math.min(Number.MAX_SAFE_INTEGER, count * paths)
-  const sampler = exhaustive ? undefined : createPlanSampler(layout.count, H, seed, paths, options.salesPath)
+  const sampler = exhaustive ? undefined : createPlanSampler(layout.original.length, H, seed, paths, options.salesPath)
   type Quote = { id: number; low: number; high: number; win: boolean; next?: Quote }
   type LocalPath = Path & { quotes?: Quote }
   const terms = new Map<string, number>()
@@ -239,8 +276,8 @@ function* search(
       once += level.one_off ?? 0
       selected.push(level)
     }
-    const state = applyPlan(base, selected)
-    const blows = layout.order(state)
+    const state = combine ? base : applyPlan(base, selected)
+    const blows = combine ? combine(selected) : layout.order(state)
     const sample = sampler ? sampler(blows) : createSampler(blows, H, seed, undefined, options.salesPath)
     const opts = {...options, protection_yearly: annual, protection_one_off: once}
     const signature = JSON.stringify([state.company, once])
@@ -348,16 +385,14 @@ function* search(
       }
     }
 
-    // Another budget may have found a better starting point. Only expand each
-    // winner once, at the largest budget for which it currently wins.
+    // A cheap winner can lead to a better plan at a higher budget even when
+    // another plan already wins there. Explore each winner up to the full budget.
     improving = true
-    const expanded = new Map<Plan, number>()
+    const expanded = new Set<Plan>()
     for (;;) {
-      let slot = caps.length - 1
-      while (slot >= 0 && (expanded.get(winners[slot]) ?? -1) >= caps[slot]) slot--
-      if (slot < 0) break
-      const current = winners[slot], cap = caps[slot]
-      expanded.set(current, cap)
+      const current = winners.findLast(plan => !expanded.has(plan))
+      if (!current) break
+      expanded.add(current)
       const failed = failures.get(current)!
       order.sort((a, b) => failed[b] - failed[a] || frequency[b] - frequency[a])
       const levels = current.levels
@@ -365,15 +400,12 @@ function* search(
         for (let k = 0; k < prices[i].length; k++) {
           if (k === levels[i]) continue
           const changed = levels.with(i, k)
-          yield* evaluate(changed, cap)
-          // A swap can trade down one level to fund an upgrade elsewhere.
-          // Test two additions together even when neither helps on its own.
+          yield* evaluate(changed, budget)
+          // Two downgrades can also keep every survivor at a lower price.
           for (let j = i + 1; j < groups.length; j++) {
             for (let h = 0; h < prices[j].length; h++) {
               if (h === levels[j]) continue
-              const addI = k && (!levels[i] || prices[i][k] > prices[i][levels[i]])
-              const addJ = h && (!levels[j] || prices[j][h] > prices[j][levels[j]])
-              if (addI || addJ) yield* evaluate(changed.with(j, h), cap)
+              yield* evaluate(changed.with(j, h), budget)
             }
           }
         }

@@ -237,7 +237,7 @@ test('same-day claims preserve the original addition order at the absolute failu
   assert.equal(r.broke, 46)
 })
 
-test('interruption claims follow elapsed waits, start date and then input order', () => {
+test('unindexed interruption claims use input order for equal start days', () => {
   const cyber = hit('cyberattack', { duration: 3, share: .25 })
   const site = hit('premises_stop', { duration: 3, share: .5 })
   function payouts(first: Event, second: Event, premises = .8, systems = .4) {
@@ -251,6 +251,25 @@ test('interruption claims follow elapsed waits, start date and then input order'
   assert.deepEqual(payouts(site, cyber), [0, 27, 27])
   assert.deepEqual(payouts(cyber, site, 0), [0, 6, 6])
   assert.deepEqual(payouts(site, cyber, .8, 0), [0, 24, 24])
+})
+
+test('§12 start day takes priority, then the original blow index determines the insured loss', () => {
+  const cyber = hit('cyberattack', { duration: 3, share: .25, blow_index: 9 })
+  const site = hit('premises_stop', { duration: 3, share: .5, blow_index: 13 })
+  const c = { other_variable_rate: .25, insurance: { ...base.insurance,
+    interruption_wait_days: 1, interruption_cover: .8, cyber_interruption_cover: .4 } }
+  function claim(events: Event[]) {
+    const {cash} = run(48, c, [...events, hit('key_person', { duration: 3, share: .2 })])
+    return cash[47] - cash[46] - 75
+  }
+  assert.equal(claim([site, cyber]), 24)
+  assert.equal(claim([cyber, site]), 24)
+  assert.equal(claim([cyber, {...site, blow_index: 0}]), 27)
+  assert.equal(claim([{...cyber, day: 1}, site]), 27)
+  for (const blow_index of [-1, .5, Infinity]) {
+    for (const sim of [simulate, simulateReference, browser.simulate, browser.simulateReference])
+      assert.throws(() => sim(base, [{...cyber, blow_index}], [1], 1), /blow_index/)
+  }
 })
 
 test('partial credit cuts preserve outstanding debt until day + 60 and call only the excess', () => {

@@ -11,9 +11,11 @@ export function simulateReference(
   const grace = opts.grace_days ?? 10
   const creditWait = insurance.credit_wait_days ?? 90
   const cyberCover = insurance.cyber_interruption_cover ?? insurance.interruption_cover
-  // Stable sorting preserves the input order for simultaneous interruptions.
-  const stops = events.filter(e => e.type === 'cyberattack' || e.type === 'premises_stop')
-    .sort((a, b) => a.day - b.day)
+  // An unindexed list of direct events defines its own blow order.
+  const stops = events.map((event, position) => ({event, index: event.blow_index ?? position}))
+    .filter(({event}) => event.type === 'cyberattack' || event.type === 'premises_stop')
+    .sort((a, b) => a.event.day - b.event.day || a.index - b.index)
+    .map(({event}) => event)
   const totalShare = customers.reduce((sum, c) => sum + c.share, 0)
   const seasonTotal = company.season.reduce((sum, value) => sum + value, 0)
   const meanSeason = seasonTotal / 12

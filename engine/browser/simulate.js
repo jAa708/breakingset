@@ -73,7 +73,7 @@ export function createRunner(c         , H        , opts             = {}, reuse
   const prices = new Float64Array(ns * H)
   const demand = new Float64Array(H), ops = new Float64Array(H)
   const uncovered = new Float64Array(H), covered = new Float64Array(H)
-  const stops          = []
+  const stops           = []
   const rates = trace?.rates ?? new Float64Array(H), staff = trace?.staff ?? new Float64Array(H)
   if (trace && grow) trace.growth ??= new Float64Array(H)
   const charges = new Float64Array(H), claims = new Float64Array(H)
@@ -196,7 +196,7 @@ export function createRunner(c         , H        , opts             = {}, reuse
           if (e.type === 'cyberattack' && d + 45 < H) claims[d + 45] += insurance.cyber_cover * cost
           const from = e.type === 'cyberattack' || e.type === 'premises_stop'
             ? d + insurance.interruption_wait_days : H
-          if (premises !== cyber && from < end) stops.push(e)
+          if (premises !== cyber && from < end) stops.push(j)
           const factor = Math.max(0, 1 - e.share)
           for (let t = d; t < end; t++) {
             ops[t] *= factor
@@ -214,7 +214,9 @@ export function createRunner(c         , H        , opts             = {}, reuse
       }
     }
 
-    if (stops.length > 1) stops.sort((a, b) => a.day - b.day)
+    // Only the claims use this order. Other same-day entries keep their order.
+    if (stops.length > 1) stops.sort((a, b) => events[a].day - events[b].day ||
+      (events[a].blow_index ?? a) - (events[b].blow_index ?? b))
     let balance = c.cash, debt = c.line.drawn, limit = c.line.limit
     let reaction = Infinity, short = 0, min_cash = Infinity, min_cash_day = 0, sales_total = 0
     let min_room = Infinity, min_room_day = 0
@@ -333,7 +335,7 @@ export function createRunner(c         , H        , opts             = {}, reuse
         else {
           let left = withoutCovered
           for (let j = 0; j < stops.length; j++) {
-            const stop = stops[j], age = t - stop.day
+            const stop = events[stops[j]], age = t - stop.day
             if (age < insurance.interruption_wait_days || age >= stop.duration) continue
             const after = left * Math.max(0, 1 - stop.share)
             const cover = stop.type === 'cyberattack' ? cyber : premises

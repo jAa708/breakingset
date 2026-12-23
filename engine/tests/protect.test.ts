@@ -112,7 +112,7 @@ test('P3 retains the cheapest winner at each of twelve equal steps plus zero', (
   }
   for (let cap = 0; cap <= 24; cap += 2) {
     const survival = exact(firm(), {}, groups, {...opts, budget: cap}).best!.survival
-    assert.equal(survivalAt(found.frontier, cap), survival)
+    assert.equal(planAt(found.frontier, cap).survival, survival)
   }
 })
 
@@ -359,9 +359,37 @@ function problem(seed: number) {
   return { c, options, groups }
 }
 
-function survivalAt(frontier: Plan[], budget: number) {
-  return frontier.filter(plan => plan.cost <= budget).at(-1)!.survival
+function planAt(frontier: Plan[], budget: number) {
+  return frontier.findLast(plan => plan.cost <= budget)!
 }
+
+test('a shared size object does not extend protection to another blow type', () => {
+  const legal = shock('lawsuit', 1e6, 2)
+  const cyber = {...shock('cyberattack', 1e6, 2), size: legal.size}
+  const groups = ['lawsuit', 'cyberattack'].map(type => ({
+    id: type, levels: [level(1, 'blows.' + type + '.size.median', 0, 'set')]
+  }))
+  for (const search of [protect, exact, browser.protect, browser.exact]) {
+    const result = search(firm(), {}, groups, {...charge, library: [legal, cyber]})
+    assert.deepEqual(result.best, {levels: [1, 1], cost: 2, survival: 1})
+  }
+  assert.equal(legal.size.median, 2)
+})
+
+test('cached blow changes preserve all targets, links and overlapping group effects', () => {
+  const {c, options} = problem(8)
+  options.library[1].travels_with = {customer_lost: .85}
+  const groups = [
+    {id: 'delay', levels: [level(5, 'blows.customer_late.r', .2, 'multiply')]},
+    {id: 'loss', levels: [level(15, 'blows.customer_lost.r', 0, 'set')]}
+  ]
+  for (const path of ['blows.customer_lost.r', 'blows.customer_late.r']) {
+    groups[1].levels[0].changes[0].path = path
+    const result = protect(c, {}, groups, options)
+    assert.equal(result.evaluated, 4)
+    assert.deepEqual(result.frontier, exact(c, {}, groups, options).frontier)
+  }
+})
 
 test('cached prices agree with direct settlement under the v1.3 operating rules', () => {
   // One group lets both searches visit every alternative with the same draws.
@@ -410,12 +438,13 @@ test('check 30 searches against exact at all 13 budgets', t => {
     const ceiling = groups.reduce((s,g) => s + Math.max(...g.levels.map(l => l.cost)), 0)
     for (let slot = 0; slot <= 12; slot++) {
       const budget = ceiling * slot / 12
-      const gap = survivalAt(oracle.frontier, budget) - survivalAt(found.frontier, budget)
+      const choice = planAt(found.frontier, budget)
+      const point = planAt(oracle.frontier, budget)
+      const gap = point.survival - choice.survival
       assert.ok(gap >= 0)
+      if (gap === 0) assert.deepEqual(choice, point, 'tie at seed ' + seed + ', budget ' + budget)
       if (gap > 0) {
         missed++
-        const choice = found.frontier.filter(p => p.cost <= budget).at(-1)!
-        const point = oracle.frontier.filter(p => p.cost <= budget).at(-1)!
         t.diagnostic(`seed ${seed}, budget ${budget}: [${choice.levels}] vs [${point.levels}], ${gap*100} pp`)
       }
       worst = Math.max(worst, gap)

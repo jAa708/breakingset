@@ -1,95 +1,127 @@
-# Comprobaciones del motor v1.3.1
+# Cash flow engine checks · v1.3.2
 
-Se usaron los comandos del [README](../README.md) en Node v26.15.1, sin red ni paquetes. Se ejecutó `node --test --test-isolation=none engine/tests/*.test.ts`. Pasaron **139 de 139 pruebas**, sin omisiones ni cancelaciones. El Worker de los módulos JavaScript se comprobó en un hilo independiente de Node. El motor Python y el modelo de ventas externo no estaban en la carpeta. La comparación numérica usa las dos implementaciones TypeScript.
+**145 of 145 tests passed** with no skips or cancellations. The [README](../README.md) gives the commands. The suite used `node --test --test-isolation=none engine/tests/*.test.ts` on Node v26.15.1, without packages or network access. The JavaScript worker ran on an isolated Node thread. The folder contained neither the Python engine nor an external sales model. The numerical comparisons below use the fast TypeScript engine and its separate invoice ledger unless indicated otherwise.
 
-## Cambios de la ronda 4
+## Round 5 corrections
 
-Antes de sobrescribir los seis archivos se comparó cada objeto de entrada y cada resultado anterior con `crossCase(semilla, índice)` para los índices 0 a 499. Se mantuvieron todas las entradas. Los archivos 7, 8 y 9 regenerados conservaron sus huellas SHA-256 completas. Para las demás semillas se contaron las pérdidas con objetivo repetido en cada lista y las diferencias entre los resultados serializados.
+The review reported independent agreement on 3,000 of 3,000 daily cases and whole results for 12 companies before these corrections. This run did not repeat the Python comparison.
 
-| Semilla | Casos con pérdidas repetidas | Resultados que cambiaron | Cambios en el día de quiebra o su existencia |
+Both six-company files for seeds 21 and 22 were regenerated. Comparing the old and new objects showed identical inputs, `stress`, `why`, singles and pairs. The number of plans considered changed in all 12 searches. One triple and one frontier choice changed, both in [seed 22](cross/ts_stress_22.json).
+
+| Case | Previous result | Result under §12 |
+| --- | --- | --- |
+| 0, blows 1, 9 and 13 | Minimum room −14,808.994613949915 | Minimum room −10,189.136120241848 on day 89 |
+| 1, survival of 196 / 200 | 4,348 for [2,2,0,0,2,0] | 3,666 for [1,2,0,1,0,0], saving 682 |
+
+In case 0, the old schedule started the premises stop and cyberattack on day 0 and lost the buyer on day 60. Applying cyber index 9 before premises index 13 gives −9,538.796734082698 for that schedule. The worst schedule now starts the premises stop and customer loss on day 0 and the cyberattack on day 60. Both schedules fail on day 89. The regression in `cross.test.ts` checks the competing schedules. The [hand calculations](hand.md) give smaller examples with both index orders and the plan costs.
+
+The revised search considers changes to a winner at any affordable budget, including two simultaneous downgrades. The 12 searches considered 1,668 + 1,468 = **3,136 candidates**, counting early rejections. A separate run of `exact` checked 12 × 729 = **8,748 plans** at 200 paths each. The complete frontiers matched for all 12 companies, including prices and levels.
+
+The search caches independent changes to separate blow types. Each library row gets its own copy of the input parameters. A regression in `protect.test.ts` checks that when two risks share the same size object, reducing one still leaves the other charge due. Both `protect` and `exact` require the two protections in TypeScript and in the generated JavaScript.
+
+## Previous comparison from round 4
+
+The previous version passed 139 of 139 tests. Before replacing the six daily files, round 4 compared every input and earlier result with `crossCase(seed, index)` for indices 0 to 499. All inputs stayed the same. The regenerated files for 7, 8 and 9 kept their full SHA-256 fingerprints. For each remaining seed the comparison counted repeated losses for a target and changes to serialized results.
+
+| Seed | Cases with repeated losses | Results that changed | Changes to failure status or day |
 | --- | ---: | ---: | ---: |
 | 11 | 76 | 35 | 2 |
 | 12 | 74 | 26 | 1 |
 | 13 | 76 | 32 | 1 |
 
-Los 35 + 26 + 32 = **93 cambios** corresponden a casos con pérdidas repetidas. Un segundo aviso ya no aplaza el vencimiento del primero. Los otros 1.500 − 93 = 1.407 casos mantuvieron su resultado. Esta cuenta compara las dos rondas de TypeScript. Los 128 desacuerdos citados por Claude en `REVISION.md` proceden de otra comparación, con Python, que queda por repetir con estos archivos.
+All 35 + 26 + 32 = **93 changes** involved repeated losses. A second notice no longer postpones the first deadline. The other 1,500 − 93 = 1,407 results stayed the same. The 128 discrepancies in the earlier review came from a separate comparison with Python.
 
-## Saldos y compatibilidad
+## Daily balances and compatibility
 
-En `cross.test.ts` se cotejaron el motor rápido y la referencia por factura. Para cada saldo se calculó |a − b| / máx(|a|, |b|, ingreso diario), con cero cuando ambos son iguales, según S18. La tolerancia relativa es 10⁻⁶. Se comprobaron también los días de quiebra, reacción, mínimos y recuperación, los días cortos y el tramo sin saldo tras la confirmación.
+For each balance, `cross.test.ts` computes |a − b| / max(|a|, |b|, daily revenue), or zero for equal inputs, under S18. The tolerance is 10⁻⁶. The tests also check dates of failure, management action, minima and recovery, short days and the missing balances after failure is confirmed.
 
-| Casos | Cierres observados | Quiebras | Mayor diferencia relativa de caja | Mayor diferencia absoluta |
+| Cases | Observed closes | Failures | Largest relative cash difference | Largest absolute difference |
 | --- | ---: | ---: | ---: | ---: |
-| Semilla 7, índices 0–1.999 | 327.234 | 1.016 | 1,982044902267816 × 10⁻¹⁴ | 2,9103830456733704 × 10⁻¹⁰ |
-| Semillas 11–14, 500 por semilla | 377.231 | 1.195 | 1,360817614947142 × 10⁻¹⁴ | 1,3096723705530167 × 10⁻¹⁰ |
+| Seed 7, indices 0–1,999 | 327,234 | 1,016 | 1.982044902267816 × 10⁻¹⁴ | 2.9103830456733704 × 10⁻¹⁰ |
+| Seeds 11–14, 500 per seed | 377,231 | 1,195 | 1.360817614947142 × 10⁻¹⁴ | 1.3096723705530167 × 10⁻¹⁰ |
 
-Los máximos relativos corresponden al índice 1.565 de la semilla 7 y al 397 de la semilla 12. El total es 327.234 + 377.231 = **704.465 cierres**. Cada ruta aporta H días salvo si se detiene, cuando aporta `broke + grace_days`. En las rutas que continuaron se confirmó el mismo día de quiebra y el mismo tramo inicial de caja y deuda con la parada activada. Para deuda diaria, ventas, mínimos y profundidad, los máximos relativos de cada lote fueron 4,120021299084613 × 10⁻¹⁵ y 6,0431541646041745 × 10⁻¹⁵.
+The largest relative differences occurred at index 1,565 of seed 7 and index 397 of seed 12 (combined index 897). Total closes were 327,234 + 377,231 = **704,465**. Each full path contributes H days. A stopped path contributes `broke + grace_days`. Continued paths matched stopped paths through confirmation, including failure date, cash and debt. Across daily debt, sales, minima and depth, the largest relative differences in the two batches were 4.120021299084613 × 10⁻¹⁵ and 6.0431541646041745 × 10⁻¹⁵.
 
-Antes de cambiar el motor se reprodujeron los tres lotes antiguos. El código entregado estaba rotulado como v1.1. Los cambios de v1.2 en la búsqueda no intervienen en esas simulaciones individuales. El tamaño de los recortes de crédito era un campo sin efecto. De 422 + 405 + 387 = 1.214 recortes totales, 415 + 401 + 383 = 1.199 tenían otro valor. Al exportarlos se fijó `size` en 1 para expresar la misma operación bajo v1.3. Los resultados de los tres archivos anteriores se compararon directamente antes de sustituirlos.
+The original engine was labeled v1.1. Its daily cases are independent of the v1.2 search changes. Credit cut size once had no effect. Of 422 + 405 + 387 = 1,214 full cuts, 415 + 401 + 383 = 1,199 had a size other than 1. The exporter uses 1 for the same operation under v1.3. The earlier run compared all three original files before replacing them.
 
-`legacy.test.ts` conserva por semilla una huella SHA-256 de las entradas con ese ajuste y otra de los resultados anteriores sin ajuste. La segunda se calcula sobre dobles en el orden `broke, reacted, min_cash, min_cash_day, min_room, min_room_day, sales_total`, seguidos por ambos vectores completos de caja y deuda, incluidos los NaN. Los días nulos se representan con −1. Se verificaron los **1.500 resultados bit a bit** y la igualdad con valores predeterminados explícitos.
+For each seed, `legacy.test.ts` holds a SHA-256 fingerprint of the adjusted inputs and another of the original output bytes. The latter covers doubles in the order `broke, reacted, min_cash, min_cash_day, min_room, min_room_day, sales_total`, then both full cash and debt arrays including NaNs. Null days use −1. All **1,500 results matched bit for bit** with implicit and explicit defaults.
 
-## Archivos reproducibles
+## Reproducible files
 
-`cli.ts --random 200 7` generó primero el lote de 200. Después se generaron los seis lotes definitivos de 500 casos. `cross.test.ts` volvió a calcular los objetos y la salida diaria del CLI. Los campos de cada caso son `company, events, sales_path, opts, result`.
+`cli.ts --random 200 7` wrote 200 cases. Restoring seed 7 to 500 cases reproduced the previous file byte for byte. Each of the six daily files holds 500 cases with `company, events, sales_path, opts, result`. The suite recalculated each object and the CLI cash array.
 
-| Archivo de tests/cross | Casos | Con keep_going | Cierres con saldo | Cortes parciales |
+| File in tests/cross | Cases | With keep_going | Observed closes | Partial cuts |
 | --- | ---: | ---: | ---: | ---: |
-| ts_7.json | 500 | 0 | 82.704 | 0 |
-| ts_8.json | 500 | 0 | 79.750 | 0 |
-| ts_9.json | 500 | 0 | 81.639 | 0 |
-| ts_11.json | 500 | 250 | 95.516 | 516 |
-| ts_12.json | 500 | 250 | 97.431 | 547 |
-| ts_13.json | 500 | 250 | 93.220 | 497 |
+| ts_7.json | 500 | 0 | 82,704 | 0 |
+| ts_8.json | 500 | 0 | 79,750 | 0 |
+| ts_9.json | 500 | 0 | 81,639 | 0 |
+| ts_11.json | 500 | 250 | 95,516 | 516 |
+| ts_12.json | 500 | 250 | 97,431 | 547 |
+| ts_13.json | 500 | 250 | 93,220 | 497 |
 
-Los lotes antiguos suman 244.093 cierres y los nuevos 286.167. Al importar `browser/index.js` en Node se reprodujeron los 3.000 resultados, con 530.260 saldos. Los cortes parciales cuentan eventos de tamaño estrictamente entre cero y uno, incluso los posteriores a una quiebra.
+Importing `browser/index.js` in Node reproduced 3,000 results covering 244,093 + 286,167 = **530,260 balances**. Partial cuts count events with size strictly between zero and one, including those scheduled after failure.
 
-Los archivos `ts_stress_<semilla>.json` de las semillas 7–9 contienen 3 × 6 × 200 = 3.600 rutas. El cruce verificó 10.930 eventos y 725 quiebras. Las 18 × 60 rutas de ejemplo dieron 352.880 saldos, con diferencia relativa máxima de 2,4046388659608016 × 10⁻¹⁵. Se verificaron además las causas y los escenarios de `reverse` por reproducción. En `paths.test.ts` se contrastaron los 10 × 20 = 200 uniformes de `uniform.json` con una implementación independiente en BigInt.
+The `ts_stress_<seed>.json` files for 7–9 contain 3 × 6 × 200 = 3,600 paths. Replay checked 10,930 events and 725 failures. The 18 × 60 examples yielded 352,880 balances with a maximum relative difference of 2.4046388659608016 × 10⁻¹⁵. The tests also reproduced causes and reverse scenarios. In `paths.test.ts` an independent BigInt calculation matched all 10 × 20 = 200 uniform draws in `uniform.json`.
 
-En las semillas 21 y 22, `cross.test.ts` reprodujo los objetos completos de §11. Las 2 × 6 × 200 = **2.400 rutas** tuvieron 12.466 eventos y 367 quiebras. Los 12 × 60 × 365 = 262.800 saldos de ejemplo dieron una diferencia relativa máxima de 3,580687802255623 × 10⁻¹⁵ frente a la referencia. Por separado se aplicaron los cambios de los 81 planes publicados y se liquidaron en JavaScript 81 × 200 = **16.200 rutas** sin poda ni cotas de precio. Coincidieron todos los costes y las supervivencias. Cada empresa tiene 6 grupos con 2 niveles y la opción de omitirlos, de modo que 3⁶ = 729 planes superan el máximo de 512 del intercambio. Se comprobó la inclusión de `exact` con 512 y su ausencia con 513.
+For seeds 21 and 22, `cross.test.ts` reproduced the complete §11 objects. The 2 × 6 × 200 = **2,400 paths** contained 12,466 events and 367 failures. The 12 × 60 × 365 = 262,800 example balances differed from the reference by at most 3.580687802255623 × 10⁻¹⁵ in relative terms. A second check applied the 81 published plans separately and ran 81 × 200 = **16,200 paths** in JavaScript without pruning or price bounds. All costs and survival rates matched. Each company has six groups with two levels plus omission. Its 3⁶ = 729 plans exceed the export limit of 512. The tests checked that the exporter includes `exact` with 512 plans and omits it with 513.
 
-Como control adicional se importó `browser/index.js` en Node y se compararon las cuatro operaciones con los resultados de las 12 empresas de las semillas 21 y 22. Todas coincidieron. Se reprodujo cada calendario de `reverse` con `simulateReference`, la senda de unos y las opciones originales. Se verificaron el día de quiebra, el mínimo de caja más crédito disponible y su fecha en 208 golpes individuales + 270 pares + 360 ternas = **838 calendarios**.
+Another Node run checked all four operations from `browser/index.js` against these 12 companies. All matched. Replaying 208 singles + 270 pairs + 360 triples = **838 schedules** in `simulateReference` with unit sales multipliers and the original options gave the same failure dates and dates of minimum room. The largest relative difference in minimum room was 1.906465390541902 × 10⁻¹⁶.
 
-Las [cuentas manuales](hand.md) documentan los catorce golpes, las siete reglas de la sección 10 y las pérdidas repetidas de la sección 11. Para el importador se verificaron los 365 cierres contra cuatro tramos calculados por separado. Las ventas de septiembre a diciembre fueron 132.858 / 221.430 = 60 %. En la conciliación con todos los campos activos se verificaron los 91 cierres y los movimientos de deuda. La caja final fue 1.000 + 13.680 + 190 − 16.555,50 + 3.808 − 2.808 = −685,50.
+[Hand calculations](hand.md) cover all 14 blows, the seven §10 rules, repeated losses under §11 and simultaneous starts under §12. The importer matched four independently calculated blocks across 365 daily closes. September–December sales were 132,858 / 221,430 = 60%. The combined case reconciled all 91 closes and debt movements. Final cash was 1,000 + 13,680 + 190 − 16,555.50 + 3,808 − 2,808 = −685.50.
 
-## Búsqueda frente a enumeración exacta
+## Search against exact enumeration
 
-`protect.test.ts` compara 30 problemas, cada uno con 3 × 2⁵ = 96 planes, 64 rutas y 120 días. La enumeración completa cubrió 30 × 96 = 2.880 planes. La búsqueda consideró 1.695 candidatos, incluidos los descartados por anticipado. Para cada problema se compararon los 13 presupuestos desde cero hasta el máximo.
+`protect.test.ts` compares 30 problems with 3 × 2⁵ = 96 plans each, 64 paths and 120 days. Exhaustive enumeration covered 30 × 96 = 2,880 plans. The search considered 2,232 candidates, including early rejections. Each problem used 13 budget caps from zero through the maximum.
 
-Se obtuvo la mejor supervivencia en **386 de 390 presupuestos**. En los otros cuatro faltó una ruta superviviente de 64. La brecha máxima fue 100 / 64 = **1,5625 puntos porcentuales** y la media fue 4 × 1,5625 / 390 ≈ 0,0160 puntos. Es una medición sobre estos ejemplos.
+The search matched the exact plan in **388 of 390 budgets**. For seed 12 at 481 × 11/12 and 481, it chose [1,0,0,0,0,1] instead of [2,1,0,1,1,1] and lost one surviving path out of 64. The largest gap was 100 / 64 = **1.5625 percentage points**. The mean gap was 2 × 1.5625 / 390 ≈ 0.0080 points. No equal-survival result cost more than the exact choice in these tests.
 
-| Semilla | Presupuestos | Niveles elegidos | Niveles del óptimo |
+Round 4 considered 1,695 candidates and reached the best survival in 386 of 390 budgets. The four misses each cost one path, giving a mean gap of 4 × 1.5625 / 390 ≈ 0.0160 points. These were the earlier results.
+
+| Seed | Budgets | Selected levels | Optimal levels |
 | --- | --- | --- | --- |
-| 2 | 568 × 6/12 y 568 × 7/12 | 1,1,0,0,0,0 | 2,0,1,1,0,0 |
-| 12 | 481 × 11/12 y 481 | 1,0,0,0,0,1 | 2,1,0,1,1,1 |
+| 2 | 568 × 6/12 and 568 × 7/12 | 1,1,0,0,0,0 | 2,0,1,1,0,0 |
+| 12 | 481 × 11/12 and 481 | 1,0,0,0,0,1 | 2,1,0,1,1,1 |
 
-En otros seis problemas con las nuevas reglas, nueve planes y 64 rutas por plan se obtuvo la misma frontera que por enumeración. Se probó también el límite de 4.096 planes. En `fees.test.ts` se probaron 1.000 intervalos de precio. Para 252 hubo supervivencia y para 308 hubo quiebra en todo el intervalo según las cotas. Se verificaron 7 × (252 + 308) = 3.920 liquidaciones directas. En los 440 restantes el algoritmo requiere evaluar precios individuales.
+Six more problems using the newer rules, nine plans and 64 paths per plan matched the exact frontiers. The suite also checked the 4,096-plan limit. Of 1,000 price intervals in `fees.test.ts`, the bounds established survival throughout 252 and failure throughout 308. All 7 × (252 + 308) = 3,920 direct settlements agreed. The remaining 440 intervals required individual prices.
 
-## Rendimiento en un hilo
+## Single-thread performance
 
-Se usó `node --single-threaded` en un Intel Core i9-14900HX. Cada fila presenta tres ejecuciones en orden y su mediana, incluida la primera. El cronómetro excluye el arranque, la carga de archivos y las verificaciones posteriores. En la primera serie de `search_speed.ts`, la mediana del escenario de 220 ternas superó la meta del script por 12,2 ms y la ejecución se detuvo antes de medir `protect`. Se repitió el script completo sin modificar el código ni los límites.
+Each row reports three runs in order and their median, including the first run. Measurements used `node --single-threaded` on an Intel Core i9-14900HX. Timers excluded startup, file loading and verification after each run. Limits apply to medians. Individual runs varied.
 
-| Script y escenario | Tres tiempos en ms | Mediana en ms | Meta en ms |
+| Script and scenario | Three times in ms | Median in ms | Target in ms |
 | --- | --- | ---: | ---: |
-| `speed.ts` · valores predeterminados | 810,7 · 1.013,9 · 928,5 | 928,5 | < 1.500 |
-| `speed.ts` · opciones de v1.3 activas | 1.367,0 · 1.058,9 · 907,8 | 1.058,9 | < 1.500 |
-| `search_speed.ts` · reverse con 90.000 de caja, serie 1 | 1.231,2 · 1.349,9 · 1.558,3 | 1.349,9 | < 2.000 |
-| `search_speed.ts` · reverse con 190.000 de caja, serie 1 | 2.206,3 · 2.004,1 · 2.012,2 | 2.012,2 | < 2.000 |
-| `search_speed.ts` · reverse con 90.000 de caja, serie 2 | 1.349,9 · 1.246,6 · 1.086,8 | 1.246,6 | < 2.000 |
-| `search_speed.ts` · reverse con 190.000 de caja, serie 2 | 2.017,9 · 1.780,0 · 1.868,9 | 1.868,9 | < 2.000 |
-| `search_speed.ts` · protect | 5.430,9 · 5.311,9 · 5.148,9 | 5.311,9 | < 8.000 |
+| `speed.ts` defaults | 727.6 · 1,084.6 · 957.6 | 957.6 | < 1,500 |
+| `speed.ts` v1.3 options active | 1,116.7 · 1,186.4 · 1,060.2 | 1,116.7 | < 1,500 |
+| `search_speed.ts` reverse with 90,000 cash | 1,269.0 · 1,503.4 · 1,182.8 | 1,269.0 | < 2,000 |
+| `search_speed.ts` reverse with 190,000 cash | 1,664.8 · 2,128.7 · 1,845.1 | 1,845.1 | < 2,000 |
+| `search_speed.ts protect` with independent blow changes cached | 5,748.4 · 9,055.5 · 6,250.9 | 6,250.9 | < 8,000 |
+| `search_speed.ts protect` after isolating shared input parameters | 3,208.2 · 4,543.2 · 4,753.4 | 4,543.2 | < 8,000 |
 
-- `speed.ts` adapta la fábrica a seis compradores, cuatro proveedores y 30 exposiciones. Una caja inicial de 5.000.000 hizo que todas las rutas llegaran al final. Cada ejecución de `stress` liquidó 10.000 × 365 = 3.650.000 días e incluyó el sorteo, los ejemplos, las bandas y la supervivencia. Se alternaron las dos configuraciones. En la segunda se activaron inventarios, anticipo, nómina vinculada, aviso, sustitución, crecimiento de gastos, impuestos, pagos programados, seguros diferenciados, recortes parciales y `keep_going`. La función de ventas personalizada generó el mismo proceso de §5.
-- `search_speed.ts` usó 20 exposiciones en la fábrica. Se exploraron 20 × 19 / 2 = 190 pares en cada escenario. El primero arrojó 13 pares letales y 94 ternas mínimas letales. En el segundo ningún par fue letal, por lo que se probaron 12 × 11 × 10 / 6 = 220 ternas. De ellas, 25 fueron letales.
-- Para la panadería se ofrecieron 14 grupos con tres niveles y la opción de omitir cada uno, lo que da 4¹⁴ = 268.435.456 planes posibles. `protect` consideró 4.026 candidatos y devolvió 11 puntos de frontera, con supervivencia entre 83,65 % y 92,95 %. Se volvieron a simular por separado los 11 × 2.000 = 22.000 caminos de los planes publicados sin usar las cotas de precio ni la poda. Todos coincidieron.
+- `speed.ts` uses the factory with six buyers, four suppliers and 30 exposures. Opening cash of 5,000,000 kept every path running to the end. Each call settled 10,000 × 365 = 3,650,000 days, including draws, examples, bands and survival. The two configurations alternated. The second used stock, advances, linked wages, notice, replacement, cost growth, taxes, scheduled payments, separate insurance, partial credit cuts and `keep_going`. Its custom sales callback generated the same §5 process.
+- `search_speed.ts` used 20 factory exposures. Each scenario checked 20 × 19 / 2 = 190 pairs. The first found 13 lethal pairs and 94 minimal lethal triples. The second had no lethal pairs, so it tested all 12 × 11 × 10 / 6 = 220 triples. Of those, 25 were lethal.
+- The bakery had 14 groups with three levels plus omission, giving 4¹⁴ = 268,435,456 possible plans. The search considered 10,414 candidates and returned 11 frontier points from 83.65% to 92.95% survival. All 11 × 2,000 = 22,000 path replays agreed without price bounds or pruning. Before caching independent blow changes, the same frontier took 7,970.1 · 8,308.0 · 7,809.4 ms (median 7,970.1). A discarded trial exploring the cheapest winners first took 5,699.1 · 10,562.0 · 11,412.3 ms and raised the price at 92.7% survival from 1,570 to 1,580.
+
+### Round 4 timings for comparison
+
+The earlier search considered 4,026 bakery candidates and returned 11 points from 83.65% to 92.95%. The first 220-triple median missed the target by 12.2 ms. The script stopped before measuring `protect` and ran again with the same code and limits.
+
+| Script and scenario | Three times in ms | Median in ms | Target in ms |
+| --- | --- | ---: | ---: |
+| `speed.ts` defaults | 810.7 · 1,013.9 · 928.5 | 928.5 | < 1,500 |
+| `speed.ts` v1.3 options active | 1,367.0 · 1,058.9 · 907.8 | 1,058.9 | < 1,500 |
+| `search_speed.ts` reverse with 90,000 cash, series 1 | 1,231.2 · 1,349.9 · 1,558.3 | 1,349.9 | < 2,000 |
+| `search_speed.ts` reverse with 190,000 cash, series 1 | 2,206.3 · 2,004.1 · 2,012.2 | 2,012.2 | < 2,000 |
+| `search_speed.ts` reverse with 90,000 cash, series 2 | 1,349.9 · 1,246.6 · 1,086.8 | 1,246.6 | < 2,000 |
+| `search_speed.ts` reverse with 190,000 cash, series 2 | 2,017.9 · 1,780.0 · 1,868.9 | 1,868.9 | < 2,000 |
+| `search_speed.ts` protect | 5,430.9 · 5,311.9 · 5,148.9 | 5,311.9 | < 8,000 |
 
 ## Worker
 
-`worker.test.ts` comprobó las cuatro operaciones del JavaScript generado, las tablas de ventas propias, la transferencia de los vectores, la cancelación, los errores y la reutilización. La primera actualización durante el trabajo en la prueba de cancelación llegó tras 40,9 ms. `progress.ts` midió por separado los intervalos de emisión en un puerto local con la fábrica de ejemplo. Se solicitaron 10.000 rutas para `stress` y `why`, la búsqueda determinista para `reverse` y 120 rutas para `protect`. El límite del encargo es 100 ms. Estas mediciones no cubren pausas ni demoras de entrega de un navegador real.
+`worker.test.ts` checked all four generated JavaScript operations, custom sales tables, array transfers, cancellation, errors and reuse. The first progress update during the cancellation test came after 44.6 ms, compared with 40.9 ms in round 4. Separately, `progress.ts` measured time between messages on a local port using the factory, 10,000 paths for `stress` and `why`, deterministic `reverse` and 120 paths for `protect`. The limit is 100 ms. These measurements exclude scheduling and delivery delays in a real browser.
 
-| Operación | Avisos | Mayor intervalo en ms |
-| --- | ---: | ---: |
-| stress | 23 | 48,81 |
-| why | 27 | 47,75 |
-| reverse | 12 | 57,71 |
-| protect | 9 | 49,43 |
+| Operation | Updates | Longest gap in ms | Round 4 updates | Round 4 longest gap in ms |
+| --- | ---: | ---: | ---: | ---: |
+| stress | 16 | 47.91 | 23 | 48.81 |
+| why | 15 | 48.31 | 27 | 47.75 |
+| reverse | 11 | 52.72 | 12 | 57.71 |
+| protect | 7 | 46.91 | 9 | 49.43 |
