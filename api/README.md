@@ -1,7 +1,7 @@
 # The hosted model: one small function
 
 Optional: without it the page works with no AI. It takes the name of a job (`read`, `ask`, `adversary`, `advise`) and its variables, writes the messages with **our** prompts, asks the model and sends back only what
-that job may give. It keeps and logs no text, and it does not accept names of companies. Before each request it reserves its place and the most it can cost; when a limit is reached it says so and the page goes on without AI.
+that job may give. It keeps and logs no text, and it does not accept names of companies. The adversary asks the model twice in one request (ideas, then events), with our rules between the two. Before each request it reserves its place and the most it can cost, both questions included; when a limit is reached it says so and the page goes on without AI.
 
 ## Put it on (about 15 minutes, only the owner of the accounts can do it)
 1. **Key with a cap.** Google AI Studio → API keys → create a key in a new project used for nothing else. Turn on billing: on the free tier Google uses what is sent to improve its products, on the paid one it does not.

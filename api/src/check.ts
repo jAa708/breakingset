@@ -1,11 +1,11 @@
 // What may go in and what may come out. The page sends the name of a job and its variables; both are rebuilt here
 // field by field, so nothing that is not in this file can reach the model or go back to the visitor.
 
-import { goodStory, goodWhy, parseList, placeTarget, tidyStory, type BusinessView, type News } from '../../ai/src/adversary.ts';
+import { MAX_ROUNDS, parseList, readProposal, REASONS, type BusinessView, type News, type Weak } from '../../ai/src/adversary.ts';
 import { DOUBT_CODES, type Again } from '../../ai/src/again.ts';
 import { checkText, FACTS_OF, NEVER_SENT, tidyText, type AdviceVars, type TaskId } from '../../ai/src/adviser.ts';
 import { ALL_KEYS } from '../../ai/src/build-company.ts';
-import { KIND_NAMES } from '../../ai/src/kinds.ts';
+import { countryName, KIND_NAMES, PLACE_NAMES, THING_NAMES } from '../../ai/src/kinds.ts';
 import { EVENT_TYPES, type EventType } from '../../ai/src/engine-port.ts';
 import { goodQuestion, tidyQuestion } from '../../ai/src/interviewer.ts';
 import type { Job } from '../../ai/src/jobs.ts';
@@ -51,6 +51,10 @@ function list(x: unknown, max: number): unknown[] {
 const label = (x: unknown): string => { const s = text(x, 4); if (!/^(?:C|S|CH)\d{1,2}$/.test(s)) throw new Bad(); return s; };
 const labelOrNull = (x: unknown) => (x === null ? null : label(x));
 const kind = (x: unknown) => (x === undefined ? {} : { kind: one(x, KIND_NAMES) });
+/** A field that may be missing. */
+const maybe = <K extends string, V>(k: K, x: unknown, read: (x: unknown) => V) => (x === undefined ? {} : { [k]: read(x) }) as { [P in K]?: V };
+const part = (x: unknown) => number(x, 0, 100);
+const things = (x: unknown) => list(x, 4).map((t) => one(t, THING_NAMES));
 const LANGS: readonly Lang[] = ['en', 'es', 'pt', 'fr', 'de', 'hi'];
 const BIG = 1e15;
 
@@ -68,8 +72,8 @@ export function cleanJob(body: unknown, caps: Caps): Job {
       return { name: 'ask', vars: { lang: one(v.lang, LANGS), key: one(v.key, ALL_KEYS), ...(v.sector !== undefined ? { sector: one(v.sector, SECTORS) } : {}) } };
     }
     case 'adversary': {
-      const v = only(b.vars, ['lang', 'view', 'news']);
-      return { name: 'adversary', vars: { lang: one(v.lang, LANGS), view: viewIn(v.view), ...(v.news !== undefined ? { news: newsIn(v.news) } : {}) } };
+      const v = only(b.vars, ['lang', 'view', 'round', 'weak', 'news']);
+      return { name: 'adversary', vars: { lang: one(v.lang, LANGS), view: viewIn(v.view), round: number(v.round, 1, MAX_ROUNDS), weak: weakIn(v.weak), ...(v.news !== undefined ? { news: newsIn(v.news) } : {}) } };
     }
     case 'advise': {
       const v = only(b.vars, ['task', 'lang', 'sector', 'facts', 'refused']);
@@ -136,29 +140,34 @@ function boxed(s: string): boolean {
 }
 
 function viewIn(x: unknown): BusinessView {
-  const v = only(x, ['sector', 'sales_month', 'cash', 'best', 'worst', 'customers', 'suppliers', 'channels', 'library']);
+  const v = only(x, ['sector', 'trade', 'country', 'people', 'premises_share', 'machines_share', 'sales_month', 'cash', 'best', 'worst', 'customers', 'suppliers', 'channels', 'library']);
   const pair = (p: unknown): [number, number] => { const [a, b, ...more] = list(p, 2); if (more.length > 0) throw new Bad(); return [number(a, 0, BIG), number(b, 0, BIG)]; };
+  const country = (c: unknown) => { const s = text(c, 2); if (!countryName(s)) throw new Bad(); return s; };
   return {
-    sector: one(v.sector, SECTORS), sales_month: number(v.sales_month, 0, BIG), cash: number(v.cash, 0, BIG), best: number(v.best, 1, 12), worst: number(v.worst, 1, 12),
-    customers: list(v.customers, 20).map((c) => { const o = only(c, ['label', 'kind', 'share', 'crowd', 'pays_in_days']); if (typeof o.crowd !== 'boolean') throw new Bad(); return { label: label(o.label), ...kind(o.kind), share: number(o.share, 0, 100), crowd: o.crowd, pays_in_days: number(o.pays_in_days, -366, 5000) }; }),
-    suppliers: list(v.suppliers, 20).map((s) => { const o = only(s, ['label', 'kind', 'cost_rate', 'stops_share']); return { label: label(o.label), ...kind(o.kind), cost_rate: number(o.cost_rate, 0, 100), stops_share: number(o.stops_share, 0, 100) }; }),
+    sector: one(v.sector, SECTORS), ...maybe('trade', v.trade, (t) => list(t, 4).map((w) => one(w, [...THING_NAMES, ...KIND_NAMES]))), ...maybe('country', v.country, country), ...maybe('people', v.people, (n) => number(n, 0, 1e7)),
+    ...maybe('premises_share', v.premises_share, part), ...maybe('machines_share', v.machines_share, part), sales_month: number(v.sales_month, 0, BIG), cash: number(v.cash, 0, BIG), best: month(v.best), worst: month(v.worst),
+    customers: list(v.customers, 20).map((c) => { const o = only(c, ['label', 'kind', 'sells', 'share', 'crowd', 'pays_in_days', 'wages']); if (typeof o.crowd !== 'boolean') throw new Bad(); return { label: label(o.label), ...kind(o.kind), ...maybe('sells', o.sells, things), share: part(o.share), crowd: o.crowd, pays_in_days: number(o.pays_in_days, -366, 5000), ...maybe('wages', o.wages, part) }; }),
+    suppliers: list(v.suppliers, 20).map((s) => { const o = only(s, ['label', 'kind', 'sells', 'from', 'cost_rate', 'stops_share', 'stock_days']); return { label: label(o.label), ...kind(o.kind), ...maybe('sells', o.sells, things), ...maybe('from', o.from, (p) => one(p, PLACE_NAMES)), cost_rate: part(o.cost_rate), stops_share: part(o.stops_share), ...maybe('stock_days', o.stock_days, (d) => number(d, 0, 5000)) }; }),
     channels: list(v.channels, 20).map((c) => { const o = only(c, ['label', 'kind', 'share']); return { label: label(o.label), ...kind(o.kind), share: number(o.share, 0, 100) }; }),
     library: list(v.library, 40).map((b) => { const o = only(b, ['id', 'type', 'size', 'duration']); const id = text(o.id, 40); if (!/^[a-z][a-z0-9_]*$/.test(id)) throw new Bad(); return { id, type: one(o.type, EVENT_TYPES), size: pair(o.size), duration: pair(o.duration) }; }),
   };
 }
-const REASONS = ['bad-shape', 'unknown-type', 'no-like', 'like-of-another-type', 'no-target', 'repeated'] as const;
+const month = (x: unknown) => { const m = number(x, 1, 12); if (!Number.isInteger(m)) throw new Bad(); return m; };
+const on = (o: Obj) => ({ type: one(o.type, EVENT_TYPES) as EventType, target: labelOrNull(o.target) });
+function weakIn(x: unknown): Weak {
+  const v = only(x, ['month', 'first', 'room', 'blows']);
+  return { month: month(v.month), first: month(v.first), room: number(v.room, -BIG, BIG), blows: list(v.blows, 3).map((b) => on(only(b, ['type', 'target']))) };
+}
 function newsIn(x: unknown): News {
-  const v = only(x, ['round', 'results', 'refused']);
-  const who = (o: Obj) => ({ type: one(o.type, EVENT_TYPES) as EventType, target: labelOrNull(o.target) });
+  const v = only(x, ['results', 'refused']);
   return {
-    round: number(v.round, 1, 4),
-    results: list(v.results, 5).map((r) => {
-      const o = only(r, ['type', 'target', 'size', 'duration', 'room', 'lethal']);
+    results: list(v.results, 6).map((r) => {
+      const o = only(r, ['events', 'room', 'lethal']);
       let lethal: News['results'][number]['lethal'] = null;
-      if (o.lethal !== null) { const l = only(o.lethal, ['day', 'with']); lethal = { day: number(l.day, 0, 366), with: list(l.with, 3).map((w) => who(only(w, ['type', 'target']))) }; }
-      return { ...who(o), size: number(o.size, 0, BIG), duration: number(o.duration, 0, 5000), room: number(o.room, -BIG, BIG), lethal };
+      if (o.lethal !== null) { const l = only(o.lethal, ['day', 'with']); lethal = { day: number(l.day, 0, 366), with: list(l.with, 3).map((w) => on(only(w, ['type', 'target']))) }; }
+      return { events: list(o.events, 2).map((e) => { const q = only(e, ['type', 'target', 'size', 'days']); return { ...on(q), size: number(q.size, 0, BIG), days: number(q.days, 0, 5000) }; }), room: number(o.room, -BIG, BIG), lethal };
     }),
-    refused: list(v.refused, 5).map((r) => { const o = only(r, ['reason', 'type']); return { reason: one(o.reason, REASONS), ...(o.type !== undefined ? { type: one(o.type, EVENT_TYPES) as EventType } : {}) }; }),
+    refused: list(v.refused, REASONS.length).map((r) => one(r, REASONS)),
   };
 }
 
@@ -177,7 +186,8 @@ export function cleanAnswer(job: Job, raw: string): Out {
       const breaches = checkText(t, known, lang, task);
       return breaches.length === 0 ? { text: t } : { refused: breaches.slice(0, 6).map((b) => ({ what: b.what, piece: b.piece.slice(0, 40) })) };
     }
-    case 'adversary': return { text: JSON.stringify(proposals(parseList(raw), job.vars.view, job.vars.lang)) };
+    // The same rules as on the page: a proposal that breaks one does not come back, only the reason does.
+    case 'adversary': return { text: JSON.stringify(parseList(raw).slice(0, 6).map((p) => { const t = readProposal(p, job.vars.view, job.vars.lang); return 'reason' in t ? { refused: t.reason } : t; })) };
   }
 }
 
@@ -228,19 +238,3 @@ function reading(raw: Obj | null, input: string): Obj {
 }
 const UNITS = ['day', 'week', 'month', 'quarter', 'year', 'percent', 'days', 'months', 'times', 'money'];
 const FLOWS = ['sales', 'payroll', 'rent', 'other_fixed', 'owner', 'cash', 'systems_share', 'premises_share'];
-
-/** Five proposals at most; a story that breaks a rule is left out and the page writes its own. */
-function proposals(raw: unknown[], view: BusinessView, lang: Lang): Obj[] {
-  const labels = new Set([...view.customers, ...view.suppliers, ...view.channels].map((x) => x.label));
-  const ids = new Set(view.library.map((b) => b.id));
-  return raw.slice(0, 5).filter(isObj).map((r) => {
-    const type = EVENT_TYPES.find((t) => t === r.type);
-    const asked = typeof r.target === 'string' ? r.target.trim().toUpperCase() : '', target = labels.has(asked) ? asked : undefined;
-    const story = placeTarget(tidyStory(r.story), target ?? null), why = goodWhy(r.why_plausible, lang);
-    return {
-      ...(type ? { type } : {}), target: target ?? null, ...(typeof r.target === 'string' && !target ? { target: 'unknown' } : {}),
-      ...(Number.isFinite(r.size) ? { size: r.size } : {}), ...(Number.isFinite(r.duration_days) ? { duration_days: r.duration_days } : {}), ...(ids.has(String(r.like)) ? { like: r.like } : {}),
-      ...(type && goodStory(story, target !== undefined, type, lang) ? { story } : {}), ...(why ? { why_plausible: why } : {}),
-    };
-  });
-}

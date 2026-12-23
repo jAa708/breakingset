@@ -2,10 +2,11 @@
 // and counts how often code had to refuse what the model wrote.
 //
 //   node ai/run-jobs.ts --drafts <folder of Drafts> --ids e02,e04 --job interviewer|adversary|adviser [--max 30]
+//   node ai/run-jobs.ts --job adversary --ids cleaning,transport        (the examples of the page, without --drafts)
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { adversary, advise, draftToCompany, FACT_MEANING, nextQuestion, ownKey, QUESTIONS, type CoreModule, type Draft, type Fact, type FieldKey, type Lang, type TaskId } from './src/index.ts';
+import { adversary, advise, draftToCompany, FACT_MEANING, nextQuestion, ownKey, QUESTIONS, type Company, type CompanyContext, type CoreModule, type Draft, type EnginePort, type Fact, type FieldKey, type Lang, type TaskId } from './src/index.ts';
 import { recorded } from './recorder.ts';
 
 const { values: arg } = parseArgs({ options: {
@@ -30,7 +31,8 @@ if (arg.job === 'adviser') {
   console.log('ADVISER', JSON.stringify(count));
 }
 for (const id of arg.ids!.split(',').filter(Boolean)) {
-  const draft = JSON.parse(readFileSync(join(arg.drafts!, id + '.json'), 'utf8')) as Draft;
+  if (!arg.drafts) { const e = read(new URL(`../data/examples/${id}.json`, import.meta.url)), x = { channels: [], in_place: [], ...e.context }; await attack(id, e.company, x, core.portFromCore(e.company, x)); continue; }
+  const draft = JSON.parse(readFileSync(join(arg.drafts, id + '.json'), 'utf8')) as Draft;
   const options = { sectors, today: new Date(2026, 11, 23), currency: 'EUR' };
   const { company, context } = draftToCompany(draft, options);
   const engine = core.portFromCore(company, context);
@@ -43,9 +45,10 @@ for (const id of arg.ids!.split(',').filter(Boolean)) {
       console.log(`--- ${id} ${lang} ${q.key} ${(q.points * 100).toFixed(1)} points, by ${q.by}: ${q.text}\n    by hand: ${QUESTIONS[lang][q.key]}`);
     }
   }
-  if (arg.job === 'adversary') {
-    const r = await adversary(company, context, engine, model);
-    console.log(`--- ${id}: ${r.rounds} rounds, ${r.found.length} judged, ${r.found.filter((f) => f.lethal).length} leave it without cash, refused ${JSON.stringify(r.refused.map((x) => x.reason))}`);
-    for (const f of r.found) console.log(`  ${f.lethal ? `day ${f.lethal.broke}${f.lethal.with.length ? ' with ' + f.lethal.with[0].name : ' alone'}` : 'survived'} | ${f.proposal.type} | story by ${f.proposal.story_by}: ${f.proposal.story.text} | cut ${f.proposal.cut} | ${f.proposal.why ?? '(no reason shown)'}`);
-  }
+  if (arg.job === 'adversary') await attack(id, company, context, engine);
+}
+async function attack(id: string, company: Company, context: CompanyContext, engine: EnginePort) {
+  const r = await adversary(company, context, engine, model), shown = new Set(r.found.map((f) => f.proposal.id));
+  console.log(`--- ${id}: ${r.rounds} rounds, ${r.judged.length} judged, ${r.judged.filter((f) => f.lethal).length} leave it without cash, refused ${JSON.stringify(r.refused.map((x) => x.reason))}`);
+  for (const f of r.judged) console.log(`${shown.has(f.proposal.id) ? '*' : ' '} ${f.lethal ? `day ${f.lethal.broke}${f.lethal.with.length ? ' with ' + f.lethal.with[0].name : ' alone'}, enough with ${f.needed ?? 'any'}` : `gets through with ${Math.round(f.alone.min_room)}`} | ${f.proposal.fact.text} | ${f.proposal.story.text}`);
 }

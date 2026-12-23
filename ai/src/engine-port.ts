@@ -27,6 +27,7 @@ export interface CompanyContext {
   key_person_days?: number;
   premises_share?: number;
   people?: number;                        // people working in it, when the owner says how many
+  country?: string;                       // two letters
   taxes_owed?: number;                    // sales tax and wage tax collected and still owed today
   equipment_year?: number;                // machines, vehicles and works bought in a year
   buys?: Record<string, string>;          // what each supplier sells, by its id: only for the letters

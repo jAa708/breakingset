@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { adversary } from '../src/adversary.ts';
+import { checkProposal, judge, RANGE_NOTE, viewOf, weigh } from '../src/adversary.ts';
 import { ALL_KEYS, buildCompany, NEW_KEYS, type BuildOptions } from '../src/build-company.ts';
 import { engineFromCore, type CoreModule } from '../src/engine-adapter.ts';
 import { effects, withAnswer } from '../src/interviewer.ts';
@@ -55,13 +55,18 @@ test('C6: the interviewer weighs the new inputs with the real engine, and their 
   assert.ok(!r.filled.some((f: any) => ['tax_month', 'context.taxes_owed', 'context.equipment_year'].includes(f.field)), 'core does not fill what was answered');
   assert.ok(Number.isFinite(await p.survival(company, context, { paths: 50, seed: 1 }))); assert.ok(ALL_KEYS.length === new Set(ALL_KEYS).size);
 });
-test('the adversary is judged by the port of core: its sizes are not cut a second time', { skip }, async () => {
-  const { company, context, port } = portOf(FULL);
-  for (const b of port.library) {
-    const target = b.type.startsWith('customer') ? 'Harbour Hotel' : ['supplier_fails', 'input_price'].includes(b.type) ? 'North Mill' : b.type === 'channel_closed' ? 'Market stall' : null;
-    const r = await adversary(company, context, port, scripted(JSON.stringify([{ type: b.type, target, size: 1e6, duration_days: 1e6, like: b.id, story: 'Something happens in the town' }])), { rounds: 1 });
-    if (r.found.length === 0) continue;
-    const p = r.found[0].proposal, tried = port.tryBlow({ type: p.type, target: p.target, size: p.size, duration: p.duration, share: 0.1 });
-    assert.equal(tried.cut, false, `${b.id}: ${p.size} for ${p.duration} days`); assert.equal(tried.note, 'Size and days proposed by the AI, inside the range of the library.');
+test('the adversary is judged by the port of core: its sizes are not cut a second time, and both events are run', { skip }, async () => {
+  const { company, context, port } = portOf(FULL), view = viewOf(company, context, port.library);
+  const says: Record<string, [string | null, string]> = { customer_late: ['C1', 'C1 pays late'], customer_lost: ['C1', 'C1 stops buying'], supplier_fails: ['S1', 'S1 cannot deliver'], input_price: ['S1', 'S1 asks more'], premises_stop: [null, 'the premises close'], lawsuit: [null, 'a claim arrives'], demand_fall: ['C1', 'C1 buys less'], channel_closed: ['CH1', 'CH1 closes the account'] };
+  let judged = 0;
+  for (const b of port.library) for (const o of port.library) {
+    const x = says[b.type], y = says[o.type];
+    if (!x || !y || b.type === o.type) continue;
+    const p = checkProposal({ story: `A burst water main floods the harbour road, so ${x[1]} and ${y[1]}`, events: [{ type: b.type, target: x[0], size: 1e6, days: 1e6 }, { type: o.type, target: y[0], size: 1e6, days: 1e6 }], later: 0, month: null }, company, context, port.library, 'P1', 'en', 0, view);
+    if ('reason' in p || p.events.length < 2) continue;
+    judged++;
+    for (const e of p.events) { const tried = port.tryBlow({ type: e.type, target: e.target, size: e.size, duration: e.duration, share: 0.1 }); assert.equal(tried.cut, false, `${e.type}: ${e.size} for ${e.duration} days`); assert.equal(tried.note, RANGE_NOTE); }
+    const f = weigh(p, company, context, port, judge(company, context, port)); if (f.needed !== null) assert.ok(f.needed > 0 && f.needed <= 1);
   }
+  assert.ok(judged >= 6, String(judged));
 });

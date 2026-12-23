@@ -94,7 +94,7 @@ export function browserModel(port: PortLike, limits: Limits = {}): Provider {
         const halt = () => { done(); port.postMessage({ id, stop: true }); no(new ProviderError('timeout', 'Stopped')); };
         port.addEventListener('message', hear);
         signal.addEventListener('abort', halt);
-        port.postMessage({ id, messages: bare(messages), schema: o.schema, maxTokens: o.maxTokens ?? limits.maxTokens ?? 1500 });
+        port.postMessage({ id, messages: bare(messages), schema: o.schema, temperature: o.temperature ?? 0, maxTokens: o.maxTokens ?? limits.maxTokens ?? 1500 });
       }));
     },
   };
@@ -167,7 +167,7 @@ export function ownKey({ key, ...options }: OwnKeyOptions): Provider {
       if (!local) checkConsent(messages, allowed);
       checkSize(messages, options.maxChars ?? 60_000);
       const body = JSON.stringify({
-        ...(options.model ? { model: options.model } : {}), messages: bare(messages), temperature: 0, max_tokens: o.maxTokens ?? options.maxTokens ?? 1500,
+        ...(options.model ? { model: options.model } : {}), messages: bare(messages), temperature: o.temperature ?? 0, max_tokens: o.maxTokens ?? options.maxTokens ?? 1500,
         ...(o.schema ? { response_format: { type: 'json_schema', json_schema: { name: 'answer', schema: o.schema } } } : {}), ...options.extra,
       });
       return withRetry(options.timeoutMs ?? 60_000, o.signal, async (signal) =>

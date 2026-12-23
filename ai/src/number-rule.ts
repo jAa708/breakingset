@@ -33,7 +33,7 @@ const DISGUISED = new RegExp('(?<![\\p{L}\\p{M}])(?:(?:a|one|two) (?:third|quart
 const SETS = Object.fromEntries((Object.keys(COMMON) as Lang[]).map((l) => [l, new Set(COMMON[l].split(' ').filter((w) => !w.endsWith('_')))])) as Record<Lang, Set<string>>;
 
 // One and two are ordinary words («one good customer»), except when they measure: «two dollars», «within a month».
-const TIME = 'days?|weeks?|months?|years?|quarters?|dias?|semanas?|mes|meses|anos?|jours?|semaines?|mois|ans?|annees?|tage?n?|wochen?|monate?n?|jahre?n?|din|hafte|hafton|mahine|mahino|saal|\u0926\u093f\u0928|\u0939\u092b\u094d\u0924\u0947|\u092e\u0939\u0940\u0928\u0947|\u0938\u093e\u0932';
+export const TIME = 'days?|weeks?|months?|years?|quarters?|dias?|semanas?|mes|meses|anos?|jours?|semaines?|mois|ans?|annees?|tage?n?|wochen?|monate?n?|jahre?n?|din|hafte|hafton|mahine|mahino|saal|\u0926\u093f\u0928|\u0939\u092b\u094d\u0924\u0947|\u092e\u0939\u0940\u0928\u0947|\u0938\u093e\u0932';
 const COIN = 'dollars?|euros?|pounds?|pesos?|rupees?|rupaye|reais|real|francs?|cents?|centavos?|centimes?|percent|per cent|por ciento|por cento|pour cent|prozent|pratishat|points?|puntos?|pontos?|punkte?n?|invoices?|payments?|instal\\w*|facturas?|faturas?|pagos|cuotas?|factures?|rechnungen?|raten?|times|veces|vezes|fois|mal|\u0930\u0941\u092a\u092f\u0947|\u092a\u094d\u0930\u0924\u093f\u0936\u0924';
 const ONE_TWO: Record<Lang, [one: string, two: string, within: string]> = {
   en: ['one', 'two', '(?:one|within an?|in an?|in one|after an?)'], es: ['uno?|una', 'dos', '(?:dentro de|en) un[ao]?'], pt: ['uma?', 'dois|duas', '(?:em uma?|numa?|dentro de uma?)'], fr: ['une?', 'deux', '(?:dans|sous|en) une?'],

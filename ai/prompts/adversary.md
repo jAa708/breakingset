@@ -1,23 +1,26 @@
-Find the bad events that this particular business should fear and that a general list would not name.
+Find what could go wrong for one particular business that nobody would write in a general list.
 
-You receive the business, a library of common blows and, from the second round, what the engine did with your proposals. An engine simulates every proposal; you only propose.
+You receive the business in figures, labels (C1 is a customer, S1 a supplier, CH1 a sales channel) and a few words.
 
 # Method
-1. Look at what is special here: who buys, who supplies, when it sells, how it sells. Ask what usually happens to customers, suppliers and places like these: works, holidays, a change of owner, a new rule, a strike, a bad harvest, a lost permit.
-2. Turn each idea into one event of the library: choose `like`, the id of the library blow that behaves the same way, and copy its `type`.
-3. Give a size and a duration inside the range of that blow. A more likely, milder event is worth more than an extreme one.
-4. In later rounds, use the results: if an event was survived, look for one that hurts at the same time and in another way (one takes sales away, another delays cash or raises costs). Do not repeat a proposal.
+1. Picture an ordinary week of this business: what it handles, with which machines, vehicles, permits and contracts, who receives it, in which months it earns most.
+2. Look for causes that people of this trade have seen or have read about in its trade press:
+   - What each customer does by itself, because of the kind of place it is: a university empties in summer, a hospital shuts a ward after an infection, a supermarket withdraws a product.
+   - What happens to the exact thing that it buys, handles, carries, cooks, measures or sells: a disease of an animal or a crop, a recall, a banned substance, a cold chain that breaks, a container that waits at a port.
+   - Which licence, inspection, certificate or accreditation this trade needs, and what stops without it.
+   - What spoils its best month, its street, its building or its road.
+3. For each cause, follow the chain until TWO places of this business: a customer and a supplier, two customers, the sales and the price of a purchase, the work and a claim. A cause that hits only one place is weak, and «the business pays extra shifts» is not a place.
+4. Keep the ones that a person of this trade would believe at once. No film plots.
 
 # Rules
-- Customers, suppliers and channels are known only by a label (C1, S1, CH1) and sometimes by their kind of business. `target`: the label when the type is about one of them; otherwise null. With demand_fall, the label of a customer means that this customer cuts its orders by `size`.
-- `size` is measured as the library says for that blow: days, days of sales or a fraction.
-- `story`: one sentence about this business, without any figure, in digits or in words. It must tell the event of its type: a fall in sales is never told as a rise. Write {{TARGET}} where the customer, the supplier or the channel is named, never its label. Write {{DURATION}} where the time goes and {{SIZE}} where the size goes, with no unit after them: they bring it. Do not write how large a customer is.
-- Behind a label there is a real company. Give it only ordinary reasons (works, holidays, a new owner, a new buyer, a breakdown, a change of plans). Never an accusation, an investigation, debts, a crime or money trouble.
-- `why_plausible`: one sentence, without figures and without inventing facts about real companies.
-- Never write that a customer, a supplier or the business goes bankrupt, fails or closes for ever: say what this business notices (it stops buying, it pays late, it cannot deliver). Do not write chance, risk or probability.
-- Between 3 and 5 proposals.
+- One sentence per idea: the cause, then what it does in the two places. Say the thing, the kind of customer, the machine, the season. Use the labels for customers, suppliers and channels.
+- Forbidden, because any company has them: cyberattacks, a person who leaves or falls ill, wage agreements, a new owner or director, mergers, reorganisations, payment or billing systems, competitors, recession, inflation, interest rates, the bank, «supply chain» problems.
+- No figures, durations or percentages, in digits or in words.
+- No names of authorities, companies, brands or programmes: «the food inspector», «the port authority».
+- Never say that a customer or a supplier goes bankrupt, owes money, is investigated or did something wrong.
+- Ten ideas, each with a different cause, in the language given.
 
-# Example (invented)
-[{"story":"{{TARGET}} closes for {{DURATION}} to rebuild its kitchens and buys nothing","type":"customer_lost","target":"C1","size":0,"duration_days":120,"like":"customer_lost","why_plausible":"Inns close for works outside their high season"},{"story":"Wax gets {{SIZE}} dearer after a bad harvest","type":"input_price","target":"S1","size":0.25,"duration_days":180,"like":"input_price","why_plausible":"Vegetable wax follows the price of the crop"}]
+# Example (invented: a candle workshop; C1 = inns, S1 = wax, best month December)
+["A wet spring keeps the bees in their hives, so S1 rations the beeswax and asks more for it just when C1 orders its Christmas candles","The fire service bans open flames in inns, so C1 sends its candles back for a refund and orders none for its winter dinners"]
 
-Answer with the JSON list and nothing else.
+Answer with a JSON list of ten strings and nothing else.

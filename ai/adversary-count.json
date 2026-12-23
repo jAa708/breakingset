@@ -1,0 +1,1589 @@
+{
+ "what": "Proposals of the adversary for the six examples, before and after 23-Dec-2026 (round 4), with the answers of two readers. `reader`: the local model in another role; it got both versions mixed, in random order, and was not told that there were two. `hand`: the author of the rules, not blind. `read_as`: the sentence that the reader saw, when a later rule changed its size.",
+ "proposals": [
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The hospital group buys 40 % less for 4 months.",
+   "reason": "An asbestos survey at the hospital group discovers traces in an air-handling duct, so the hospital group suspends cleaning in the affected zone and pays only for the floors still in use.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": false,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A key person is missing for 4 months, at a cost of 1 day of sales.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "In January, the seventy offices buy 25 % less for 2 months.",
+   "reason": "A freezing night in January bursts water pipes in the office block, flooding the floors, so the building stays shut for repairs and the seventy offices buy less cleaning.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "read_as": "In January, the seventy offices buy 39 % less for 55 days."
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "In January, the seventy offices buy 35 % less for 45 days.",
+   "reason": "Severe January gales damage the roofs of older office buildings occupied by tenants among the seventy offices, so interior cleaning is suspended while repairs are carried out.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The hospital group buys 25 % less for 4 months.",
+   "reason": "A drug-resistant infection closes a ward at the hospital group, so deep-cleaning and turnaround work on that ward stops while it remains shut for decontamination.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "read_as": "The hospital group buys 50 % less for 4 months."
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The hospital group pays 47 days later than usual, for 12 months.",
+   "reason": "The hospital group delays every invoice by 12 months after moving to a new shared-service billing platform",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The university buys 50 % less for 45 days.",
+   "reason": "A norovirus outbreak in a university hall of residence forces the university to close some buildings for deep decontamination, so the university buys less cleaning while the accessible floor area is reduced.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Wages go up by 6 % for 12 months.",
+   "reason": "A collective bargaining round raises the wages of professional staff at the business by 6 %",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The hospital group buys 35 % less for 2 months.",
+   "reason": "A norovirus outbreak closes a ward at the hospital group, so the hospital group halts all non-clinical cleaning contracts and reassigns the beds, cutting the daily rooms this business must service.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The seventy offices buy 30 % less for 2 months.",
+   "reason": "A fire safety inspection at a cluster of the office buildings finds blocked escape routes caused by cleaning trolleys left in corridors, so the buildings' management bans after-hours cleaning.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A key person is missing for 7 months, at a cost of 2 days of sales.",
+   "reason": "A senior partner who leads the firm's largest client relationships leaves to join a competitor, taking client goodwill with them",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The seventy offices buy 25 % less for 3 months.",
+   "reason": "An asbestos lagging is found deteriorating in the office ceiling, so the building is partially evacuated for specialist removal and the seventy offices buy less cleaning while the works continue.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "read_as": "The seventy offices buy 39 % less for 3 months."
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The hospital group buys 20 % less for 12 months.",
+   "reason": "A new owner of The hospital group consolidates its professional-services contracts and stops placing new work for 12 months",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The hospital group pays 35 days later than usual, for 6 months.",
+   "reason": "The hospital group restructures its finance department and takes 35 days longer to process and clear invoices",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A claim costs 3 days of sales.",
+   "reason": "A client disputes a completed engagement and a claim must be paid at 3 days of sales",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The university buys 70 % less for 45 days.",
+   "reason": "A pest infestation closes several floors of the university accommodation and lecture blocks for fumigation, so the university's cleaning contract is paused.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Wages go up by 10 % for 12 months.",
+   "reason": "A collective bargaining agreement raises staff wages by 10 % for 12 months",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The seventy offices buy 20 % less for 6 months.",
+   "reason": "Tenants among the seventy offices increasingly install shared kitchen facilities to attract staff, so the daily wipe-down and bin-emptying that the cleaning contract covered disappears and the tenant renegotiates the scope downward.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": false,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The hospital group buys 26 % less for 12 months.",
+   "reason": "The hospital group pauses new engagements for 12 months while it restructures its procurement process",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The university pays 30 days later than usual, for 7 months.",
+   "reason": "A new procurement rule at The university requires a competitive re-tender that delays the start of the next engagement by 7 months",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A claim costs 2 days of sales.",
+   "reason": "A former contractor files a claim for unpaid fees covering work done during a disputed engagement, costing 2 days of sales to settle",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "What you buy from the cleaning products supplier gets 12 % dearer for 2 months, and 14 days later the seventy offices buy 20 % less for 3 months.",
+   "reason": "An asbestos survey in an office building owned by the seventy offices finds traces, so the building is sealed for abatement and the seventy offices' contract stops while the cleaning products supplier must switch to a different range of products at a higher unit cost.",
+   "reader": {
+    "specific": true,
+    "plausible": false,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": false,
+    "listed": false
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A key person is missing for 12 months, at a cost of 2 days of sales.",
+   "reason": "A senior partner departs to start a competing firm and takes 2 days of sales in lost billings over 12 months",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "cleaning",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The hospital group buys 60 % less for 2 months.",
+   "reason": "A legionella risk assessment at the hospital group finds contamination in a water system, so the hospital group suspends all cleaning in the affected wings.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": false,
+   "fact": "In October, the premises cannot be used for 45 days, and 14 days later the supermarket buys 70 % less for 3 months.",
+   "reason": "The food-safety inspector demands structural changes to the refrigerated warehouse, so the supermarket pulls its temperature-controlled loads just before the October peak.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": false,
+   "fact": "A claim costs 2 days of sales, and 21 days later the supermarket buys 30 % less for 2 months.",
+   "reason": "The environmental agency fines the business for a refrigerant leak at the warehouse, and the supermarket pauses new contracts pending a compliance review.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The truck workshop cannot deliver for 4 months and, at the same time, sales fall by 27 % for 5 months.",
+   "reason": "A new regulation on refrigerant gases forces the truck workshop to stop servicing the cooling units on the fleet until technicians complete a certification course, so vehicles without working refrigeration cannot take loads that need them.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": false,
+   "fact": "In October, the supermarket buys 50 % less for 4 months.",
+   "reason": "The supermarket introduces a supplier-direct chilled delivery model for its own stores, so the supermarket reroutes its produce and the October peak volume shrinks.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A key person is missing for 6 months, at a cost of 3 days of sales.",
+   "reason": "",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The supermarket buys 70 % less for 4 months.",
+   "reason": "A sudden change in UK import rules on produce transit paperwork takes effect, so loads bound for the supermarket's stores are held at the border and the supermarket stops placing new orders until the rules are clarified.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The fruit cooperative buys 80 % less for 3 months.",
+   "reason": "A late frost kills the apple blossom, so the fruit cooperative has no autumn volume to ship and stops booking its weekly refrigerated loads.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The forty small customers buy 54 % less for 5 months.",
+   "reason": "A licence for carrying meat products is not renewed after an inspection finds the chill units in the yard below standard, so the loads from the forty small customers that require that licence cannot be accepted and must be turned away.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The supermarket pays 35 days later than usual, for 7 months.",
+   "reason": "The supermarket The supermarket reorganizes its payment terms after a change in its finance department and pays 7 months later than agreed",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   }
+  },
+  {
+   "company": "transport",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Wages go up by 7 % for 12 months.",
+   "reason": "A new regulation on driver working hours forces a 7 % rise in staffing costs across the fleet",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The fruit cooperative buys 50 % less for 45 days, and 15 days later the fruit cooperative pays 25 days later than usual, for 2 months.",
+   "reason": "The cross-channel ferry cancels sailings for maintenance refit, so the fruit cooperative cannot collect its produce from southern Europe and withholds loads until the service resumes.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": false,
+   "fact": "In October, the forty small customers buy 35 % less for 45 days.",
+   "reason": "A prolonged wet autumn keeps some of the forty small customers trading at reduced capacity, so loads go unbooked and the small-customer pool that carries most October revenue shrinks.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": false,
+   "fact": "In October, a claim costs 2 days of sales, and 10 days later the supermarket buys 70 % less for 2 months.",
+   "reason": "A listeria scare at the supermarket's own depot makes it withdraw chilled ready meals, so pallets come back with a claim and the supermarket cancels its October collection runs.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "transport",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The computers stop for 25 days, at a cost of 4 days of sales.",
+   "reason": "A ransomware attack hits the dispatch system and vehicles cannot be routed for 25 days",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "transport",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The supermarket stops buying.",
+   "reason": "The supermarket The supermarket consolidates its transport contracts under a new national logistics provider and stops placing orders with us",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "transport",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The forty small customers buy 54 % less for 5 months.",
+   "reason": "An outbreak of foot-and-mouth disease closes farm roads across a region, so some of the forty small customers cannot reach collection points and the refrigerated loads simply do not exist.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The butcher cannot deliver for 14 days.",
+   "reason": "",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The premises cannot be used for 30 days.",
+   "reason": "",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The market cannot deliver for 21 days.",
+   "reason": "A norovirus outbreak hits The market and it stops buying for 21 days while the premises are deep-cleaned",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Sales fall by 20 % for 12 months.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The premises cannot be used for 17 days and, at the same time, sales fall by 20 % for 49 days.",
+   "reason": "A hepatitis A scare at a nearby market forces the health inspector to halt service for a thorough review, so the premises close and the walk-in trade disperses.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Wages go up by 9 % for 12 months.",
+   "reason": "A new labour regulation raises wages at the business by 9 % for 12 months",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Wages go up by 5 % for 12 months.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The computers stop for 18 days, at a cost of 2 days of sales.",
+   "reason": "A ransomware attack locks the order system and costs 2 days of sales over 18 days",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A key person is missing for 6 months, at a cost of 4 days of sales.",
+   "reason": "A key food-safety manager at the business leaves and the business loses 4 days of sales in sales over 6 months",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "now",
+   "on_screen": true,
+   "fact": "What you buy from the butcher gets 18 % dearer for 3 months, and 14 days later the guests buy 18 % less for 2 months.",
+   "reason": "A foot-and-mouth outbreak closes the cattle corridors that feed the butcher, so the butcher asks more for meat and cannot supply enough for the grilled dishes the guests order most.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "restaurant",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The premises cannot be used for 11 days and, at the same time, the guests buy 20 % less for 36 days.",
+   "reason": "A norovirus outbreak traced to ready-to-eat food shuts the guests' kitchen for a mandatory deep clean, so every booked table goes empty and the premises sit idle while the walk-ins stay away.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "seller",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The marketplace stops selling for 45 days.",
+   "reason": "The marketplace The marketplace suspends all seller accounts for 45 days while it migrates to a new platform and reviews every listing",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "seller",
+   "when": "now",
+   "on_screen": true,
+   "fact": "What you buy from the lamp factory in Asia gets 11 % dearer for 3 months and, at the same time, sales fall by 14 % for 55 days.",
+   "reason": "A new EU ecodesign regulation bans a popular lamp fitting type, so the lamp factory in Asia's existing models cannot be sold and the shop must source replacement stock at a higher price.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "seller",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The marketplace buys 35 % less for 4 months.",
+   "reason": "A marketplace algorithm change pushes energy-efficient lamps above decorative ones in search results, so the marketplace traffic drops for the shop's best-selling range.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "seller",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The lamp factory in Asia cannot deliver for 25 days.",
+   "reason": "The factory The lamp factory in Asia halts deliveries for 25 days after a boiler malfunction forces a full production stop",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "seller",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A key person is missing for 3 months, at a cost of 2 days of sales.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "seller",
+   "when": "now",
+   "on_screen": false,
+   "fact": "In December, the lamp factory in Asia cannot deliver for 45 days and, at the same time, sales fall by 24 % for 2 months.",
+   "reason": "A typhoon shuts the factory port, so the next container of lamps is delayed and the shop runs out of stock before December.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "seller",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A weaker currency makes purchases 12 % dearer for 11 months.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The book distributor cannot deliver for 30 days, and 7 days later the readers buy 25 % less for 45 days.",
+   "reason": "A customs inspection backlog slows the book distributor's inbound shipments of graphic novels and translated editions, so the book distributor cannot deliver and the readers buy less.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The stationery supplier cannot deliver for 25 days, and 5 days later the readers buy 20 % less for 40 days.",
+   "reason": "A port labour dispute holds container ships from the stationery supplier, so the stationery supplier cannot deliver gift and toy stock and the readers buy fewer holiday presents.",
+   "reader": {
+    "specific": false,
+    "plausible": false,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "now",
+   "on_screen": false,
+   "fact": "In December, the premises cannot be used for 45 days, and 60 days later the readers buy 28 % less for 3 months.",
+   "reason": "The city council closes the street outside the shop for summer construction, so the readers stop walking past the window and the December rush never starts.",
+   "reader": {
+    "specific": true,
+    "plausible": false,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": false,
+    "listed": false
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The book distributor cannot deliver for 2 months, and 30 days later the readers buy 28 % less for 3 months.",
+   "reason": "A major publisher pulls popular titles from the wholesale catalogue to sell exclusively online, so the book distributor cannot deliver them and the readers stop coming for the holiday season.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The book distributor cannot deliver for 45 days.",
+   "reason": "The book distributor suffers a fire in its main warehouse and cannot deliver for 45 days",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Wages go up by 6 % for 12 months.",
+   "reason": "A new municipal bylaw on trading hours and staffing requirements raises payroll costs by 6 % permanently",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The city library pays 35 days later than usual, for 7 months.",
+   "reason": "The city library enters administration after a change of ownership and stops paying for 7 months",
+   "reader": {
+    "specific": true,
+    "plausible": false,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The premises cannot be used for 14 days and, at the same time, the readers buy 28 % less for 30 days.",
+   "reason": "A severe ice storm knocks out power in the neighbourhood, so the premises close and the readers stay away from a dark, cold shop.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The premises cannot be used for 42 days and, at the same time, the readers buy 28 % less for 2 months.",
+   "reason": "Road resurfacing blocks pedestrian access to the shop, so the premises close and the readers cannot walk in to buy books.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Sales fall by 15 % for 12 months.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The computers stop for 25 days, at a cost of 3 days of sales.",
+   "reason": "A ransomware attack locks the point-of-sale and inventory systems and the store must trade manually for 25 days",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "bookshop",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The city library buys 60 % less for 5 months.",
+   "reason": "The public library extends its lending to e-readers and audiobooks, so the city library shifts its budget away from print and the shop loses its most reliable secondary customer.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Sales fall by 22 % for 12 months.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The reagents supplier cannot deliver for 3 months.",
+   "reason": "",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A claim costs 2 days of sales.",
+   "reason": "A client dispute over a completed project results in a legal settlement costing 2 days of sales",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The premises cannot be used for 2 months.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A claim costs 2 days of sales.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The premises cannot be used for 45 days.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "A claim costs 1 day of sales.",
+   "reason": "A former client files a professional negligence claim against the firm over past work, requiring a settlement payment",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The computers stop for 30 days, at a cost of 4 days of sales.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The dairy group pays 47 days later than usual, for 12 months.",
+   "reason": "The dairy group takes on a large new client and delays invoicing to existing customers by 12 months to restructure its billing process",
+   "reader": {
+    "specific": true,
+    "plausible": false,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Wages go up by 10 % for 12 months.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The reagents supplier cannot deliver for 45 days.",
+   "reason": "The reagents supplier enters a long-term maintenance and refit period and cannot deliver critical software licences the firm depends on",
+   "reader": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The computers stop for 40 days, at a cost of 6 days of sales.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The reagents supplier cannot deliver for 45 days and, at the same time, sales fall by 26 % for 45 days.",
+   "reason": "An ash cloud from a volcanic eruption closes the main airport and delays international air freight, so the reagents supplier cannot deliver and the laboratory must discard expired cold-chain reagents and wait for a replacement.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The dairy group buys 50 % less for 3 months.",
+   "reason": "A dairy processing plant shuts one of its intake depots after a bovine TB incident on a neighbouring property, so the dairy group's milk-supply testing volume drops and the lab's revenue from that account shrinks.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Sales fall by 12 % for 12 months.",
+   "reason": "A new data-protection regulation takes effect and the firm must redesign its document-handling processes and invest in compliance tooling",
+   "reader": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "What you buy from The reagents supplier gets 20 % dearer for 12 months.",
+   "reason": "A key software licence used across all engagements rises in price after the vendor restructures its pricing model",
+   "reader": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": false,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The city council buys 26 % less for 12 months.",
+   "reason": "A data breach at The city council forces The city council to freeze all new engagements for 12 months while it rebuilds its security posture",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The consumables supplier cannot deliver for 20 days and, at the same time, sales fall by 9 % for 20 days.",
+   "reason": "A banned substance is found in a brand of laboratory glassware, so the health regulator withdraws the certificate of analysis and the consumables cannot be used until an approved alternative is sourced.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "now",
+   "on_screen": true,
+   "fact": "The three hundred customers buy 34 % less for 3 months.",
+   "reason": "A prolonged drought lowers river levels so much that the three hundred customers' many small community water schemes cannot draw enough sample from their intakes and the three hundred customers' orders fall away.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Wages go up by 7 % for 12 months.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "Wages go up by 9 % for 12 months.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "now",
+   "on_screen": false,
+   "fact": "The dairy group buys 80 % less for 2 months.",
+   "reason": "A norovirus outbreak on a South Island dairy processing plant forces the dairy group to shut its production floor and the dairy group's routine milk and effluent sampling is cancelled.",
+   "reader": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": true,
+    "plausible": true,
+    "listed": false
+   }
+  },
+  {
+   "company": "laboratory",
+   "when": "before",
+   "on_screen": true,
+   "fact": "The computers stop for 25 days, at a cost of 4 days of sales.",
+   "reason": "",
+   "reader": {
+    "specific": false,
+    "plausible": true,
+    "listed": false
+   },
+   "hand": {
+    "specific": false,
+    "plausible": true,
+    "listed": true
+   }
+  }
+ ]
+}

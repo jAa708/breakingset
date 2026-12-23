@@ -1,6 +1,7 @@
 // The hosted model behind four jobs. The same code runs on Cloudflare and on Vercel; it writes nothing to any log.
 
-import { ANSWER_TOKENS, messagesOf } from '../../ai/src/jobs.ts';
+import { IDEA_TEMPERATURE } from '../../ai/src/adversary.ts';
+import { ANSWER_TOKENS, messagesOf, SECOND_STEP, secondMessages, secondSize } from '../../ai/src/jobs.ts';
 import { Bad, cleanAnswer, cleanJob } from './check.ts';
 import { admit, settle, type Limits, type Store } from './limits.ts';
 
@@ -68,15 +69,24 @@ export async function handle(request: Request, env: Env, around: Around): Promis
 
     let job;
     try { job = cleanJob(JSON.parse(await bodyOf(request, s.input * 4 + 60_000)), { input: s.input }); } catch (e) { return no(e instanceof Bad ? e.code : 'bad-request'); }
-    const messages = messagesOf(job), most = ANSWER_TOKENS[job.name] + s.thinking;
-    // A token is never less than one byte, so the bytes of the question are the most it can cost to read. Millionths of a dollar.
-    const cost = Math.ceil(sizeOf(messages) * s.price.in + most * s.price.out);
+    const messages = messagesOf(job), most = ANSWER_TOKENS[job.name] + s.thinking, second = SECOND_STEP[job.name];
+    // A token is never less than one byte, so the bytes of the question are the most it can cost to read. Millionths of a dollar. The second question is counted at its longest.
+    const cost = Math.ceil(sizeOf(messages) * s.price.in + most * s.price.out + (second ? secondSize(job) * s.price.in + (second.tokens + s.thinking) * s.price.out : 0));
     const verdict = await admit(around.address, cost, s.limits, store, around.near, now);
     if (verdict !== 'ok') return no(verdict);
 
-    let answer: { text: string; tokens: { in: number; out: number } | null };
-    try { answer = await askModel(s, most, messages, around.fetch ?? ((u, i) => fetch(u, i))); } catch { return no('model'); }      // it may have been charged: the reservation stays
-    if (answer.tokens) await settle(store, cost, Math.ceil(answer.tokens.in * s.price.in + answer.tokens.out * s.price.out));
+    type Answer = { text: string; tokens: { in: number; out: number } | null };
+    const go = around.fetch ?? ((u: string, i: RequestInit) => fetch(u, i)), until = AbortSignal.timeout(40_000);
+    let answer: Answer, tokens: Answer['tokens'];
+    try {
+      answer = await askModel(s, most, messages, go, until, second ? IDEA_TEMPERATURE : 0); tokens = answer.tokens;
+      const next = second ? secondMessages(job, answer.text) : null;
+      if (next) {
+        answer = await askModel(s, second!.tokens + s.thinking, next, go, until);
+        tokens = tokens && answer.tokens ? { in: tokens.in + answer.tokens.in, out: tokens.out + answer.tokens.out } : null;
+      } else if (second) answer = { ...answer, text: '[]' };                          // nothing to turn into events: an empty round
+    } catch { return no('model'); }                                                    // it may have been charged: the reservation stays
+    if (tokens) await settle(store, cost, Math.ceil(tokens.in * s.price.in + tokens.out * s.price.out));
     const out = cleanAnswer(job, answer.text);
     return out === null ? no('unsafe-answer') : reply(out);
   } catch { return no('model'); }                                                   // no detail: it could hold a piece of the text or of the key
@@ -107,11 +117,11 @@ async function bodyOf(request: Request, max: number): Promise<string> {
   return upTo(request.body, max);
 }
 
-async function askModel(s: Settings, most: number, messages: { role: string; content: string }[], go: NonNullable<Around['fetch']>): Promise<{ text: string; tokens: { in: number; out: number } | null }> {
+async function askModel(s: Settings, most: number, messages: { role: string; content: string }[], go: NonNullable<Around['fetch']>, until: AbortSignal, temperature = 0): Promise<{ text: string; tokens: { in: number; out: number } | null }> {
   const res = await go(s.url + '/chat/completions', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(40_000),
+    method: 'POST', redirect: 'error', signal: until,
     headers: { 'content-type': 'application/json', ...(s.key ? { authorization: `Bearer ${s.key}` } : {}) },
-    body: JSON.stringify({ temperature: 0, ...s.extra, ...(s.model ? { model: s.model } : {}), messages: messages.map(({ role, content }) => ({ role, content })), max_tokens: most, stream: false }),
+    body: JSON.stringify({ temperature, ...s.extra, ...(s.model ? { model: s.model } : {}), messages: messages.map(({ role, content }) => ({ role, content })), max_tokens: most, stream: false }),
   });
   if (!res.ok) { void res.body?.cancel(); throw new Error('model'); }
   const body = JSON.parse(await upTo(res.body, 200_000)) as any;                       // stopped while it is read, not after

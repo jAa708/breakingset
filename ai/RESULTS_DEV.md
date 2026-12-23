@@ -35,8 +35,31 @@ After the reviews (`REVIEW.md`), with the final prompts:
   that paragraph is by hand. Refused on the way: «agreed», «paid», «committed», «cancelan», «desde».
   Earlier rounds found what a rule of figures does not see: a German summary said that the company «gets into money trouble in 71 of 100 years», the right figure with the opposite meaning, and a paragraph for an insurer spoke of
   «renewing our protection», which nobody had said. Both are refused now, by lists of words.
-- **Adversary** (three companies, labels instead of names): 20 proposals judged, 14 leave the company without cash, 4 of them alone; 7 stories were replaced by the sentence of the code.
 - **Interviewer**: six questions in six languages accepted at the first try, before the new inputs were added. Its German and Spanish were clumsy in one question each: the ones written by hand read better.
+
+## The adversary, before and now (23-Dec-2026)
+The six examples of the page with the same local model. Before: the version that the page showed until today, with every proposal it put on the screen. Now: ideas without figures first, events after, and code refuses what the library
+already says. Each proposal answers three questions: is it **specific** of this company or its trade, is it **plausible** (the reason fits what happens, its size and its days), is it **new** (the library does not have it with the same target).
+
+| | proposals | specific | plausible | new | the three |
+|---|---|---|---|---|---|
+| Before, second reader | 52 | 24 | 47 | 7 | **3** |
+| Now on the screen, second reader | 12 | 12 | 12 | 11 | **11** |
+| Now, all the judged ones, second reader | 41 | 40 | 38 | 39 | 36 |
+| Before, by hand | 52 | 7 | 43 | 3 | **0** |
+| Now on the screen, by hand | 12 | 11 | 11 | 12 | **10** |
+| Now, all the judged ones, by hand | 41 | 39 | 37 | 41 | 35 |
+
+- **Who read.** The second reader is the same local model in another role: it got both versions mixed, in random order, with the list of the library, and nobody told it that there were two. The count by hand is of the author of the rules, who
+  knows which is which. They give the same three answers in 32 of the 52 old ones and in 36 of the 41 new ones. All the texts and both counts are in `adversary-count.json`.
+- **What the count is made of.** The model was asked while the rules were still changing. The final rules read its recorded answers again, in their order. Three of the 41 have a smaller size than the one that the second reader saw. The seller and
+  the laboratory had two rounds, the others up to four.
+- **Of the 32 old stories of the model, 26 carried a figure or a duration**, and some did not fit («12 months» beside «47 days»). Now none can: the story is refused.
+- **What the engine says now.** Four of the six examples have something to show that leaves the company without cash: the transport company, the restaurant, the seller and the bookshop, which runs out of cash with no blow at all, so there the
+  count is how many days sooner. In the office cleaning and the laboratory none did it, and the closest one is shown with what was left. In one more round asked afterwards, the office cleaning had one; the last rule, not to run the same loss twice, takes it out.
+- **What still goes wrong.** Two of the twelve on the screen fall by hand: shared kitchens that would end the cleaning of the offices (the reason does not hold), and roadworks that close the street of the bookshop (any shop has them).
+  Outside the screen: a summer work placed in December, and a price that rises for a reason that does not fit.
+- One round is two questions, and took 10 to 25 seconds with the local model; a search has up to four rounds.
 
 ## Known limits
 - What the rules do not catch: a true figure put in the wrong field when its clause names no other field, or words with no figure that are not true («there is no written agreement»). The person sees every field with its quote, and the letters are drafts to read before sending.
