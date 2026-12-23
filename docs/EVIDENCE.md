@@ -1,108 +1,105 @@
 # What was tested, what came out and how to repeat it
 
-Three tests. The rules of each one were written before its answer was known, and the results are shown as they came out.
-
 | Test | Question | Short answer |
 |---|---|---|
-| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here really go bankrupt more often? | Yes. Better than two simple rules, worse than a model trained on past bankruptcies |
-| [2. Two engines](#2-two-engines) | Does the program do what its rules say? | 1,500 of 1,500 random companies give the same daily cash |
+| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Yes. Better than two simple rules, worse than a formula trained on past bankruptcies |
+| [2. Two engines](#2-two-engines) | Does the program do what its rules say? | The same cash every day in 3,000 of 3,000 random companies |
 | [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | 92.5% of the facts right, 1.3% wrong. The same model alone: 80.6% and 11.5% |
+| [4. The reviews](#4-the-reviews) | What did others find? | 134 findings of three AI readers and 55 of a blind review of the code |
+| [5. The simulated sales](#5-the-simulated-sales) | Do sales move like real ones? | A little kinder than reality |
 
-A shorter check on the simulated sales is [at the end](#the-simulated-sales).
+[tests.txt](tests.txt) is the record of the last run of every automatic test. `python -X utf8 docs/run_tests.py --page` writes it again.
 
 ## 1. Real bankruptcies
 
-**What was compared.** 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. 107 of them went bankrupt within twelve months of publishing. The settings were fixed on the accounts of 2017, 2018, 2019 and 2021. The test ran once, on those of 2022, 2023 and 2024. Only figures that were already public were used, with one exception. The history by quarters, which says how much a company's sales move, takes the last figure filed for each quarter, and some were corrected later.
+**What was compared.** The program that visitors use was run on 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. They are the accounts of 2022, 2023 and 2024, as they were first published. 107 were followed by a bankruptcy filing within a year; in six of them, of a subsidiary only.
 
-**What was tested is not the daily engine of the page.** Yearly accounts do not say who the customers are or when they pay. The test therefore uses a monthly version of the method, written for what those accounts do say: cash, monthly loss, debt that falls due, and trend. It has seven blows, and their sizes and frequencies are assumptions. The code is [motor.py](../evidence/failures/scripts/motor.py).
+**How it was kept honest.** Nothing was fitted on bankruptcies. The [plan](../evidence/real-engine/REGISTRO.md) was sealed before any score was joined to an outcome, and it was run once. It is a second look at the same outcomes, because an earlier program had been tried on them (see below).
 
 **Ranking.** Take one company that went bankrupt and one that did not. How often does each rule point at the right one? 0.5 is a coin and 1 is perfect.
 
 | Rule | Result | 95% interval |
 |---|---|---|
-| Months of cash at the current loss | 0.71 | 0.67 to 0.75 |
+| Months of cash | 0.71 | 0.67 to 0.75 |
 | Altman score | 0.72 | 0.67 to 0.75 |
-| The same figures in one average year, with no chance at all | 0.76 | 0.73 to 0.80 |
-| **This method** | **0.78** | 0.75 to 0.81 |
-| This method without random blows | 0.78 | 0.75 to 0.81 |
-| A regression trained on past bankruptcies | 0.82 | 0.77 to 0.85 |
+| **This engine, 10,000 random years** | **0.77** | 0.74 to 0.80 |
+| This engine, one average year | 0.77 | 0.74 to 0.80 |
+| A formula trained on past bankruptcies | 0.82 | 0.77 to 0.85 |
 
-The advantage over the two simple rules is 0.07 and 0.06, and both intervals stay above zero. Most of it is there with one average year: what works is putting cash, monthly loss, debt and trend in one account. Among companies with sales of one million dollars or more the figures are 0.82 for this method, 0.74 for months of cash and 0.75 for the Altman score.
+The lead over the two simple rules has intervals above zero. So has the lead of the trained formula over the engine. The lead over the Altman score needs the three years together: it is not seen in any single one.
 
-**Number of blows.** For each company, how many severe blows does it take to run out of cash, and how many of those companies went bankrupt within a year?
+**Number of blows.** How many blows does it take for each company to run out of cash, and how many of those companies went bankrupt within a year?
 
-| Blows needed | 2022 to 2024 | 95% interval | 2017 to 2021 |
-|---|---|---|---|
-| None: already on course to run out | 89 of 1,984 = 4.5% | 3.7% to 5.5% | 3.2% |
-| One | 14 of 1,010 = 1.4% | 0.8% to 2.3% | 1.1% |
-| Two together | 1 of 393 = 0.25% | 0.04% to 1.4% | 0.36% |
-| More than two | 3 of 2,180 = 0.14% | 0.05% to 0.4% | 0.23% |
+| Blows needed | Went bankrupt | 95% interval | Same sizes, by months of cash | 2017 to 2021 |
+|---|---|---|---|---|
+| None | 88 of 1,940 = 4.5% | 3.7% to 5.6% | 4.1% | 3.1% |
+| One | 14 of 1,026 = 1.4% | 0.8% to 2.3% | 1.3% | 1.1% |
+| Two or more | 5 of 2,601 = 0.2% | 0.1% to 0.4% | 0.6% | 0.3% |
 
-This table was planned as a description. I moved it to the front after seeing it, so read it as a lead that two periods support, and not as the main result.
+Any rule that ranks well makes a slope like this one, so months of cash is beside it.
 
 **The bad news.**
 
-- The regression does better, and it finds more of the bankruptcies in the riskiest tenth: 45% against 25%.
-- The share of simulated years says nothing about how likely a bankruptcy is. Among the companies where the simulation said 98%, 4.8% went bankrupt.
+- The trained formula does better, and it finds more of the bankruptcies in the riskiest tenth: 45% against 22%.
+- The share of simulated years is not a chance of bankruptcy. Where all the 10,000 years ran out, 4.3% went bankrupt.
 - 95.5% of the companies already on course to run out of cash did not go bankrupt within a year. Listed companies raise money, cut costs or sell assets.
-- Two blows and more than two cannot be told apart. There are one and three bankruptcies in those groups.
-- Random blows added nothing to the ranking: 0.779 with them and 0.778 without.
-- Of the 107 bankruptcies, one was a company that needed two blows together. Public accounts do not name the largest customer, so that part of the idea cannot be checked with them.
+- The random years add nothing to the ranking. One average year gives the same.
+- One of the 107 needed exactly two blows. Public accounts do not name customers or suppliers, so the blows of a large customer or a key supplier could not be tried.
 - Small private companies, for whom the page is made, are not in this test.
 
-**Two closed cases.** Tattooed Chef, frozen food, was on course to run out of cash with no blow at all, and ranked as riskier than 88% of the companies. It filed for bankruptcy 52 days after its accounts were public. InVivo Therapeutics, medical implants, looked safe: none of its simulated years ran out. Eight days after its accounts were public its decisive clinical trial failed, and it filed eleven months later. These cases were chosen by hand after the test. They illustrate and prove nothing.
+**Two closed cases, chosen by hand.** Tattooed Chef, frozen food, was in the riskiest tenth and filed for bankruptcy 52 days after its accounts were public. InVivo Therapeutics, medical implants, was missed: it ran out in 28 of 10,000 years. Eight days after its accounts were public its decisive trial failed, and it filed eleven months later.
 
-**Repeat it.** All the tables are in [resultados.md](../evidence/failures/resultados.md) and the rules, written before any result, in [notas.md](../evidence/failures/notas.md). The scripts 01 to 12 in [evidence/failures/scripts](../evidence/failures/scripts) go in order. The first ones download about a gigabyte of public files from the United States regulator, so the data is not in the repository. Three more notes. The notes carry the time at which each rule was written, but the first commit of this folder is later than the test, so git does not prove the order. The table of scores by company is not published, because it holds companies that are alive. And the test refuses to run twice; this repeats it once the result is saved:
+**The first program.** Before this test there was another, with a simpler monthly program written for the accounts. It gave 0.78, and version 1 of the page showed that figure as its own. An AI reader in the role of an auditor pointed out that it was another program. Now the page shows the figure of its own engine, which is a little lower. The first test stays in [evidence/failures](../evidence/failures/resultados.md) as history.
+
+**Repeat it.** Tables and limits: [RESULTS.md](../evidence/real-engine/RESULTS.md). The scripts 01 to 06 are in [evidence/real-engine/scripts](../evidence/real-engine/scripts). They need about a gigabyte of public files of the United States regulator, which the first scripts of [evidence/failures](../evidence/failures/scripts) download. The score of each company is not published, because most of them are alive. What can be repeated at once is the check of how accounts become a company:
 
 ```
-cd evidence/failures/scripts
-python -X utf8 08_prueba.py --repetir-solo-lectura
-python -X utf8 09_golpes.py
+cd evidence/real-engine/scripts
+python -X utf8 -m unittest test_translate
 ```
-
-These two were run again on 23 December 2026 from the saved data, and they gave the same figures.
 
 ## 2. Two engines
 
-**What was compared.** The rules were written first, in [ENGINE_SPEC.md](../ENGINE_SPEC.md). Two authors, each without seeing the other's code, wrote a program from that text: one in TypeScript, which is the one that runs in the page, and one in Python. Both get the same random companies and the same blows, and must give the same cash on every day.
+**What was compared.** Two authors wrote a program from [ENGINE_SPEC.md](../ENGINE_SPEC.md), each without seeing the other's code. The one in TypeScript runs in the page. The one in Python only checks it. Both get the same random companies and the same blows.
 
-| Random companies | Ran out of cash | Largest relative difference | Differences over one in a million |
+| Seed, 500 random companies each | Ran out of cash | Largest relative difference | Over one in a million |
 |---|---|---|---|
-| 500, seed 7 | 256 | 8e-15 | 0 |
-| 500, seed 8 | 259 | 2e-14 | 0 |
-| 500, seed 9 | 251 | 2e-14 | 0 |
+| 7 | 256 | 8e-15 | 0 |
+| 8 | 259 | 2e-14 | 0 |
+| 9 | 251 | 2e-14 | 0 |
+| 11 | 295 | 5e-14 | 0 |
+| 12 | 293 | 9e-14 | 0 |
+| 13 | 295 | 4e-14 | 0 |
 
-The searches are compared too, on 18 more companies with 200 years each: which years run out, why, and which single blows, pairs and sets of three break the company. They agree.
+Searches are compared too: the years, the causes, the smallest sets and the plans of 12 random companies, and the years of the six examples as the page runs them. They agree. What the rules still leave open is in [QUESTIONS.md](../engine-check/QUESTIONS.md).
+
+To see that the comparison can find a mistake, 56 rules of the Python program were broken on purpose, one at a time. The comparison noticed all 56.
 
 **What it does not prove.** That the rules describe your company well. It proves that the program follows them.
 
-**Repeat it**, from the root. Then the same with 8 and 9 in place of 7.
+**Repeat it**, from the root, with the seeds of the table in place of 7.
 
 ```
 node engine/cli.ts --random 500 7
-node engine/cli.ts --random-stress 6 7
 cd engine-check
 python -X utf8 cli.py --compare ../engine/tests/cross/ts_7.json
-python -X utf8 cli.py --compare-stress ../engine/tests/cross/ts_stress_7.json
 ```
 
 ## 3. The reader's exam
 
-**What was compared.** 60 invented businesses told in messy words, in 12 sectors and six languages. 20 have a table, 15 contradict themselves and 15 leave out something important. An author from another family of models wrote them without seeing the reader's instructions. The files were sealed with their hashes ([ai-exam-SEAL.txt](../ai-exam-SEAL.txt)) before the reader was adjusted. The reader was then frozen, and the exam ran once. Both rows use the same open model, Qwen4 35B.
+**What was compared.** 60 invented businesses told in messy words, in 12 sectors and six languages. 20 have a table, 15 contradict themselves and 15 leave out something important. An author from another family of models wrote them without seeing the reader's instructions. The files were [sealed](../ai-exam-SEAL.txt) before the reader was adjusted. The reader was then frozen, and the exam ran once. Both rows use the same open model, Qwen4 35B.
 
 | | Right | Wrong | Present, but not said by the owner | Contradictions noticed |
 |---|---|---|---|---|
 | **The reader** (the model marks, code checks every quote and number) | 596 of 644 = 92.5% | 8 of 629 = 1.3% | 25 of 629 = 4.0% | 15 of 15 |
 | The same model, asked directly for the same form | 519 of 644 = 80.6% | 81 of 705 = 11.5% | 105 of 705 = 14.9% | 8 of 15 |
 
-By language:
-
-| Facts right | English | Spanish | German | Hindi | French | Portuguese |
+| Facts right, by language | English | Spanish | German | Hindi | French | Portuguese |
 |---|---|---|---|---|---|---|
 | The reader | 96.8% | 95.9% | 88.2% | 87.5% | 87.3% | 85.1% |
 | The same model alone | 81.3% | 80.3% | 81.6% | 76.4% | 72.7% | 88.1% |
 
-**The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses, so those columns are rough. The exam covers one model and one of the four jobs. The adversary, the adviser and the interviewer have tests on what they may not do, and no exam on how well they do it.
+**The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses. The exam covers one model and one of the four jobs. The other three have tests on what they may not do, and no exam on how well they do it.
 
 **Repeat it.** The first command checks the seal. The other two grade the saved answers.
 
@@ -113,15 +110,31 @@ python -X utf8 exam/grade.py --out answers/ours
 python -X utf8 exam/grade.py --out answers/direct
 ```
 
-## The simulated sales
+## 4. The reviews
 
-How often does a business lose more than 30% of its sales in a year? This was checked on 3,390 bars and restaurants of Texas that the library had never seen, in years it had never seen either. Their figure counts drinks and cover charge, not food.
+All of them were made by AI. No person has read the project in these roles yet.
+
+**Three readers with no context** got version 1 and a role each. The stranger left 64 findings, the finance director 39 and the auditor 31. Three examples of what they changed:
+
+- The auditor saw that the bankruptcy test belonged to another program. It was run again with the real one.
+- The finance director worked out an importer by hand and found it €52,000 short in September, where the page saw €700,000 to spare. The program did not know stock that is paid months before it is sold. Now it does, and with the same assumptions it gives the same figure.
+- The stranger would not borrow €360,000 «to keep it in a drawer». No plan does that now.
+
+**A blind review of the code**, by an AI of another family, left 55 findings, 32 of them serious. Each one was checked before changing anything and has its line in [core/REVIEW.md](../core/REVIEW.md), [ai/REVIEW.md](../ai/REVIEW.md) or [web/REVIEW.md](../web/REVIEW.md), with the test that covers it when there is one. The last one, about the ends of the lines of the sealed exam, is closed in [.gitattributes](../.gitattributes).
+
+What was not done, and why, is in [web/DECISIONS.md](../web/DECISIONS.md).
+
+## 5. The simulated sales
+
+How often does a business lose more than 30% of its sales in a year? This was checked on 3,390 bars and restaurants of Texas that the library had never seen, in years it had never seen either.
 
 | | Years down more than 30% |
 |---|---|
 | Real businesses | 6.2% |
-| Simulated years | 5.1% |
 | A formula with 12 numbers | 5.8% |
+| Simulated years | 5.1% |
 | Assuming that next year repeats this one | 0% |
 
-The simulated years are a little kinder than reality, and the formula comes nearer on this measure. Real stretches were kept because over all the months they missed by less. This is not a forecast. The library that the page uses adds listed companies of Taiwan, car services of New York and liquor stores of Oregon, and takes the 400 nearest stretches where this check took 200 ([data/README.md](../data/README.md)). The study is in [evidence/sales](../evidence/sales/resultados.md). Its source files are not, because they hold addresses and names of businesses.
+The simulated years are a little kinder than reality, and the formula comes nearer on this measure. Real stretches were kept because over all the months they missed by less.
+
+Seven in ten of the 35,914 stretches come from bars and restaurants of Texas, and count their drinks, not their food. The rest come from listed companies of Taiwan, car services of New York and liquor stores of Oregon. The study is in [evidence/sales](../evidence/sales/resultados.md), without names or addresses.

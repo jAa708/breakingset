@@ -4,19 +4,19 @@ Written by `docs/build_sources.py` from the files in `data/`. Do not edit it by 
 
 ## The 15 blows
 
-How often each one happens is measured in official series for 6, comes from surveys for 6 and is an assumption for 3. Low, typical and high are kinds of company or places. They are not a margin of error. The page lets the person change each one.
+How often each one happens is measured in official series for 7, comes from surveys for 5 and is an assumption for 3. Low, typical and high are kinds of company or places. They are not a margin of error. The page lets the person change each one.
 
 | Blow | Typical chance in a year | For | How often | How hard | How long |
 |---|---|---|---|---|---|
 | A large customer leaves | 9.9 of 100 years | each customer | from surveys | from surveys | **assumption** |
 | A large customer goes bust | 0.49 of 100 years | each customer | measured | **assumption** | measured |
-| A large customer pays late | 28 of 100 years | the company, split between its customers on credit | from surveys | from surveys | **assumption** |
+| A large customer pays late | 4.2 of 100 years | each customer | measured | measured | measured |
 | Sales fall | 24 of 100 years | the company | measured | measured | measured |
 | A key supplier fails | 10 of 100 years | the company, split between its key suppliers | **assumption** | **assumption** | **assumption** |
 | A main input gets dearer | 20 of 100 years | each supplier | measured | **assumption** | measured |
 | A cyberattack stops the operation | 2.3 of 100 years | the company | from surveys | **assumption** | from surveys |
 | A key person leaves or falls ill | 8 of 100 years | the company | **assumption** | from surveys | **assumption** |
-| The bank cuts or does not renew the credit line | 2.7 of 100 years | the company | from surveys | **assumption** | **assumption** |
+| The bank cuts or does not renew the credit line | 7 of 100 years | the company | from surveys | **assumption** | **assumption** |
 | Interest rates rise | 19 of 100 years | the company | measured | measured | measured |
 | The premises or equipment stop | 4.4 of 100 years | the company | from surveys | **assumption** | from surveys |
 | A lawsuit or a fine | 11 of 100 years | the company | from surveys | from surveys | from surveys |
@@ -30,7 +30,7 @@ Low 5.4 of 100 years, typical 9.9 of 100 years, high 34 of 100 years. Turned rou
 
 Assumptions of ours:
 - The chance of ending is the same every year of the relationship.
-- The lost sales are not replaced within the year.
+- The lost sales are not replaced in twelve months.
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
@@ -55,20 +55,16 @@ Assumptions of ours:
 
 ### A large customer pays late
 
-Low 12 of 100 years, typical 28 of 100 years, high 39 of 100 years. Low: 12% of large UK companies pay at least half of their invoices after the agreed date. Typical: 28% of all UK SME employers call late payment a problem. High: 39% of Scottish SMEs had bad debt in the past 12 months.
+Low 3.2 of 100 years, typical 4.2 of 100 years, high 6.3 of 100 years. Share of large UK payers that in a year became 15 days or more slower: all years (typical), the best one since 2019 (2024, low) and the worst (2020, high).
 
 Assumptions of ours:
-- The customer stays slow for half a year in the middle case and a year in the bad one.
-- Any of your large customers is as likely as the others.
+- Your customers behave like large UK companies, which have to publish how they pay. Small and foreign ones may be worse.
+- The records are averages over all the suppliers of each payer: for one of them the delay can be longer.
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
 | [UK Department for Business and Trade, Longitudinal Small Business Survey](https://www.gov.uk/government/statistics/small-business-survey-2025-businesses-with-employees/longitudinal-small-business-survey-2025-sme-employers-businesses-with-1-to-249-employees) | 2025 | United Kingdom | share of all SME employers that call late payment a problem: This equates to 28% of all SME employers |
-| [UK government, Payment practices reporting](https://check-payment-practices.service.gov.uk/export) | 2026 | United Kingdom | share of large companies that pay half or more of their invoices late: 0.1237 |
-| [UK government, Payment practices reporting](https://check-payment-practices.service.gov.uk/export) | 2026 | United Kingdom | extra days of large payers that slowed by 15 days or more within a year: 22.0 |
-| [Atradius Payment Practices Barometer](https://atradius.de/dam/jcr:7b8691f4-8139-448c-94e4-c8657bcedf27/payment-practices-barometer-western-europe-2026-united-kingdom-en.pdf) | 2026 | United Kingdom | share of firms with bad debts above 5% of their credit sales (67% are below 1%): > 5% bad debts |
-| [Bibby Financial Services](https://www.bibbyfinancialservices.com/news/two-fifths-of-scottish-smes-hit-by-bad-debt-in-the-past-12-months) | 2026 | Scotland | share of SMEs with bad debt in the past 12 months; average written off 27,500 pounds: 39 percent |
-| [UK government, Payment practices reporting (own calculation)](https://check-payment-practices.service.gov.uk/export) | 2017-2026 | United Kingdom | 4.25% of large payers took 15 days or more longer than a year before, 84,714 comparisons |
+| [UK government, Payment practices reporting (own calculation)](https://check-payment-practices.service.gov.uk/export) | 2017-2026 | United Kingdom | 4.25% of large payers took 15 days or more longer than a year before, 84,714 comparisons; between 3.23% (2024) and 6.34% (2020). Those took 22 days more in the middle case, 47 in one of ten, 133 in one of a hundred. Half were still that slow half a year later, 42% a year later |
 
 ### Sales fall
 
@@ -149,10 +145,12 @@ Assumptions of ours:
 
 ### The bank cuts or does not renew the credit line
 
-Low 2.7 of 100 years, typical 2.7 of 100 years, high 13 of 100 years. Low: 7% of euro area firms met obstacles, and 38% of those who did not get all they asked for got nothing. Typical: UK banks closed 2.7% of small business accounts in a year. High: 60% of US small employers asked for finance and 22% of them got nothing.
+Low 2.7 of 100 years, typical 7 of 100 years, high 13 of 100 years. Low: UK banks closed 2.7% of small business accounts in a year. Typical: 7% of euro area firms for which loans matter met obstacles. High: 60% of US small employers asked for finance and 22% of them got nothing. No source counts cut lines directly.
 
 Assumptions of ours:
-- What is owed is claimed after 60 days.
+- Half of the line in the middle case is ours.
+- What is owed above the new limit is claimed after 60 days. Banks often turn it into a loan instead; that is not simulated.
+- Conditions on the accounts (covenants) are not simulated.
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
@@ -195,11 +193,11 @@ Assumptions of ours:
 
 ### A lawsuit or a fine
 
-Low 2.5 of 100 years, typical 11 of 100 years, high 38 of 100 years. Low: 10.5% chance of an employment charge times the 24% that end in a cost (US). Typical: that 10.5%. High: 38% of UK small firms had at least one legal problem in 12 months, most of them small.
+Low 5.9 of 100 years, typical 11 of 100 years, high 15 of 100 years. Typical: 10.5% of US companies get a claim from their staff in a year. Low and high, from the UK survey that gives the sizes: 13% to 33% of small firms had a problem about staff, tax, premises or rules (the four kinds overlap), and 45% of the problems had a cost.
 
 Assumptions of ours:
 - A claim costs the same to a larger company, and the same at the exchange rate in countries with lower prices.
-- It is paid the day it arrives; the US claims took 318 days on average.
+- Lawyers are paid with the claim, not along the way.
 - When the currency is not known: 0.25% and 4.1% of yearly sales, the same amounts for sales of half a million pounds.
 
 | Source | Year | Place | What it says |
@@ -285,19 +283,19 @@ Assumptions of ours:
 | The currency moves against it | Sales fall | 0.144 | measured |
 | The currency moves against it | A main input gets dearer | 0.5 | **assumption** |
 
-A common crisis like the one of 2020 is an option of the code, off by default, and the page does not offer it. Its pace, 5.3 of 100 years, is an assumption: one year like 2020 in the 19 years of the sales data (2007 to 2026). One case says little: switch, off unless asked.
+A common crisis like the one of 2020 is a switch of the page, off unless you ask for it. Its pace, 5.3 of 100 years, is an assumption: one year like 2020 in the 19 years of the sales data (2007 to 2026). One case says little: switch, off unless asked.
 
 ## The 15 protections
 
 How each one works in the calculation, what its price rests on and what we assume. Confidence is ours: high means several sources that agree, low means that the price was measured on something else.
 
-### Cash reserve
+### Cash reserve, from your own savings
 
-Money kept in a separate account that covers a set number of days of bills if nothing comes in. Levels: 10 days; 20 days; 35 days; 60 days. Confidence: high.
+Part of what the owners take stays in the company every week, in a separate account, until it covers a number of days of bills. Levels: 10 days of bills; 20 days of bills; 30 days of bills. Confidence: high.
 
 Assumptions of ours:
-- The money is borrowed over three years. If it is yours, it costs less and nothing has to be paid back.
-- 36 months, and the 1.25 times that lenders usually ask for: ours, no source opened.
+- The owners can live with less for that time.
+- If you already have the money outside the company, putting it in is quicker: change the cash of today.
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
@@ -306,15 +304,14 @@ Assumptions of ours:
 | [Federal Reserve Bank of Kansas City](https://www.kansascityfed.org/surveys/small-business-lending-survey/small-business-lending-q3-2026/) | 2026 | United States | median variable rate on new small-business term loans at urban banks 7.2% |
 | [Wells Fargo](https://wellsfargo.com/biz/business-credit/lines-of-credit/unsecured-business-line) | 2026 | United States | unsecured line as low as prime + 1.75%; prime 7.25% on 10 December 2026 |
 
-### Committed credit line
+### Credit line agreed in advance
 
-A bank agrees in writing to lend up to a limit whenever you ask, before you need it. Levels: 3% of yearly sales; 6% of yearly sales; 10% of yearly sales. Confidence: high.
+A bank agrees to lend up to a limit when you ask, before you need it. Levels: A third of what a bank may give; Two thirds of what a bank may give; All that a bank may give. Confidence: high.
 
 Assumptions of ours:
-- The bank says yes, if the company does not lose money in a normal year.
-- A tenth of yearly sales is the most we assume a bank gives: no source found.
-- Price shown: the yearly fee. Interest is paid only on what is used, and the simulation does charge it.
-- The plan marked «no two blows» does not count on this line: three in four credit lines of small US firms last a year or less, and the bank keeps the last word (New York Fed, Staff Report 942).
+- The bank says yes. Many will offer less, will look at two or three years of accounts, and will review it every year.
+- 80% of what customers owe is what lenders advance on invoices (British Business Bank: 80% to 90%); 10% of sales as a ceiling is ours.
+- The marks «no blow» and «no two blows» do not count on it: three in four credit lines of small US firms last a year or less, and the bank keeps the last word (New York Fed, Staff Report 942).
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
@@ -364,7 +361,7 @@ Suppliers agree in writing that you pay them some days later than today. Levels:
 Measured on something else: The typical cost is the early-payment discount given up; it is zero for a company that never took one.
 
 Assumptions of ours:
-- Every supplier says yes, and keeps it when things go badly. They often go back to payment in advance when they hear bad news.
+- The large suppliers say yes. Ask while you pay on time.
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
@@ -389,10 +386,11 @@ Assumptions of ours:
 
 ### Trade credit insurance
 
-An insurer pays you most of an invoice when an approved customer goes bust or does not pay. Levels: Largest customer, 80%; Large customers, 90%; Large customers, 95%. Confidence: high.
+An insurer pays you most of an invoice when an approved customer goes bust or does not pay. Levels: 80% of each invoice; 90% of each invoice; 95% of each invoice. Confidence: high.
 
 Assumptions of ours:
 - The wait is that of the US export agency; private insurers may differ.
+- 0.35% is the usual price when all customers are insured. For one, ask: it usually costs more, or they say no.
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
@@ -546,6 +544,10 @@ Sectors with at least one figure that has no source and is marked as an assumpti
 | [JPMorgan Chase Institute: Cash is King: Flows, Balances, and Buffer Days](https://www.jpmorganchase.com/institute/all-topics/business-growth-and-entrepreneurship/report-cash-flows-balances-and-buffer-days) | 2015 | United States | 597,000 small businesses, February to October 2015 |
 | [Eurostat: Short-term business statistics: monthly turnover in services, trade and industry, and production in construction (sts_setu_m, sts_trtu_m, sts_intv_m, sts_copr_m)](https://ec.europa.eu/eurostat/databrowser/view/sts_setu_m/default/table) | 2025 | European Union (27) | 2023 to 2025, calendar adjusted, 2021 = 100 |
 | [Eurostat: Structural business statistics: enterprises by detailed NACE activity (sbs_ovw_act)](https://ec.europa.eu/eurostat/databrowser/view/sbs_ovw_act/default/table) | 2024 | European Union (27) | all enterprises; shown next to the payroll share as a second look |
+| [Tax Foundation, from the OECD corporate income tax statutory rates, PwC and Bloomberg Tax: Corporate Tax Rates around the World, 2025, table of statutory rates](https://taxfoundation.org/data/all/global/corporate-tax-rates-by-country-2025/) | 2025 | world | top statutory rates, national and local together |
+| [Eurostat: EU hourly labour costs ranged from €12 to €57 in 2025](https://ec.europa.eu/eurostat/product?code=ddn-20260331-2) | 2025 | European Union | share of non-wage costs in labour costs |
+| [US Bureau of Labor Statistics: Employer Costs for Employee Compensation, September 2026](https://www.bls.gov/news.release/ecec.nr0.htm) | 2026 | United States | private industry |
+| [European Union (legislation.gov.uk copy): Directive 2011/7/EU on combating late payment, article 3](https://www.legislation.gov.uk/eudr/2011/7/article/3) | 2011 | European Union | 30 days when the contract sets no date; 60 at most unless agreed |
 
 How much the sales of one company move from one year to the next, by sector:
 

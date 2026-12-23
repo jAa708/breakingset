@@ -63,7 +63,7 @@ def blows(data):
             '| When this happens | this becomes likelier | Strength | Kind |', '|---|---|---|---|']
     out += [f'| {cell(names[b["id"]])} | {cell(names[l["id"]])} | {l["s"]} | {KIND[l["kind"]]} |' for b, l in links]
     crisis = data['crisis']
-    out += ['', f'A common crisis like the one of 2020 is an option of the code, off by default, and the page does not offer it. Its pace, {years(crisis["per_year"])}, is an {crisis["kind"]}: {cell(crisis["how"])}.', '']
+    out += ['', f'A common crisis like the one of 2020 is a switch of the page, off unless you ask for it. Its pace, {years(crisis["per_year"])}, is an {crisis["kind"]}: {cell(crisis["how"])}.', '']
     return out
 
 

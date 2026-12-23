@@ -1,5 +1,5 @@
 """Reads the README, docs/ and any other folder of texts and checks three things: no word that CLAIMS.md forbids, no figure without a proof, no broken
-relative link. The proof of a figure is a piece of another file, or of the first example run again now; the script opens it and looks.
+relative link. The proof of a figure is a piece of another file, or of the first two examples run again now; the script opens it and looks.
 
     python -X utf8 docs/check_claims.py [folder ...]          exit 1 if anything is missing
     python -X utf8 docs/check_claims.py --all [folder ...]    also prints every figure with its proof
@@ -22,20 +22,23 @@ FILES = {
     'EXAM': 'evidence/reader-exam/RESULTS.md', 'OURS': 'evidence/reader-exam/grade_ours.txt', 'DIRECT': 'evidence/reader-exam/grade_direct.txt', 'SEAL': 'evidence/reader-exam/exam/check.py',
     'CLAIMS': 'CLAIMS.md', 'SPEC': 'ENGINE_SPEC.md', 'ENGINE': 'engine/tests/results.md', 'DATA': 'data/README.md', 'SOURCES': 'docs/SOURCES.md', 'SANITY': 'core/SANITY.md',
     'SETS': 'core/src/sets.ts', 'PLANS': 'core/src/plans.ts', 'SALES': 'core/src/sales.ts', 'EXAMPLE': 'data/examples/transport.json', 'TESTS': 'docs/tests.txt', 'INTERVIEW': 'AI_SPEC.md', 'AI': 'ai/README.md',
-    'PAGE': 'web/tests/test_page.py', 'WEB': 'web/index.html', 'SALESTEST': 'evidence/sales/resultados.md',
+    'WEB': 'web/index.html', 'SALESTEST': 'evidence/sales/resultados.md', 'REAL': 'evidence/real-engine/RESULTS.md',
+    'CHECK': 'engine-check/README.md', 'CORE_REVIEW': 'core/REVIEW.md', 'CLEANER': 'data/examples/cleaning.json',
 }
 EXAMPLE = '''
 import { readFileSync } from 'node:fs'
 import { loadSales, runNow } from './core/src/index.ts'
-const j = JSON.parse(readFileSync('data/examples/transport.json', 'utf8'))
-const r = runNow(j.company, j.context, { sales: loadSales(readFileSync('data/sales/library.json', 'utf8')), focus: j.about.focus })
-const b = r.blows, p = r.plans, m = b.sets[b.main], first = p.plans[p.first_step.plan], safe = p.plans[p.no_pair], n = b.alone.length
-const need = r.why.need.map(x => Math.round(x * 100)).join(' ')
-console.log([`through ${r.years.got_through} of ${r.years.n}, ${r.years.of_100} of 100`, `needed ${b.needed}`, `alone ${n}`, `breaks alone ${b.alone.filter(a => a.breaks).length}`, `pairs ${n * (n - 1) / 2}`, `sets ${b.sets.length}`,
-  `tested ${b.tested.single} ${b.tested.pairs}, ${b.tested.pairs / (n * (n - 1) / 2)} each`, `main ${m.text} ${m.once_in}`, ...m.story.map(s => `story ${s.date} ${s.text}`),
-  `first ${first.price} through ${first.got_through}, ${first.of_100} of 100, pairs ${first.pairs_left.length}, needs ${first.needed}: ${first.items.map(i => i.what).join('; ')}`,
-  `safe ${safe.price} through ${safe.got_through}, ${safe.of_100} of 100, pairs ${safe.pairs_left.length}, needs ${safe.needed}: ${safe.items.map(i => i.what).join('; ')}`, `why ${need}`,
-  `owes ${Math.round(first.owes_after)}`, `only ${m.only.map(o => Math.round(o.lowest)).join(' ')}`].join('\\n'))
+const sales = loadSales(readFileSync('data/sales/library.json', 'utf8'))
+for (const name of ['transport', 'cleaning']) {
+  const j = JSON.parse(readFileSync(`data/examples/${name}.json`, 'utf8')), r = runNow(j.company, j.context, { sales, history: j.history, focus: j.about.focus ?? undefined })
+  const b = r.blows, p = r.plans, m = b.sets[b.main], say = (...x) => console.log(x.join(' '))
+  say(name, `through ${r.years.got_through} of ${r.years.n}, ${r.years.of_100} of 100, ${r.range.text}`)
+  say('alone', b.alone.length); say('pairs out', b.pairs_out.length); say('tested', b.tested.single, b.tested.pairs); say('needed', b.needed); say('main', m.text)
+  for (const s of m.story) say('story', s.date, s.text)
+  if (m.bridge) say('bridge', m.bridge.amount, m.bridge.from_date, m.bridge.to_date)
+  for (const i of p.slider) { const q = p.plans[i]; say(`step ${q.money} through ${q.got_through}, ${q.of_100} of 100, pairs ${q.pairs_left.length}, back ${q.back} debt ${q.back_with_debt} ${Math.round(q.owes_after / 1000) * 1000}: ${q.items.map(x => x.what).join('; ')}`) }
+  say('why', ...r.why.need.map(x => Math.round(x * 100)))
+}
 '''
 
 
@@ -60,19 +63,19 @@ FIGURE = re.compile(r'[€$£]?\d+(?:,\d{3})*(?:\.\d+)?(?:e-?\d+)?%?|' + NUMBER_
 # ---------------------------------------------------------------- words that CLAIMS.md forbids
 FORBIDDEN = [
     r'first (?:ever|stress test|tool|one) (?:for|to|that)', r'the only (?:tool|one|product|stress)', r'only banks', r'\binvented (?:the )?(?:reverse|stress)', r'what breaks first',
-    r'predicts? (?:bankruptc|failure|which)', r'(?:chance|risk|probability|likelihood|odds) (?:of|that) (?:failing|failure|going bankrupt|bankruptcy|it fails|you fail|the company)', r'\bguarante\w*', r'\bapproved by\b', r'\bendorsed\b',
+    r'predicts? (?:bankruptc|failure|which)', r'(?:chance|risk|probability|likelihood|odds) (?:of|that) (?:failing|failure|going bankrupt|bankruptcy|it fails|you fail|the company)', r'\bguarante\w*', r'\bapproved by\b', r'\bendorsed\b', r'\bsafe\b', r'brings? it down', r'bring your company down',
     r'125 of 125', r'100 ?% (?:right|accurate)', r'\bvalidated\b', r'\baccurate\b',
     r'(?:year|years|company|companies) (?:that )?(?:dies?|died)\b', r'simulated years? (?:that )?(?:fails?|failed|goes? bankrupt)',
     r'\bseamless\w*', r'\bleverag\w*', r'\bempower\w*', r'\bcutting[- ]edge\b', r'\brevolution\w*', r'\bunlock\w*', r'\brobust\b', r'\bgame[- ]chang\w*', r'\bstate[- ]of[- ]the[- ]art\b', r'\bdelve\b', r'\bpowerful\b', '—',
 ]
 # Said to deny it: these sentences are the ones that CLAIMS.md asks for.
-DENIED = [r'does not predict bankruptcy', r'nobody goes bankrupt in it', r'Turn simulated years into the chance of going bankrupt', r'never gives a percentage of failing', r'not a forecast of bankruptcy']
+DENIED = [r'does not predict bankruptcy', r'nobody goes bankrupt in it', r'Turn simulated years into the chance of going bankrupt', r'never gives a percentage of failing', r'does not predict bankruptcy', r'is not a chance of bankruptcy']
 
 
 def clean(text):
     """The words that a reader reads: without code, addresses, pictures' paths, comments and the numbers of lists and headings. Same length, so that places stay."""
     blank = lambda m: re.sub(r'[^\n]', ' ', m.group(0))
-    for pattern in (r'```.*?```', r'`: «[^»\n]*»', r'`[^`\n]*`', r'<!--.*?-->', r'\]\([^)\s]*\)', r'https?://\S+', r'\{\{\w+\}\}'): text = re.sub(pattern, blank, text, flags=re.S)
+    for pattern in (r'```.*?```', r'(?<=`): «[^»\n]*»', r'`[^`\n]*`', r'<!--.*?-->', r'\]\([^)\s]*\)', r'https?://\S+', r'\{\{\w+\}\}'): text = re.sub(pattern, blank, text, flags=re.S)
     return re.sub(r'(?m)^(#+ +|\s*)\d+\.(?= )', blank, text)
 
 
@@ -82,12 +85,15 @@ def main():
     compiled = []
     for piece, proof in CLAIMS:
         ok, where = True, proof
-        if not proof.startswith('PART'):
+        if proof.startswith('SEED '):                                            # a row of the two engines: the figures of docs/tests.txt
+            m = re.search(rf'two engines, seed {proof[5:]}: 500 cases, (\d+) ran out, largest difference (\S+), (\d+) over', proofs['TESTS'])
+            row = m and f'| {proof[5:]} | {m[1]} | {float(m[2]):.0e} | {m[3]} |'.replace('e-0', 'e-'); ok = bool(row) and row in (ROOT / 'docs' / 'EVIDENCE.md').read_text(encoding='utf8'); where = f'docs/tests.txt: {row}'
+        elif not proof.startswith('PART'):
             key, pattern = proof.split(': ', 1)
-            if key == 'MORE THAN':                                                # so many tests in docs/tests.txt
-                count = sum(int(n) for n in re.findall(r'(?m)^ok .*?: (\d+) tests', proofs['TESTS'])); ok = count > int(pattern); where = f'docs/tests.txt: {count} tests in all'
+            if key == 'CALC':
+                left, right = pattern.split(' = '); ok = abs(eval(left, {'__builtins__': {}}) - float(right)) < 1e-9; where = 'worked out: ' + pattern
             else:
-                ok = re.search(pattern, proofs[key], re.S) is not None; where = (FILES.get(key) or 'the example, run now') + ': ' + pattern
+                ok = re.search(pattern, proofs[key], re.S) is not None; where = (FILES.get(key) or 'the examples, run now') + ': ' + pattern
         if not ok: dead.append((piece, where))
         compiled.append((re.compile(piece, re.S), where, ok, [0]))
     for path in TEXTS:
@@ -114,10 +120,7 @@ def main():
             elif mark:
                 heads = {re.sub(r'[^\w\- ]', '', h.lower()).strip().replace(' ', '-') for h in re.findall(r'(?m)^#+ +(.*)$', target.read_text(encoding='utf8'))}
                 if mark not in heads: bad.append(f'{name}: no heading for {link}')
-    readme = (ROOT / 'README.md').read_text(encoding='utf8')                       # the number of tests beside each command
-    for command, name in (('engine/tests/', 'engine'), ('core/tests/', 'core'), ('ai/tests/', 'ai'), ('api/tests/', 'api'), ('unittest', 'engine-check')):
-        beside, ran = re.search(rf'(?m)^.*{command}.*# (\d+)', readme), re.search(rf'(?m)^ok +{name}: (\d+) tests', proofs['TESTS'])
-        if not beside or not ran or beside[1] != ran[1]: bad.append(f'README.md: tests of {name}: it says {beside and beside[1]}, docs/tests.txt says {ran and ran[1]}')
+    if 'FAIL' in proofs['TESTS'] or not proofs['TESTS']: bad.append('docs/tests.txt is missing or has a test that failed: run docs/run_tests.py --page')
     responsible = (ROOT / 'docs' / 'RESPONSIBLE_USE.md').read_text(encoding='utf8')
     quoted = re.findall(r'`([\w/.]+\.(?:ts|py))`: «([^»]+)»', responsible)
     for file, test in quoted:
