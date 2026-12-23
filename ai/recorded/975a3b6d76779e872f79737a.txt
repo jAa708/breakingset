@@ -1,0 +1,1 @@
+{"payroll":{"v":null,"quote":"achtzehn Angestellte inklusive mir","note":"Owner states 18 employees including himself but gives no wage or salary figure, so payroll amount cannot be filled."}}

@@ -7,11 +7,11 @@ export type Unit = Period | 'percent' | 'days' | 'months' | 'times' | 'money';
 
 export interface Num { v: number; unit: Unit; quote: string }
 
-export interface DraftCustomer { name: string; amount?: Num; pays_in?: Num }
+export interface DraftCustomer { name: string; amount: Num; pays_in?: Num }
 export interface DraftSupplier {
-  name: string; what?: string; amount?: Num; paid_in?: Num; only_source?: boolean; replace_in?: Num;
+  name: string; what?: string; amount: Num; paid_in?: Num; only_source?: boolean; replace_in?: Num;
 }
-export interface DraftLoan { name?: string; payment?: Num; months_left?: Num; balance?: Num }
+export interface DraftLoan { name?: string; payment: Num; months_left?: Num; balance?: Num }
 
 export interface Draft {
   sector?: string;
@@ -29,10 +29,10 @@ export interface Draft {
   loans: DraftLoan[];
   line?: { limit?: Num; drawn?: Num; rate?: Num };
   cash?: Num;
-  key_person?: { role?: string; share?: Num; replace_in?: Num };
+  key_person?: { role: string; share?: Num; replace_in?: Num };
   systems_share?: Num;
   premises_share?: Num;
-  channels: { name: string; share?: Num }[];
+  channels: { name: string; share: Num }[];
   existing_protections: { id: string; quote: string }[];
 }
 
@@ -68,13 +68,18 @@ export type RefusalReason =
 
 export interface Refusal { path: string; reason: RefusalReason; quote?: string; said?: unknown }
 
-export interface Conflict { field: string; quotes: string[]; values: number[] }
+/** Two figures for the same thing. `settled` = the one the owner said is right; without it the person has to choose. */
+export interface Conflict { field: string; quotes: string[]; values: number[]; settled?: number }
+
+/** Somebody or something the owner names without the figure that would let us use it: worth a question. */
+export interface Mention { kind: 'customer' | 'supplier' | 'loan' | 'channel'; name: string; lacks: string }
 
 export interface ReadResult {
   draft: Draft;
   evidence: Record<string, Evidence>;     // by path, e.g. 'customers.0.amount'
   refused: Refusal[];
   conflicts: Conflict[];                  // two figures for the same thing: the person decides
+  mentioned: Mention[];
   orders: string[];                       // pieces of the input that try to give orders to the program
   unused: UnusedNumber[];
   calls: number;                          // requests made to the model

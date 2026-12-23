@@ -1,0 +1,1 @@
+{"conflicts":[{"field":"rent","quotes":["Anoté el alquiler en 78.000 por mes en el resumen que te pasé esta mañana","Son 87.000 por mes de alquiler, incluido el galpón que tenemos atrás"]}]}

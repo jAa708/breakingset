@@ -1,0 +1,16 @@
+```json
+{
+  "sector": "retail",
+  "currency": "UYU",
+  "sales": { "v": 9000000, "unit": "money", "quote": "nueve millones al año" },
+  "customers": [
+    {
+      "name": "Taller Peine Aguacero",
+      "amount": { "v": 20, "unit": "percent", "quote": "veinte por ciento de las ventas" },
+      "pays_in": { "v": 30, "unit": "days", "quote": "pago a los treinta días" }
+    }
+  ],
+  "rent": { "v": 87000, "unit": "money", "quote": "87.000 por mes de alquiler" },
+  "payroll": { "v": 13, "unit": "times", "quote": "trece personas" }
+}
+```

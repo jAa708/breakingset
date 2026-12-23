@@ -1,0 +1,25 @@
+```json
+{
+  "sector": "farming",
+  "currency": "EUR",
+  "sales": { "v": 14000, "unit": "money", "quote": "Ventes de miel,14000" },
+  "best_months": [6],
+  "worst_months": [2],
+  "customers": [
+    {
+      "name": "Cantine des Vaux-Peines",
+      "amount": { "v": 2800, "unit": "money", "quote": "Cantine des Vaux-Peines,2800" },
+      "pays_in": { "v": 15, "unit": "days", "quote": "Ils paient à quinze jours" }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "Verrerie Loufred",
+      "what": "pots",
+      "amount": { "v": 800, "unit": "money", "quote": "huit cents par mois" },
+      "paid_in": { "v": 20, "unit": "days", "quote": "que je paie à vingt jours" }
+    }
+  ],
+  "payroll": { "v": 5100, "unit": "money", "quote": "Salaires,5100" }
+}
+```

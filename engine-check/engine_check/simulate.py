@@ -1,7 +1,8 @@
-"""Sections 1 to 3: one company, one future.
+"""Sections 1 to 3 of ENGINE_SPEC.md v1.1: one company, one future.
 
 Reference path: plain Python, in the order of the text, no tricks. The numbers in the comments
-(1. to 10.) are the steps of section 3. Codes such as S4 point to QUESTIONS.md.
+(1. to 10.) are the steps of section 3. Codes such as S4 are the decisions of section 8.
+fast.py gives the same numbers sooner; this file is the one to read next to the text.
 """
 import math
 
@@ -22,7 +23,7 @@ class InputError(ValueError):
 
 
 def round_half_up(x):
-    """Math.round of JavaScript. Python's round() sends 2.5 to 2 (S6)."""
+    """S6: half up. Python's round() sends 2.5 to 2."""
     return math.floor(x + 0.5)
 
 
@@ -119,7 +120,7 @@ def sum_of(values):
 
 
 def month(company, t):
-    # Python's % is already the mathematical one: day -1 is day 364 (S1).
+    # S1: day -1 is day 364. Python's % already wraps that way.
     return min(11, math.floor(((company["start_day"] + t) % 365) / DAYS_PER_MONTH))
 
 
@@ -166,16 +167,35 @@ def check_events(raw_events, company, H):
     return events
 
 
+def check_options(opts):
+    """grace_days (default 10) and one_off_day_0 (P1: what protections cost once). An unknown one is an error."""
+    opts = opts or {}
+    unknown = set(opts) - {"grace_days", "H", "one_off_day_0"}
+    if unknown:
+        raise InputError(f"unknown options {sorted(unknown)}")
+    grace_days = 10 if opts.get("grace_days") is None else _days(opts["grace_days"], "grace_days")
+    if grace_days < 1:
+        raise InputError("grace_days: at least 1")
+    return grace_days, _number(opts.get("one_off_day_0") or 0.0, "one_off_day_0")
+
+
 def not_under_zero(factor):
     return factor if factor > 0.0 else 0.0
 
 
 # ---------------------------------------------------------------- section 3: the simulation
 
+def lowest(values):
+    """The smallest value and its day, the first one if several tie."""
+    best, best_day = NAN, None
+    for day, value in enumerate(values):
+        if best_day is None or value < best:
+            best, best_day = value, day
+    return best, best_day
+
+
 def simulate(company, events, sales_path, H=365, opts=None):
-    grace_days = int((opts or {}).get("grace_days", 10))
-    if grace_days < 1:
-        raise InputError("grace_days: at least 1")
+    grace_days, one_off_day_0 = check_options(opts)
     co = check_company(company)
     events = check_events(events, co, H)
     sales_path = [_number(m, "sales_path") for m in sales_path]
@@ -187,7 +207,7 @@ def simulate(company, events, sales_path, H=365, opts=None):
     insurance = co["insurance"]
     base_cost_rates = sum_of([s["cost_rate"] for s in co["suppliers"]])
 
-    # Books by due day. Days after H - 1 are kept: they never reach the cash (S5).
+    # Books by due day. S5: days after H - 1 are kept, they never reach the cash but they are owed.
     receivables = {c["id"]: {} for c in co["customers"]}
     outflow = {}
     one_off = {}
@@ -208,9 +228,13 @@ def simulate(company, events, sales_path, H=365, opts=None):
             add(outflow, k, revenue * s["cost_rate"] * season(co, k - n))
     opening_receivables = sum_of([v for book in receivables.values() for v in book.values()])
 
+    if one_off_day_0:
+        add(one_off, 0, one_off_day_0)
+
     cash = opening_cash
     limit = co["line"]["limit"]
     drawn = co["line"]["drawn"]
+    opening_room = opening_cash + limit - drawn
     months_left = [loan["months_left"] for loan in co["loans"]]
     lost = set()                    # customers that no longer buy
     reacts_on = None                # day on which management reacts, once decided
@@ -218,6 +242,7 @@ def simulate(company, events, sales_path, H=365, opts=None):
     broke = None
     cash_by_day = [NAN] * H
     drawn_by_day = [NAN] * H
+    room_by_day = [NAN] * H
     sales_total = 0.0
     ledger = {"collected": 0.0, "insurance": 0.0, "suppliers": 0.0, "other_variable": 0.0, "monthly": 0.0,
               "one_off": 0.0, "drawn": 0.0, "repaid": 0.0, "erased": 0.0,
@@ -368,12 +393,14 @@ def simulate(company, events, sales_path, H=365, opts=None):
         # 9. Management reacts once.
         fixed_day = (co["payroll_month"] + co["rent_month"] + co["other_fixed_month"]
                      + co["owner_month"]) / DAYS_PER_MONTH
-        if reacts_on is None and cash + limit - drawn < 30 * fixed_day:
+        react_below = min(30 * fixed_day, 0.5 * opening_room)
+        if reacts_on is None and cash + limit - drawn < react_below:
             reacts_on = t + max(1, co["can_cut"]["lag_days"])
 
         # 10. Trouble.
         cash_by_day[t] = cash
         drawn_by_day[t] = drawn
+        room_by_day[t] = cash + limit - drawn
         if cash < -1e-9:
             short += 1
         else:
@@ -383,20 +410,21 @@ def simulate(company, events, sales_path, H=365, opts=None):
             break
 
     last_day = t if H > 0 else -1
-    min_cash, min_cash_day = NAN, None
-    for day in range(last_day + 1):
-        if min_cash_day is None or cash_by_day[day] < min_cash:      # the first day if several tie
-            min_cash, min_cash_day = cash_by_day[day], day
+    min_cash, min_cash_day = lowest(cash_by_day[:last_day + 1])
+    min_room, min_room_day = lowest(room_by_day[:last_day + 1])
     ledger["owed_at_end"] = sum_of([v for book in receivables.values() for v in book.values()])
     ledger["payable_at_end"] = sum_of(list(outflow.values()))
     return {
         "broke": broke,
         "min_cash": min_cash,
         "min_cash_day": min_cash_day,
+        "min_room": min_room,
+        "min_room_day": min_room_day,
         "cash": cash_by_day,
         "drawn": drawn_by_day,
+        "room": room_by_day,
         "sales_total": sales_total,
-        # A day of reaction that the simulation never reaches is not a reaction (S13).
+        # S13: a day of reaction that the simulation never reaches is not a reaction.
         "reacted": reacts_on if reacts_on is not None and reacts_on <= last_day else None,
         "last_day": last_day,
         "ledger": ledger,

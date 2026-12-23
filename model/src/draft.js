@@ -1,0 +1,117 @@
+// From the lines the model writes to the Draft of AI_SPEC.md. Code does everything that can be checked:
+// each quote must be in the source, the number is read from the quote (the model never writes one), names must be in the source,
+// two different figures for the same field are taken out and asked. Nothing here guesses.
+import { readNumber, readMonths, detectLanguage, PERIODS, LENGTHS } from './numbers.js';
+import { SECTORS, PROTECTIONS } from './prompt.js';
+
+const MONEY = PERIODS, SHARE = [...PERIODS, 'percent'];
+const SCALAR = { sales: MONEY, payroll: MONEY, rent: MONEY, other_fixed: MONEY, owner: MONEY, cash: ['money'], systems_share: ['percent'], premises_share: ['percent'] };
+const GROUP = {
+  customer: { list: 'customers', key: 'name', need: 'amount', f: { amount: SHARE, pays_in: LENGTHS } },
+  small_customers: { one: 'small_customers', f: { amount: SHARE, pays_in: LENGTHS } },
+  supplier: { list: 'suppliers', key: 'name', need: 'amount', f: { amount: SHARE, paid_in: LENGTHS, replace_in: LENGTHS, what: 'text', only_source: 'yesno' } },
+  loan: { list: 'loans', key: 'name', need: 'payment', f: { payment: MONEY, months_left: LENGTHS, balance: ['money'] } },
+  line: { one: 'line', f: { limit: ['money'], drawn: ['money'], rate: ['percent'] } },
+  key_person: { one: 'key_person', key: 'role', f: { share: ['percent'], replace_in: LENGTHS } },
+  channel: { list: 'channels', key: 'name', need: 'share', f: { share: ['percent'] } },
+};
+const squash = s => s.normalize('NFC').replace(/[\s\u00a0\u202f]+/g, ' ').replace(/[’‘`´]/g, "'").replace(/[“”«»]/g, '"').toLowerCase();
+
+export function parseCsv(text) {                       // cells with their place; accepts comma, semicolon, tab or |
+  const rows = []; if (!text || !text.trim()) return rows;
+  const first = text.split('\n').find(l => l.trim()) || '', sep = ['\t', '|', ';', ','].map(c => [first.split(c).length, c]).sort((a, b) => b[0] - a[0])[0][1];
+  let row = [], cell = '', q = false; const push = () => { row.push(cell.trim()); cell = ''; };
+  for (let i = 0; i < text.length; i++) { const c = text[i]; if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; } else if (c === '"' && !cell.trim()) { q = true; cell = ''; } else if (c === sep) push(); else if (c === '\n') { push(); rows.push(row); row = []; } else if (c !== '\r') cell += c; }
+  push(); rows.push(row); return rows.filter(r => r.some(Boolean));
+}
+
+// one text squashed (spaces, quotes, case) with a map back to the original places
+function index(text) {
+  let flat = ''; const at = []; let space = true;
+  for (let i = 0; i < text.length; i++) { const c = text[i], s = squash(c); if (s === ' ') { if (space) continue; space = true; } else space = false; for (const x of s) { flat += x; at.push(i); } }
+  return { flat, at, text };
+}
+const edge = (s, a, b) => !(/[\p{L}\p{M}\d]/u.test(s[a - 1] || ' ') && /[\p{L}\p{M}\d]/u.test(s[a])) && !(/[\p{L}\p{M}\d]/u.test(s[b] || ' ') && /[\p{L}\p{M}\d]/u.test(s[b - 1]));
+function places(ix, quote) {
+  const q = squash(quote).trim().replace(/^["'.,;:]+|["'.,;:]+$/g, ''); if (!q) return []; const r = [];
+  for (let p = ix.flat.indexOf(q); p >= 0; p = ix.flat.indexOf(q, p + 1)) if (edge(ix.flat, p, p + q.length)) r.push([ix.at[p], (ix.at[p + q.length - 1] ?? ix.text.length - 1) + 1]);
+  return r;
+}
+const ABBR = /(?:\b(?:mio|mrd|tsd|approx|aprox|env|ca|nr|no|sr|sra|dr|mr|mrs|ms|st|ste|av|z\.b|bzw|inkl|excl|p\.ej|etc|vs|rs|no)|\b\p{L})\.$/iu;
+export function sentenceAround(text, a, b) {           // the sentence that holds [a, b)
+  let s = a, e = b;
+  while (s > 0) { const p = text[s - 1]; if (p === '\n') break; if (/\s/.test(p) && /[.!?।؟]["»”)]?$/.test(text.slice(Math.max(0, s - 3), s - 1)) && !ABBR.test(text.slice(Math.max(0, s - 8), s - 1)) && !/^\p{Ll}/u.test(text.slice(s, s + 1))) break; s--; }
+  while (e < text.length) { const c = text[e]; if (c === '\n') break; if (/[!?।؟]/.test(c)) { e++; break; } if (c === '.' && /^\.["»”)]?(?:\s+(?!\p{Ll})|$)/u.test(text.slice(e, e + 6)) && !ABBR.test(text.slice(Math.max(0, e - 7), e + 1))) { e++; break; } e++; }
+  while (/\s/.test(text[s])) s++; while (/\s/.test(text[e - 1])) e--; return [s, e];
+}
+
+export function parseLines(output) {
+  const items = []; let group = null;
+  for (const raw of output.replace(/<think>[\s\S]*?<\/think>/g, '').split('\n')) {
+    const l = raw.trim(); if (!l || /^(end|```.*)$/i.test(l)) continue;
+    const p = l.replace(/^[-*•]\s+/, '').split('|').map(x => x.trim()), k = p[0].toLowerCase().replace(/\s+/g, '_').replace(/:$/, '');
+    const sub = /^[-*•]\s/.test(l);
+    if (!sub && k in GROUP) { group = { kind: k, name: p[1] || '', sub: [] }; items.push(group); continue; }
+    if (group && k in GROUP[group.kind].f && (sub || !(k in SCALAR))) { group.sub.push({ field: k, unit: p[1] || '', quote: p.slice(2).join(' | ') }); continue; }
+    if (k in SCALAR || ['sector', 'currency', 'best_months', 'worst_months', 'protection'].includes(k)) { items.push({ kind: k, unit: p[1] || '', quote: p.slice(2).join(' | ') }); group = null; }
+    else items.push({ kind: '?', raw: l });
+  }
+  return items;
+}
+
+export function toDraft(output, source, { wide = true } = {}) {
+  const words = source.words || '', cells = parseCsv(source.table).flatMap((r, i) => r.map((c, j) => ({ c, i, j }))).filter(x => x.c), W = index(words), C = cells.map(x => ({ ...x, ix: index(x.c) }));
+  const lang = detectLanguage(words + ' ' + cells.map(x => x.c).join(' ')), rejected = [], conflicts = [], origin = {};
+  const no = (field, why, quote) => { rejected.push({ field, why, quote }); return null; };
+  const inSource = s => places(W, s).length > 0 || C.some(x => places(x.ix, s).length);
+  const num = (field, units, it, near) => {
+    const quote = (it.quote || '').replace(/^["'«“]+|["'»”]+$/g, ''); let unit = (it.unit || '').toLowerCase().trim();
+    if (unit.endsWith('s') && !units.includes(unit) && units.includes(unit.slice(0, -1))) unit = unit.slice(0, -1); if (!units.includes(unit) && units.includes(unit + 's')) unit += 's';
+    if (!units.includes(unit)) { if (units.length === 1) unit = units[0]; else return no(field, 'unit not understood: ' + it.unit, quote); }
+    if (!quote) return no(field, 'no quote');
+    const here = places(W, quote), cell = C.find(x => squash(x.c) === squash(quote)) || (!here.length && C.find(x => places(x.ix, quote).length));
+    if (!here.length && !cell) return no(field, 'the quote is not in the text', quote);
+    const n = readNumber(quote, unit, lang) || (cell && !here.length ? readNumber(cell.c, unit, lang) : null);
+    if (!n) return no(field, 'no number can be read in the quote', quote);
+    if (units === LENGTHS && !['days', 'months'].includes(n.unit)) return no(field, 'length not understood', quote);
+    if (!units.includes(n.unit) && !(units === LENGTHS)) n.unit = unit;
+    let shown = quote, place;
+    if (here.length && !(cell && squash(cell.c) === squash(quote) && !near)) {
+      const mid = near?.length ? near[0][0] : 0, best = [...here].sort((a, b) => Math.min(...(near?.length ? near : [[0]]).map(x => Math.abs(x[0] - a[0]))) - Math.min(...(near?.length ? near : [[0]]).map(x => Math.abs(x[0] - b[0]))))[0]; void mid;
+      const [a, b] = wide ? sentenceAround(words, ...best) : best; shown = words.slice(a, b); place = { in: 'words', start: best[0], end: best[1] };
+    } else { shown = cell.c; place = { in: 'table', row: cell.i, column: cell.j }; }
+    origin[field] = { exact: quote, ...place };
+    return { v: n.v, unit: n.unit, quote: shown };
+  };
+  const same = (a, b) => a && b && a.unit === b.unit && Math.abs(a.v - b.v) <= 1e-9 * Math.max(1, Math.abs(a.v));
+  const put = (obj, key, val, path) => { if (!val) return; if (obj[key] === undefined && !conflicts.some(c => c.field === path)) obj[key] = val; else if (!same(obj[key], val)) { const c = conflicts.find(c => c.field === path); if (c) c.options.push(val); else { conflicts.push({ field: path, options: [obj[key], val] }); delete obj[key]; } } };
+  const d = { customers: [], suppliers: [], loans: [], channels: [], existing_protections: [] };
+  for (const it of parseLines(output)) {
+    if (it.kind === '?') { rejected.push({ field: '?', why: 'line not understood', quote: it.raw }); continue; }
+    if (it.kind === 'sector') { const s = it.unit.toLowerCase(); if (SECTORS.includes(s)) d.sector ??= s; else no('sector', 'not in the list', it.unit); continue; }
+    if (it.kind === 'currency') { const c = it.unit.toUpperCase().slice(0, 3); if (/^[A-Z]{3}$/.test(c) && new RegExp(`(?<![A-Za-z])${c}(?![A-Za-z])`).test(words + ' ' + (source.table || ''))) d.currency ??= c; else no('currency', 'the code is not written in the text', it.unit); continue; }
+    if (it.kind === 'best_months' || it.kind === 'worst_months') {
+      if (!it.quote || !inSource(it.quote)) { no(it.kind, 'the quote is not in the text', it.quote); continue; }
+      const read = readMonths(it.quote), said = [...new Set((it.unit.match(/\d+/g) || []).map(Number).filter(m => m >= 1 && m <= 12))].sort((a, b) => a - b), m = read.length ? read : said;
+      if (m.length) d[it.kind] ??= m; continue;
+    }
+    if (it.kind === 'protection') { const id = it.unit.toLowerCase(); if (!PROTECTIONS.includes(id)) no('protection', 'not in the list', it.unit); else if (!it.quote || !inSource(it.quote)) no('protection', 'the quote is not in the text', it.quote); else if (!d.existing_protections.some(p => p.id === id)) { const p = places(W, it.quote)[0]; d.existing_protections.push({ id, quote: p && wide ? words.slice(...sentenceAround(words, ...p)) : it.quote }); } continue; }
+    if (it.kind in SCALAR) { put(d, it.kind, num(it.kind, SCALAR[it.kind], it), it.kind); continue; }
+    const g = GROUP[it.kind], name = it.name.replace(/^["'«“]+|["'»”]+$/g, ''), row = {}; let path = g.one || g.list, near = null;
+    if (g.key) {
+      if (it.kind === 'loan' && (!name || name === '-')) path += '/-';
+      else if (!name || !inSource(name)) { no(path, 'the name is not in the text', name); continue; }
+      else { row[g.key] = name; near = places(W, name); path += g.list ? '/' + name : ''; }
+    }
+    for (const s of it.sub) {
+      const kind = g.f[s.field], p = path + '/' + s.field;
+      if (kind === 'text') { if (s.unit && inSource(s.unit)) row[s.field] ??= s.unit; else no(p, 'not in the text', s.unit); }
+      else if (kind === 'yesno') { if (/^(yes|no)$/i.test(s.unit) && (!s.quote || inSource(s.quote))) row[s.field] ??= /^yes$/i.test(s.unit); else no(p, 'the quote is not in the text', s.quote); }
+      else put(row, s.field, num(p, kind, s, near), p);
+    }
+    if (g.need && !row[g.need] && !Object.keys(row).some(k => k !== g.key)) { no(path, 'nothing was said about it', name); continue; }
+    if (g.one) { if (Object.keys(row).length > 0) d[g.one] ??= row; }
+    else { const old = row[g.key] !== undefined && d[g.list].find(x => squash(x[g.key] || '') === squash(row[g.key])); if (old) { for (const k in row) if (k !== g.key) { if (typeof row[k] === 'object') put(old, k, row[k], path + '/' + k); else old[k] ??= row[k]; } } else d[g.list].push(row); }
+  }
+  return { draft: d, rejected, conflicts, origin, language: lang };
+}

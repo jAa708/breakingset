@@ -1,16 +1,19 @@
 """Section 6: the cheapest protection.
 
-protections = [ { "id": "...", "levels": [ { "name", "cost": per year,
+protections = [ { "id": "...", "levels": [ { "name", "cost": per year, "one_off": paid once (optional),
                   "company": f(company) -> company, "context": f(context) -> context, "blows": f(blows) -> blows } ] } ]
 The three functions are optional. A plan takes one level, or none, of each protection.
-Order: every `company` and `context` change first, then the list of blows is built, then every `blows` change.
+P4: every `company` and `context` change first, then every `blows` change.
+P2: the list of blows is the one with no protection, with its indices. A protection may change rate, size, duration or
+share of a blow, but never take it out of the list.
 """
 import copy
 import math
-from itertools import product
+from itertools import combinations, product
 
-from .blows import build_blows, path_events, sales_path
-from .simulate import simulate
+from .blows import build_blows, path_events, sales_path, with_context
+from .fast import Fast
+from .simulate import InputError
 
 MOST_PLANS = 4096
 
@@ -18,63 +21,63 @@ MOST_PLANS = 4096
 class Evaluator:
     """Survival of a plan. Every plan meets the same luck: same seed, same paths, same index per blow."""
 
-    def __init__(self, company, context, library, protections, paths=2000, seed=1, H=365, opts=None,
-                 charge_cost=True):
-        self.company, self.context, self.library = company, context or {}, library
+    def __init__(self, company, context, library, protections, paths=2000, seed=1, H=365, opts=None):
+        self.company, self.context = company, context or {}
         self.protections = protections
         self.paths, self.seed, self.H, self.opts = paths, seed, H, opts
-        self.charge_cost = charge_cost
-        self.base_index = {}
-        for b in build_blows(company, self.context, library):
-            self.base_index[self._key(b, self.base_index)] = b["index"]
+        self.blows = build_blows(company, self.context, library)
         self.sales = [sales_path(seed, p, H) for p in range(paths)]
         self.known = {}
+        self.known_events = {}
 
-    @staticmethod
-    def _key(blow, seen):
-        n = 0                                                # n-th blow of the same type and target
-        while (blow["type"], blow["target"], n) in seen:
-            n += 1
-        return (blow["type"], blow["target"], n)
+    def levels(self, plan):
+        return [self.protections[i]["levels"][level - 1] for i, level in enumerate(plan) if level]
+
+    def yearly(self, plan):
+        return math.fsum(l["cost"] for l in self.levels(plan))
+
+    def one_off(self, plan):
+        return math.fsum(l.get("one_off") or 0.0 for l in self.levels(plan))
 
     def cost(self, plan):
-        return math.fsum(self.protections[i]["levels"][level - 1]["cost"] for i, level in enumerate(plan) if level)
+        """What the first year costs: this is what is compared with the budget (QUESTIONS.md, P6)."""
+        return self.yearly(plan) + self.one_off(plan)
 
     def changed(self, plan):
-        """Company and blows under a plan. Every blow keeps the index it has in the plan with nothing (P2)."""
-        levels = [self.protections[i]["levels"][level - 1] for i, level in enumerate(plan) if level]
+        """Company, options and blows under a plan."""
         company, context = copy.deepcopy(self.company), copy.deepcopy(self.context)
-        for level in levels:
+        for level in self.levels(plan):
             if level.get("company"):
                 company = level["company"](company)
             if level.get("context"):
                 context = level["context"](context)
-        blows = build_blows(company, context, self.library)
-        seen = {}
-        following = len(self.base_index)
-        for b in blows:
-            key = self._key(b, seen)
-            seen[key] = True
-            if key in self.base_index:
-                b["index"] = self.base_index[key]
-            else:                                            # a blow that did not exist goes after the others
-                b["index"], following = following, following + 1
-        for level in levels:
+        blows = with_context(self.blows, context)
+        for level in self.levels(plan):
             if level.get("blows"):
                 blows = level["blows"](blows)
-        if self.charge_cost:                                 # paid monthly, and management cannot cut it (P1)
-            company["rent_month"] += self.cost(plan) / 12
-        return company, blows
+        if [b["index"] for b in blows] != [b["index"] for b in self.blows]:
+            raise InputError("a protection never removes a blow: set its rate to 0")
+        company["rent_month"] += self.yearly(plan) / 12      # P1: paid with the rent, management cannot cut it
+        opts = dict(self.opts or {})
+        opts["one_off_day_0"] = (opts.get("one_off_day_0") or 0.0) + self.one_off(plan)
+        return company, opts, blows
+
+    def _events(self, blows):
+        """Plans that do not touch the blows share their events."""
+        key = repr([(b["rate"], b["size"], b["duration"], b["share"]) for b in blows])
+        if key not in self.known_events:
+            if len(self.known_events) >= 8:
+                self.known_events.pop(next(iter(self.known_events)))
+            self.known_events[key] = [path_events(blows, self.seed, p, self.H) for p in range(self.paths)]
+        return self.known_events[key]
 
     def survival(self, plan):
         plan = tuple(plan)
         if plan not in self.known:
-            company, blows = self.changed(plan)
-            broken = 0
-            for p in range(self.paths):
-                events = path_events(blows, self.seed, p, self.H)
-                if simulate(company, events, self.sales[p], self.H, self.opts)["broke"] is not None:
-                    broken += 1
+            company, opts, blows = self.changed(plan)
+            engine = Fast(company, self.H, opts)
+            broken = sum(1 for events, sales in zip(self._events(blows), self.sales)
+                         if engine.run(events, sales)["broke"] is not None)
             self.known[plan] = (self.paths - broken) / self.paths
         return self.known[plan]
 
@@ -83,61 +86,58 @@ class Evaluator:
         return (self.survival(plan), -self.cost(plan))
 
 
-def _neighbours(plan, protections):
-    """Additions and changes of level, removals, and swaps of one protection for another."""
-    for i, p in enumerate(protections):
-        for level in range(len(p["levels"]) + 1):
-            if level != plan[i]:
-                yield plan[:i] + (level,) + plan[i + 1:]
-    for i in range(len(plan)):
-        if not plan[i]:
-            continue
-        for j, p in enumerate(protections):
-            if j == i or plan[j]:
-                continue
-            for level in range(1, len(p["levels"]) + 1):
-                other = list(plan)
-                other[i], other[j] = 0, level
-                yield tuple(other)
+def _within_two_changes(plan, protections):
+    """P5: every plan that differs in one or two protections: additions, removals, swaps and changes of level."""
+    others = [[l for l in range(len(p["levels"]) + 1) if l != plan[i]] for i, p in enumerate(protections)]
+    for i, levels in enumerate(others):
+        for level in levels:
+            yield plan[:i] + (level,) + plan[i + 1:]
+    for i, j in combinations(range(len(plan)), 2):
+        for a in others[i]:
+            for b in others[j]:
+                new = list(plan)
+                new[i], new[j] = a, b
+                yield tuple(new)
 
 
 def best_plan(evaluator, budget, start=None):
-    """Greedy addition (best survival per step), then any change that improves, until nothing does."""
+    """P5: greedy by gain of survival per money, then changes two at a time, until nothing improves."""
     protections = evaluator.protections
     plan = tuple(start) if start else (0,) * len(protections)
 
     def affordable(candidate):
         return evaluator.cost(candidate) <= budget + 1e-9
 
-    while True:                                              # greedy addition
-        options = [plan[:i] + (level,) + plan[i + 1:] for i, p in enumerate(protections) if not plan[i]
-                   for level in range(1, len(p["levels"]) + 1)]
-        options = [o for o in options if affordable(o)]
-        best = max(options, key=evaluator.score, default=None)
-        if best is None or evaluator.score(best) <= evaluator.score(plan):
+    def gain(candidate):
+        more = evaluator.survival(candidate) - evaluator.survival(plan)
+        money = evaluator.cost(candidate) - evaluator.cost(plan)
+        return (more / money if money > 0 else math.inf, more, -money)
+
+    while True:                                              # greedy: a new protection or a higher level
+        options = [plan[:i] + (level,) + plan[i + 1:] for i, p in enumerate(protections)
+                   for level in range(plan[i] + 1, len(p["levels"]) + 1)]
+        options = [o for o in options if affordable(o) and evaluator.survival(o) > evaluator.survival(plan)]
+        if not options:
             break
-        plan = best
-    while True:                                              # swaps, removals, changes of level
-        options = [o for o in _neighbours(plan, protections) if affordable(o)]
-        best = max(options, key=evaluator.score, default=None)
+        plan = max(options, key=gain)
+    while True:
+        best = max((o for o in _within_two_changes(plan, protections) if affordable(o)), key=evaluator.score,
+                   default=None)
         if best is None or evaluator.score(best) <= evaluator.score(plan):
             return plan
         plan = best
 
 
-def _point(evaluator, plan):
-    names = {evaluator.protections[i]["id"]: evaluator.protections[i]["levels"][level - 1].get("name", level)
-             for i, level in enumerate(plan) if level}
-    return {"plan": list(plan), "protections": names, "cost": evaluator.cost(plan),
-            "survival": evaluator.survival(plan)}
-
-
 def _frontier(evaluator, plans):
-    """Only the plans that no cheaper plan equals."""
+    """P3: only the plans that no cheaper plan equals."""
     out = []
     for plan in sorted(set(plans), key=lambda x: (evaluator.cost(x), -evaluator.survival(x), x)):
         if not out or evaluator.survival(plan) > out[-1]["survival"]:
-            out.append(_point(evaluator, plan))
+            names = {p["id"]: p["levels"][level - 1].get("name", level)
+                     for p, level in zip(evaluator.protections, plan) if level}
+            out.append({"plan": list(plan), "protections": names, "cost": evaluator.cost(plan),
+                        "yearly": evaluator.yearly(plan), "one_off": evaluator.one_off(plan),
+                        "survival": evaluator.survival(plan)})
     return out
 
 
@@ -152,27 +152,21 @@ def _answer(evaluator, frontier, target, budget):
 
 
 def protect(company, context, library, protections, paths=2000, seed=1, target=None, budget=None, H=365,
-            opts=None, charge_cost=True, budgets=None, steps=12):
-    ev = Evaluator(company, context, library, protections, paths, seed, H, opts, charge_cost)
-    if budgets is None:                                      # not in the text (P3)
-        most = budget if budget is not None else math.fsum(
-            max((l["cost"] for l in p["levels"]), default=0.0) for p in protections)
-        budgets = [most * i / steps for i in range(steps + 1)]
-    plans, previous = [(0,) * len(protections)], None
-    for b in sorted(budgets):
-        candidates = [best_plan(ev, b)]
-        if previous is not None:                             # what was good with less money still fits
-            candidates.append(best_plan(ev, b, previous))
-        previous = max(candidates, key=ev.score)
-        plans.append(previous)
+            opts=None, steps=12):
+    ev = Evaluator(company, context, library, protections, paths, seed, H, opts)
+    most = budget if budget is not None else math.fsum(
+        max((l["cost"] + (l.get("one_off") or 0.0) for l in p["levels"]), default=0.0) for p in protections)
+    plans = [(0,) * len(protections)]
+    for i in range(steps + 1):                               # P3: 0 to the budget in 12 equal steps
+        candidates = [best_plan(ev, most * i / steps), best_plan(ev, most * i / steps, plans[-1])]
+        plans.append(max(candidates, key=ev.score))          # what was good with less money still fits
     return _answer(ev, _frontier(ev, plans), target, budget)
 
 
-def exact(company, context, library, protections, paths=2000, seed=1, target=None, budget=None, H=365,
-          opts=None, charge_cost=True):
+def exact(company, context, library, protections, paths=2000, seed=1, target=None, budget=None, H=365, opts=None):
     how_many = math.prod(len(p["levels"]) + 1 for p in protections)
     if how_many > MOST_PLANS:
         raise ValueError(f"{how_many} plans: exact() stops at {MOST_PLANS}")
-    ev = Evaluator(company, context, library, protections, paths, seed, H, opts, charge_cost)
+    ev = Evaluator(company, context, library, protections, paths, seed, H, opts)
     plans = list(product(*[range(len(p["levels"]) + 1) for p in protections]))
     return _answer(ev, _frontier(ev, plans), target, budget)

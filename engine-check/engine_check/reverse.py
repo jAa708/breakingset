@@ -3,21 +3,21 @@ import math
 from itertools import combinations
 
 from .blows import build_blows, duration_at, event_of, pulls
-from .simulate import simulate
+from .fast import Fast
 from .stress import ones
 
 ALONE_STARTS = tuple(range(0, 331, 30))
 FIRST_STARTS = tuple(range(0, 301, 60))
 GAPS = (0, 30, 60, 90)
-# Types whose effect does not depend on `size`: a smallest size has no meaning (V3).
+# V3: types whose effect does not depend on `size`: a smallest size has no meaning.
 NO_SIZE = ("supplier_fails", "credit_cut", "channel_closed")
 
 
 def badness(result):
-    """Smaller is worse: first the ones that break, the earliest day first; then the lowest cash (V1)."""
+    """V1, V2. Smaller is worse: the ones that break, the earliest day first; then the lowest room."""
     if result["broke"] is not None:
-        return (0, result["broke"], result["min_cash"])
-    return (1, 0, result["min_cash"])
+        return (0, result["broke"], result["min_room"])
+    return (1, 0, result["min_room"])
 
 
 def bad_event(blow, day, size=None):
@@ -41,7 +41,7 @@ def pair_chance(a, b):
 
 
 def triple_chance(a, b, c):
-    """Not in the text (V5): product of the three, times the correction of each pair, capped by the pairs."""
+    """V5: product of the three, times the correction of each pair, capped by the smallest pair."""
     singles = [chance(x) for x in (a, b, c)]
     if min(singles) <= 0:
         return 0.0
@@ -54,19 +54,19 @@ def triple_chance(a, b, c):
     return min([value] + pairs)
 
 
-def smallest_size(company, blow, start, H, opts):
-    """Bisection of 24 steps between 0 and max. None if not even max breaks it."""
+def smallest_size(engine, blow, start):
+    """Bisection of 24 steps between 0 and max. None if not even max breaks it; 0 if it breaks with size 0 (V3)."""
     if blow["type"] in NO_SIZE:
         return None
 
     def breaks(size):
-        return simulate(company, [bad_event(blow, start, size)], ones(H), H, opts)["broke"] is not None
+        return engine.run([bad_event(blow, start, size)], ones(engine.H))["broke"] is not None
 
     low, high = 0.0, blow["size"][2]
     if not breaks(high):
         return None
     if breaks(low):
-        return 0.0                                           # it breaks whatever the size (V3)
+        return 0.0
     for _ in range(24):
         middle = (low + high) / 2
         if breaks(middle):
@@ -78,10 +78,11 @@ def smallest_size(company, blow, start, H, opts):
 
 def reverse(company, context, library, H=365, opts=None, blows=None, triples_among=12):
     blows = build_blows(company, context, library) if blows is None else blows
+    engine = Fast(company, H, opts)
     sales = ones(H)
 
     def run(events):
-        return simulate(company, events, sales, H, opts)
+        return engine.run(events, sales)
 
     without = run([])
     alone = []
@@ -90,13 +91,13 @@ def reverse(company, context, library, H=365, opts=None, blows=None, triples_amo
         _, start, r = min(tries, key=lambda x: (x[0], x[1]))
         alone.append({
             "index": b["index"], "type": b["type"], "target": b["target"], "start": start,
-            "broke": r["broke"], "min_cash": r["min_cash"],
+            "broke": r["broke"], "min_cash": r["min_cash"], "min_room": r["min_room"],
             "days_it_lasts": None if r["broke"] is None else r["broke"] - start,
-            "limit": smallest_size(company, b, start, H, opts), "chance_per_year": chance(b),
+            "limit": smallest_size(engine, b, start), "chance_per_year": chance(b),
         })
 
     survives = [b for b, a in zip(blows, alone) if a["broke"] is None]
-    lowest = {a["index"]: a["min_cash"] for a in alone}
+    lowest = {a["index"]: a["min_room"] for a in alone}
 
     def worst_of(plans):
         """plans = lists of (blow, day). Returns the worst lethal one, or None."""
@@ -109,7 +110,7 @@ def reverse(company, context, library, H=365, opts=None, blows=None, triples_amo
         return worst
 
     pairs, lethal_pairs = [], set()
-    if without["broke"] is None:                             # otherwise nothing is minimal (V6)
+    if without["broke"] is None:                             # V6: otherwise nothing is minimal
         for a, b in combinations(survives, 2):
             plans = [[(x, start), (y, start + gap)] for x, y in ((a, b), (b, a))
                      for start in FIRST_STARTS for gap in GAPS if not (gap == 0 and x is b)]
@@ -126,7 +127,7 @@ def reverse(company, context, library, H=365, opts=None, blows=None, triples_amo
             if any((x["index"], y["index"]) in lethal_pairs for x, y in combinations(trio, 2)):
                 continue
             plans, seen = [], set()
-            for first in trio:                               # both others 0 to 90 days after the first (V4)
+            for first in trio:                               # V4: both others 0 to 90 days after the first
                 y, w = [b for b in trio if b is not first]
                 for start in FIRST_STARTS:
                     for g1 in GAPS:
@@ -141,7 +142,7 @@ def reverse(company, context, library, H=365, opts=None, blows=None, triples_amo
                 triples.append(described(worst, triple_chance(*trio)))
 
     order = lambda x: (-x["chance_per_year"], [b["index"] for b in x["blows"]])
-    return {"without_blows": {"broke": without["broke"], "min_cash": without["min_cash"]},
+    return {"without_blows": {"broke": without["broke"], "min_cash": without["min_cash"], "min_room": without["min_room"]},
             "alone": alone, "pairs": sorted(pairs, key=order), "triples": sorted(triples, key=order)}
 
 
@@ -149,5 +150,6 @@ def described(worst, chance_per_year):
     _, plan, r = worst
     plan = sorted(plan, key=lambda x: (x[1], x[0]["index"]))
     return {"blows": [{"index": b["index"], "type": b["type"], "target": b["target"], "day": day} for b, day in plan],
-            "broke": r["broke"], "min_cash": r["min_cash"], "days_it_lasts": r["broke"] - plan[0][1],
+            "broke": r["broke"], "min_cash": r["min_cash"], "min_room": r["min_room"],
+            "days_it_lasts": r["broke"] - plan[0][1],
             "chance_per_year": chance_per_year}

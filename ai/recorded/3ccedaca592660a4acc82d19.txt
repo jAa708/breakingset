@@ -1,0 +1,1 @@
+{"payroll":{"v":4700000,"unit":"month","quote":"los sueldos salen en 4,7 millones mensuales"}}

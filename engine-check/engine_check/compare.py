@@ -1,0 +1,401 @@
+"""This engine against files written by the other one. NaN may come as null; fields not named here are ignored.
+
+--compare FILE: a list of
+  { company, events, sales_path (or salesPath), H?, opts: {H?, grace_days?},
+    result: { broke, reacted, min_cash, min_cash_day, min_room, min_room_day, sales_total, cash: [H], drawn: [H] } }
+  Each case is run again with the line-by-line simulate.py.
+
+--compare-stress FILE: a list of
+  { company, context, library, opts: {seed, paths, H?, grace_days?},
+    stress: { break_days (or broke): [day or null, one per path, path 0 first],
+              blows: [one list per path of { type, target, day, size, duration, blow? }],
+              brokeByDay: [H] share that broke up to that day, survival: [H] share still alive,
+              bands: {"5", "25", "50", "75", "95": [H]}, medianBreakDay, blowShares: [share of paths with 0, 1, 2.. blows],
+              examples: [{ path, events, salesPath, broke, cash: [H], drawn: [H] }] },
+    why: { broken (or analysed), shares: [need 0, 1, 2, 3 or more] (or needs: {"0", "1", "2", "3+"}),
+           causes: [{ blows: [{type, target}], count (or paths) }] },
+    reverse: { without_blows: true if it breaks with no blow, baseline: {broke, min_room},
+               alone:   [{ index, event: {type, target, day}, broke, min_room, limit, chance }],
+               pairs:   [{ indices: [..], events: [{type, target, day}], broke, min_room, chance }],
+               triples: [ the same with three ] } }
+  library = the format at the top of blows.py. Every field is optional: what is missing is listed as not compared. The
+  names of this engine's own results are accepted too (start, blow, chance_per_year). Paths, why and reverse are run
+  again with fast.py.
+"""
+import json
+import math
+
+from .blows import build_blows
+from .fast import Fast
+from .reverse import reverse
+from .simulate import simulate
+from .stress import stress
+from .why import why
+
+TOLERANCE = 1e-6
+MISSING = object()
+
+
+def pick(item, *names):
+    for name in names:
+        if isinstance(item, dict) and name in item:
+            return item[name]
+    return MISSING
+
+
+def as_list(series, H):
+    """The JSON of a Float64Array may be a list or an object."""
+    if isinstance(series, dict):
+        series = [series.get(str(i)) for i in range(H)]
+    values = [math.nan if v is None else float(v) for v in series]
+    return values + [math.nan] * (H - len(values))
+
+
+def difference(a, b, floor):
+    """S18: relative to the larger of the two and one day of sales."""
+    a, b = (math.nan if x is None else x for x in (a, b))
+    if math.isnan(a) and math.isnan(b):
+        return 0.0
+    if math.isnan(a) or math.isnan(b):
+        return math.inf
+    return abs(a - b) / max(abs(a), abs(b), floor)
+
+
+def load(path):
+    with open(path, encoding="utf-8") as f:
+        cases = json.load(f)
+    return cases if isinstance(cases, list) else cases.get("cases", [cases])
+
+
+def options(case):
+    """(H, opts for simulate). A name that this engine does not know is an error, not something to ignore."""
+    opts = dict(case.get("opts") or {})
+    H = opts.pop("H", None)
+    if case.get("H") is not None:
+        H = case["H"]
+    return (365 if H is None else int(H)), opts
+
+
+def path_of(case):
+    path = pick(case, "sales_path", "salesPath")
+    return None if path is MISSING else path
+
+
+# ---------------------------------------------------------------- one company, one future
+
+SERIES = ("cash", "drawn")
+AMOUNTS = ("min_cash", "min_room", "sales_total")
+LOWEST_DAY = {"min_cash_day": "cash", "min_room_day": "room"}
+FIELDS = SERIES + AMOUNTS + ("broke", "reacted") + tuple(LOWEST_DAY)
+
+
+def compare_case(case):
+    """(differences, largest relative one, fields not in the file, lowest days that are a tie)."""
+    theirs = case["result"]
+    H, opts = options(case)
+    ours = simulate(case["company"], case["events"], path_of(case), H, opts)
+    floor = float(case["company"]["revenue_per_day"]) or 1.0
+    found, largest, ties = [], 0.0, 0
+    absent = [f for f in FIELDS if f not in theirs]
+    for field in SERIES:
+        if field in absent:
+            continue
+        for day, (a, b) in enumerate(zip(as_list(theirs[field], H), ours[field])):
+            d = difference(a, b, floor)
+            largest = max(largest, d)
+            if d > TOLERANCE:
+                found.append((field, day, a, b, d))
+    for field in AMOUNTS:
+        if field not in absent:
+            d = difference(theirs[field], ours[field], floor)
+            largest = max(largest, d)
+            if d > TOLERANCE:
+                found.append((field, None, theirs[field], ours[field], d))
+    for field in ("broke", "reacted") + tuple(LOWEST_DAY):
+        if field in absent or theirs[field] == ours[field]:
+            continue
+        if field in LOWEST_DAY and theirs[field] is not None and 0 <= theirs[field] <= ours["last_day"]:
+            series = ours[LOWEST_DAY[field]]                 # two days with the same lowest value, but for rounding
+            if difference(series[theirs[field]], series[ours[field]], floor) < 1e-9:
+                ties += 1
+                continue
+        found.append((field, None, theirs[field], ours[field], math.inf))
+    found.sort(key=lambda x: (math.inf if x[1] is None else x[1], FIELDS.index(x[0])))
+    return found, largest, absent, ties
+
+
+def active_events(case, day):
+    """Events that started on that day or before and may still matter, in a few words."""
+    replace = {s["id"]: s["replace_days"] for s in case["company"]["suppliers"]}
+    out = []
+    for e in case["events"]:
+        duration = e.get("duration") or 0
+        if e["type"] == "supplier_fails":
+            duration = max(duration, replace.get(e["target"], 0))
+        if e["type"] in ("customer_lost", "credit_cut"):
+            duration = math.inf
+        if e["day"] <= day < e["day"] + max(duration, 1):
+            out.append(f"{e['type']}({e.get('target')}, day {e['day']}, size {e.get('size')}, "
+                       f"duration {e.get('duration')}, share {e.get('share')})")
+    return "; ".join(out) or "none"
+
+
+def compare(path, say=print):
+    cases = load(path)
+    largest, largest_case, ties, broke = 0.0, None, 0, 0
+    different, errors, fields, absent = [], [], {}, {}
+    for i, case in enumerate(cases):
+        try:
+            found, top, missing, tied = compare_case(case)
+        except Exception as error:                           # an input that only one engine accepts is a difference
+            errors.append((i, f"{type(error).__name__}: {error}"))
+            continue
+        ties += tied
+        broke += case["result"].get("broke") is not None
+        if largest_case is None or top > largest:
+            largest, largest_case = top, i
+        for field in missing:
+            absent[field] = absent.get(field, 0) + 1
+        for field in {x[0] for x in found}:
+            fields[field] = fields.get(field, 0) + 1
+        if found:
+            different.append((i, found))
+    say(f"cases: {len(cases)}  (broke in the other engine: {broke})")
+    if largest_case is not None:
+        say(f"largest relative difference: {largest:.3e}  (case {largest_case})")
+    say(f"cases that differ by more than {TOLERANCE:g}: {len(different)}"
+        + ("  by field: " + ", ".join(f"{k} {fields[k]}" for k in FIELDS if k in fields) if fields else ""))
+    if absent:
+        say("not compared, missing in the file: " + ", ".join(f"{k} ({n} cases)" for k, n in absent.items()))
+    if ties:
+        say(f"lowest day told apart only by rounding (two equal days), not counted: {ties}")
+    for i, found in different[:5]:
+        field, day, a, b, d = found[0]
+        say(f"case {i}: {field}" + ("" if day is None else f" on day {day}") + f": other {a!r}, here {b!r}"
+            + ("" if math.isinf(d) else f", relative {d:.3e}") + f"; also differ: {sorted({x[0] for x in found} - {field})}")
+        looked = day if day is not None else next((x for x in (a, b) if isinstance(x, int)), None)
+        if looked is not None:
+            say(f"  active on day {looked}: {active_events(cases[i], looked)}")
+    if errors:
+        say(f"cases with an error here: {len(errors)}")
+        for i, text in errors[:5]:
+            say(f"  case {i}: {text}")
+    return 1 if different or errors or not cases else 0
+
+
+# ---------------------------------------------------------------- many paths, why and reverse
+
+class Report:
+    """Collects what does not match and what was compared, by section."""
+
+    def __init__(self):
+        self.compared, self.bad, self.absent = {}, {}, {}
+        self.within_a_step = []                              # limits apart by less than the bisection can tell
+
+    def check(self, section, ok, text):
+        self.compared[section] = self.compared.get(section, 0) + 1
+        if not ok:
+            self.bad.setdefault(section, []).append(text)
+
+    def missing(self, section):
+        self.absent[section] = self.absent.get(section, 0) + 1
+
+    def value(self, section, where, theirs, ours, floor=None):
+        """Exact when `floor` is None; otherwise relative (S18 for money, plain for the rest)."""
+        if theirs is MISSING:
+            return self.missing(section)
+        if floor is None or theirs is None or ours is None:
+            ok = theirs == ours
+        else:
+            ok = difference(theirs, ours, floor) <= TOLERANCE
+        self.check(section, ok, f"{where}: other {theirs!r}, here {ours!r}")
+
+
+def blow_id(item, blows):
+    """Index of a blow: the one given, or the first with that type and target."""
+    given = pick(item, "blow", "index")
+    if isinstance(given, int):
+        return given
+    who = (item.get("type"), item.get("target"))
+    return next((b["index"] for b in blows if (b["type"], b["target"]) == who), who)
+
+
+def same_events(a, b, blows):
+    order = lambda e: (e["day"], str(blow_id(e, blows)))
+    return len(a) == len(b) and all(
+        blow_id(x, blows) == y["index"] and x["type"] == y["type"] and x.get("target") == y["target"]
+        and x["day"] == y["day"] and x["duration"] == y["duration"] and difference(x["size"], y["size"], 1e-12) <= TOLERANCE
+        and ("share" not in x or difference(x["share"] or 0.0, y["share"], 1e-12) <= TOLERANCE)
+        for x, y in zip(sorted(a, key=order), sorted(b, key=order)))
+
+
+def series(report, section, where, theirs, ours, floor):
+    """A whole list; only the first day that differs is told."""
+    if theirs is MISSING:
+        return report.missing(section)
+    theirs = as_list(theirs, len(ours))
+    bad = next((t for t, (a, b) in enumerate(zip(theirs, ours)) if difference(a, b, floor) > TOLERANCE), None)
+    if len(theirs) != len(ours):
+        bad = min(len(theirs), len(ours)) - 1
+    report.check(section, bad is None, where if bad is None else
+                 f"{where}, position {bad}: other {theirs[bad]!r}, here {ours[bad]!r} (lengths {len(theirs)}, {len(ours)})")
+
+
+def compare_summary(report, note, theirs, ours, blows, floor):
+    """Curve, bands, median, number of blows and example paths."""
+    alive = [1 - x for x in ours["broken_by_day"]]
+    series(report, "stress: survival by day", note, pick(theirs, "survival"), alive, 1.0)
+    series(report, "stress: broken by day", note, pick(theirs, "brokeByDay", "broken_by_day"), ours["broken_by_day"], 1.0)
+    for band, values in ours["bands"].items():
+        series(report, "stress: bands", f"{note}, {band} %", pick(pick(theirs, "bands"), band), values, floor)
+    report.value("stress: median day", note, pick(theirs, "medianBreakDay", "median_break_day"), ours["median_break_day"])
+    shares = pick(theirs, "blowShares", "blows_share")
+    if isinstance(shares, list):
+        mine = [ours["blows_share"].get(n, 0.0) for n in range(max([len(shares) - 1, *ours["blows_share"]]) + 1)]
+        series(report, "stress: number of blows", note, shares + [0.0] * (len(mine) - len(shares)), mine, 1.0)
+    examples = pick(theirs, "examples")
+    if examples is MISSING:
+        return report.missing("stress: examples")
+    report.check("stress: number of examples", len(examples) == len(ours["examples"]), f"{note}: {len(examples)}")
+    for a, b in zip(examples, ours["examples"]):
+        where = f"{note}, path {b['path']}"
+        report.value("examples: number of the path", where, pick(a, "path"), b["path"])
+        report.value("examples: day of breaking", where, pick(a, "broke"), b["broke"])
+        report.check("examples: events", same_events(a["events"], b["events"], blows), where)
+        series(report, "examples: sales path", where, pick(a, "salesPath", "sales_path"), b["sales_path"], 1e-12)
+        series(report, "examples: cash", where, pick(a, "cash"), b["cash"], floor)
+        series(report, "examples: drawn", where, pick(a, "drawn"), b["drawn"], floor)
+
+
+def compare_paths(report, note, theirs, ours, blows):
+    broke, lists = pick(theirs, "break_days", "broke"), pick(theirs, "blows")
+    if broke is MISSING:
+        report.missing("day of breaking of each path")
+    else:
+        report.check("number of paths", len(broke) == len(ours["broke"]), f"{note}: other {len(broke)}, here {len(ours['broke'])}")
+        for p, (a, b) in enumerate(zip(broke, ours["broke"])):
+            report.value("day of breaking of each path", f"{note}, path {p}", a, b)
+    if lists is MISSING:
+        return report.missing("blows of each path")
+    for p, (a, b) in enumerate(zip(lists, ours["blows_by_path"])):
+        same = same_events(a, b, blows)
+        short = lambda events: [(e["type"], e.get("target"), e["day"], e["size"], e["duration"]) for e in events]
+        report.check("blows of each path", same, f"{note}, path {p}: other {short(a)}, here {short(b)}")
+
+
+def compare_why(report, note, theirs, ours):
+    report.value("why: paths analysed", note, pick(theirs, "broken", "analysed"), ours["analysed"])
+    needs = pick(theirs, "needs", "shares")
+    if isinstance(needs, list):
+        needs = dict(zip(("0", "1", "2", "3+"), needs))
+    for key in ours["needs"]:
+        report.value("why: blows needed", f"{note}, {key}", pick(needs, key), ours["needs"][key], 1e-12)
+    causes = pick(theirs, "causes")
+    if causes is MISSING:
+        return report.missing("why: causes")
+    who = lambda cause: tuple(sorted({(b["type"], b.get("target")) for b in cause["blows"]}, key=str))
+    a, b = {who(c): pick(c, "count", "paths") for c in causes}, {who(c): c["paths"] for c in ours["causes"]}
+    for key in sorted(set(a) | set(b), key=str):
+        report.value("why: causes", f"{note}, {list(key)}", a.get(key), b.get(key))
+
+
+def compare_reverse(report, note, theirs, ours, blows, floor):
+    base, mine = pick(theirs, "without_blows"), ours["without_blows"]
+    if isinstance(base, bool):
+        report.value("reverse: without blows", f"{note}, breaks", base, mine["broke"] is not None)
+        base = pick(theirs, "baseline")
+    report.value("reverse: without blows", f"{note}, broke", pick(base, "broke"), mine["broke"])
+    report.value("reverse: without blows", f"{note}, min_room", pick(base, "min_room"), mine["min_room"], floor)
+    alone = pick(theirs, "alone")
+    if alone is MISSING:
+        report.missing("reverse: alone")
+    else:
+        other = {blow_id(x, blows): x for x in alone}
+        for mine in ours["alone"]:
+            where = f"{note}, {mine['type']}({mine['target']})"
+            item = other.pop(mine["index"], None)
+            report.check("reverse: list of blows", item is not None, f"{where}: only here")
+            if item is None:
+                continue
+            start = pick(item, "start")
+            report.value("reverse: alone, start", where, pick(pick(item, "event"), "day") if start is MISSING else start, mine["start"])
+            report.value("reverse: alone, broke", where, pick(item, "broke"), mine["broke"])
+            report.value("reverse: alone, min_room", where, pick(item, "min_room"), mine["min_room"], floor)
+            limit, step = pick(item, "limit"), blows[mine["index"]]["size"][2] / 2 ** 24
+            if (limit not in (MISSING, None) and mine["limit"] is not None and limit and mine["limit"]
+                    and difference(limit, mine["limit"], 1e-6) > TOLERANCE and abs(limit - mine["limit"]) <= step):
+                report.within_a_step.append(f"{where}: other {limit!r}, here {mine['limit']!r}, step {step:.1e}")
+                limit = mine["limit"]
+            report.value("reverse: alone, limit", where, limit, mine["limit"], 1e-6)
+            report.value("reverse: alone, chance", where, pick(item, "chance_per_year", "chance"), mine["chance_per_year"], 1e-12)
+        for key in other:
+            report.check("reverse: list of blows", False, f"{note}, blow {key}: only in the other")
+    for group in ("pairs", "triples"):
+        sets = pick(theirs, group)
+        if sets is MISSING:
+            report.missing(f"reverse: {group}")
+            continue
+        for item in sets:                                    # indices + events, or blows with their index
+            if "blows" not in item:
+                item["blows"] = [dict(e, index=i) for i, e in zip(item["indices"], item["events"])]
+        who = lambda item: tuple(sorted((blow_id(b, blows) for b in item["blows"]), key=str))
+        a, b = {who(x): x for x in sets}, {who(x): x for x in ours[group]}
+        named = lambda key: " + ".join(f"{blows[i]['type']}({blows[i]['target']})" if isinstance(i, int) and i < len(blows) else str(i) for i in key)
+        for key in sorted(set(a) | set(b), key=str):
+            where = f"{note}, {named(key)}"
+            report.check(f"reverse: {group}", key in a and key in b, f"{where}: only {'here' if key in b else 'in the other'}")
+            if key not in a or key not in b:
+                continue
+            days = lambda item: sorted((str(blow_id(x, blows)), pick(x, "day")) for x in item["blows"])
+            if all(pick(x, "day") is not MISSING for x in a[key]["blows"]):
+                report.value(f"reverse: {group}, days", where, days(a[key]), days(b[key]))
+            else:
+                report.missing(f"reverse: {group}, days")
+            report.value(f"reverse: {group}, broke", where, pick(a[key], "broke"), b[key]["broke"])
+            report.value(f"reverse: {group}, min_room", where, pick(a[key], "min_room"), b[key]["min_room"], floor)
+            report.value(f"reverse: {group}, chance", where, pick(a[key], "chance_per_year", "chance"), b[key]["chance_per_year"], 1e-12)
+
+
+def compare_stress(path, say=print):
+    cases = load(path)
+    report, errors = Report(), []
+    for i, case in enumerate(cases):
+        note = f"case {i}"
+        try:
+            H, opts = options(case)
+            seed, paths = opts.pop("seed", 1), opts.pop("paths", 10000)
+            company, context, library = case["company"], case.get("context") or {}, case["library"]
+            blows = build_blows(company, context, library)
+            floor = float(company["revenue_per_day"]) or 1.0
+            Fast(company, H, opts)                           # errors in the input come out here, once
+            if case.get("stress") is not None:
+                ours = stress(company, context, library, paths, seed, H, opts)
+                compare_paths(report, note, case["stress"], ours, blows)
+                compare_summary(report, note, case["stress"], ours, blows, floor)
+            else:
+                report.missing("stress")
+            if case.get("why") is not None:
+                compare_why(report, note, case["why"], why(company, context, library, paths, seed, H, opts))
+            else:
+                report.missing("why")
+            if case.get("reverse") is not None:
+                compare_reverse(report, note, case["reverse"], reverse(company, context, library, H, opts), blows, floor)
+            else:
+                report.missing("reverse")
+        except Exception as error:
+            errors.append((i, f"{type(error).__name__}: {error}"))
+    say(f"cases: {len(cases)}")
+    for section, n in report.compared.items():
+        bad = report.bad.get(section, [])
+        say(f"{section}: {n} compared, {len(bad)} do not match")
+        for text in bad[:5]:
+            say("    " + (text if len(text) < 600 else text[:600] + " ..."))
+    if report.within_a_step:
+        say(f"limits that differ by less than one step of the bisection (max / 2^24), not counted: {len(report.within_a_step)}")
+        for text in report.within_a_step[:5]:
+            say("    " + text)
+    if report.absent:
+        say("not compared, missing in the file: " + ", ".join(f"{k} ({n})" for k, n in report.absent.items()))
+    for i, text in errors[:5]:
+        say(f"error in case {i}: {text}")
+    return 1 if report.bad or errors or not cases else 0

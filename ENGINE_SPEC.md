@@ -1,4 +1,4 @@
-# Engine specification, v1.1
+# Engine specification, v1.2
 
 Two programs are written from this text by two different authors who do not see each other's code: `engine/` (TypeScript, runs in
 the browser) and `engine-check/` (Python). They must agree on every cash balance to 1e-6 relative. If a rule here is ambiguous, stop and
@@ -154,3 +154,11 @@ no pairs or triples and says so in `without_blows`.
 **Protections.** P1 the company pays: yearly cost / 12 with each monthly payment, together with the rent, and management cannot cut it; a one-off cost is paid on day 0. P2 every blow keeps the index
 it has with no protection; a protection never removes a blow, it sets its rate to 0 or changes its size. P3 budgets: 0 to `budget` (or the price of everything) in 12 equal steps; only plans that no cheaper one
 equals are returned. P4 order: company and context, then blows. P5 greedy by gain of survival per money, then swaps, removals and additions **two at a time**, until nothing improves.
+
+## 9. Decisions of v1.2
+- `limit`: if the blow breaks the company at its bad size, bisect between 0 and the bad size; if not, but it breaks at `max`, between the bad size and `max`; else null. 24 steps, keep the upper end.
+- Protections: `fixed_day` and `opening_room` never include them. The one-off cost is an outflow of day 0, it does not change `company.cash`. The budget looks at the **first-year cost** = one-off + yearly.
+  The list of blows is made once with the company as it is today: a customer that a protection takes under 5 % keeps its blow with the new share. An improvement is at least one more path that survives.
+- Unknown channel id in the context: error. Ties in the choice of the 12 blows: lowest index.
+- `data/sales_model.json`: `{ kind: 'ar1' | 'table', ... }`, defined in `data/README.md` when it exists; both programs read the same file.
+

@@ -1,27 +1,28 @@
 """Section 5: which blows a company may suffer, and which ones it suffers on path p.
 
-The text does not fix the field names of data/blows.json nor of company_context. The ones read here
-are declared in the two blocks below, so that a change is one line (QUESTIONS.md, B1 and B2).
+The text does not fix the field names of data/blows.json; the ones read here are these (QUESTIONS.md, B1).
 
 library = {
-  "blows": [ { "type": "...", "rate": yearly rate,
+  "blows": [ { "type": "...", "rate" or "r": yearly rate,
                "size": {"median", "bad", "max"}  or  [median, bad, max],
                "duration": {"median", "bad"}     or  [median, bad],
                "share": typical value or null,
-               "travels_with": [ {"type": "...", "s": 0..1} ] } ] }        # this blow pulls those
+               "travels_with": {"type": s, ...}  or  [ {"type": "...", "s": 0..1} ] } ] }      # this blow pulls those
+A bare list of blows is accepted too.
 """
 import math
 
 from .rng import u, z
-from .simulate import DAYS_PER_MONTH, check_company, round_half_up
+from .simulate import DAYS_PER_MONTH, InputError, check_company, round_half_up
 
-# company_context: where the share of sales that depends on something is written.
+# company_context (B2). An unknown name is an error; a missing one takes the typical value of the library.
 CONTEXT_SHARE = {"cyberattack": "systems_share", "key_person": "key_person_share", "premises_stop": "premises_share"}
 CONTEXT_CHANNELS = "channels"          # [{id, name, share}]
 
 PER_CUSTOMER = ("customer_lost", "customer_late")
 PER_SUPPLIER = ("supplier_fails", "input_price")
 Z90 = 1.2815515655446004
+PAIR = 4096                            # B3: the stream of a pair (a, b) asks for a * 4096 + b
 
 
 def _values(raw, names, where):
@@ -31,12 +32,26 @@ def _values(raw, names, where):
     return [float(v) for v in values]
 
 
+def _travels(raw):
+    if isinstance(raw, dict):
+        return [(kind, float(s)) for kind, s in raw.items()]
+    return [(p["type"], float(p["s"])) for p in raw or []]
+
+
+def check_context(context):
+    context = context or {}
+    unknown = set(context) - {CONTEXT_CHANNELS, *CONTEXT_SHARE.values()}
+    if unknown:
+        raise InputError(f"company_context: unknown names {sorted(unknown)}")
+    return context
+
+
 def build_blows(company, context, library):
     """The list of section 5. The position in the list is the index b of the random numbers."""
     co = check_company(company)
-    context = context or {}
+    context = check_context(context)
     blows = []
-    for entry in library["blows"]:
+    for entry in library["blows"] if isinstance(library, dict) else library:
         kind = entry["type"]
         size = _values(entry["size"], ("median", "bad", "max"), kind + " size") if entry.get("size") else [0.0, 0.0, 0.0]
         duration = _values(entry["duration"], ("median", "bad"), kind + " duration") if entry.get("duration") else [1.0, 1.0]
@@ -57,10 +72,27 @@ def build_blows(company, context, library):
         for target, share in targets:
             blows.append({
                 "index": len(blows), "type": kind, "target": target, "share": share,
-                "rate": float(entry["rate"]), "size": size, "duration": duration,
-                "travels_with": [(p["type"], float(p["s"])) for p in entry.get("travels_with") or []],
+                "typical_share": float(entry.get("share") or 0.0) if kind in CONTEXT_SHARE else None,
+                "rate": float(entry["rate"] if "rate" in entry else entry["r"]), "size": size, "duration": duration,
+                "travels_with": _travels(entry.get("travels_with")),
             })
     return blows
+
+
+def with_context(blows, context):
+    """The same blows, same indices, with the shares of another context (P2: a protection never removes a blow)."""
+    context = check_context(context)
+    channels = {ch["id"]: float(ch["share"]) for ch in context.get(CONTEXT_CHANNELS) or []}
+    out = []
+    for b in blows:
+        share = b["share"]
+        if b["type"] in CONTEXT_SHARE:
+            given = context.get(CONTEXT_SHARE[b["type"]])
+            share = b["typical_share"] if given is None else float(given)
+        elif b["type"] == "channel_closed":
+            share = channels.get(b["target"], 0.0)
+        out.append(dict(b, share=share))
+    return out
 
 
 def pulls(a, b):
@@ -68,13 +100,13 @@ def pulls(a, b):
     if a["index"] == b["index"]:
         return []
     if a["type"] in PER_CUSTOMER and b["type"] in PER_CUSTOMER and a["target"] != b["target"]:
-        return []                                            # for customers, only the same target
+        return []                                            # B7: only customer with customer needs the same target
     return [s for kind, s in a["travels_with"] if kind == b["type"]]
 
 
 def quantile(median, bad, maximum, z_value):
     if median <= 0.0:
-        return 0.0                                           # ln(bad / 0) does not exist (B4)
+        return 0.0                                           # B4
     return min(maximum, median * math.exp(z_value * math.log(bad / median) / Z90))
 
 
@@ -116,8 +148,8 @@ def path_events(blows, seed, path, H=365):
             if i not in pending or not day[i] > day[a]:
                 continue
             for s in pulls(by_index[a], b):
-                if u(seed, path, 4, a * 64 + i) < s:
-                    day[i] = min(day[i], day[a] + 1 + math.floor(90 * u(seed, path, 5, a * 64 + i)))
+                if u(seed, path, 4, a * PAIR + i) < s:       # B5: also those that were not going to happen
+                    day[i] = min(day[i], day[a] + 1 + math.floor(90 * u(seed, path, 5, a * PAIR + i)))
     done.sort(key=lambda i: (day[i], i))
     return [event_of(by_index[i], day[i], size_at(by_index[i], z(u(seed, path, 2, i))),
                      duration_at(by_index[i], z(u(seed, path, 3, i)))) for i in done]
@@ -127,7 +159,7 @@ SALES_SD = 0.10
 
 
 def sales_path(seed, path, H=365, sd=SALES_SD):
-    """The temporary sales model of section 5. The correction sd^2 / 2 is taken once per month (B6)."""
+    """The temporary sales model of section 5. B6: sd^2 / 2 stays out of the recursion."""
     months = math.ceil(H / DAYS_PER_MONTH)
     out = []
     s = 0.0

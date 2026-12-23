@@ -5,12 +5,14 @@ import unittest
 from statistics import NormalDist
 
 from tests.helpers import CONTEXT, LIBRARY, bakery, base
-from engine_check.blows import build_blows, duration_at, first_day, path_events, quantile, sales_path, size_at
+from engine_check.blows import (build_blows, duration_at, first_day, path_events, quantile, sales_path, size_at,
+                                with_context)
 from engine_check.rng import mix, u, z
+from engine_check.simulate import InputError
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(os.path.dirname(HERE))
-# Where the other program may leave its first 20 values (section 7, test 5).
+# Where the other program may leave its values (section 7, test 5).
 UNIFORM = [os.path.join(PROJECT, "tests", "uniform.json"), os.path.join(PROJECT, "engine", "tests", "uniform.json"),
            os.path.join(HERE, "uniform.json")]
 
@@ -22,25 +24,24 @@ class Uniform(unittest.TestCase):
         self.assertEqual(mix(1), 0x514E28B7)
         self.assertEqual(mix(0xFFFFFFFF), 0x81F16F39)
 
-    def test_first_20_of_the_other_program(self):
+    def test_values_of_the_other_program(self):
         path = next((p for p in UNIFORM if os.path.exists(p)), None)
         if path is None:
             self.skipTest("tests/uniform.json of the TypeScript program does not exist yet")
         with open(path, encoding="utf-8") as f:
             values = json.load(f)
-        values = values.get("values", values) if isinstance(values, dict) else values
-        self.assertGreaterEqual(len(values), 20)
-        for k, item in enumerate(values[:20]):
-            if isinstance(item, dict):
-                asked = (item.get("seed", 1), item.get("path", 0), item.get("stream", 1), item.get("k", k))
-                self.assertEqual(u(*asked), item.get("u", item.get("value")))
-            else:                                            # a bare number: read as u(1, path 0, stream 1, k) (R2)
-                self.assertEqual(u(1, 0, 1, k), item)
+        self.assertGreaterEqual(len(values), 200)            # R2: over several seeds, paths and streams
+        for name in ("seed", "path", "stream"):
+            self.assertGreater(len({item[name] for item in values}), 1)
+        for item in values:
+            self.assertEqual(u(item["seed"], item["path"], item["stream"], item["k"]), item["u"], item)
 
-    def test_our_20_values_are_written(self):
+    def test_our_values_are_written(self):
         with open(os.path.join(HERE, "uniform_python.json"), encoding="utf-8") as f:
-            for item in json.load(f):
-                self.assertEqual(u(item["seed"], item["path"], item["stream"], item["k"]), item["u"])
+            values = json.load(f)
+        self.assertEqual(len(values), 200)
+        for item in values:
+            self.assertEqual(u(item["seed"], item["path"], item["stream"], item["k"]), item["u"])
 
     def test_even_and_not_tied_to_its_neighbours(self):
         n = 20000
@@ -88,6 +89,20 @@ class Blows(unittest.TestCase):
                if b["type"] in ("customer_lost", "supplier_fails")]
         self.assertEqual(who, ["y", "a"])
 
+    def test_context_names(self):
+        # B2: an unknown name is an error, not a silent typical value.
+        with self.assertRaises(InputError):
+            build_blows(bakery(), {"system_share": 0.5}, LIBRARY)
+
+    def test_another_context_keeps_the_list(self):
+        blows = build_blows(bakery(), CONTEXT, LIBRARY)
+        other = with_context(blows, {"systems_share": 0.1, "channels": [{"id": "shop", "name": "", "share": 0.05}]})
+        self.assertEqual([b["index"] for b in other], [b["index"] for b in blows])
+        share = {(b["type"], b["target"]): b["share"] for b in other}
+        self.assertEqual(share["cyberattack", None], 0.1)
+        self.assertEqual(share["premises_stop", None], 0.8)  # missing: typical value
+        self.assertEqual((share["channel_closed", "shop"], share["channel_closed", "web"]), (0.05, 0))
+
     def test_quantile(self):
         # z = 0 is the median; z = 1.28155 the case one in ten; far away, the maximum.
         self.assertAlmostEqual(quantile(10, 40, 100, 0), 10)
@@ -128,7 +143,7 @@ class Blows(unittest.TestCase):
             if "demand_fall" in days and days["demand_fall"] < 365 - 90:
                 gap = days["lawsuit"] - days["demand_fall"]
                 seen.add(gap)
-                self.assertEqual(gap, 1 + math.floor(90 * u(1, p, 5, 0 * 64 + 1)))
+                self.assertEqual(gap, 1 + math.floor(90 * u(1, p, 5, 0 * 4096 + 1)))
             elif "demand_fall" not in days:
                 self.assertEqual(days, {})
         self.assertEqual((min(seen), max(seen)), (1, 90))

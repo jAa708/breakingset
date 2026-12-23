@@ -368,6 +368,56 @@ class Edges(Close):
         c["can_cut"]["lag_days"] = 30
         self.close(run(c)["cash"][89], 6000 - 3000 - 5600)
 
+    def test_management_reacts_under_half_of_the_opening_room(self):
+        # Same costs. Opening room 10,000 + 12,000 - 2,000 = 20,000; half, 10,000, is less than 11,827.5.
+        # Day 29: 10,000 - 12,000 - 20 of interest = -2,020, drawn from the line: room 0 + 12,000 - 4,020 = 7,980.
+        # It reacts on day 29 + 15 = 44. With a line of 17,000 the half is 12,500, the 11,827.5 rule: room 12,980, not yet.
+        c = base(revenue_per_day=0, cash=10000, line={"limit": 12000, "drawn": 2000, "rate_year": 0.12},
+                 can_cut={"payroll": 0.5, "other": 0.4, "lag_days": 15})
+        r = run(c)
+        self.close(r["drawn"][29], 4020)
+        self.close(r["min_room"] if r["broke"] is None else r["cash"][29] + 12000 - r["drawn"][29], 7980)
+        self.assertEqual(r["reacted"], 44)
+        c["line"]["limit"] = 17000
+        self.assertEqual(run(c)["reacted"], 59 + 15)
+        # Under it, not on it: of 2,000 in cash, a cost of 1,000 on day 0 leaves exactly the half; 1,001 leaves less.
+        c = base(revenue_per_day=0, cash=2000, can_cut={"payroll": 0, "other": 0, "lag_days": 5})
+        self.assertIsNone(run(c, H=29, opts={"one_off_day_0": 1000})["reacted"])
+        self.assertEqual(run(c, H=29, opts={"one_off_day_0": 1001})["reacted"], 5)
+
+    def test_room(self):
+        # The line cut of the test above: 15,000 until day 9, 5,000 from day 10 (the limit falls to what is drawn),
+        # less the interest, and -5,200 on day 70.
+        c = idle(line={"limit": 20000, "drawn": 10000, "rate_year": 0.12})
+        r = run(c, event("credit_cut", 10))
+        self.close(r["min_room"], -5200)
+        self.assertEqual(r["min_room_day"], 70)
+        r = run(c)                                           # 12 interests of 100, the last on day 359
+        self.close(r["min_room"], 13800)
+        self.assertEqual((r["min_room_day"], r["min_cash_day"]), (359, 359))
+        r = run(base())
+        self.assertEqual((r["min_room"], r["min_room_day"]), (100500, 0))
+
+    def test_one_off_cost_of_day_0(self):
+        # P1: paid on day 0 like any other one-off cost; the opening cash is still 100,000.
+        r = run(base(), opts={"one_off_day_0": 3000})
+        self.close(r["cash"][0], 97500)
+        self.closing(r, 135500)
+
+    def test_duration_0(self):
+        # S4: what happens on the day still happens. 5,000 of the attack and no lost sales; 8,000 of A 20 days later.
+        self.closing(run(base(), event("cyberattack", 100, size=5, duration=0, share=0.6)), 133500)
+        r, normal = run(base(), event("customer_late", 100, "A", size=20, duration=0)), run(base())
+        self.close(r["cash"][119] - normal["cash"][119], -8000)
+
+    def test_frozen_limit(self):
+        # S10: 1,200 drawn when the line is cut on day 0; it is repaid in 3 days (+500 a day) and on day 10 a cost of
+        # 200,000 can only draw 1,200 again, not 5,000 and not 0.
+        c = base(line={"limit": 5000, "drawn": 1200, "rate_year": 0.12})
+        r = run(c, event("credit_cut", 0), event("lawsuit", 10, size=200))
+        self.close(r["drawn"][9], 0)
+        self.close(r["drawn"][10], 1200)
+
     def test_supplier_buffer_longer_than_the_failure(self):
         # Buffer 50 > 40: never stops; only the dearer cost, 40 x 1,000 x 0.045 = 1,800.
         c = base()
@@ -389,11 +439,15 @@ class Edges(Close):
         with self.assertRaises(InputError):
             run(c)
         for bad in (event("customer_lost", 5, "nobody"), event("nothing", 5), event("lawsuit", -3),
-                    event("lawsuit", 5, size=float("nan"))):
+                    event("lawsuit", 5, size=float("nan")), event("lawsuit", 5.5)):
             with self.assertRaises(InputError):
                 run(base(), bad)
         with self.assertRaises(InputError):
             run(base(), path=[1.0] * 11)
+        with self.assertRaises(InputError):
+            run(base(), opts={"graceDays": 10})
+        null = {"type": "lawsuit", "target": None, "day": 3, "size": None, "duration": None, "share": None}
+        self.closing(run(base(), null), 138500)              # null = 0
 
     def test_inputs_are_not_changed(self):
         c, e = base(), event("supplier_fails", 5, "S1")
@@ -457,14 +511,15 @@ class RandomCompanies(Close):
             self.assertEqual(days, sorted(days), seed)
 
     def test_more_cash_can_break_earlier_because_management_reacts_later(self):
-        # Rent 9,000 and owner 3,000 a month, no sales. It reacts under 30 x 12,000 / 30.4375 = 11,827.5.
-        # With 11,800 it reacts on day 1, the owner takes nothing on day 29 and it lasts until day 59.
-        # With 11,900 it pays 12,000 on day 29 and breaks that day. A finding about the text, not about the code.
+        # S14. Rent 9,000 and owner 3,000 a month, no sales. It reacts under 30 x 12,000 / 30.4375 = 11,827.5 (half of
+        # the opening room is more). With 23,700, day 29 leaves 11,700: it reacts on day 30, the owner takes nothing on
+        # day 59 (2,700 left) and it breaks on day 89. With 23,900, day 29 leaves 11,900: it does not react, pays
+        # 12,000 on day 59 and breaks that day.
         c = base(revenue_per_day=0, payroll_month=0, other_fixed_month=0, rent_month=9000, owner_month=3000,
                  can_cut={"payroll": 0, "other": 0, "lag_days": 0})
-        poorer, richer = run(dict(c, cash=11800)), run(dict(c, cash=11900))
-        self.assertEqual((poorer["reacted"], poorer["broke"]), (1, 59))
-        self.assertEqual(richer["broke"], 29)
+        poorer, richer = run(dict(c, cash=23700)), run(dict(c, cash=23900))
+        self.assertEqual((poorer["reacted"], poorer["broke"]), (30, 89))
+        self.assertEqual(richer["broke"], 59)
 
 
 if __name__ == "__main__":

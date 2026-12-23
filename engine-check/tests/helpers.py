@@ -144,7 +144,13 @@ def random_events(rng, company, how_many=8, H=365):
     return events
 
 
-def random_case(seed):
+def random_case(seed, hard=False):
+    """`hard`: little cash, a short line and a large payroll, so that many get into trouble."""
     rng = random.Random(seed)
     company = random_company(rng)
+    if hard:
+        company["cash"] *= 0.15
+        company["payroll_month"] *= 2.5
+        for key in ("limit", "drawn"):
+            company["line"][key] *= 0.3
     return company, random_events(rng, company), [rng.uniform(0.6, 1.4) for _ in range(12)]
