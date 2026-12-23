@@ -9,7 +9,7 @@ bankruptcy within 12 months (in six, a main subsidiary did). Test years 2022, 20
    trained on past bankruptcies does better: 0.82.» All four figures together, always.
 2. **The headline.** «Companies that ran out of cash with no blow went bankrupt within a year in 4.5 % of the cases; with one blow, 1.4 %; with two or more, 0.2 %.» (88 of 1,940; 14 of 1,026; 5 of 2,601; the same order in the reports of 2017, 2018, 2019 and 2021: 3.1,
    1.1 and 0.3 %.) Next to it: 95.5 % of the companies already on course to run out did not go bankrupt within a year, and sorting by months of cash alone gives 4.1, 1.3 and 0.6 %.
-3. «Two programs written separately from the same text agree on the cash of every day in 3,000 of 3,000 random companies.» The largest difference is 9e-14. The search for plans was compared on 12 random companies and six examples: say that.
+3. «Two programs written separately from the same text agree on the cash of every day in 3,600 of 3,600 random companies.» The largest relative difference is 2e-13. The searches (worst cases, pairs, sets of three, plans) were compared on 78 companies: say that.
 4. «Every simulated year follows a stretch lived by a real business: 35,914 stretches, seven in ten from bars and restaurants of Texas (their drinks), the rest from listed firms of Taiwan, car services of New York and liquor stores of
    Oregon.» On 3,390 businesses never seen: 5.1 % of simulated years down more than 30 %, 6.2 % in reality, a formula with 12 numbers 5.8 %, repeating this year 0 %. «A little kinder than reality.»
 5. «How often each blow happens and how hard it hits come from published surveys and statistics, each with its source on the screen; what is an assumption says so.»
@@ -34,6 +34,7 @@ bankruptcy within 12 months (in six, a main subsidiary did). Test years 2022, 20
 7. «Financial advice», «guaranteed», «safe», «approved by», or any bank's endorsement. The readers and the finance director who reviewed it were AI readers: if they are mentioned, say so.
 
 ## Words
+- Never «the best plan», «the cheapest plan» or «the smallest set» as something proved: «the best we found up to that price», «the smallest we found, on the dates tried».
 - «Runs out of cash» = cannot pay its bills for ten days in a row. Never «fails», «dies» or «goes bankrupt» for a simulated year: owners put in money, renegotiate or sell. If it recovers within the year, say so.
 - «Gets through 94 of 100 simulated years, between 87 and 96.» Never a percentage called chance, risk or probability of failing.
 
