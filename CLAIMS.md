@@ -36,7 +36,7 @@ States, outside finance, with 2 to 1,000 million dollars in assets; 107 filed fo
 ## Words
 - Never «the best plan», «the cheapest plan» or «the smallest set» as something proved: «the best we found up to that price», «the smallest we found, on the dates tried».
 - «Runs out of cash» = cannot pay its bills for ten days in a row. Never «fails», «dies» or «goes bankrupt» for a simulated year: owners put in money, renegotiate or sell. If it recovers within the year, say so.
-- «Gets through 94 of 100 simulated years, between 87 and 96.» Never a percentage called chance, risk or probability of failing.
+- «Gets through 94 of 100 simulated years, between 86 and 96.» Never a percentage called chance, risk or probability of failing.
 
 ## On the page
 The section «How right is it» shows the good and the bad results above, with a link to the code.
