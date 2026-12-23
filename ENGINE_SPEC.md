@@ -225,3 +225,6 @@ The defaults give v1.3.2 to the last bit, except where v1.3.2 failed an error ch
   absent or null = its place; ties by place. Ids are text that is not empty, unique inside each list. `start_day`: integer 0..364. `null` in an optional field is its default; inside `owner_keeps` it is an error. `payroll_cut_on` that returns
   something outside 0..1 is an error. The threshold of the reaction keeps the whole `owner_month`, whatever `owner_keeps` says. The limit of 1e15 is for every amount of the company, protections included. The same customer lost twice on one
   day: the latest is the last by (`day`, `blow_index`, place).
+- **13.7 What an event has to carry.** The six names of section 2 are always written: `type`, `target`, `day`, `size`, `duration`, `share`. A missing one is an error, because an event is «with everything decided» and a forgotten size must not
+  pass as zero. The only exception is `size` in `credit_cut`, which is 1 when it is missing. Written as `null`: `size`, `duration` and `share` are 0 and `target` is nobody. `regain`, `regain_days` and `blow_index` are optional, and there
+  missing and null are the same. A target on a blow that takes none, `channel_closed` without the id of a channel, or an id that is not in the company: error.
