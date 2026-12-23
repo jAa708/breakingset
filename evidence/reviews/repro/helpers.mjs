@@ -118,9 +118,13 @@ for(const id of ['useFile','buildForm']){nodes[id]=new Element();nodes[id].handl
 
 // Only stand in for the evidence paragraph. The build normally generates figures.js.
 import {registerHooks} from 'node:module'
+import {readFileSync} from 'node:fs'
+// Whatever paragraphs report.js takes from proof.js today, empty.
+const names=/import \{([^}]*)\} from '\.\/proof\.js'/.exec(readFileSync(new URL('../../../web/src/report.js',import.meta.url),'utf8'))?.[1]??'RANKS'
+const standIn='data:text/javascript,'+encodeURIComponent('export const '+names.split(',').map(n=>n.trim()+'=""').join())
 async function reportText(company){
  const hook=registerHooks({resolve(spec,ctx,next){
-   return spec==='./proof.js'?{shortCircuit:true,url:'data:text/javascript,export const RANKS="",SMALL=""'}:next(spec,ctx)
+   return spec==='./proof.js'?{shortCircuit:true,url:standIn}:next(spec,ctx)
  }})
  const {print}=await import('../../../web/src/report.js')
  hook.deregister()

@@ -1,12 +1,12 @@
 # What was tested, what came out and how to repeat it
 
-**What it is good for.** To see which events would leave a company without cash, when, and what a measure would change. One average year already tells you if a company is weak. The ten thousand tell you when, why and what a measure changes.
+**What it is good for.** To see which events would leave a company without cash, when, and what a measure would change.
 
-**What it is not.** It does not say whether a company will go bankrupt. No owner has taken a decision with it yet, and no person has reviewed it.
+**What it is not.** It does not say whether a company will go bankrupt. To rank companies by danger, the Altman score does as much with less. No owner has tried it yet, and no person has reviewed it.
 
 | Test | Question | Short answer |
 |---|---|---|
-| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Listed companies: yes. Better than two simple rules, worse than a formula trained on past bankruptcies. {{LISTED_COMPANIES}} Private ones: {{PRIVATE_COMPANIES}} |
+| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Yes. In small and medium companies it is a draw with the Altman score. In listed ones it does better than that score. A formula trained on past bankruptcies does better in both |
 | [2. Two engines](#2-two-engines) | Does the program do what its rules say? | The same cash every day in 3,600 of 3,600 random companies |
 | [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | With a large model, 596 of 644 facts right, 40 missed.{{SMALL_READER}} With the small one of the browser, 513 and 107{{/SMALL_READER}} |
 | [4. The reviews](#4-the-reviews) | What did others find? | 405 findings of ten AI reviewers. Three of them judged it: 73, 66 and 63 of 100, before the last corrections |
@@ -16,29 +16,55 @@
 
 ## 1. Real bankruptcies
 
-**What was compared.** The program that visitors use was run on 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. They are the accounts of 2022, 2023 and 2024, as they were first published. 107 were followed by a bankruptcy filing within a year; in six of them, of a subsidiary only.
+Two tests, each with its plan committed before looking: small companies first, because the page is for them.
 
-**How it was kept honest.** Nothing was fitted on bankruptcies. The [plan](../evidence/real-engine/REGISTRO.md) was sealed before any score was joined to an outcome, and it was run once. The order can be seen in the history of the repository. The plan is the commit of 07:01 of 23 December 2026, «Plan of the test of the page's engine on real bankruptcies, written and sealed before any score is joined to an outcome». The results are the commit of 08:20.
+**How to read the tables.** Take one company that went bankrupt and one that did not. How often does each rule point at the right one? 0.5 is a coin and 1 is perfect. Months of cash and the Altman score need no training. The formula learned from other bankruptcies than the ones it is tried on. All of them read the same figures.
 
-**Two runs.** Later that day a blind review of the code found errors in the program. They were corrected and the test was run once more, word for word, with a [second plan](../evidence/real-engine/SECOND_RUN.md) committed at 10:38, before looking. The corrected program ranks a thousandth lower: 0.768 against 0.769. No sentence of this page changed, and the tables below are those of the second run. The [first one](../evidence/real-engine/RESULTS_FIRST_RUN.md) stays as it was published. The outcomes are the same, so the second run is not new evidence. It is the third look at them, because an earlier program had been tried on them too (see below).
+### Small and medium companies
 
-**A third run**, with the last version of the program, by a [plan](../evidence/real-engine/THIRD_RUN.md) committed before. {{LISTED_COMPANIES}}
+**What was compared.** 5,818 companies of Poland, more than nine in ten of them small or medium, with accounts worked back from ratios. 403 of them were bankrupt a year later. It is a [public set](https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data) that gives 64 ratios and not the accounts. Assets, sales, cash, results and debts were worked back from them. How the costs are split is typical of Poland and not theirs.
 
-**How to read the tables.** Each row is one yearly account and what happened in the 365 days after it was public. A company can have up to three accounts, and the intervals are drawn by company, not by account. The formula was trained on earlier years and tried on these. Months of cash and the Altman score need no training. All of them read the same figures.
+**How it was kept honest.** The [plan](../evidence/private-companies/PLAN.md) was sealed and committed at 13:30 of 23 December 2026, and at 13:34 with an amendment that changed the program to its last version, before any score existed. It was run once and joined to the outcomes once. The sentence for each possible result was written before, and a program chose this one:
 
-**Ranking.** Take one company that went bankrupt and one that did not. How often does each rule point at the right one? 0.5 is a coin and 1 is perfect.
+> Between one that went bankrupt within a year and one that did not, it points at the right one 76 times in 100. That is more than counting how many months of bills it has in cash (61), but no advantage over counting for how many months cash lasts at the pace it is being lost (74) and the Altman score (77) could be shown. A formula trained on past bankruptcies gets 80.
+
+| Rule | Result | 95% interval | This engine less that rule |
+|---|---|---|---|
+| Months of bills held in cash | 0.61 | 0.58 to 0.64 | +0.15, and the interval is above zero |
+| Months that cash lasts at the pace it is lost | 0.74 | 0.71 to 0.77 | +0.02, no difference could be shown |
+| Altman score | 0.77 | 0.74 to 0.79 | -0.01, no difference could be shown |
+| **This engine, 10,000 random years** | **0.76** | 0.73 to 0.79 | |
+| This engine, one average year | 0.73 | 0.70 to 0.77 | +0.03, and the interval is above zero |
+| A formula trained on past bankruptcies | 0.80 | 0.77 to 0.83 | -0.04, and the interval is below zero |
+
+**The number of blows.** 32.5% of the companies that needed none had gone bankrupt, 4.6% of those that needed one and 2.8% of those that needed two or more. These are shares of a set made with one bankrupt company in 14. In real life they are far fewer, and only the difference between groups means something. Months of cash, in groups of the same sizes, gives 33.7, 4.2 and 3.5%.
+
+**The bad news.**
+
+- It is a draw with the usual score, and no advantage over the simple rule of a finance director could be shown.
+- Among the companies that get through an average year, the Altman score does better: 0.69 against 0.63. In small companies the program does not show that it sees more than «already running out of cash».
+- The number of blows ranks worse than the share of years: 0.71. In small companies it should not be used to measure danger.
+- The bankrupt companies are of 2000 to 2012 and the others of 2007 to 2013, so part of what every rule sees can be the years.
+- The set has no names of customers or suppliers and no credit lines. **What the page is about was not tested**: which blows, which day, how much is missing and what to ask for.
+- One table of the results was corrected after it was seen: the groups by months of cash, where ties had followed the order of the file. The ranking was not touched. The results say it.
+
+### Listed companies
+
+**What was compared.** 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. They are the accounts of 2022, 2023 and 2024, as they were first published. 107 were followed by a bankruptcy filing within a year; in six of them, of a subsidiary only. A company can have up to three accounts, and the intervals are drawn by company.
+
+**Three runs.** Nothing was fitted on bankruptcies. The [plan](../evidence/real-engine/REGISTRO.md) was sealed before any score was joined to an outcome. The order can be seen in the history of the repository. The plan is the commit of 07:01 of 23 December 2026, «Plan of the test of the page's engine on real bankruptcies, written and sealed before any score is joined to an outcome». The [first run](../evidence/real-engine/RESULTS_FIRST_RUN.md) gave 0.769. Then a blind review of the code found errors, and the [second run](../evidence/real-engine/RESULTS_SECOND_RUN.md) gave 0.768. Then the judges and the visitors found the last things to correct, and the third gave 0.764. Each one had its [own plan](../evidence/real-engine/THIRD_RUN.md) before. The second was a thousandth lower than the first, and that was not noise. Between the third and the other two no difference could be shown. The page shows the last one, and rounded it went from 0.77 to 0.76. The outcomes are the same, so the later runs are not new evidence. An earlier program had been tried on them too (see below).
 
 | Rule | Result | 95% interval |
 |---|---|---|
-| Months of cash | 0.71 | 0.67 to 0.75 |
+| Months that cash lasts at the pace it is lost | 0.71 | 0.67 to 0.75 |
 | Altman score | 0.72 | 0.67 to 0.75 |
-| **This engine, 10,000 random years** | **0.77** | 0.74 to 0.79 |
+| **This engine, 10,000 random years** | **0.76** | 0.73 to 0.79 |
 | This engine, one average year | 0.77 | 0.74 to 0.80 |
 | A formula trained on past bankruptcies | 0.82 | 0.77 to 0.85 |
 
 The lead over the two simple rules has intervals above zero. So has the lead of the trained formula over the engine. The lead over the Altman score needs the three years together: it is not seen in any single one.
 
-**Number of blows.** How many blows does it take for each company to run out of cash, and how many of those companies went bankrupt within a year?
+**The number of blows.** How many blows does it take for each company to run out of cash, and how many of those companies went bankrupt within a year?
 
 | Blows needed | Went bankrupt | 95% interval | Same sizes, by months of cash | 2017, 2018, 2019 and 2021 |
 |---|---|---|---|---|
@@ -53,21 +79,20 @@ Any rule that ranks well makes a slope like this one, so months of cash is besid
 - The trained formula does better, and it finds more of the bankruptcies in the riskiest tenth: 45% against 22%.
 - The share of simulated years is not a chance of bankruptcy. Where all the 10,000 years ran out, 4.3% went bankrupt.
 - 95.5% of the companies already on course to run out of cash did not go bankrupt within a year. Listed companies raise money, cut costs or sell assets.
-- The random years add nothing to the ranking. One average year gives the same.
+- Here the random years add nothing to the ranking. One average year does as well.
 - One of the 107 needed exactly two blows. Public accounts do not name customers or suppliers, so the blows of a large customer or a key supplier could not be tried.
-- Small private companies, for whom the page is made, are not in this test.
 
-**Private companies.** This one is new evidence: 5,818 companies of Poland, most of them small or medium, with a [plan](../evidence/private-companies/PLAN.md) sealed before any score was joined to an outcome. The accounts were worked back from published ratios. {{PRIVATE_COMPANIES}}
+**Two closed cases, chosen by hand.** Tattooed Chef, frozen food, was in the riskiest tenth and filed for bankruptcy 52 days after its accounts were public. InVivo Therapeutics, medical implants, was missed: it did not run out in any of the 10,000 years. Eight days after its accounts were public its decisive trial failed, and it filed eleven months later.
 
-**Two closed cases, chosen by hand.** Tattooed Chef, frozen food, was in the riskiest tenth and filed for bankruptcy 52 days after its accounts were public. InVivo Therapeutics, medical implants, was missed: it ran out in 28 of 10,000 years. Eight days after its accounts were public its decisive trial failed, and it filed eleven months later.
+**The first program.** Before these tests there was another, with a simpler monthly program written for the accounts. It gave 0.78, and version 1 of the page showed that figure as its own. An AI reader in the role of an auditor pointed out that it was another program. Now the page shows the figure of its own engine, which is a little lower. The difference is too small to be shown with this test. The first test stays in [evidence/failures](../evidence/failures/resultados.md) as history.
 
-**The first program.** Before this test there was another, with a simpler monthly program written for the accounts. It gave 0.78, and version 1 of the page showed that figure as its own. An AI reader in the role of an auditor pointed out that it was another program. Now the page shows the figure of its own engine, which is a little lower. The difference is too small to be shown with this test. The first test stays in [evidence/failures](../evidence/failures/resultados.md) as history.
-
-**Repeat it.** Tables and limits: [RESULTS.md](../evidence/real-engine/RESULTS.md). The scripts 01 to 07 are in [evidence/real-engine/scripts](../evidence/real-engine/scripts). They need about a gigabyte of public files of the United States regulator, which the first scripts of [evidence/failures](../evidence/failures/scripts) download. The score of each company is not published, because most of them are alive. What can be repeated at once is the check of how accounts become a company:
+**Repeat it.** Tables and limits: [Poland](../evidence/private-companies/RESULTS.md) and [listed companies](../evidence/real-engine/RESULTS.md), with their scripts beside them. The set of Poland is public and small. The accounts of the listed ones take about a gigabyte of public files of the United States regulator, which the first scripts of [evidence/failures](../evidence/failures/scripts) download. The scores of single companies are not published, because many of them are alive. What can be repeated at once is the check of how the figures become a company, and of the sentences:
 
 ```
-cd evidence/real-engine/scripts
-python -X utf8 -m unittest test_translate
+cd evidence/private-companies/scripts
+python -X utf8 -m unittest test_rebuild test_say
+cd ../../real-engine/scripts
+python -X utf8 -m unittest test_translate test_report
 ```
 
 ## 2. Two engines

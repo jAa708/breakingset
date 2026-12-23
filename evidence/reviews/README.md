@@ -79,7 +79,7 @@ What the two judges said of the texts:
 
 | Point | What was done |
 |---|---|
-| P1, T6: who it is for has not tried it, and the listed companies are not its public | «A prototype, for owners and their accountants» at the top. The form opens with the cleaning company and the decision that it has to take. A test on private companies, with its plan sealed before |
+| P1, T6: who it is for has not tried it, and the listed companies are not its public | «A prototype, for owners and their accountants» at the top. The form opens with the cleaning company and the decision that it has to take. A test on 5,818 companies of Poland, most of them small or medium, with its plan sealed before: a draw with the Altman score, and it is said |
 | P2, T4: the evidence cannot be tied to the version | the runs are named with their dates and their plans; one error is told from the finding to its test |
 | P3, T7: the public page and the video are two experiences | the video uses the page as it is published. The text says which model does what, and what was recorded |
 | P4, T20: the comparison with what exists | a table of the closest tools, for whom each one is, how it chooses the blows and whether it looks for the remedy, from their public pages |
