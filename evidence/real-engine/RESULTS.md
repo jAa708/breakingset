@@ -65,7 +65,7 @@ The result is close to the first one, neither much better nor much worse, and th
 | 1 against 2 | 0.97 points | -0.15 to 1.97 | no |
 | 2 against more than 2 | 0.23 points | -0.30 to 1.13 | no |
 
-- **Two steps can be claimed: from none to one, and from one to two or more.** The same two hold in the reports of 2017 to 2021 (3.1 %, 1.1 % and 0.3 %), at 18 months (6.1 %, 2.0 % and 0.5 %) and with sales of a million or more (6.1 %, 1.4 % and 0.2 %).
+- **Two steps can be claimed: from none to one, and from one to two or more.** The same two hold in the reports of 2017, 2018, 2019 and 2021 (3.1 %, 1.1 % and 0.3 %), at 18 months (6.1 %, 2.0 % and 0.5 %) and with sales of a million or more (6.1 %, 1.4 % and 0.2 %).
 - **Two and more than two cannot be told apart**, as in the first test: they go together.
 - 35 % of the companies were already running out of cash with no blow, and **95.5 % of those did not go bankrupt within a year**. The engine has no new money and no renewal of loans; listed companies raise money, cut or sell.
 - Of the 107, 88 needed no blow, 14 one, 1 two and 4 more than two. So this says nothing about companies that fall by two blows together.
@@ -97,9 +97,9 @@ All registered, none left out. No correction was made for looking at ten.
 | without the six filings of a subsidiary only | 5,561 | 101 | 0.768 | 0.702 | 0.713 | 0.813 | 0.775 | 0.763 | +0.066 (+0.029 to +0.104) | +0.055 (+0.021 to +0.090) |
 | without the years that close in October | 5,521 | 107 | 0.769 | 0.710 | 0.714 | 0.815 | 0.778 | 0.767 | +0.059 (+0.024 to +0.095) | +0.054 (+0.016 to +0.090) |
 | only companies that get through the average year | 3,627 | 19 | 0.786 | 0.536 | 0.653 | 0.794 | 0.797 | 0.763 | +0.251 (+0.073 to +0.427) | +0.134 (-0.014 to +0.276) |
-| 2017 to 2021, 12 months (seen before by the first test) | 6,966 | 83 | 0.761 | 0.670 | 0.736 | - | 0.781 | 0.766 | +0.090 (+0.048 to +0.141) | +0.025 (-0.020 to +0.069) |
+| 2017, 2018, 2019 and 2021, 12 months (seen before by the first test) | 6,966 | 83 | 0.761 | 0.670 | 0.736 | - | 0.781 | 0.766 | +0.090 (+0.048 to +0.141) | +0.025 (-0.020 to +0.069) |
 
-- The lead over months of cash is seen in 2023 and in 2024, and not in 2022 alone. **The lead over Altman is not seen in any single year, nor in the reports of 2017 to 2021.** It needs the three test years together.
+- The lead over months of cash is seen in 2023 and in 2024, and not in 2022 alone. **The lead over Altman is not seen in any single year, nor in the reports of 2017, 2018, 2019 and 2021.** It needs the three test years together.
 - With sales under a million (20 bankruptcies) no lead can be shown over anything.
 - Among the companies that get through the average year (19 bankruptcies in 3,627), the share of random years still ranks (0.786) where months of cash does not (0.536). It is the only sign that the program says something beyond «already running out», and it rests on 19 cases.
 - **Filings of a subsidiary only: six of the 107** (Iconic Brands, UpHealth, AERWINS, RVL Pharmaceuticals, Wejo and One World Products; the audit of the first test had counted five). Without them, 0.768 against 0.702 and 0.713: nothing changes.

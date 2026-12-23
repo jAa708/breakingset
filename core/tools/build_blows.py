@@ -10,7 +10,13 @@ calc2 = json.load(open(f"{RESEARCH}/choques/calculos2.json", encoding="utf8")); 
 prot = {p["id"]: p for p in json.load(open(f"{RESEARCH}/protecciones/protecciones.json", encoding="utf8"))}
 
 def source(s):
-    return {"publisher": s["publisher"], "url": s["url"], "year": s["year"], "geography": s["geography"], "says": f"{s['what_it_measures']}: {s.get('figure_as_printed') or s['number']}"}
+    what, printed, number = s["what_it_measures"], s.get("figure_as_printed"), s["number"]
+    if printed == "> 5% bad debts": printed = f"{number * 100:.0f} %"  # the printed words name the group, not the figure
+    if not printed:  # no figure is printed in the source: it was calculated from its file
+        percent = "(%)" in what or what.startswith("net %"); share = what.startswith(("share", "chance")) and number < 1
+        what = what.replace(" (%)", "")
+        printed = (f"{number * 100:.1f} %" if share else f"{number:g} %" if percent else f"{number:,g}") + ", own calculation from the file"
+    return {"publisher": s["publisher"], "url": s["url"], "year": s["year"], "geography": s["geography"], "says": f"{what}: {printed}"}
 def from_protection(pid, slug):
     s = next(x for x in prot[pid]["sources"] if x["slug"] == slug)
     return {"publisher": s["publisher"], "url": s["url"], "year": s["year"], "geography": s["geography"], "says": s["figure"]}

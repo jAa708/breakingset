@@ -7,7 +7,7 @@ bankruptcy within 12 months (in six, a main subsidiary did). Test years 2022, 20
 ## We may say
 1. «With figures that were already public, the page's engine ranks companies that went bankrupt better than counting months of cash (0.77 against 0.71) and better than the Altman score (0.72). 0.5 is a coin, 1 is perfect. A formula
    trained on past bankruptcies does better: 0.82.» All four figures together, always.
-2. **The headline.** «Companies that ran out of cash with no blow went bankrupt within a year in 4.5 % of the cases; with one blow, 1.4 %; with two or more, 0.2 %.» (88 of 1,940; 14 of 1,026; 5 of 2,601; the same order in 2017 to 2021: 3.1,
+2. **The headline.** «Companies that ran out of cash with no blow went bankrupt within a year in 4.5 % of the cases; with one blow, 1.4 %; with two or more, 0.2 %.» (88 of 1,940; 14 of 1,026; 5 of 2,601; the same order in the reports of 2017, 2018, 2019 and 2021: 3.1,
    1.1 and 0.3 %.) Next to it: 95.5 % of the companies already on course to run out did not go bankrupt within a year, and sorting by months of cash alone gives 4.1, 1.3 and 0.6 %.
 3. «Two programs written separately from the same text agree on the cash of every day in 3,000 of 3,000 random companies.» The largest difference is 9e-14. The search for plans was compared on 12 random companies and six examples: say that.
 4. «Every simulated year follows a stretch lived by a real business: 35,914 stretches, seven in ten from bars and restaurants of Texas (their drinks), the rest from listed firms of Taiwan, car services of New York and liquor stores of

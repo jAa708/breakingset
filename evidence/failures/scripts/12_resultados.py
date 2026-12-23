@@ -22,10 +22,10 @@ The rules were written in notas.md before any outcome was joined; version B and 
 
 ## The test""")
 for b in R["blocks"]: tabla(b)
-w("\n## Calibration by tenth, test years, 12 months\n\n| Tenth | Company-years | Share of futures that fail | After the two-number correction | Really failed | Failures |\n|---|---|---|---|---|---|")
+w("\n## Calibration by tenth, test years, 12 months\n\n| Tenth | Company-years | Share of futures that run out of cash | After the two-number correction | Really failed | Failures |\n|---|---|---|---|---|---|")
 for r in R["calibration12"]: w(f"| {r['t']} | {r['n']} | {p(r['simulated'])} | {p(r['corrected'],2)} | {p(r['failed'],2)} | {r['failures']} |")
 w("\nThe correction (fitted on the early years) puts the riskiest tenth right and falls short in the middle: mean 1.47 % against 1.92 % observed.")
-w("\n## Blows needed to bring the company down (average path, severe blows, 12 months)\n\nThe count was defined before the test; the table by count was in the script before it ran. Severe blow = upper end of each range, all in month 1. Sizes are assumptions.\n\n| Blows needed | Test 2022-2024: failed | 95 % interval | Fit years 2017-2021: failed | 95 % interval |\n|---|---|---|---|---|")
+w("\n## Blows needed to bring the company down (average path, severe blows, 12 months)\n\nThe count was defined before the test; the table by count was in the script before it ran. Severe blow = upper end of each range, all in month 1. Sizes are assumptions.\n\n| Blows needed | Test 2022-2024: failed | 95 % interval | Fit years 2017, 2018, 2019 and 2021: failed | 95 % interval |\n|---|---|---|---|---|")
 for k,n in enumerate(["none: already on course to run out","one","two together","more than two"]):
     a,b=T[f"test 2022-2024|{k}"],T[f"fit 2017-2021|{k}"]; w(f"| {n} | {a['failures']} of {a['companies']:,} = {p(a['rate'],2)} | {p(a['ci'][0],2)} to {p(a['ci'][1],2)} | {b['failures']} of {b['companies']:,} = {p(b['rate'],2)} | {p(b['ci'][0],2)} to {p(b['ci'][1],2)} |")
 w("\nThe first line is also the warning: 36 % of company-years were «already on course to run out» and 95.5 % of those did not fail within 12 months. Listed companies raise money, cut costs or sell assets. The steps from none to one and from one to more than two are clear; two against more than two is not.")
@@ -39,7 +39,7 @@ w("""
 - For «stops reporting with no merger seen», the simulation ranks better than the regression (0.753 against 0.624), which was fitted on bankruptcies only.
 - «Blows needed», a count from 0 to 3, ranks about as well as the whole simulation (0.771 against 0.779).
 
-## Eight closed cases for the demo page (casos.json)
+## Eight closed cases ([casos.json](casos.json))
 
 Chosen by hand after the test, for being known and closed. They illustrate; they prove nothing. None of them was in the riskiest 10 %, and the last one was missed.
 
@@ -57,13 +57,13 @@ Cue Health a year earlier: 16 % of futures, riskier than 52 % of companies. The 
 - The 18-month outcome of the 2021 reports overlaps in time with the first months of the 2022 test. At 12 months the overlap is smaller: only 2021 reports filed in the spring of 2022 reach into the spring of 2023.
 - Quarterly history comes from the last filed value of each quarter, not always the original. It only feeds the variability.
 - The snapshot of 2020 was not done: the server slowed down to about 175 KB a second at the end.
-- tabla_limpia.parquet holds scores of companies that are alive. Internal use only: do not publish it.
+- The table by company is not published, because it scores companies that are alive today.
 
 ## Sources
 - Accounts as first filed: https://www.sec.gov/files/dera/data/financial-statement-data-sets/2018q1.zip and the same address for 2018q2, 2019q1-q2, 2020q1-q2, 2022q1-2025q2 (sub.txt and num.txt).
 - Quarterly history: https://data.sec.gov/api/xbrl/frames/us-gaap/Revenues/USD/CY2019Q1.json and the like. Filing histories: https://data.sec.gov/submissions/CIK0001822928.json and the like.
 - Bankruptcies: https://efts.sec.gov/LATEST/search-index (forms=8-K, items=1.03), 2016 to 23-Dec-2026, each counted filing opened.
 - Altman Z'': E. I. Altman, July 2000, page 27, https://moodle2.units.it/pluginfile.php/322514/mod_resource/content/0/Zscores.pdf
-- Cases: addresses inside casos.json.
+- Cases: addresses inside [casos.json](casos.json).
 """)
 open(P+"/resultados.md","w",encoding="utf8").write("\n".join(L))

@@ -27,20 +27,18 @@ result is shown. «Hurt» means that it fails in a real case. «Scratch» means 
 | Auditor, the words of the page: 2, 3, 7, 8, 11, 12, 14, 17, 20, 26, 27 and 28 | [web/REVIEW.md](../../web/REVIEW.md), sections 2 and 4 |
 | Auditor 9, the study of sales without evidence | published in [evidence/sales](../sales/resultados.md) |
 | Auditor 13 and 15, late payment and years like 2020 | [data/README.md](../../data/README.md), and the tests A5 and A12 of [version2.test.ts](../../core/tests/version2.test.ts) |
-| Auditor 18, 19, 23, 24, 25, 29 and 30 | still open: see below |
+| Auditor 18, 19, 23, 24, 25, 29 and 30 | below |
 | Code, the calculation: M01, M02, M06 to M09, M11, M15, M20 to M29, H01 to H05, H14, R02 to R04 | [core/REVIEW.md](../../core/REVIEW.md) |
 | Code, the AI and the hosted function: M03, M04, M14, M15, M29, H06, H08, H10 to H12, R05 | [ai/REVIEW.md](../../ai/REVIEW.md) |
 | Code, the page: M04, M05, M10 to M13, M16 to M19, M21, M24, M25, M30 to M32, H06, H07, H09, H13, H15 to H18, R01 | [web/REVIEW.md](../../web/REVIEW.md), section 1 |
 
-## Still open
+## The last seven of the auditor
 
-Seven findings of the auditor had no whole answer when this index was written, on 23 December 2026:
-
-- 18: the link to the code waits for the address of the repository.
-- 19 and 25: the report of the first test keeps internal notes, and says «fail» of simulated futures. The evidence page prints it as it is.
-- 23: that page does not say when a chance is for each customer or for the whole company. [docs/SOURCES.md](../../docs/SOURCES.md) does.
-- 24: some texts say «2017 to 2021», and the reports of 2020 were not used.
-- 29 and 30: some sources end in a number without its unit, or do not say that they quote another one.
+- 18: the page, its evidence and the texts take the address of the repository from one place, `web/config.js`; it is filled in when the repository is published.
+- 19 and 25: the report of the first test lost its internal notes, and says «run out of cash» of simulated futures.
+- 23: the evidence page says, beside each chance, whether it is for each customer, for each supplier or for the whole company.
+- 24: the texts name the years that were used: 2017, 2018, 2019 and 2021.
+- 29 and 30: the sources carry their unit, say when a figure is our own calculation from the file, and name whom they quote. Two were checked again on their page.
 
 ## What was not followed
 

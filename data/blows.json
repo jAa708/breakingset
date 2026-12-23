@@ -402,14 +402,14 @@
      "url": "https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data",
      "year": "2000-2013",
      "geography": "Poland",
-     "says": "share of firm-years with sales down 10% or more: 0.2381"
+     "says": "share of firm-years with sales down 10% or more: 23.8%, own calculation from the file"
     },
     {
      "publisher": "UCI repository, Polish companies (EMIS)",
      "url": "https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data",
      "year": "2000-2013",
      "geography": "Poland",
-     "says": "size of the fall (%) exceeded in one fall out of ten: 50.0"
+     "says": "size of the fall exceeded in one fall out of ten: 50%, own calculation from the file"
     },
     {
      "publisher": "UK Department for Business and Trade, Longitudinal Small Business Survey",
@@ -423,7 +423,7 @@
      "url": "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.KD.ZG?format=json&per_page=20000",
      "year": "2000-2025",
      "geography": "215 economies",
-     "says": "share of country-years in which the whole economy shrank: 0.1591"
+     "says": "share of country-years in which the whole economy shrank: 15.9%, own calculation from the file"
     }
    ],
    "real_case": {
@@ -518,7 +518,7 @@
      "url": "https://www.gov.uk/government/statistics/company-insolvencies-november-2026/commentary-company-insolvency-statistics-november-2026",
      "year": 2026,
      "geography": "England and Wales",
-     "says": "chance that at least one of five suppliers becomes insolvent in a year: 0.0244"
+     "says": "chance that at least one of five suppliers becomes insolvent in a year: 2.4%, own calculation from the file"
     },
     {
      "publisher": "UK Office for National Statistics, Business Insights and Conditions Survey, wave 170",
@@ -652,14 +652,14 @@
      "url": "https://thedocs.worldbank.org/en/doc/18675f1d1639c7a34d463f59263ba0a2-0050012025/related/CMO-Historical-Data-Monthly.xlsx",
      "year": "2000-2025",
      "geography": "world",
-     "says": "share of series-years with a rise of 25% or more: 0.2006"
+     "says": "share of series-years with a rise of 25% or more: 20.1%, own calculation from the file"
     },
     {
      "publisher": "Eurostat, nrg_pc_205",
      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/nrg_pc_205/?format=TSV&compressed=false",
      "year": "2008-2025",
      "geography": "41 European countries",
-     "says": "share of years with business electricity up 25% or more: 0.1034"
+     "says": "share of years with business electricity up 25% or more: 10.3%, own calculation from the file"
     },
     {
      "publisher": "US Federal Reserve Banks, Small Business Credit Survey",
@@ -922,7 +922,7 @@
      "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=JTSQUR",
      "year": 2026,
      "geography": "United States",
-     "says": "chance (%) that a worker quits within a year, from the monthly rate: 21.4"
+     "says": "chance that a worker quits within a year, from the monthly rate: 21.4%, own calculation from the file"
     },
     {
      "publisher": "Financial Planning Today, on a UK business survey",
@@ -1046,7 +1046,7 @@
      "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SUBLPDCISTMOTHNQ",
      "year": "1990-2026",
      "geography": "United States",
-     "says": "net % of banks cutting the size of small firms' lines in recession quarters (0.6 otherwise): 19.5"
+     "says": "net % of banks cutting the size of small firms' lines in recession quarters (0.6 otherwise): 19.5%, own calculation from the file"
     }
    ],
    "real_case": {
@@ -1149,14 +1149,14 @@
      "url": "https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip",
      "year": "2000-2025",
      "geography": "41 economies",
-     "says": "share of years with a rise of 1 point or more: 0.1942"
+     "says": "share of years with a rise of 1 point or more: 19.4%, own calculation from the file"
     },
     {
      "publisher": "Bank for International Settlements, central bank policy rates",
      "url": "https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip",
      "year": "2000-2025",
      "geography": "41 economies",
-     "says": "points added in one rise out of ten: 5.08"
+     "says": "points added in one rise out of ten: 5.08, own calculation from the file"
     },
     {
      "publisher": "European Central Bank, SAFE survey",
@@ -1293,7 +1293,7 @@
      "url": "https://assets.publishing.service.gov.uk/media/6a5f679ec90f6c01420badfa/FIRE0301.xlsx",
      "year": "2025-2026",
      "geography": "England",
-     "says": "fires in offices, shops, plants, hotels, food and leisure premises in a year: 5579"
+     "says": "fires in offices, shops, plants, hotels, food and leisure premises in a year: 5,579, own calculation from the file"
     },
     {
      "publisher": "UK Valuation Office Agency",
@@ -1590,14 +1590,14 @@
      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/lc_lci_r2_q/?format=TSV&compressed=false",
      "year": "2001-2025",
      "geography": "28 European countries",
-     "says": "share of years with hourly labour cost up 7% or more: 0.247"
+     "says": "share of years with hourly labour cost up 7% or more: 24.7%, own calculation from the file"
     },
     {
      "publisher": "Eurostat, earn_mw_cur",
      "url": "https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/earn_mw_cur/?format=TSV&compressed=false",
      "year": "2000-2026",
      "geography": "38 European countries",
-     "says": "share of years with the minimum wage up 10% or more: 0.2656"
+     "says": "share of years with the minimum wage up 10% or more: 26.6%, own calculation from the file"
     },
     {
      "publisher": "CIPD",
@@ -1717,14 +1717,14 @@
      "url": "https://data.bis.org/static/bulk/WS_XRU_csv_flat.zip",
      "year": "2000-2025",
      "geography": "168 currencies",
-     "says": "share of years with a loss of 10% or more: 0.147"
+     "says": "share of years with a loss of 10% or more: 14.7%, own calculation from the file"
     },
     {
      "publisher": "Bank for International Settlements, US dollar exchange rates",
      "url": "https://data.bis.org/static/bulk/WS_XRU_csv_flat.zip",
      "year": "2000-2025",
      "geography": "168 currencies",
-     "says": "loss (%) exceeded in one fall out of ten: 42.15"
+     "says": "loss exceeded in one fall out of ten: 42.15%, own calculation from the file"
     },
     {
      "publisher": "US Federal Reserve Banks, Small Business Credit Survey",

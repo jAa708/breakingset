@@ -75,10 +75,10 @@ Assumptions of ours:
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
-| [UCI repository, Polish companies (EMIS)](https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data) | 2000-2013 | Poland | share of firm-years with sales down 10% or more: 0.2381 |
-| [UCI repository, Polish companies (EMIS)](https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data) | 2000-2013 | Poland | size of the fall (%) exceeded in one fall out of ten: 50.0 |
+| [UCI repository, Polish companies (EMIS)](https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data) | 2000-2013 | Poland | share of firm-years with sales down 10% or more: 23.8%, own calculation from the file |
+| [UCI repository, Polish companies (EMIS)](https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data) | 2000-2013 | Poland | size of the fall exceeded in one fall out of ten: 50%, own calculation from the file |
 | [UK Department for Business and Trade, Longitudinal Small Business Survey](https://www.gov.uk/government/statistics/small-business-survey-2025-businesses-with-employees/longitudinal-small-business-survey-2025-sme-employers-businesses-with-1-to-249-employees) | 2025 | United Kingdom | share of SME employers that sold less than a year before: 31% of SME employers reported a decrease in turnover |
-| [World Bank, World Development Indicators](https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.KD.ZG?format=json&per_page=20000) | 2000-2025 | 215 economies | share of country-years in which the whole economy shrank: 0.1591 |
+| [World Bank, World Development Indicators](https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.KD.ZG?format=json&per_page=20000) | 2000-2025 | 215 economies | share of country-years in which the whole economy shrank: 15.9%, own calculation from the file |
 
 ### A key supplier fails
 
@@ -90,7 +90,7 @@ Assumptions of ours:
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
-| [UK Insolvency Service](https://www.gov.uk/government/statistics/company-insolvencies-november-2026/commentary-company-insolvency-statistics-november-2026) | 2026 | England and Wales | chance that at least one of five suppliers becomes insolvent in a year: 0.0244 |
+| [UK Insolvency Service](https://www.gov.uk/government/statistics/company-insolvencies-november-2026/commentary-company-insolvency-statistics-november-2026) | 2026 | England and Wales | chance that at least one of five suppliers becomes insolvent in a year: 2.4%, own calculation from the file |
 | [UK Office for National Statistics, Business Insights and Conditions Survey, wave 170](https://www.ons.gov.uk/file?uri=/economy/economicoutputandproductivity/output/datasets/businessinsightsandimpactontheukeconomy/bicswave170/bicswave170publicationdataset.xlsx) | 2026 | United Kingdom | share of all businesses unable to get goods or services they needed within the UK, November 2026 (another 5.9% had to change supplier): 0.024 |
 | [US Federal Reserve Banks, Small Business Credit Survey](https://www.fedsmallbusiness.org/-/media/project/clevelandfedtenant/fsbsite/reports/2024/2024-report-on-employer-firms.pdf) | 2023 | United States | share of small employers with supply chain problems in the year (60% in 2022): Forty-one percent reported supply chain issues in 2023 |
 | [Bahal, Jenkins and Lenzo, Reserve Bank of Australia workshop](https://www.rba.gov.au/publications/workshops/research/2025/pdf/rba-workshop-2025-bahal-jenkins-lenzo.pdf) | 2025 | United States, listed firms | fall in sales growth when a disaster hits at least one supplier: approximately three percentage points |
@@ -106,8 +106,8 @@ Assumptions of ours:
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
-| [World Bank, Pink Sheet of commodity prices](https://thedocs.worldbank.org/en/doc/18675f1d1639c7a34d463f59263ba0a2-0050012025/related/CMO-Historical-Data-Monthly.xlsx) | 2000-2025 | world | share of series-years with a rise of 25% or more: 0.2006 |
-| [Eurostat, nrg_pc_205](https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/nrg_pc_205/?format=TSV&compressed=false) | 2008-2025 | 41 European countries | share of years with business electricity up 25% or more: 0.1034 |
+| [World Bank, Pink Sheet of commodity prices](https://thedocs.worldbank.org/en/doc/18675f1d1639c7a34d463f59263ba0a2-0050012025/related/CMO-Historical-Data-Monthly.xlsx) | 2000-2025 | world | share of series-years with a rise of 25% or more: 20.1%, own calculation from the file |
+| [Eurostat, nrg_pc_205](https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/nrg_pc_205/?format=TSV&compressed=false) | 2008-2025 | 41 European countries | share of years with business electricity up 25% or more: 10.3%, own calculation from the file |
 | [US Federal Reserve Banks, Small Business Credit Survey](https://www.fedsmallbusiness.org/reports/survey/2026/2026-report-on-employer-firms) | 2025 | United States | share of firms with foreign inputs whose cost rose that passed at least part on to customers: Seventy-six percent |
 | [Federal Reserve Bank of Atlanta](https://www.atlantafed.org/research-and-data/publications/policy-hub-macroblog/2025/06/05/worried-about-tariff-passthrough-onto-prices-so-are-business-execs) | 2025 | United States | firms expect to pass on 51.1% of a 10% cost rise and 47.3% of a 25% rise |
 
@@ -138,7 +138,7 @@ Assumptions of ours:
 |---|---|---|---|
 | [Becker and Hvide, IZA Discussion Paper 7146](https://docs.iza.org/dp7146.pdf) | 2013 | Norway | average fall in sales after the founder dies: about 60 percent |
 | [US National Center for Health Statistics](https://www.cdc.gov/nchs/data/databriefs/db581.pdf) | 2025 | United States | deaths a year per 100,000 people aged 45-54: 386.9 to 381.2 |
-| [US Bureau of Labor Statistics, JOLTS, via FRED](https://fred.stlouisfed.org/graph/fredgraph.csv?id=JTSQUR) | 2026 | United States | chance (%) that a worker quits within a year, from the monthly rate: 21.4 |
+| [US Bureau of Labor Statistics, JOLTS, via FRED](https://fred.stlouisfed.org/graph/fredgraph.csv?id=JTSQUR) | 2026 | United States | chance that a worker quits within a year, from the monthly rate: 21.4%, own calculation from the file |
 | [Financial Planning Today, on a UK business survey](https://financialplanningtoday.co.uk/news/1-in-2-firms-would-fail-if-key-personnel-were-lost-report) | 2012 | United Kingdom | share of firms ever hit by the loss of someone key; 44% of them lost sales: 14 per cent |
 | [Legal & General](https://group.legalandgeneral.com/en/newsroom/press-releases/one-in-four-of-uk-smes-would-close-immediately-after-losing-a-key-person) | 2019 | United Kingdom | share of small firms that say they would close at once if a key person died or fell seriously ill: 26% |
 | [Washington Center for Equitable Growth](https://equitablegrowth.org/wp-content/uploads/2020/12/122120-turnover-costs-ib.pdf) | 2020 | United States, 31 case studies | replacing a worker costs a median of 23.5% and a mean of 39.6% of yearly pay |
@@ -158,7 +158,7 @@ Assumptions of ours:
 | [US Federal Reserve Banks, Small Business Credit Survey](https://www.fedsmallbusiness.org/reports/survey/2026/2026-report-on-employer-firms) | 2025 | United States | share of applicants that got no finance: 22% received none |
 | [UK House of Commons, debate of 9 May 2024](https://www.theyworkforyou.com/debates/?id=2024-05-09b.710.1) | 2024 | United Kingdom | business accounts closed by banks in 2023: over 140,000 |
 | [PYMNTS, on the Treasury Committee release](https://pymnts.com/?p=1866162) | 2024 | United Kingdom | the same closures as a share of small business accounts: 2.7% |
-| [Federal Reserve, Senior Loan Officer Survey via FRED](https://fred.stlouisfed.org/graph/fredgraph.csv?id=SUBLPDCISTMOTHNQ) | 1990-2026 | United States | net % of banks cutting the size of small firms' lines in recession quarters (0.6 otherwise): 19.5 |
+| [Federal Reserve, Senior Loan Officer Survey via FRED](https://fred.stlouisfed.org/graph/fredgraph.csv?id=SUBLPDCISTMOTHNQ) | 1990-2026 | United States | net % of banks cutting the size of small firms' lines in recession quarters (0.6 otherwise): 19.5%, own calculation from the file |
 
 ### Interest rates rise
 
@@ -169,8 +169,8 @@ Assumptions of ours:
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
-| [Bank for International Settlements, central bank policy rates](https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip) | 2000-2025 | 41 economies | share of years with a rise of 1 point or more: 0.1942 |
-| [Bank for International Settlements, central bank policy rates](https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip) | 2000-2025 | 41 economies | points added in one rise out of ten: 5.08 |
+| [Bank for International Settlements, central bank policy rates](https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip) | 2000-2025 | 41 economies | share of years with a rise of 1 point or more: 19.4%, own calculation from the file |
+| [Bank for International Settlements, central bank policy rates](https://data.bis.org/static/bulk/WS_CBPOL_csv_flat.zip) | 2000-2025 | 41 economies | points added in one rise out of ten: 5.08, own calculation from the file |
 | [European Central Bank, SAFE survey](https://www.ecb.europa.eu/stats/ecb_surveys/safe/html/ecb.safe202610.en.html) | 2026 | euro area | size of the survey in which a net share of firms reported dearer bank loans in the third quarter of 2026: 12,822 enterprises |
 
 ### The premises or equipment stop
@@ -187,7 +187,7 @@ Assumptions of ours:
 | [Federal Reserve Bank of New York, Liberty Street Economics](https://libertystreeteconomics.newyorkfed.org/2022/09/how-do-natural-disasters-affect-u-s-small-business-owners/) | 2021 | United States | share of small firms with disaster losses in 12 months: from 7 percent in 2019 to 14 percent in 2021 |
 | [Federal Reserve Bank of New York, Liberty Street Economics](https://libertystreeteconomics.newyorkfed.org/2022/09/small-business-recovery-after-natural-disasters) | 2021 | United States | share of firms with disaster losses that had to close for a time: Sixty-three percent |
 | [Federal Reserve Bank of New York, Liberty Street Economics](https://libertystreeteconomics.newyorkfed.org/2023/11/small-business-recovery-after-natural-disasters-in-the-feds-second-district) | 2022 | New York, New Jersey, Connecticut | share of closures over within three months: 90 percent of businesses shut down for three months or less |
-| [UK government, table FIRE0301](https://assets.publishing.service.gov.uk/media/6a5f679ec90f6c01420badfa/FIRE0301.xlsx) | 2025-2026 | England | fires in offices, shops, plants, hotels, food and leisure premises in a year: 5579 |
+| [UK government, table FIRE0301](https://assets.publishing.service.gov.uk/media/6a5f679ec90f6c01420badfa/FIRE0301.xlsx) | 2025-2026 | England | fires in offices, shops, plants, hotels, food and leisure premises in a year: 5,579, own calculation from the file |
 | [UK Valuation Office Agency](https://www.gov.uk/government/statistics/non-domestic-rating-stock-of-properties-march-2026/non-domestic-rating-stock-of-properties-statistical-commentary) | 2026 | England | non-domestic properties in England, 31 March 2026: 2.01 million |
 | [Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=ICT_security_in_enterprises) | 2023 | European Union, 10 or more people | share of enterprises whose systems went down because of a hardware or software breakdown: 17.97% of enterprises |
 
@@ -231,8 +231,8 @@ Assumptions of ours:
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
-| [Eurostat, labour cost index lc_lci_r2_q](https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/lc_lci_r2_q/?format=TSV&compressed=false) | 2001-2025 | 28 European countries | share of years with hourly labour cost up 7% or more: 0.247 |
-| [Eurostat, earn_mw_cur](https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/earn_mw_cur/?format=TSV&compressed=false) | 2000-2026 | 38 European countries | share of years with the minimum wage up 10% or more: 0.2656 |
+| [Eurostat, labour cost index lc_lci_r2_q](https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/lc_lci_r2_q/?format=TSV&compressed=false) | 2001-2025 | 28 European countries | share of years with hourly labour cost up 7% or more: 24.7%, own calculation from the file |
+| [Eurostat, earn_mw_cur](https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/earn_mw_cur/?format=TSV&compressed=false) | 2000-2026 | 38 European countries | share of years with the minimum wage up 10% or more: 26.6%, own calculation from the file |
 | [CIPD](https://www.cipd.org/uk/about/public-policy/our-calls-for-action/response-low-pay-commission/) | 2025 | United Kingdom | share of employers for which the April 2025 minimum wage rise raised wage costs significantly: 22% of employers |
 | [Federal Reserve Bank of Atlanta](https://www.atlantafed.org/research-and-data/publications/policy-hub-macroblog/2025/06/05/worried-about-tariff-passthrough-onto-prices-so-are-business-execs) | 2025 | United States | firms expect to pass on 51.1% of a 10% cost rise and 47.3% of a 25% rise |
 
@@ -245,8 +245,8 @@ Assumptions of ours:
 
 | Source | Year | Place | What it says |
 |---|---|---|---|
-| [Bank for International Settlements, US dollar exchange rates](https://data.bis.org/static/bulk/WS_XRU_csv_flat.zip) | 2000-2025 | 168 currencies | share of years with a loss of 10% or more: 0.147 |
-| [Bank for International Settlements, US dollar exchange rates](https://data.bis.org/static/bulk/WS_XRU_csv_flat.zip) | 2000-2025 | 168 currencies | loss (%) exceeded in one fall out of ten: 42.15 |
+| [Bank for International Settlements, US dollar exchange rates](https://data.bis.org/static/bulk/WS_XRU_csv_flat.zip) | 2000-2025 | 168 currencies | share of years with a loss of 10% or more: 14.7%, own calculation from the file |
+| [Bank for International Settlements, US dollar exchange rates](https://data.bis.org/static/bulk/WS_XRU_csv_flat.zip) | 2000-2025 | 168 currencies | loss exceeded in one fall out of ten: 42.15%, own calculation from the file |
 | [US Federal Reserve Banks, Small Business Credit Survey](https://www.fedsmallbusiness.org/reports/survey/2026/2026-report-on-employer-firms) | 2025 | United States | share of small employers that bought some inputs abroad: Forty-eight percent |
 | [Federal Reserve Bank of Atlanta](https://www.atlantafed.org/research-and-data/publications/policy-hub-macroblog/2025/06/05/worried-about-tariff-passthrough-onto-prices-so-are-business-execs) | 2025 | United States | firms expect to pass on 51.1% of a 10% cost rise and 47.3% of a 25% rise |
 
@@ -335,7 +335,7 @@ Assumptions of ours:
 |---|---|---|---|
 | [Office of the Comptroller of the Currency](https://occ.gov/publications-and-resources/publications/comptrollers-handbook/files/asset-based-lending/pub-ch-asset-based-lending.pdf) | 2014 | United States | one account of 10% or more counts as concentrated; limit it to 10% to 20% of the borrowing base |
 | [Business Development Bank of Canada](https://www.bdc.ca/en/articles-tools/marketing-sales-export/marketing/marketing-budget) | 2023 | Canada | 2% to 5% of sales (sells to firms); 5% to 10% (sells to people) |
-| [US Small Business Administration](https://www.sba.gov/blog/how-get-most-your-marketing-budget) | 2019 | United States | 6.3% and 6.9% of sales (sells to firms); 9.6% and 11.8% (sells to people) |
+| [US Small Business Administration](https://www.sba.gov/blog/how-get-most-your-marketing-budget) | 2019 | United States | 6.3% and 6.9% of sales (sells to firms); 9.6% and 11.8% (sells to people): figures of 2018, citing Web Strategies |
 | [Irvine, Park and Yildizhan](https://mpra.ub.uni-muenchen.de/53886/1/MPRA_paper_53886.pdf) | 2013 | United States, listed companies 1977-2007 | concentration lowers profit and raises distress risk in young firms, the opposite in mature ones |
 
 ### Second supplier for the critical input
@@ -381,7 +381,7 @@ Assumptions of ours:
 | [altLINE, The Southern Bank Company](https://altline.sobanco.com/invoice-factoring-rates/) | 2026 | United States | 1% to 5% of the invoice |
 | [Invest Northern Ireland (nibusinessinfo.co.uk)](https://www.nibusinessinfo.co.uk/content/cost-factoring-and-invoice-discounting) | 2026 | United Kingdom | factoring 0.75% to 2.5% of turnover; discounting 0.2% to 0.5%; non-recourse 0.5% to 2% more; interest 1.5% to 3% over base |
 | [British Business Bank](https://www.british-business-bank.co.uk/business-guidance/guidance-articles/finance/invoice-finance) | 2026 | United Kingdom | 80% to 90% of the invoice is available almost at once |
-| [Shopify](https://www.shopify.com/blog/2-10-net-30) | 2026 | United States | 2% discount for paying within 10 days instead of 30; 55% of firms on 30-day terms had overdue invoices |
+| [Shopify](https://www.shopify.com/blog/2-10-net-30) | 2026 | United States | 2% discount for paying within 10 days instead of 30; 55% of firms on 30-day terms had overdue invoices, citing the 2026 late payments report of Intuit QuickBooks |
 | [Startups.co.uk](https://startups.co.uk/finance/invoice-factoring/invoice-factoring-costs/) | 2026 | United Kingdom | advance usually paid within a day or two |
 
 ### Trade credit insurance

@@ -176,7 +176,7 @@ Adding the simulation to the regression: +0.020 (+0.006 to +0.033).
 
 ## Calibration by tenth, test years, 12 months
 
-| Tenth | Company-years | Share of futures that fail | After the two-number correction | Really failed | Failures |
+| Tenth | Company-years | Share of futures that run out of cash | After the two-number correction | Really failed | Failures |
 |---|---|---|---|---|---|
 | 1 | 557 | 0.0 % | 0.21 % | 0.18 % | 1 |
 | 2 | 557 | 0.0 % | 0.21 % | 0.18 % | 1 |
@@ -195,7 +195,7 @@ The correction (fitted on the early years) puts the riskiest tenth right and fal
 
 The count was defined before the test; the table by count was in the script before it ran. Severe blow = upper end of each range, all in month 1. Sizes are assumptions.
 
-| Blows needed | Test 2022-2024: failed | 95 % interval | Fit years 2017-2021: failed | 95 % interval |
+| Blows needed | Test 2022-2024: failed | 95 % interval | Fit years 2017, 2018, 2019 and 2021: failed | 95 % interval |
 |---|---|---|---|---|
 | none: already on course to run out | 89 of 1,984 = 4.49 % | 3.66 % to 5.49 % | 56 of 1,761 = 3.18 % | 2.46 % to 4.11 % |
 | one | 14 of 1,010 = 1.39 % | 0.83 % to 2.31 % | 18 of 1,616 = 1.11 % | 0.71 % to 1.75 % |
@@ -230,7 +230,7 @@ Failures that each rule leaves in its SAFEST half of companies:
 - For «stops reporting with no merger seen», the simulation ranks better than the regression (0.753 against 0.624), which was fitted on bankruptcies only.
 - «Blows needed», a count from 0 to 3, ranks about as well as the whole simulation (0.771 against 0.779).
 
-## Eight closed cases for the demo page (casos.json)
+## Eight closed cases ([casos.json](casos.json))
 
 Chosen by hand after the test, for being known and closed. They illustrate; they prove nothing. None of them was in the riskiest 10 %, and the last one was missed.
 
@@ -262,4 +262,4 @@ Cue Health a year earlier: 16 % of futures, riskier than 52 % of companies. The 
 - Quarterly history: https://data.sec.gov/api/xbrl/frames/us-gaap/Revenues/USD/CY2019Q1.json and the like. Filing histories: https://data.sec.gov/submissions/CIK0001822928.json and the like.
 - Bankruptcies: https://efts.sec.gov/LATEST/search-index (forms=8-K, items=1.03), 2016 to 23-Dec-2026, each counted filing opened.
 - Altman Z'': E. I. Altman, July 2000, page 27, https://moodle2.units.it/pluginfile.php/322514/mod_resource/content/0/Zscores.pdf
-- Cases: addresses inside casos.json.
+- Cases: addresses inside [casos.json](casos.json).
