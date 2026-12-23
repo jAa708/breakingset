@@ -1,0 +1,67 @@
+{
+ "customers": [
+  {
+   "name": "Café Loma Alta",
+   "amount": {
+    "v": 55,
+    "unit": "percent",
+    "quote": "55 por ciento"
+   },
+   "pays_in": {
+    "v": 60,
+    "unit": "days",
+    "quote": "sesenta días"
+   }
+  },
+  {
+   "name": "Tostadora El Mirlo",
+   "amount": {
+    "v": 40,
+    "unit": "percent",
+    "quote": "40 %"
+   },
+   "pays_in": {
+    "v": 30,
+    "unit": "days",
+    "quote": "30 días"
+   }
+  },
+  {
+   "name": "Mercado Tres Quebradas",
+   "amount": {
+    "v": 25,
+    "unit": "percent",
+    "quote": "25 %"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [
+  {
+   "payment": {
+    "v": 1900000.0,
+    "unit": "month",
+    "quote": "1.900.000 al mes"
+   },
+   "months_left": {
+    "v": 18,
+    "unit": "months",
+    "quote": "18 cuotas"
+   }
+  }
+ ],
+ "channels": [],
+ "existing_protections": [],
+ "currency": "COP",
+ "sales": {
+  "v": 48000000.0,
+  "unit": "month",
+  "quote": "48 millones al mes"
+ },
+ "payroll": {
+  "v": 14000000.0,
+  "unit": "month",
+  "quote": "14 millones mensuales"
+ },
+ "sector": "manufacturing"
+}

@@ -1,0 +1,52 @@
+{
+ "customers": [],
+ "suppliers": [
+  {
+   "name": "Mühle Eschenried",
+   "what": "Mehl",
+   "amount": {
+    "v": 108000,
+    "unit": "year",
+    "quote": "108.000 im Jahr"
+   },
+   "paid_in": {
+    "v": 14,
+    "unit": "days",
+    "quote": "vierzehn Tagen"
+   },
+   "only_source": true
+  }
+ ],
+ "loans": [],
+ "channels": [
+  {
+   "name": "Webshop",
+   "share": {
+    "v": 33.333333333333336,
+    "unit": "percent",
+    "quote": "Ein Drittel"
+   }
+  }
+ ],
+ "existing_protections": [],
+ "currency": "EUR",
+ "sales": {
+  "v": 62000,
+  "unit": "month",
+  "quote": "zweiundsechzigtausend im Monat"
+ },
+ "payroll": {
+  "v": 21500,
+  "unit": "month",
+  "quote": "21.500 monatlich"
+ },
+ "key_person": {
+  "role": "Bäckermeister",
+  "share": {
+   "v": 50,
+   "unit": "percent",
+   "quote": "die Hälfte"
+  }
+ },
+ "sector": "food"
+}

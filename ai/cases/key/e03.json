@@ -1,0 +1,43 @@
+{
+ "customers": [
+  {
+   "name": "Ostrander Homes",
+   "amount": {
+    "v": 45,
+    "unit": "percent",
+    "quote": "45%"
+   },
+   "pays_in": {
+    "v": 40,
+    "unit": "days",
+    "quote": "40 days"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "currency": "EUR",
+ "sales": {
+  "v": 27000,
+  "unit": "month",
+  "quote": "27k a month"
+ },
+ "payroll": {
+  "v": 11900,
+  "unit": "month",
+  "quote": "11900"
+ },
+ "rent": {
+  "v": 1350,
+  "unit": "month",
+  "quote": "1,350 a month"
+ },
+ "other_fixed": {
+  "v": 640,
+  "unit": "month",
+  "quote": "640"
+ },
+ "sector": "professional services"
+}

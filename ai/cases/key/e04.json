@@ -1,0 +1,60 @@
+{
+ "customers": [
+  {
+   "name": "Balodyan Stores",
+   "amount": {
+    "v": 35,
+    "unit": "percent",
+    "quote": "paintis percent"
+   },
+   "pays_in": {
+    "v": 1.5,
+    "unit": "months",
+    "quote": "dedh mahine"
+   }
+  }
+ ],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [
+  {
+   "id": "business_interruption",
+   "quote": "kaam rukne ka beema"
+  }
+ ],
+ "currency": "INR",
+ "sales": {
+  "v": 1400000.0,
+  "unit": "month",
+  "quote": "chaudah lakh"
+ },
+ "line": {
+  "limit": {
+   "v": 500000.0,
+   "unit": "money",
+   "quote": "paanch lakh"
+  },
+  "drawn": {
+   "v": 250000.0,
+   "unit": "money",
+   "quote": "dhai lakh"
+  },
+  "rate": {
+   "v": 14,
+   "unit": "percent",
+   "quote": "14 percent"
+  }
+ },
+ "premises_share": {
+  "v": 80,
+  "unit": "percent",
+  "quote": "80 percent"
+ },
+ "cash": {
+  "v": 320000.0,
+  "unit": "money",
+  "quote": "3.2 lakh"
+ },
+ "sector": "manufacturing"
+}

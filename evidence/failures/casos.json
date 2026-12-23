@@ -1,0 +1,302 @@
+{
+ "note": "Eight closed cases chosen by hand AFTER the test, for being known and closed; they are illustrations, not evidence. Shares are not probabilities: among all test companies those with a share of 0.98 failed 4.8 % of the time.",
+ "cases": [
+  {
+   "name": "SmileDirectClub",
+   "business": "clear teeth aligners sold directly to patients",
+   "figures_as_of": "2022-12-31",
+   "figures_public_on": "2023-02-28",
+   "failure_date_filing": "2023-10-02",
+   "days_from_public_figures_to_failure": 216,
+   "figures_usd": {
+    "cash_and_short_investments": 93120000.0,
+    "revenue": 470743000.0,
+    "operating_cash_flow": -158174000.0,
+    "debt_due_within_year": 0.0,
+    "long_term_debt": 849379000.0,
+    "total_assets": 597063000.0
+   },
+   "simulation": {
+    "share_of_futures_out_of_cash_12m": 0.743,
+    "share_18m": 0.897,
+    "riskier_than_share_of_companies": 0.765,
+    "blows_needed": 0
+   },
+   "simple_rules": {
+    "months_of_cash_at_burn": 7.1,
+    "altman_z2": -3.46,
+    "riskier_than_share_by_burn": 0.764,
+    "riskier_than_share_by_altman": 0.522,
+    "riskier_than_share_by_logistic": 0.997
+   },
+   "why_it_failed": "Nearly 900 million dollars of debt, losses year after year (86.4 million in 2022) and legal battles. After a search of months it found no partner with enough capital and closed on 8 December 2023.",
+   "how_it_ended": "Closed; liquidated.",
+   "sources": [
+    "https://fortune.com/2023/12/11/bankrupt-smiledirectclub-shutting-down/",
+    "https://www.sec.gov/Archives/edgar/data/1775625/000177562523000018/0001775625-23-000018-index.htm",
+    "https://www.sec.gov/Archives/edgar/data/1775625/000177562523000109/sdc-20230925.htm"
+   ]
+  },
+  {
+   "name": "Tattooed Chef",
+   "business": "frozen plant-based food",
+   "figures_as_of": "2022-12-31",
+   "figures_public_on": "2023-05-15",
+   "failure_date_filing": "2023-07-06",
+   "days_from_public_figures_to_failure": 52,
+   "figures_usd": {
+    "cash_and_short_investments": 5782000.0,
+    "revenue": 230929000.0,
+    "operating_cash_flow": -82726000.0,
+    "debt_due_within_year": 25370000.0,
+    "long_term_debt": 1183000.0,
+    "total_assets": 208767000.0
+   },
+   "simulation": {
+    "share_of_futures_out_of_cash_12m": 0.925,
+    "share_18m": 0.949,
+    "riskier_than_share_of_companies": 0.878,
+    "blows_needed": 0
+   },
+   "simple_rules": {
+    "months_of_cash_at_burn": 0.8,
+    "altman_z2": -5.72,
+    "riskier_than_share_by_burn": 0.94,
+    "riskier_than_share_by_altman": 0.585,
+    "riskier_than_share_by_logistic": 0.933
+   },
+   "why_it_failed": "Lost cash every month and could not raise more; its chairman had already lent it 12 million dollars. Nearly all its assets were sold at auction.",
+   "how_it_ended": "The company reported in April 2024 that it had no operating assets and had ceased all operations.",
+   "sources": [
+    "https://www.just-food.com/news/tattooed-chef-launches-bankruptcy-process-after-plant-based-business-fails-to-raise-new-funds",
+    "https://www.sec.gov/Archives/edgar/data/1741231/000121390024036250/ea0204705-8k_tattooed.htm",
+    "https://www.sec.gov/Archives/edgar/data/1741231/000162828023018266/0001628280-23-018266-index.htm",
+    "https://www.sec.gov/Archives/edgar/data/1741231/000162828023024475/ttcf-20230629.htm"
+   ]
+  },
+  {
+   "name": "Waitr Holdings (ASAP)",
+   "business": "food delivery",
+   "figures_as_of": "2022-12-31",
+   "figures_public_on": "2023-04-17",
+   "failure_date_filing": "2024-04-02",
+   "days_from_public_figures_to_failure": 351,
+   "figures_usd": {
+    "cash_and_short_investments": 12066000.0,
+    "revenue": 111801000.0,
+    "operating_cash_flow": -28716000.0,
+    "debt_due_within_year": 1892000.0,
+    "long_term_debt": 0.0,
+    "total_assets": 48145000.0
+   },
+   "simulation": {
+    "share_of_futures_out_of_cash_12m": 0.818,
+    "share_18m": 0.883,
+    "riskier_than_share_of_companies": 0.803,
+    "blows_needed": 0
+   },
+   "simple_rules": {
+    "months_of_cash_at_burn": 5.0,
+    "altman_z2": -66.42,
+    "riskier_than_share_by_burn": 0.809,
+    "riskier_than_share_by_altman": 0.945,
+    "riskier_than_share_by_logistic": 0.976
+   },
+   "why_it_failed": "Orders fell from more than 14,000 to about 4,500 a day in a year, quarterly revenue from 25.1 to 11.5 million dollars, and it defaulted on its loans.",
+   "how_it_ended": "Closed; filed to liquidate (Chapter 7).",
+   "sources": [
+    "https://www.restaurantdive.com/news/asap-files-chapter-7-bankruptcy-ceases-business/712016/",
+    "https://www.sec.gov/Archives/edgar/data/1653247/000165324723000038/0001653247-23-000038-index.htm",
+    "https://www.sec.gov/Archives/edgar/data/1653247/000165324724000019/wtrh-20240402.htm"
+   ]
+  },
+  {
+   "name": "AppHarvest",
+   "business": "tomatoes and greens in very large greenhouses",
+   "figures_as_of": "2022-12-31",
+   "figures_public_on": "2023-03-15",
+   "failure_date_filing": "2023-07-24",
+   "days_from_public_figures_to_failure": 131,
+   "figures_usd": {
+    "cash_and_short_investments": 54334000.0,
+    "revenue": 14592000.0,
+    "operating_cash_flow": -86129000.0,
+    "debt_due_within_year": 3685000.0,
+    "long_term_debt": 180537000.0,
+    "total_assets": 595328000.0
+   },
+   "simulation": {
+    "share_of_futures_out_of_cash_12m": 0.772,
+    "share_18m": 0.946,
+    "riskier_than_share_of_companies": 0.786,
+    "blows_needed": 0
+   },
+   "simple_rules": {
+    "months_of_cash_at_burn": 7.6,
+    "altman_z2": -2.35,
+    "riskier_than_share_by_burn": 0.753,
+    "riskier_than_share_by_altman": 0.483,
+    "riskier_than_share_by_logistic": 0.951
+   },
+   "why_it_failed": "Lower yields than expected, high operating costs, a plant virus and no new capital.",
+   "how_it_ended": "A court confirmed its liquidation plan on 14 September 2023; in force on 5 December 2023.",
+   "sources": [
+    "https://www.fooddive.com/news/appharvest-bankruptcy-indoor-farming-martha-stewart-jd-vance/689040/",
+    "https://www.sec.gov/Archives/edgar/data/1807707/000180770723000152/apph-20231201.htm",
+    "https://www.sec.gov/Archives/edgar/data/1807707/000180770723000030/0001807707-23-000030-index.htm",
+    "https://www.sec.gov/Archives/edgar/data/1807707/000180770723000104/apph-20230719.htm"
+   ]
+  },
+  {
+   "name": "Shift Technologies",
+   "business": "used cars sold online",
+   "figures_as_of": "2022-12-31",
+   "figures_public_on": "2023-03-31",
+   "failure_date_filing": "2023-10-10",
+   "days_from_public_figures_to_failure": 193,
+   "figures_usd": {
+    "cash_and_short_investments": 97423000.0,
+    "revenue": 670753000.0,
+    "operating_cash_flow": -110416000.0,
+    "debt_due_within_year": 24831000.0,
+    "long_term_debt": 163363000.0,
+    "total_assets": 248018000.0
+   },
+   "simulation": {
+    "share_of_futures_out_of_cash_12m": 0.654,
+    "share_18m": 0.774,
+    "riskier_than_share_of_companies": 0.699,
+    "blows_needed": 0
+   },
+   "simple_rules": {
+    "months_of_cash_at_burn": 10.6,
+    "altman_z2": -12.49,
+    "riskier_than_share_by_burn": 0.692,
+    "riskier_than_share_by_altman": 0.713,
+    "riskier_than_share_by_logistic": 0.979
+   },
+   "why_it_failed": "Its cash kept shrinking, it could not get more financing and did not reach an agreement with its noteholders.",
+   "how_it_ended": "Closed; assets liquidated, 80 % of staff let go at once.",
+   "sources": [
+    "https://techcrunch.com/2023/10/10/what-drove-online-used-car-marketplace-shift-to-file-for-bankruptcy",
+    "https://www.sec.gov/Archives/edgar/data/1762322/000176232223000016/0001762322-23-000016-index.htm",
+    "https://www.sec.gov/Archives/edgar/data/1762322/000121390023081257/ea186500-8k_shifttech.htm"
+   ]
+  },
+  {
+   "name": "Proterra Inc",
+   "business": "electric buses and batteries",
+   "figures_as_of": "2022-12-31",
+   "figures_public_on": "2023-03-17",
+   "failure_date_filing": "2023-08-08",
+   "days_from_public_figures_to_failure": 144,
+   "figures_usd": {
+    "cash_and_short_investments": 298054000.0,
+    "revenue": 309364000.0,
+    "operating_cash_flow": -296607000.0,
+    "debt_due_within_year": 122692000.0,
+    "long_term_debt": 0.0,
+    "total_assets": 840459000.0
+   },
+   "simulation": {
+    "share_of_futures_out_of_cash_12m": 0.583,
+    "share_18m": 0.812,
+    "riskier_than_share_of_companies": 0.673,
+    "blows_needed": 1
+   },
+   "simple_rules": {
+    "months_of_cash_at_burn": 12.1,
+    "altman_z2": -1.1,
+    "riskier_than_share_by_burn": 0.669,
+    "riskier_than_share_by_altman": 0.432,
+    "riskier_than_share_by_logistic": 0.899
+   },
+   "why_it_failed": "High prices for scarce parts, a costly expansion into batteries and chargers, and loan terms that limited its ability to raise more money.",
+   "how_it_ended": "The original company was broken up and its three businesses sold (batteries for 210 million dollars). The brand continues under a new owner: say «the original company».",
+   "sources": [
+    "https://www.freightwaves.com/news/proterras-surviving-businesses-may-shed-bankruptcy-stigma",
+    "https://www.sec.gov/Archives/edgar/data/1820630/000162828023008519/0001628280-23-008519-index.htm",
+    "https://www.sec.gov/Archives/edgar/data/1820630/000162828023027865/ptra-20230807.htm"
+   ]
+  },
+  {
+   "name": "Cue Health",
+   "business": "rapid medical tests",
+   "figures_as_of": "2023-12-31",
+   "figures_public_on": "2024-03-13",
+   "failure_date_filing": "2024-05-28",
+   "days_from_public_figures_to_failure": 76,
+   "figures_usd": {
+    "cash_and_short_investments": 80889000.0,
+    "revenue": 70936000.0,
+    "operating_cash_flow": -137811000.0,
+    "debt_due_within_year": 0.0,
+    "long_term_debt": 0.0,
+    "total_assets": 339787000.0
+   },
+   "simulation": {
+    "share_of_futures_out_of_cash_12m": 0.719,
+    "share_18m": 0.894,
+    "riskier_than_share_of_companies": 0.734,
+    "blows_needed": 0
+   },
+   "simple_rules": {
+    "months_of_cash_at_burn": 7.0,
+    "altman_z2": -9.26,
+    "riskier_than_share_by_burn": 0.765,
+    "riskier_than_share_by_altman": 0.659,
+    "riskier_than_share_by_logistic": 0.837
+   },
+   "why_it_failed": "Federal money and demand for its COVID test dried up (revenue from 483.5 to 70.9 million dollars in a year); then the regulator told people to stop using the test.",
+   "how_it_ended": "Closed; filed to liquidate (Chapter 7).",
+   "sources": [
+    "https://www.medtechdive.com/news/cue-health-layoff-shut-down/716929/",
+    "https://www.sec.gov/Archives/edgar/data/1628945/000162894524000048/0001628945-24-000048-index.htm",
+    "https://www.sec.gov/Archives/edgar/data/1628945/000119312524148163/d837440d8k.htm"
+   ],
+   "one_year_earlier": {
+    "figures_public_on": "2023-03-16",
+    "share_of_futures_out_of_cash_12m": 0.158,
+    "riskier_than_share_of_companies": 0.518,
+    "note": "a year earlier it sat in the middle of the list: the simulation did not see it coming"
+   }
+  },
+  {
+   "name": "InVivo Therapeutics",
+   "business": "implant for spinal cord injuries (no revenue)",
+   "figures_as_of": "2022-12-31",
+   "figures_public_on": "2023-03-01",
+   "failure_date_filing": "2024-02-01",
+   "days_from_public_figures_to_failure": 337,
+   "figures_usd": {
+    "cash_and_short_investments": 16351000.0,
+    "revenue": 0.0,
+    "operating_cash_flow": -10482000.0,
+    "debt_due_within_year": 0.0,
+    "long_term_debt": 0.0,
+    "total_assets": 18822000.0
+   },
+   "simulation": {
+    "share_of_futures_out_of_cash_12m": 0.0,
+    "share_18m": 0.091,
+    "riskier_than_share_of_companies": 0.152,
+    "blows_needed": "more than two"
+   },
+   "simple_rules": {
+    "months_of_cash_at_burn": 18.7,
+    "altman_z2": -36.21,
+    "riskier_than_share_by_burn": 0.575,
+    "riskier_than_share_by_altman": 0.883,
+    "riskier_than_share_by_logistic": 0.112
+   },
+   "why_it_failed": "MISSED BY THE SIMULATION. Eight days after the figures were public its decisive clinical trial failed. Nothing in the accounts could show it. It had no debt and still had cash when it filed.",
+   "how_it_ended": "Liquidated under a court plan; case closed on 31 March 2026.",
+   "sources": [
+    "https://www.sec.gov/Archives/edgar/data/1292519/000110465923030358/tm238971d1_ex99-1.htm",
+    "https://elevenflo.com/blog/invivo-therapeutics-failed-trial-full-creditor-recovery",
+    "https://www.sec.gov/Archives/edgar/data/1292519/000155837023002588/0001558370-23-002588-index.htm",
+    "https://www.sec.gov/Archives/edgar/data/1292519/000110465924009146/tm244807d1_8k.htm"
+   ]
+  }
+ ]
+}

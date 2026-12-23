@@ -1,0 +1,30 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "currency": "NZD",
+ "rent": {
+  "v": 2900,
+  "unit": "month",
+  "quote": "2,900 a month"
+ },
+ "cash": {
+  "v": 11200,
+  "unit": "money",
+  "quote": "11,200"
+ },
+ "payroll": {
+  "v": 7400,
+  "unit": "month",
+  "quote": "7,400 a month"
+ },
+ "best_months": [
+  12
+ ],
+ "sector": "retail",
+ "conflicts": [
+  "sales"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "customers": [],
+ "suppliers": [],
+ "loans": [],
+ "channels": [],
+ "existing_protections": [],
+ "currency": "EUR",
+ "rent": {
+  "v": 750,
+  "unit": "month",
+  "quote": "sept cent cinquante par mois"
+ },
+ "sector": "repairs"
+}
