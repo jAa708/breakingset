@@ -33,7 +33,7 @@ A16 Plans and pairs again with everything on; `SANITY.md` again, with the financ
 B1 The program tested against the 107 bankruptcies was a simpler monthly one. **Run the page's own engine and core on the same 5,567 yearly accounts**, with the translation from public accounts to a company written before looking, no parameter fitted, and
    publish both results, whatever they are. The page then shows the real engine; the other one goes to the evidence page.
 B2 Add «one average year, no chance» to the ruler, and months of cash as a thin mark on the bars. Join «two» and «more than two». Say that the count of blows was planned as a description and chosen for the front after seeing it.
-B3 Population complete: 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. Five of the 107 were filings of a main subsidiary: say it.
+B3 Population complete: 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. Six of the 107 were filings of a main subsidiary: say it.
 B4 Sales: 35,914 stretches lived by real businesses (seven in ten, bars and restaurants of Texas: their drinks; the rest, listed firms of Taiwan, car services of New York, liquor stores of Oregon). Exam: 3,390 businesses never seen. Show the 12-number
    formula too (5.8 %) beside 5.1 and 6.2 %, and «a little kinder than reality». Publish the research in `evidence/sales/`, without names.
 B5 The exam of the reader is on the page, with its errors. No internal notes in published text. `notas.md` and `casos.json` linked. «Caught» only for the riskiest tenth: rename the two cases.
