@@ -1,9 +1,9 @@
 {
  "about": "Figures of the page from the test of its own engine. Made by scripts/06_report.py from the only run; do not edit by hand. Shares are 0..1.",
  "engine": {
-  "core": "core-v2 (ff0f8a051ebe59661556eeec93f9daa13729082d)",
-  "engine": "engine-1.3.2 (98a75f9fa1b4a257f7f78cfbf365ea9905200baf)",
-  "plan": "b69c957",
+  "core": "core-v2 (commit of 23-Dec-2026 07:45)",
+  "engine": "engine-1.3.2 (commit of 23-Dec-2026 07:49)",
+  "plan": "commit of 23-Dec-2026 07:01: Plan of the test of the page's engine on real bankruptcies, written and sealed before any score is joined to an outcome",
   "code_fingerprint": "416f4e52787b38369c0b1a18a28ffe65f130c39a16c5aedd40870621ce5329c4"
  },
  "sample": {

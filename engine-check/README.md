@@ -13,7 +13,7 @@ other's code. Two people seldom make the same mistake in the same place. Each ti
 |---|---|---|
 | one company, one future, every day | 3,000 cases | all the same; the largest difference is under one part in ten million million |
 | random years: blows, day of breaking, bands, causes | 30 companies, 6,000 years | all the same |
-| search of what breaks the company | 305 blows, 291 pairs, 373 trios | all the same, but for one trio (same day of breaking, another lowest cash) and one tie: `QUESTIONS.md`, G2 and G3 |
+| search of what breaks the company | 305 blows, 291 pairs, 373 trios | all the same on the final files. One pair has two calendars that are equally bad, and each program shows a different one (`QUESTIONS.md`, G3). The trio that differed before (G2) no longer does |
 | protections: cost and survival of each plan | 81 plans | all the same; no better plan for the same money among all the possible ones |
 
 The first version of the text had rules that could be read in two ways, and one that was false; the comparison and the questions of this program closed them. This program was corrected in four places after seeing the numbers of the

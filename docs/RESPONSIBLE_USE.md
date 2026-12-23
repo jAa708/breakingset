@@ -35,7 +35,7 @@ What the program refuses to do, how the code enforces it, and the test that prov
 
 ## It was attacked first
 
-Before publishing, two kinds of AI tried to find what was wrong: three readers with no context, who left 134 findings, and a blind review of the code by another family of models, with 55 more. Two examples of what they changed. An insurance that the owner had denied was being counted as real. And the names of customers reached the model. Both are closed, with the tests above. The whole record is in [EVIDENCE.md](EVIDENCE.md#4-the-reviews).
+Before publishing, two kinds of AI tried to find what was wrong: three readers with no context, who left 133 findings, and a blind review of the code by another family of models, with 55 more. Two examples of what they changed. An insurance that the owner had denied was being counted as real. And the names of customers reached the model. Both are closed, with the tests above. The reports are in [evidence/reviews](../evidence/reviews/README.md), whole.
 
 The «finance director» and the other readers were AI, not people. They found real mistakes, and they do not replace an accountant.
 

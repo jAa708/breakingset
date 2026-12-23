@@ -50,8 +50,9 @@ def said(text):
 
 def main():
     os.makedirs(ROOT / CROSS, exist_ok=True)
-    commit = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip() or 'without git'
-    lines, failed = [f'Written by docs/run_tests.py on {datetime.date.today()}, commit {commit}. Node {subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip()}, Python {sys.version.split()[0]}.'], 0
+    code = ['engine', 'engine-check', 'core', 'data', 'ai', 'api', 'web', 'evidence']                         # the last commit that touched them, by its message: hashes change when a history is cleaned
+    commit = subprocess.run(['git', 'log', '-1', '--format=%s', '--', *code], cwd=ROOT, capture_output=True, text=True, encoding='utf8').stdout.strip() or 'without git'
+    lines, failed = [f'Written by docs/run_tests.py on {datetime.date.today()}. Last change of the code: «{commit}». Node {subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip()}, Python {sys.version.split()[0]}.'], 0
 
     def step(name, command, folder):
         nonlocal failed

@@ -255,7 +255,7 @@ Cue Health a year earlier: 16 % of futures, riskier than 52 % of companies. The 
 - The 18-month outcome of the 2021 reports overlaps in time with the first months of the 2022 test. At 12 months the overlap is smaller: only 2021 reports filed in the spring of 2022 reach into the spring of 2023.
 - Quarterly history comes from the last filed value of each quarter, not always the original. It only feeds the variability.
 - The snapshot of 2020 was not done: the server slowed down to about 175 KB a second at the end.
-- tabla_limpia.parquet holds scores of companies that are alive. Internal use only: do not publish it.
+ The table by company is not published, because it scores companies that are alive today.
 
 ## Sources
 - Accounts as first filed: https://www.sec.gov/files/dera/data/financial-statement-data-sets/2018q1.zip and the same address for 2018q2, 2019q1-q2, 2020q1-q2, 2022q1-2025q2 (sub.txt and num.txt).

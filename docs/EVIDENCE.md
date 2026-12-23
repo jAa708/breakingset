@@ -5,7 +5,7 @@
 | [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Yes. Better than two simple rules, worse than a formula trained on past bankruptcies |
 | [2. Two engines](#2-two-engines) | Does the program do what its rules say? | The same cash every day in 3,000 of 3,000 random companies |
 | [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | 92.5% of the facts right, 1.3% wrong. The same model alone: 80.6% and 11.5% |
-| [4. The reviews](#4-the-reviews) | What did others find? | 134 findings of three AI readers and 55 of a blind review of the code |
+| [4. The reviews](#4-the-reviews) | What did others find? | 133 findings of three AI readers and 55 of a blind review of the code |
 | [5. The simulated sales](#5-the-simulated-sales) | Do sales move like real ones? | A little kinder than reality |
 
 [tests.txt](tests.txt) is the record of the last run of every automatic test. `python -X utf8 docs/run_tests.py --page` writes it again.
@@ -14,7 +14,7 @@
 
 **What was compared.** The program that visitors use was run on 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. They are the accounts of 2022, 2023 and 2024, as they were first published. 107 were followed by a bankruptcy filing within a year; in six of them, of a subsidiary only.
 
-**How it was kept honest.** Nothing was fitted on bankruptcies. The [plan](../evidence/real-engine/REGISTRO.md) was sealed before any score was joined to an outcome, and it was run once. It is a second look at the same outcomes, because an earlier program had been tried on them (see below).
+**How it was kept honest.** Nothing was fitted on bankruptcies. The [plan](../evidence/real-engine/REGISTRO.md) was sealed before any score was joined to an outcome, and it was run once. The order can be seen in the history of the repository. The plan is the commit of 07:01 of 23 December 2026, «Plan of the test of the page's engine on real bankruptcies, written and sealed before any score is joined to an outcome». The results are the commit of 08:20. It is a second look at the same outcomes, because an earlier program had been tried on them (see below).
 
 **Ranking.** Take one company that went bankrupt and one that did not. How often does each rule point at the right one? 0.5 is a coin and 1 is perfect.
 
@@ -30,7 +30,7 @@ The lead over the two simple rules has intervals above zero. So has the lead of 
 
 **Number of blows.** How many blows does it take for each company to run out of cash, and how many of those companies went bankrupt within a year?
 
-| Blows needed | Went bankrupt | 95% interval | Same sizes, by months of cash | 2017 to 2021 |
+| Blows needed | Went bankrupt | 95% interval | Same sizes, by months of cash | 2017, 2018, 2019 and 2021 |
 |---|---|---|---|---|
 | None | 88 of 1,940 = 4.5% | 3.7% to 5.6% | 4.1% | 3.1% |
 | One | 14 of 1,026 = 1.4% | 0.8% to 2.3% | 1.3% | 1.1% |
@@ -114,15 +114,15 @@ python -X utf8 exam/grade.py --out answers/direct
 
 All of them were made by AI. No person has read the project in these roles yet.
 
-**Three readers with no context** got version 1 and a role each. The stranger left 64 findings, the finance director 39 and the auditor 31. Three examples of what they changed:
+**Three readers with no context** got version 1 and a role each. The stranger left 64 findings, the finance director 39 and the auditor 30. Three examples of what they changed:
 
 - The auditor saw that the bankruptcy test belonged to another program. It was run again with the real one.
 - The finance director worked out an importer by hand and found it €52,000 short in September, where the page saw €700,000 to spare. The program did not know stock that is paid months before it is sold. Now it does, and with the same assumptions it gives the same figure.
 - The stranger would not borrow €360,000 «to keep it in a drawer». No plan does that now.
 
-**A blind review of the code**, by an AI of another family, left 55 findings, 32 of them serious. Each one was checked before changing anything and has its line in [core/REVIEW.md](../core/REVIEW.md), [ai/REVIEW.md](../ai/REVIEW.md) or [web/REVIEW.md](../web/REVIEW.md), with the test that covers it when there is one. The last one, about the ends of the lines of the sealed exam, is closed in [.gitattributes](../.gitattributes).
+**A blind review of the code**, by an AI of another family, left 55 findings, 32 of them serious. Each one was checked before changing anything and has its line in [core/REVIEW.md](../core/REVIEW.md), [ai/REVIEW.md](../ai/REVIEW.md) or [web/REVIEW.md](../web/REVIEW.md), with the test that covers it when there is one.
 
-What was not done, and why, is in [web/DECISIONS.md](../web/DECISIONS.md).
+The four reports are published whole in [evidence/reviews](../evidence/reviews/README.md), with a table that says where each answer is and what was not followed.
 
 ## 5. The simulated sales
 

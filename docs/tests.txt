@@ -1,4 +1,4 @@
-Written by docs/run_tests.py on 2026-12-23, commit aec9795. Node v26.15.1, Python 3.11.9.
+Written by docs/run_tests.py on 2026-12-23. Last change of the code: «Page 2.1: transport first, the hole, all the years with a plan, the page's own engine in step 5; 19 end-to-end tests». Node v26.15.1, Python 3.11.9.
 ok    page built: done  (1 s)
 ok    example: === Ballintubber Chilled Haulage · 9447 of 10000 · needs 2  (10 s)
 ok    random companies, seed 7: done  (1 s)

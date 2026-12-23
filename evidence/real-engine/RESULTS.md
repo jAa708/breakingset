@@ -3,7 +3,8 @@
 **The program that visitors use ranks the companies that went bankrupt within a year better than counting months of cash (0.769 against 0.710) and better than the Altman score (0.715), and worse than a formula trained on past bankruptcies (0.816).**
 0.5 is a coin, 1 is perfect. The random years add nothing to that ranking: one average year, without chance, gives 0.767.
 
-This is a second look at outcomes that were already used once, by a program with no setting fitted on them. The plan was committed before any score was joined to an outcome ([REGISTRO.md](REGISTRO.md), commit b69c957, 23-Dec-2026 07:01).
+This is a second look at outcomes that were already used once, by a program with no setting fitted on them. The plan was committed before any score was joined to an outcome ([REGISTRO.md](REGISTRO.md)): in the history of the repository it is the commit of 07:01 of 23-Dec-2026,
+«Plan of the test of the page's engine on real bankruptcies, written and sealed before any score is joined to an outcome».
 The test years were run once, the same day from 08:05 to 08:14, and joined and measured once, by 08:17. The translation of the accounts and its checks are in [CHECKS.md](CHECKS.md).
 
 ## 1. The ruler
@@ -135,7 +136,7 @@ Place by score (d). Only Tattooed Chef is in the riskiest tenth: «caught» may 
 
 ## 8. What was run
 
-- Core: tag `core-v2`, commit ff0f8a051ebe59661556eeec93f9daa13729082d (`core/src` and `data`). Engine: tag `engine-1.3.2`, commit 98a75f9fa1b4a257f7f78cfbf365ea9905200baf (`engine/src`). Taken with `git archive`. Fingerprint of all of it: 416f4e52787b38369c0b1a18a28ffe65f130c39a16c5aedd40870621ce5329c4.
+- Core: tag `core-v2`, the commit of 07:45, «Core version 2: taxes, stock, wages that follow customers…» (`core/src` and `data`). Engine: tag `engine-1.3.2`, the commit of 07:49, «Engine 1.3.2 final, documents in English» (`engine/src`). Taken with `git archive`. Fingerprint of all of it: 416f4e52787b38369c0b1a18a28ffe65f130c39a16c5aedd40870621ce5329c4.
 - Before the test: seal of the plan and of the translated companies the same; 14 tests of the translation pass; `runPlain` gives the same as the function behind the page in 24 of 24 companies; the early years with the final code give the four figures of the dry run for all 6,966 companies, to the last digit.
 - The test: 5,567 companies, no error, 10,000 years each, seed 1, 9 minutes with three processes. The scripts of the plan were not changed; `scripts/06_report.py`, written afterwards, only turns their figures into these tables and into [for_page.json](for_page.json).
 - Scores of single companies are not in the repository: they are about companies that are alive.

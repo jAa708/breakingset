@@ -51,10 +51,10 @@ Tables, intervals and commands: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 ## How it was attacked before publishing
 
 - **Two engines.** Two programs written apart from the same text give the same cash, every day, in 3,000 of 3,000 random companies.
-- **Three AI readers who knew nothing of the project**, in the roles of a stranger, a finance director and an auditor, left 134 findings on the first version. The auditor saw that the test on bankruptcies had used another, simpler program. I ran it again with the real engine, once, with the plan committed before.
-- **A blind review of the code** by an AI of another family left 55 more. Each one was checked before changing anything. What was done is in [core/REVIEW.md](core/REVIEW.md), [ai/REVIEW.md](ai/REVIEW.md) and [web/REVIEW.md](web/REVIEW.md).
+- **Three AI readers who knew nothing of the project**, in the roles of a stranger, a finance director and an auditor, left 133 findings on the first version. The auditor saw that the test on bankruptcies had used another, simpler program. I ran it again with the real engine, once, with the plan committed before.
+- **A blind review of the code** by an AI of another family left 55 more. Each one was checked before changing anything.
 
-No person has reviewed it in those roles yet.
+The four reports are whole, with where each answer is: [evidence/reviews](evidence/reviews/README.md). No person has reviewed it in those roles yet.
 
 ## What the AI does, and what it may not do
 
@@ -67,7 +67,7 @@ The engine gives every result. The AI works with words, and the page works witho
 | Adversary | Proposes blows for your business that the list does not have | Set how often they come, pass the range of the list, or count unless you accept |
 | Adviser | Writes the summary and a paragraph of each letter | Put in a figure of its own, an offer or a promise |
 
-{{ADVERSARY_EXAMPLE}}
+For the haulier it proposed this: a new rule on refrigerant gases stops the truck workshop servicing the cooling units until its technicians are certified, and sales fall at the same time. The engine ran it, and the cash ends on 29 June.
 
 On a sealed exam of 60 invented businesses, with one open model, the reader got 92.5% of the facts right and 1.3% wrong. The same model asked directly got 80.6% and 11.5%. More: [docs/RESPONSIBLE_USE.md](docs/RESPONSIBLE_USE.md).
 
@@ -75,7 +75,7 @@ On a sealed exam of 60 invented businesses, with one open model, the reader got 
 
 ![The AI marks your words, proposes blows and writes. Code reads each number, runs the years and judges.](docs/how-it-is-made.svg)
 
-`engine/` is the daily calculation in TypeScript and `engine-check/` the same rules in Python. `core/` joins the engine with `data/` and searches. `ai/` and `api/` hold the four jobs and an optional hosted model with a budget. `web/` is the page, with no packages. `evidence/` has every test. `model/` is work on a small reader for the browser, not connected yet.
+`engine/` is the daily calculation in TypeScript and `engine-check/` the same rules in Python. `core/` joins the engine with `data/` and searches. `ai/` and `api/` hold the four jobs and an optional hosted model with a budget. `web/` is the page, with no packages. `evidence/` has every test and every review. `model/` is work on a small reader for the browser, not connected yet.
 
 [docs/METHOD.md](docs/METHOD.md) explains the engine and the search, and [docs/SOURCES.md](docs/SOURCES.md) lists where each figure comes from. AI coding agents (Claude and Codex) wrote much of the code under my direction.
 

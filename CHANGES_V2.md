@@ -1,6 +1,6 @@
 # Version 2: what changes after the first three readers
 
-A stranger, a finance director and an auditor read version 1 without knowing the project (64, 39 and 31 findings; reports in the workshop, `revision1/*/informe.md`: read the three). This file decides.
+A stranger, a finance director and an auditor read version 1 without knowing the project (64, 39 and 30 findings; reports in the workshop, `revision1/*/informe.md`: read the three). This file decides.
 Order: engine (`ENGINE_SPEC.md` 1.3) → core and data → test on real bankruptcies with the real engine → page, texts.
 
 ## A. Core and data

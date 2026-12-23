@@ -24,10 +24,11 @@ FILES = {
     'SETS': 'core/src/sets.ts', 'PLANS': 'core/src/plans.ts', 'SALES': 'core/src/sales.ts', 'EXAMPLE': 'data/examples/transport.json', 'TESTS': 'docs/tests.txt', 'INTERVIEW': 'AI_SPEC.md', 'AI': 'ai/README.md',
     'WEB': 'web/index.html', 'SALESTEST': 'evidence/sales/resultados.md', 'REAL': 'evidence/real-engine/RESULTS.md',
     'CHECK': 'engine-check/README.md', 'CORE_REVIEW': 'core/REVIEW.md', 'CLEANER': 'data/examples/cleaning.json',
+    'ATTACK': 'evidence/reviews/README.md', 'FINANCE': 'evidence/reviews/finance-director.md', 'STRANGER': 'evidence/reviews/stranger.md', 'PLAN': 'evidence/real-engine/REGISTRO.md',
 }
 EXAMPLE = '''
 import { readFileSync } from 'node:fs'
-import { loadSales, runNow } from './core/src/index.ts'
+import { loadSales, portFromCore, runNow } from './core/src/index.ts'
 const sales = loadSales(readFileSync('data/sales/library.json', 'utf8'))
 for (const name of ['transport', 'cleaning']) {
   const j = JSON.parse(readFileSync(`data/examples/${name}.json`, 'utf8')), r = runNow(j.company, j.context, { sales, history: j.history, focus: j.about.focus ?? undefined })
@@ -38,6 +39,10 @@ for (const name of ['transport', 'cleaning']) {
   if (m.bridge) say('bridge', m.bridge.amount, m.bridge.from_date, m.bridge.to_date)
   for (const i of p.slider) { const q = p.plans[i]; say(`step ${q.money} through ${q.got_through}, ${q.of_100} of 100, pairs ${q.pairs_left.length}, back ${q.back} debt ${q.back_with_debt} ${Math.round(q.owes_after / 1000) * 1000}: ${q.items.map(x => x.what).join('; ')}`) }
   say('why', ...r.why.need.map(x => Math.round(x * 100)))
+  if (name === 'transport') {                          // the blow of the AI that the texts tell: ai/adversary-count.json, «The truck workshop cannot deliver for 4 months…»
+    const both = [{ type: 'supplier_fails', target: 'workshop', day: 0, size: 0, duration: 120, share: 0 }, { type: 'demand_fall', target: null, day: 0, size: .27, duration: 150, share: 0 }]
+    say('proposed by the AI, day', portFromCore(j.company, j.context, sales).simulate(j.company, both, j.context).broke)
+  }
 }
 '''
 
