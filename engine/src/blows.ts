@@ -1,34 +1,33 @@
 import { u, z } from './rng.ts'
-import type { Blow, BlowSpec, Company, Context, Event } from './types.ts'
-import { checkIds, checkInt, checkNumber, checkType, validateCompany } from './types.ts'
+import type { Blow, BlowInput, BlowSpec, Company, Context, Event, SalesPath } from './types.ts'
+import { checkInt, checkNumber, checkRegain, checkType, validateCompany, validateContext } from './types.ts'
 
 function checkQuantiles(q: { median: number; bad: number }, name: string, cap = Infinity) {
   checkNumber(q.bad, name + '.bad', cap)
   checkNumber(q.median, name + '.median', q.bad)
 }
 
-export function buildBlows(c: Company, context: Context = {}, library: readonly BlowSpec[] = []): Blow[] {
+export function normalizeBlow(spec: BlowInput): BlowSpec {
+  if (spec.type === 'credit_cut' && spec.size === undefined)
+    return {...spec, size: {median: 1, bad: 1, max: 1}}
+  return spec as BlowSpec
+}
+
+export function buildBlows(c: Company, context: Context = {}, library: readonly BlowInput[] = [],
+                           original?: {company: Company; context: Context}): Blow[] {
   validateCompany(c)
-  const fields = ['systems_share', 'key_person_share', 'premises_share'] as const
-  for (const key of Object.keys(context)) {
-    if (key !== 'channels' && !fields.some(field => key === field))
-      throw new TypeError('Unknown context field: ' + key)
-  }
+  validateContext(context)
   const {channels = []} = context
-  if (!Array.isArray(channels)) throw new TypeError('Expected a channel list')
-  checkIds(channels)
-  for (const item of channels) {
-    for (const key of Object.keys(item))
-      if (key !== 'id' && key !== 'name' && key !== 'share') throw new TypeError('Unknown channel field: ' + key)
-    checkNumber(item.share, 'channel share')
-  }
-  for (const field of fields)
-    if (context[field] !== undefined) checkNumber(context[field]!, field)
-  const total = c.customers.reduce((sum, x) => sum + x.share, 0)
-  const customers = c.customers.filter(a => !a.crowd && a.share / total >= 0.05)
+  // Eligibility and stream order are fixed before any plan changes the shares.
+  const roster = original?.company ?? c
+  const initialChannels = original ? original.context.channels ?? [] : channels
+  const total = roster.customers.reduce((sum, x) => sum + x.share, 0)
+  const customers = roster.customers.filter(a => !a.crowd && a.share / total >= 0.05)
   const list: Blow[] = []
-  for (const spec of library) {
+  for (const input of library) {
+    const spec = normalizeBlow(input)
     checkType(spec.type)
+    checkRegain(spec)
     checkNumber(spec.r, 'r')
     checkNumber(spec.size.max, 'size.max')
     checkQuantiles(spec.size, 'size', spec.size.max)
@@ -49,10 +48,14 @@ export function buildBlows(c: Company, context: Context = {}, library: readonly 
         break
       case 'supplier_fails':
       case 'input_price':
-        for (const a of c.suppliers) if (a.cost_rate >= 0.05 || a.stops_share >= 0.1) add(a.id)
+        for (const a of roster.suppliers) if (a.cost_rate >= 0.05 || a.stops_share >= 0.1) add(a.id)
         break
       case 'channel_closed':
-        for (const a of channels) if (a.share >= 0.1) add(a.id, a.share)
+        for (const a of initialChannels) if (a.share >= 0.1) {
+          const current = original ? channels.find(x => x.id === a.id) : a
+          if (!current) throw new RangeError('Unknown channel: ' + a.id)
+          add(a.id, current.share)
+        }
         break
       case 'key_person': add(null, context.key_person_share); break
       case 'cyberattack': add(null, context.systems_share); break
@@ -77,7 +80,14 @@ export function travelProbability(a: Blow, b: Blow): number {
 
 export interface Path { events: Event[]; salesPath: Float64Array }
 
-function fillSales(salesPath: Float64Array, seed: number, p: number) {
+export function fillSales(salesPath: Float64Array, seed: number, p: number, hook?: SalesPath) {
+  if (hook) {
+    // Detect missing writes even when the same buffer held last year's sales.
+    salesPath.fill(NaN)
+    hook(p, salesPath)
+    for (let m = 0; m < salesPath.length; m++) checkNumber(salesPath[m], 'salesPath')
+    return
+  }
   const sd = 0.10
   let state = 0
   for (let m = 0; m < salesPath.length; m++) {
@@ -88,7 +98,7 @@ function fillSales(salesPath: Float64Array, seed: number, p: number) {
 }
 
 // Draws are plan-independent. Fill one row at a time for worker cancellation.
-export function createTable(count: number, H: number, seed: number, paths: number) {
+export function createTable(count: number, H: number, seed: number, paths: number, hook?: SalesPath) {
   const months = Math.ceil(H / 30.4375)
   if (paths * (3 * count + months + 32) > 4 * 1024 * 1024) return undefined
   const rows = new Array<{ draws: Float64Array; sales: Float64Array }>(paths)
@@ -102,12 +112,12 @@ export function createTable(count: number, H: number, seed: number, paths: numbe
         draws[2 * count + i] = z(u(seed, p, 3, i))
       }
       const sales = new Float64Array(months)
-      fillSales(sales, seed, p)
+      fillSales(sales, seed, p, hook)
       rows[p] = {draws, sales}
     }
     return rows[p]
   }
-  return {count, H, seed, get}
+  return {count, H, seed, get, hook}
 }
 
 function createCalendar(blows: readonly Blow[], H: number, seed: number) {
@@ -154,19 +164,26 @@ function fillEvents(events: Event[], order: number[], blows: readonly Blow[], se
   events.length = 0
   for (let i = 0; i < order.length; i += 2) {
     const a = order[i]
-    const {type, target, share, size, duration} = blows[a]
-    events.push({
+    const {type, target, share, size, duration, regain, regain_days} = blows[a]
+    const event: Event = {
       type, target, share, day: order[i+1],
       size: quantile(size.median, size.bad, size.max, draws ? draws[width + a] : z(u(seed, p, 2, a))),
       duration: Math.max(1, Math.round(quantile(duration.median, duration.bad,
         Number.MAX_SAFE_INTEGER, draws ? draws[2 * width + a] : z(u(seed, p, 3, a)))))
-    })
+    }
+    if (type === 'customer_lost') {
+      if (regain !== undefined) event.regain = regain
+      if (regain_days !== undefined) event.regain_days = regain_days
+    }
+    events.push(event)
   }
 }
 
 // Reuse scratch space only inside this batch. The path is borrowed for one call.
-export function createSampler(blows: readonly Blow[], H: number, seed: number, table?: ReturnType<typeof createTable>) {
-  const cache = table && table.count >= blows.length && table.H === H && table.seed === seed ? table : undefined
+export function createSampler(blows: readonly Blow[], H: number, seed: number,
+                              table?: ReturnType<typeof createTable>, hook: SalesPath | undefined = table?.hook) {
+  const cache = table && table.count >= blows.length && table.H === H && table.seed === seed &&
+    table.hook === hook ? table : undefined
   const schedule = createCalendar(blows, H, seed)
   const order: number[] = [], events: Event[] = []
   const salesPath = new Float64Array(Math.ceil(H / 30.4375))
@@ -175,7 +192,7 @@ export function createSampler(blows: readonly Blow[], H: number, seed: number, t
     schedule(p, order, row?.draws)
     fillEvents(events, order, blows, seed, p, cache?.count ?? 0, row?.draws)
     if (row) salesPath.set(row.sales)
-    else fillSales(salesPath, seed, p)
+    else fillSales(salesPath, seed, p, hook)
     return {events, salesPath}
   }
 }
@@ -185,14 +202,15 @@ function sameEvents(a: Event[], b: Event[]) {
   for (let i = 0; i < a.length; i++) {
     const x = a[i], y = b[i]
     if (x.type !== y.type || x.target !== y.target || x.share !== y.share ||
-        x.day !== y.day || x.size !== y.size || x.duration !== y.duration) return false
+        x.day !== y.day || x.size !== y.size || x.duration !== y.duration ||
+        x.regain !== y.regain || x.regain_days !== y.regain_days) return false
   }
   return true
 }
 
 // Protect can reuse a result only when the path and all its events agree.
-export function createPlanSampler(count: number, H: number, seed: number, paths: number) {
-  const table = createTable(count, H, seed, paths)
+export function createPlanSampler(count: number, H: number, seed: number, paths: number, hook?: SalesPath) {
+  const table = createTable(count, H, seed, paths, hook)
   const calendarLimit = Math.min(32, Math.floor(12e6 / (paths * (96 + 16 * count))))
   type Schedule = { order: number[]; mask: number; hits: Map<number | string, Path> }
   const calendars = new Map<string, Schedule[]>()
@@ -224,7 +242,7 @@ export function createPlanSampler(count: number, H: number, seed: number, paths:
 
   return (blows: readonly Blow[]) => {
     if (!table || blows.length > count || !calendarLimit) {
-      const sample = createSampler(blows, H, seed, table)
+      const sample = createSampler(blows, H, seed, table, hook)
       return (p: number) => {
         const {events, salesPath} = sample(p)
         return {events: events.slice(), salesPath: salesPath.slice()}
@@ -240,7 +258,7 @@ export function createPlanSampler(count: number, H: number, seed: number, paths:
     let packed = 0, compact = blows.length <= 16
     const ids = blows.map((b, i) => {
       const shape = JSON.stringify([b.type, b.target, b.share, b.size.median, b.size.bad,
-        b.size.max, b.duration.median, b.duration.bad])
+        b.size.max, b.duration.median, b.duration.bad, b.regain, b.regain_days])
       const options = shapes[i] ??= new Map()
       let id = options.get(shape)
       if (id === undefined) {
@@ -296,9 +314,9 @@ export function createPlanSampler(count: number, H: number, seed: number, paths:
   }
 }
 
-export function drawPath(blows: readonly Blow[], path: number, seed = 1, H = 365): Path {
+export function drawPath(blows: readonly Blow[], path: number, seed = 1, H = 365, hook?: SalesPath): Path {
   checkInt(path, 'path')
   checkInt(seed, 'seed')
   checkInt(H, 'H', 1)
-  return createSampler(blows, H, seed)(path)
+  return createSampler(blows, H, seed, undefined, hook)(path)
 }

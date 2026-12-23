@@ -50,3 +50,15 @@ test('repeated blows count as events but each cause is a set of type and target'
   assert.deepEqual([...result.shares], [0, 0, 1, 0])
   assert.deepEqual(result.causes[0].blows, [{ type: 'lawsuit', target: null }])
 })
+
+test('why keeps each custom path unchanged through all removals and after recovery', () => {
+  const c = {...firm(0), cash: 0, other_variable_rate: 0, season: Array(12).fill(1),
+    scheduled: [{day: 0, amount: 1}]}
+  const calls: number[] = []
+  const result = why(c, {}, {library: [charge('lawsuit', 1)], paths: 3, H: 3,
+    keep_going: true, grace_days: 1, salesPath(p, out) { calls.push(p); out.fill(p) }})
+  assert.deepEqual(calls, [0, 1, 2])
+  assert.equal(result.broken, 2)
+  assert.deepEqual([...result.shares], [.5, .5, 0, 0])
+  assert.deepEqual(result.causes.map(x => x.blows), [[], [{type: 'lawsuit', target: null}]])
+})

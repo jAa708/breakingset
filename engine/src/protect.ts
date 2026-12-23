@@ -1,6 +1,6 @@
 import { checkIds, checkNumber, validateOptions } from './types.ts'
-import type { Blow, BlowSpec, Company, Context, Options, Progress } from './types.ts'
-import { buildBlows, createPlanSampler, createSampler, type Path } from './blows.ts'
+import type { BlowSpec, Company, Context, Options, Progress } from './types.ts'
+import { buildBlows, createPlanSampler, createSampler, normalizeBlow, type Path } from './blows.ts'
 import { createRunner } from './simulate.ts'
 import { feeRange } from './fees.ts'
 
@@ -61,12 +61,25 @@ function checkGroups(groups: readonly Protection[]): number {
       }
       if (!Array.isArray(level.changes)) throw new Error('Missing protection changes')
       for (const { path, op, value } of level.changes) {
-        checkNumber(value, path)
+        // Payment terms can be negative for customers paying in advance.
+        const advance = typeof value === 'number' && /^company\.customers\.\d+\.pays_in_days$/.test(path)
+        checkNumber(advance ? Math.abs(value) : value, path)
         if (!['set', 'add', 'multiply'].includes(op)) throw new Error('Invalid operation: ' + op)
       }
     }
   }
   return count
+}
+
+function defaultField(state: ProtectionState, path: string) {
+  switch (path) {
+    case 'company.tax_month': case 'company.grow_costs': case 'blows.customer_lost.regain': return 0
+    case 'company.can_cut.notice_days': return 60
+    case 'company.insurance.credit_wait_days': return 90
+    case 'company.insurance.cyber_interruption_cover': return state.company.insurance.interruption_cover
+    case 'blows.customer_lost.regain_days': return 365
+  }
+  if (/^company\.(customers\.\d+\.payroll_share|suppliers\.\d+\.stock_days)$/.test(path)) return 0
 }
 
 function changeField(state: ProtectionState, change: Change): void {
@@ -90,58 +103,48 @@ function changeField(state: ProtectionState, change: Change): void {
     }
     if (!object || typeof object !== 'object' || (Array.isArray(object) && !/^\d+$/.test(key))) throw bad()
     const record = object as Record<string, number>
-    if (!Object.hasOwn(record, key) || typeof record[key] !== 'number') {
+    if (!Object.hasOwn(record, key) || record[key] === undefined) {
+      const fallback = defaultField(state, path)
       const optional = object === state.context && ['systems_share', 'key_person_share', 'premises_share'].includes(key)
-      if (!optional || op !== 'set') throw bad()
+      if (fallback !== undefined) record[key] = fallback
+      else if (!optional || op !== 'set') throw bad()
+    } else if (typeof record[key] !== 'number') {
+      throw bad()
     }
     record[key] = op === 'set' ? value : op === 'add' ? record[key] + value : record[key] * value
   }
 }
 
+function checkTargets(required: Set<string>, after: {id: string}[], kind: string) {
+  const ids = new Set(after.map(item => item.id))
+  for (const id of required) {
+    if (!ids.has(id)) throw new Error('Missing ' + kind + ' ID in protection: ' + id)
+  }
+}
+
 function makeLayout(state: ProtectionState) {
   const original = buildBlows(state.company, state.context, state.blows)
-  const index = new Map<string, number>()
-  const holes: Blow[] = []
-  function nextKey() {
-    const counts = new Map<string, number>()
-    return (spec: BlowSpec, target: string | null) => {
-      const id = JSON.stringify([spec.type, target])
-      const n = counts.get(id) ?? 0
-      counts.set(id, n + 1)
-      return id + n
-    }
-  }
-  function reserve(spec: BlowSpec, target: string | null, key: string) {
-    if (!index.has(key)) {
-      index.set(key, holes.length)
-      holes.push({ ...spec, target, share: 0, r: 0, disabled: true })
-    }
-  }
-  const originalKey = nextKey()
-  for (const b of original) reserve(b, b.target, originalKey(b, b.target))
-  // A new exposure must not shift the random streams of existing targets.
-  const potentialKey = nextKey()
-  for (const spec of state.blows) {
-    const targets = spec.type === 'customer_lost' || spec.type === 'customer_late' ? state.company.customers
-      : spec.type === 'supplier_fails' || spec.type === 'input_price' ? state.company.suppliers
-      : spec.type === 'channel_closed' ? state.context.channels ?? [] : []
-    for (const target of targets) reserve(spec, target.id, potentialKey(spec, target.id))
+  const customers = new Set<string>(), suppliers = new Set<string>()
+  const channels = new Set(state.context.channels?.map(c => c.id))
+  for (const b of original) {
+    if (b.type === 'customer_lost' || b.type === 'customer_late') customers.add(b.target!)
+    if (b.type === 'supplier_fails' || b.type === 'input_price') suppliers.add(b.target!)
   }
   function order(updated: ProtectionState) {
     if (updated === state) return original
     if (updated.blows.length !== state.blows.length ||
         updated.blows.some((b, i) => b.type !== state.blows[i].type))
       throw new Error('Preserve library rows and set the rate to zero to disable a blow')
-    const ordered = holes.slice()
-    const key = nextKey()
-    for (const b of buildBlows(updated.company, updated.context, updated.blows)) {
-      const i = index.get(key(b, b.target))
-      if (i === undefined) throw new Error('Protection introduced a new blow or target ID')
-      ordered[i] = b
+    checkTargets(customers, updated.company.customers, 'customer')
+    checkTargets(suppliers, updated.company.suppliers, 'supplier')
+    for (const channel of updated.context.channels ?? []) {
+      if (!channels.has(channel.id)) throw new Error('Unknown channel ID in protection: ' + channel.id)
     }
-    return ordered
+    checkTargets(channels, updated.context.channels ?? [], 'channel')
+    // New buyers and suppliers change the books but receive no new streams.
+    return buildBlows(updated.company, updated.context, updated.blows, state)
   }
-  return { order, count: holes.length }
+  return { order, count: original.length }
 }
 
 function better(plan: Plan, other: Plan | undefined): boolean {
@@ -177,7 +180,7 @@ function* search(
   if (target !== undefined) checkNumber(target, 'target', 1)
   const count = checkGroups(groups)
   if (exhaustive && count > 4096) throw new RangeError('exact supports at most 4096 plans')
-  const base = { company, context, blows: [...(options.library ?? [])] }
+  const base = { company, context, blows: (options.library ?? []).map(normalizeBlow) }
   const layout = makeLayout(base)
   const prices = groups.map(g => [0, ...g.levels.map(level => level.cost + (level.one_off ?? 0))])
   const budget = options.budget ?? prices.reduce((sum, row) => sum + Math.max(...row), 0)
@@ -187,7 +190,7 @@ function* search(
   const winners: Plan[] = []
   const scores = new Map<string, Plan | null>()
   const total = Math.min(Number.MAX_SAFE_INTEGER, count * paths)
-  const sampler = exhaustive ? undefined : createPlanSampler(layout.count, H, seed, paths)
+  const sampler = exhaustive ? undefined : createPlanSampler(layout.count, H, seed, paths, options.salesPath)
   type Quote = { id: number; low: number; high: number; win: boolean; next?: Quote }
   type LocalPath = Path & { quotes?: Quote }
   const terms = new Map<string, number>()
@@ -226,7 +229,7 @@ function* search(
     }
     const state = applyPlan(base, selected)
     const blows = layout.order(state)
-    const sample = sampler ? sampler(blows) : createSampler(blows, H, seed)
+    const sample = sampler ? sampler(blows) : createSampler(blows, H, seed, undefined, options.salesPath)
     const opts = {...options, protection_yearly: annual, protection_one_off: once}
     const signature = JSON.stringify([state.company, once])
     const id = terms.get(signature) ?? terms.size
@@ -316,8 +319,11 @@ function* search(
             const extra = prices[i][k] - prices[i][current.levels[i]]
             if (extra < 0 || k === current.levels[i]) continue
             const plan = yield* evaluate(current.levels.with(i, k), cap)
-            if (!plan || plan.survival <= current.survival) continue
-            const gain = extra === 0 ? Infinity : (plan.survival - current.survival) / extra
+            if (!plan) continue
+            // Count paths before comparing gains so division cannot break a tie.
+            const saved = Math.round(plan.survival * paths) - Math.round(current.survival * paths)
+            if (saved < 1) continue
+            const gain = extra === 0 ? Infinity : saved / extra
             if (gain > ratio || (gain === ratio && better(plan, next))) {
               next = plan
               ratio = gain

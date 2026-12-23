@@ -79,6 +79,39 @@ test('browser modules return identical results for all jobs and transfer the buf
   }
 })
 
+test('worker sales tables reproduce custom sales hooks in all four operations', {timeout:15000}, async t => {
+  const worker = launch()
+  t.after(async () => { await worker.terminate() })
+  const company = fixture('factory'), protections = fixture('protections').slice(0, 2)
+  company.customers[0].pays_in_days = -12
+  company.customers[1].payroll_share = .4
+  company.suppliers[0].stock_days = 90
+  company.tax_month = 80
+  company.grow_costs = .5
+  company.scheduled = [{day: 8, amount: 40000}]
+  company.can_cut.notice_days = 15
+  company.insurance.credit_wait_days = 7
+  company.insurance.cyber_interruption_cover = .6
+  const library = fixture('blows').filter((b: {type: string}) =>
+    ['customer_lost', 'credit_cut', 'cyberattack'].includes(b.type))
+  Object.assign(library[0], {r: 1e4, regain: .5, regain_days: 10})
+  library[2].size = {median: .5, bad: .5, max: .8}
+  const table = [[1.7, 1.2, 1.3], new Float64Array([.3, .4, .5]), [1, 1, 1]]
+  const options = {paths: table.length, H: 90, library, keep_going: true, salesPath: table}
+  const direct = {...options, salesPath: (p: number, out: Float64Array) => out.set(table[p])}
+  for (const [id, op] of (['stress', 'why', 'reverse', 'protect'] as const).entries()) {
+    const {reply} = await submit(worker, {op, id, company, protections, options})
+    assert.equal(reply.type, 'result', reply.message)
+    const result = op === 'protect' ? protect(company, {}, protections, direct)
+      : op === 'why' ? why(company, {}, direct) : op === 'reverse' ? reverse(company, {}, direct)
+        : stress(company, {}, direct)
+    assert.deepEqual(reply.result, result)
+  }
+  const bad = await submit(worker, {op: 'stress', id: 10, company, options: {...options, salesPath: [[1]]}})
+  assert.equal(bad.reply.type, 'error')
+  assert.match(bad.reply.message!, /salesPath/)
+})
+
 test('a running job reports progress, cancels and releases the worker for reuse', {timeout:15000}, async t => {
   const worker = launch()
   t.after(async () => { await worker.terminate() })

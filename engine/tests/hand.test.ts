@@ -20,7 +20,7 @@ const base: Company = {
 }
 
 function blow(type: EventType, changes: Partial<Event> = {}): Event {
-  return { type, target: null, day: 0, size: 0, duration: 1, share: 0, ...changes }
+  return { type, target: null, day: 0, size: type === 'credit_cut' ? 1 : 0, duration: 1, share: 0, ...changes }
 }
 
 // Each expected amount in hand.md checks both implementations.
@@ -140,6 +140,16 @@ test('lawsuit charges once and ignores starts beyond the horizon', () => {
 test('channel_closed reduces only sales, regardless of size', () => {
   const r = run(3, {}, [blow('channel_closed', { target: 'web', size: 3, share: .4, duration: 2 })])
   assert.deepEqual([...r.cash], [1060, 1120, 1220])
+})
+
+test('§9 direct simulations reject channels outside a supplied context', () => {
+  const event = blow('channel_closed', {target: 'shop', share: .5})
+  const context = {channels: [{id: 'shop', share: .5}]}
+  for (const sim of [simulate, simulateReference]) {
+    assert.equal(sim(base, [event], [1], 1, {context}).cash[0], 1050)
+    assert.throws(() => sim(base, [{...event, target: 'web'}], [1], 1, {context}), /Unknown channel/)
+    assert.throws(() => sim(base, [event], [1], 1, {context: {}}), /Unknown channel/)
+  }
 })
 
 test('staff_cost affects only the payroll falling inside its interval', () => {

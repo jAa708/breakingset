@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { u, z, quantile, buildBlows, drawPath, travelProbability, simulate, stress, why, protect } from '../src/index.ts'
+import { u, z, quantile, buildBlows, drawPath, travelProbability, simulate,
+  stress, why, reverse, protect, exact } from '../src/index.ts'
 import { createSampler, createTable, createPlanSampler } from '../src/blows.ts'
 import type { BlowSpec, Company, EventType, Protection } from '../src/index.ts'
 
@@ -309,6 +310,48 @@ test('zero convention starts on the first short day and leaves examples unaltere
   assert.equal(result.examples[0].cash[0], -1)
   assert.equal(result.bands[5][0], 0)
   assert.deepEqual([...result.blowShares], [0,1])
+})
+
+test('custom sales and keep_going keep raw examples but zero out broken paths in bands', () => {
+  const c = {...flat(0), other_variable_rate: 0, season: Array(12).fill(1),
+    scheduled: [{day: 0, amount: 2}]}
+  const result = stress(c, {}, {paths: 3, H: 5, grace_days: 1, keep_going: true,
+    salesPath(p, out) { out.fill(p) }})
+  assert.deepEqual(result.examples.map(e => [...e.salesPath]), [[0], [1], [2]])
+  assert.deepEqual(result.examples.map(e => [e.broke, e.short_days, e.deepest, e.recovered]),
+    [[0, 5, -2, null], [0, 1, -1, 1], [null, 0, 0, 0]])
+  assert.deepEqual([...result.examples[1].cash], [-1, 0, 1, 2, 3])
+  assert.equal(result.survival[4], 1/3)
+  assert.equal(result.bands[50][4], 0)
+})
+
+test('all four operations and exact reject unfilled or invalid custom months', () => {
+  for (const x of [NaN, -1, Infinity]) {
+    const opts = {H: 31, paths: 2, salesPath(p: number, out: Float64Array) {
+      assert.equal(out.length, 2)
+      out[0] = p
+      if (!Number.isNaN(x)) out[1] = x
+    }}
+    for (const run of [stress, why, reverse]) assert.throws(() => run(bakery, {}, opts), /salesPath/)
+    for (const run of [exact, protect]) assert.throws(() => run(bakery, {}, [], opts), /salesPath/)
+  }
+})
+
+test('changes of regain, regain_days and credit size create distinct paths even after cache hits', () => {
+  const compile = createPlanSampler(2, 100, 1, 1)
+  const initial = buildBlows(bakery, {}, [shock('customer_lost', 1), shock('credit_cut', .6)])
+  const before = compile(initial)(0)
+  for (const [regain, regain_days, size] of [[.5, 0, .6], [.5, 30, .6], [.5, 30, .5]]) {
+    const updated = buildBlows(bakery, {}, [{...shock('customer_lost', 1), regain, regain_days},
+      shock('credit_cut', size)])
+    const path = compile(updated)(0)
+    assert.notEqual(path, before)
+    assert.deepEqual(path, drawPath(updated, 0, 1, 100))
+    assert.equal(path.events[0].regain, regain)
+    assert.equal(path.events[0].regain_days, regain_days)
+    assert.equal(path.events[1].size, size)
+    assert.equal(compile(initial)(0), before)
+  }
 })
 
 test('T3 counts events scheduled after confirmed failure', () => {

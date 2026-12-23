@@ -52,7 +52,7 @@ export function* stressSteps(c         , context          = {},
   validateOptions(opts)
   const {paths = 10000, seed = 1, H = 365} = opts
   const blows = buildBlows(c, context, opts.library)
-  const sample = createSampler(blows, H, seed)
+  const sample = createSampler(blows, H, seed, undefined, opts.salesPath)
   const run = createRunner(c, H, opts)
   const examples            = []
   const blowShares = new Float64Array(blows.length + 1)
@@ -69,14 +69,24 @@ export function* stressSteps(c         , context          = {},
   let deaths = 0
   for (let p = 0; p < paths; p++) {
     const {events, salesPath} = sample(p)
-    const {cash, drawn, broke} = run(events, salesPath)
-    if (p < 60) examples.push({path: p, events: events.slice(), salesPath: salesPath.slice(),
-      broke, cash: cash.slice(), drawn: drawn.slice()})
+    const result = run(events, salesPath)
+    const {cash, drawn, broke} = result
+    if (p < 60) {
+      const example          = {path: p, events: events.slice(), salesPath: salesPath.slice(),
+        broke, cash: cash.slice(), drawn: drawn.slice()}
+      if (opts.keep_going) {
+        example.short_days = result.short_days
+        example.deepest = result.deepest
+        example.recovered = result.recovered
+      }
+      examples.push(example)
+    }
     blowShares[events.length]++
     if (broke !== null) {
       deaths++
       brokeByDay[broke]++
     }
+    // The bands still use zero after failure, even when examples continue.
     const end = broke ?? H
     for (let t = 0; t < end; t++) rows[t][p] = cash[t]
     if ((p + 1) % 16 === 0) yield {done: p + 1, total}

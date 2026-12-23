@@ -6,12 +6,16 @@ import { protectSteps } from './protect.ts'
 import type { Protection, ProtectOptions } from './protect.ts'
 
 type JobId = number | string
+// A table crosses the worker boundary. Functions cannot be cloned by postMessage.
+type WorkerOptions = Omit<ProtectOptions, 'salesPath'> & {
+  salesPath?: readonly (readonly number[] | Float64Array)[]
+}
 export type Request = { id: JobId; op: 'cancel' } | {
   id: JobId
   op: 'stress' | 'why' | 'reverse' | 'protect'
   company: Company
   context?: Context
-  options?: ProtectOptions
+  options?: WorkerOptions
   protections?: Protection[]
 }
 interface Port {
@@ -28,7 +32,20 @@ function buffers(value: unknown, found: Set<ArrayBuffer>): void {
 }
 
 function start(req: Exclude<Request, {op: 'cancel'}>): Generator<Progress, unknown, void> {
-  const {company, context = {}, options} = req
+  const {company, context = {}} = req
+  const {salesPath: table, ...rest} = req.options ?? {}
+  const options: ProtectOptions = rest
+  if (table !== undefined) {
+    if (!Array.isArray(table)) throw new TypeError('Expected a salesPath table')
+    options.salesPath = (p, out) => {
+      const row = table[p]
+      if (!row || row.length !== out.length) throw new RangeError('Invalid salesPath row ' + p)
+      for (let i = 0; i < out.length; i++) {
+        if (typeof row[i] !== 'number') throw new TypeError('Invalid salesPath value')
+        out[i] = row[i]
+      }
+    }
+  }
   switch (req.op) {
     case 'stress': return stressSteps(company, context, options)
     case 'why': return whySteps(company, context, options)
@@ -69,7 +86,7 @@ export function attachWorker(port: Port): void {
             }
             progress = step.value
           } while (performance.now() < until)
-          if (performance.now() - last >= 45) {
+          if (performance.now() - last >= 32) {
             report('progress', progress)
             last = performance.now()
           }

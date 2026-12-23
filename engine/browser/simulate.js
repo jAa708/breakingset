@@ -14,7 +14,11 @@ export function createRunner(c         , H        , opts             = {}, reuse
   checkInt(H, 'H', 1)
   const { customers, suppliers, insurance, can_cut, revenue_per_day: revenue } = c
   const grace = opts.grace_days ?? 10
-  const fixedDay = (c.payroll_month + c.rent_month + c.other_fixed_month + c.owner_month) / 30.4375
+  const keep = opts.keep_going ?? false
+  const tax = c.tax_month ?? 0, grow = c.grow_costs ?? 0
+  const notice = can_cut.notice_days ?? 60, wait = insurance.credit_wait_days ?? 90
+  const premises = insurance.interruption_cover, cyber = insurance.cyber_interruption_cover ?? premises
+  const fixedDay = (c.payroll_month + c.rent_month + c.other_fixed_month + c.owner_month + tax) / 30.4375
   const threshold = Math.min(30 * fixedDay, 0.5 * (c.cash + c.line.limit - c.line.drawn))
   const margin = Math.max(0, 1 - c.other_variable_rate - suppliers.reduce((sum, s) => sum + s.cost_rate, 0))
   const weights = c.season.reduce((a, b) => a + b, 0), mean = weights / 12
@@ -23,13 +27,21 @@ export function createRunner(c         , H        , opts             = {}, reuse
     return mean ? w / mean : w / weights * 12
   })
   const month = Uint32Array.from({length: H}, (_, t) => Math.floor(t / 30.4375))
-  const season = Float64Array.from({length: H}, (_, t) => year[t % 365])
+  // Pad one year so forward purchases and advances need no modulo in the loop.
+  const season = Float64Array.from({length: H + 365}, (_, t) => year[t % 365])
   const shares = customers.reduce((a, b) => a + b.share, 0)
   const nc = customers.length, ns = suppliers.length
   const ci = new Map(customers.map((a, i) => [a.id, i]         ))
   const si = new Map(suppliers.map((a, i) => [a.id, i]         ))
-  const daily = Float64Array.from(customers, a => revenue * (a.share / shares))
+  const weightsByBuyer = Float64Array.from(customers, a => a.share / shares)
+  const full = Float64Array.from(weightsByBuyer, share => revenue * share)
+  const daily = new Float64Array(nc)
+  const allBuyers = weightsByBuyer.reduce((a, b) => a + b, 0)
   const term = Float64Array.from(customers, a => a.pays_in_days)
+  const wages = Float64Array.from(customers, a => a.payroll_share ?? 0)
+  const tiedWages = wages.some(w => w > 0)
+  const stock = Uint16Array.from(suppliers, a => a.stock_days ?? 0)
+  const hasStock = stock.some(d => d > 0)
   const rate = Float64Array.from(suppliers, a => a.cost_rate)
   const paid = Uint32Array.from(suppliers, a => Math.min(H, a.paid_in_days))
 
@@ -41,26 +53,33 @@ export function createRunner(c         , H        , opts             = {}, reuse
   for (let i = 0; i < nc; i++) {
     const offset = i * width
     const days = term[i]
+    if (days < 0) continue
     for (let t = 0; t < H; t++) normalDates[t * nc + i] = offset + Math.min(H, t + days)
     for (let k = 0; k < Math.min(days, H); k++)
-      opening[offset + k] = daily[i] * year[(365 + k - days % 365) % 365]
+      opening[offset + k] = full[i] * year[(365 + k - days % 365) % 365]
     const tail = days - H
     for (let k = 1; k <= Math.min(365, tail); k++)
-      opening[offset + H] += daily[i] * year[365 - k] * (1 + Math.floor((tail - k) / 365))
+      opening[offset + H] += full[i] * year[365 - k] * (1 + Math.floor((tail - k) / 365))
   }
   for (let i = 0; i < ns; i++) {
     const shift = suppliers[i].paid_in_days % 365
     for (let k = 0; k < paid[i]; k++)
-      bills[k] += revenue * rate[i] * year[(365 + k - shift) % 365]
+      bills[k] += revenue * rate[i] * year[(365 + k - shift + stock[i]) % 365]
   }
 
   const incoming = new Float64Array(opening.length), outgoing = new Float64Array(H)
-  const lostOn = new Uint32Array(nc), dates = new Uint32Array(nc * H)
+  const resume = new Float64Array(nc), regain = new Float64Array(nc), release = new Float64Array(nc)
+  const dates = new Uint32Array(nc * H)
   const prices = new Float64Array(ns * H)
   const demand = new Float64Array(H), ops = new Float64Array(H)
   const uncovered = new Float64Array(H), covered = new Float64Array(H)
+  const stops          = []
   const rates = trace?.rates ?? new Float64Array(H), staff = trace?.staff ?? new Float64Array(H)
+  if (trace && grow) trace.growth ??= new Float64Array(H)
   const charges = new Float64Array(H), claims = new Float64Array(H)
+  const scheduled = new Float64Array(H), maturities = new Float64Array(H)
+  for (const item of c.scheduled ?? []) if (item.day < H) scheduled[item.day] += item.amount
+  scheduled[0] += opts.protection_one_off ?? 0
   const cash = new Float64Array(H), drawn = new Float64Array(H)
   const starts = new Int32Array(H), last = new Int32Array(H)
   let next = new Int32Array(16)
@@ -68,6 +87,7 @@ export function createRunner(c         , H        , opts             = {}, reuse
   const saved = Array.from({length: reuseBaseline ? Math.min(5, Math.floor((H - 1) / 60)) : 0}, () => ({
     valid: false, invoices: new Float64Array(opening.length), bills: new Float64Array(H),
     balance: 0, debt: 0, reaction: Infinity, reacted: null                 , short: 0,
+    broke: null                 , shortDays: 0, lastNegative: -1,
     sales_total: 0, min_cash: Infinity, min_cash_day: 0, min_room: Infinity, min_room_day: 0
   }))
   let unitSales
@@ -90,7 +110,11 @@ export function createRunner(c         , H        , opts             = {}, reuse
     if (!prefix) start = 0
     incoming.set(prefix ? prefix.invoices : opening)
     outgoing.set(prefix ? prefix.bills : bills)
-    lostOn.fill(H)
+    let buyingShare = allBuyers, updateShare = H
+    daily.set(full)
+    resume.fill(0)
+    regain.fill(1)
+    if (tiedWages) release.fill(H)
     dates.set(normalDates)
     prices.fill(1)
     demand.fill(1)
@@ -99,12 +123,14 @@ export function createRunner(c         , H        , opts             = {}, reuse
     uncovered.fill(1)
     rates.fill(0)
     staff.fill(1)
-    charges.fill(0)
-    charges[0] = opts.protection_one_off ?? 0
+    charges.set(scheduled)
+    maturities.fill(Infinity)
     claims.fill(0)
     starts.fill(-1)
+    stops.length = 0
     if (trace) {
       trace.freeze = Infinity
+      trace.reducedLimit = 0
       trace.valid = true
     }
     if (next.length < events.length) next = new Int32Array(events.length)
@@ -118,6 +144,7 @@ export function createRunner(c         , H        , opts             = {}, reuse
         case 'customer_lost':
         case 'customer_late':
         case 'credit_cut': {
+          if (e.type === 'customer_late' && term[ci.get(e.target ) ] < 0) break
           if (starts[d] === -1) starts[d] = j
           else next[last[d]] = j
           last[d] = j
@@ -169,6 +196,7 @@ export function createRunner(c         , H        , opts             = {}, reuse
           if (e.type === 'cyberattack' && d + 45 < H) claims[d + 45] += insurance.cyber_cover * cost
           const from = e.type === 'cyberattack' || e.type === 'premises_stop'
             ? d + insurance.interruption_wait_days : H
+          if (premises !== cyber && from < end) stops.push(e)
           const factor = Math.max(0, 1 - e.share)
           for (let t = d; t < end; t++) {
             ops[t] *= factor
@@ -186,9 +214,11 @@ export function createRunner(c         , H        , opts             = {}, reuse
       }
     }
 
-    let balance = c.cash, debt = c.line.drawn, limit = c.line.limit, due = Infinity
+    if (stops.length > 1) stops.sort((a, b) => a.day - b.day)
+    let balance = c.cash, debt = c.line.drawn, limit = c.line.limit
     let reaction = Infinity, short = 0, min_cash = Infinity, min_cash_day = 0, sales_total = 0
     let min_room = Infinity, min_room_day = 0
+    let shortDays = 0, lastNegative = -1
     let reacted                = null, broke                = null
     if (prefix) {
       balance = prefix.balance
@@ -196,6 +226,9 @@ export function createRunner(c         , H        , opts             = {}, reuse
       reaction = prefix.reaction
       reacted = prefix.reacted
       short = prefix.short
+      broke = prefix.broke
+      shortDays = prefix.shortDays
+      lastNegative = prefix.lastNegative
       min_cash = prefix.min_cash
       min_cash_day = prefix.min_cash_day
       min_room = prefix.min_room
@@ -214,6 +247,9 @@ export function createRunner(c         , H        , opts             = {}, reuse
         checkpoint.reaction = reaction
         checkpoint.reacted = reacted
         checkpoint.short = short
+        checkpoint.broke = broke
+        checkpoint.shortDays = shortDays
+        checkpoint.lastNegative = lastNegative
         checkpoint.sales_total = sales_total
         checkpoint.min_cash = min_cash
         checkpoint.min_cash_day = min_cash_day
@@ -224,24 +260,31 @@ export function createRunner(c         , H        , opts             = {}, reuse
       for (let j = starts[t]; j !== -1; j = next[j]) {
         const e = events[j]
         if (e.type === 'credit_cut') {
-          limit = debt
-          due = Math.min(due, t + 60)
+          const reduced = limit * Math.max(0, 1 - e.size)
+          limit = Math.max(debt, reduced)
+          if (t + 60 < H) maturities[t + 60] = Math.min(maturities[t + 60], reduced)
           if (trace) {
             if (trace.freeze !== Infinity) trace.valid = false
             trace.freeze = t
+            trace.reducedLimit = reduced
           }
           continue
         }
         const i = ci.get(e.target ) , offset = i * width
         if (e.type === 'customer_lost') {
-          lostOn[i] = t
+          regain[i] = e.regain ?? 0
+          daily[i] = full[i] * regain[i]
+          resume[i] = regain[i] ? t + (e.regain_days ?? 365) : H
+          if (hasStock) updateShare = t
+          release[i] = t + notice
+          if (term[i] < 0) continue
           let erased = 0
           const fraction = Math.min(1, e.size)
           for (let k = offset + t; k <= offset + H; k++) {
             erased += incoming[k] * fraction
             incoming[k] *= 1 - fraction
           }
-          if (t + 90 < H) claims[t + 90] += insurance.credit_cover * erased
+          if (t + wait < H) claims[t + wait] += insurance.credit_cover * erased
         } else {
           const shift = Math.round(e.size)
           // Walk backwards so a single start never shifts an invoice twice.
@@ -251,34 +294,75 @@ export function createRunner(c         , H        , opts             = {}, reuse
           }
         }
       }
-      const market = salesPath[month[t]] * season[t] * demand[t]
+      const g = salesPath[month[t]]
+      const market = g * season[t] * demand[t]
       const operating = ops[t]
+      // Recompute in customer order only when a buyer leaves or returns.
+      if (updateShare === t) {
+        updateShare = H
+        buyingShare = 0
+        for (let i = 0; i < nc; i++) {
+          if (resume[i] <= t) buyingShare += weightsByBuyer[i] * regain[i]
+          else if (resume[i] < updateShare) updateShare = resume[i]
+        }
+      }
       let sold = 0, collected = 0
-      const claim = covered[t] < 1 && insurance.interruption_cover > 0 && margin > 0 && t + 45 < H
+      const claim = covered[t] < 1 && (premises > 0 || cyber > 0) && margin > 0 && t + 45 < H
       let withoutCovered = 0
       for (let i = 0; i < nc; i++) {
         const offset = i * width
-        if (lostOn[i] > t) {
-          const potential = daily[i] * market
+        if (resume[i] <= t) {
+          const amount = daily[i]
+          const potential = amount * market
           const sale = potential * operating
           if (claim) withoutCovered += potential * uncovered[t]
           sold += sale
+          if (term[i] < 0) {
+            collected += amount * season[t - term[i]] * g * demand[t] * operating
+            continue
+          }
           incoming[dates[t * nc + i]] += sale
         }
         collected += incoming[offset + t]
       }
       sales_total += sold
-      if (claim) claims[t + 45] += insurance.interruption_cover * Math.max(0, withoutCovered - sold) * margin
+      if (claim) {
+        // Equal policies settle the old aggregate claim with its exact rounding.
+        if (premises === cyber) claims[t + 45] += premises * Math.max(0, withoutCovered - sold) * margin
+        else {
+          let left = withoutCovered
+          for (let j = 0; j < stops.length; j++) {
+            const stop = stops[j], age = t - stop.day
+            if (age < insurance.interruption_wait_days || age >= stop.duration) continue
+            const after = left * Math.max(0, 1 - stop.share)
+            const cover = stop.type === 'cyberattack' ? cyber : premises
+            claims[t + 45] += cover * (left - after) * margin
+            left = after
+          }
+        }
+      }
       for (let i = 0; i < ns; i++) {
         const k = t + paid[i]
-        if (k < H) outgoing[k] += sold * rate[i] * prices[i * H + t]
+        if (k >= H) continue
+        const purchases = stock[i]
+          ? revenue * (season[t + stock[i]] * g * demand[t] * operating * buyingShare) : sold
+        outgoing[k] += purchases * rate[i] * prices[i * H + t]
       }
       let monthly = 0
       if ((t + 1) % 30 === 0) {
-        monthly = c.payroll_month * staff[t] * (t >= reaction ? 1 - can_cut.payroll : 1)
+        let released = 0
+        if (tiedWages) for (let i = 0; i < nc; i++) {
+          if (release[i] <= t) released += wages[i] * (resume[i] <= t ? 1 - regain[i] : 1)
+        }
+        const growth = 1 + grow * Math.max(0, g - 1.1)
+        monthly = c.payroll_month * staff[t] * (1 - released) * growth * (t >= reaction ? 1 - can_cut.payroll : 1)
+        if (trace) {
+          staff[t] *= (1 - released) * growth
+          if (grow) trace.growth [t] = growth
+        }
         monthly += rent
-        monthly += c.other_fixed_month * (t >= reaction ? 1 - can_cut.other : 1)
-        if (t < reaction) monthly += c.owner_month
+        monthly += c.other_fixed_month * growth * (t >= reaction ? 1 - can_cut.other : 1)
+        if (t < reaction) monthly += c.owner_month + tax
         for (let i = 0; i < c.loans.length; i++) {
           const loan = c.loans[i]
           if (Math.floor(t / 30) < loan.months_left) monthly += loan.payment_month
@@ -295,9 +379,13 @@ export function createRunner(c         , H        , opts             = {}, reuse
         charges[t] += c.payroll_month * can_cut.payroll
       }
       balance += operatingCash - monthly - charges[t] + claims[t]
-      if (t === due) {
-        balance -= debt
-        limit = debt = 0
+      if (maturities[t] < Infinity) {
+        // A later cut may already have left less room than this maturity.
+        limit = Math.min(limit, maturities[t])
+        if (debt > limit) {
+          balance -= debt - limit
+          debt = limit
+        }
       }
       if (balance < 0) {
         const advance = Math.max(0, Math.min(-balance, limit - debt))
@@ -321,9 +409,14 @@ export function createRunner(c         , H        , opts             = {}, reuse
       }
       if (reaction === Infinity && room < threshold)
         reaction = t + Math.max(1, can_cut.lag_days)
-      short = balance < -1e-9 ? short + 1 : 0
-      if (short === grace) {
+      if (balance < 0) lastNegative = t
+      if (balance < -1e-9) {
+        short++
+        shortDays++
+      } else short = 0
+      if (short === grace && broke === null) {
         broke = t - grace + 1
+        if (keep) continue
         cash.fill(NaN, t + 1)
         drawn.fill(NaN, t + 1)
         break
@@ -333,6 +426,12 @@ export function createRunner(c         , H        , opts             = {}, reuse
       initialCash .set(cash)
       initialDrawn .set(drawn)
     }
-    return { broke, min_cash, min_cash_day, min_room, min_room_day, cash, drawn, sales_total, reacted }
+    const result             = { broke, min_cash, min_cash_day, min_room, min_room_day, cash, drawn, sales_total, reacted }
+    if (keep) {
+      result.short_days = shortDays
+      result.deepest = Math.min(0, min_cash)
+      result.recovered = lastNegative === H - 1 ? null : shortDays ? lastNegative + 1 : 0
+    }
+    return result
   }
 }

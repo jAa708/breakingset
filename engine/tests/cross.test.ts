@@ -9,21 +9,33 @@ function scaled(a: number, b: number, revenue: number) {
   return a === b ? 0 : Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b), revenue)
 }
 
-test('fast vs independent invoice ledger on 2,000 random horizons', t => {
+for (const mode of ['defaults', 'v1.3']) test(mode + ' vs independent ledger on 2,000 random horizons', t => {
   let relative = 0, absolute = 0, days = 0, broken = 0, worstCase = -1
-  let other = 0
+  let other = 0, continued = 0
   const types = new Set<string>()
   for (let p = 0; p < 2000; p++) {
-    const {company, events, salesPath, H, opts} = randomCase(7, p)
+    // Include all three exported v1.3 seeds and a fourth independent batch.
+    const seed = mode === 'defaults' ? 7 : 11 + Math.floor(p / 500)
+    const index = seed === 7 ? p : p % 500
+    const {company, events, salesPath, H, opts} = randomCase(seed, index)
     for (const event of events) types.add(event.type)
     const fast = simulate(company, events, salesPath, H, opts)
     const slow = simulateReference(company, events, salesPath, H, opts)
-    for (const key of ['broke', 'reacted', 'min_cash_day', 'min_room_day'] as const)
-      assert.equal(fast[key], slow[key], key + ' at case ' + p)
+    for (const key of ['broke', 'reacted', 'min_cash_day', 'min_room_day', 'short_days', 'recovered'] as const)
+      assert.equal(fast[key], slow[key], key + ' at seed ' + seed + ', case ' + index)
     if (fast.broke !== null) broken++
     for (const key of ['min_cash', 'min_room', 'sales_total'] as const)
       other = Math.max(other, scaled(fast[key], slow[key], company.revenue_per_day))
-    const stop = slow.broke === null ? H : slow.broke + opts.grace_days
+    if (opts.keep_going) {
+      continued++
+      other = Math.max(other, scaled(fast.deepest!, slow.deepest!, company.revenue_per_day))
+      const stopped = simulate(company, events, salesPath, H, {...opts, keep_going: false})
+      assert.equal(stopped.broke, fast.broke)
+      const end = stopped.broke === null ? H : stopped.broke + opts.grace_days
+      for (const key of ['cash', 'drawn'] as const)
+        assert.deepEqual(stopped[key].subarray(0, end), fast[key].subarray(0, end))
+    }
+    const stop = opts.keep_going || slow.broke === null ? H : slow.broke + opts.grace_days
     for (let d = 0; d < H; d++) {
       if (d >= stop) {
         assert.ok(Number.isNaN(fast.cash[d]) && Number.isNaN(slow.cash[d]))
@@ -39,8 +51,9 @@ test('fast vs independent invoice ledger on 2,000 random horizons', t => {
       other = Math.max(other, scaled(fast.drawn[d], slow.drawn[d], company.revenue_per_day))
     }
   }
-  t.diagnostic(`cross-check fast vs reference: 2000 cases, ${days} daily balances, ${broken} failures, ` +
+  t.diagnostic(`${mode} fast vs reference: 2000 cases, ${days} daily balances, ${broken} failures, ` +
     `largest relative cash difference ${relative} (case ${worstCase}), absolute ${absolute}, other fields ${other}`)
+  assert.equal(continued, mode === 'defaults' ? 0 : 1000)
   assert.equal(types.size, 14)
   assert.ok(broken > 0 && broken < 2000)
   assert.ok(relative < 1e-6 && other < 1e-6)
@@ -59,25 +72,39 @@ function readJSON(name: string) {
   return JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'))
 }
 
-test('all three batches replay 500 exported cases with nulls after confirmation', () => {
-  for (const seed of [7, 8, 9]) {
+test('six exported batches replay 500 cases each with the requested stop policy', t => {
+  for (const seed of [7, 8, 9, 11, 12, 13]) {
+    const modern = seed >= 11
     const data = readJSON('./cross/ts_' + seed + '.json')
     assert.equal(data.length, 500)
     const horizons = new Set<number>(), receivable = new Set<number>(), payable = new Set<number>()
     const types = new Set<string>()
     let over = false, sameDay = false, repeated = false, delays = false, insured = false
+    let continued = 0, resumed = 0, partialCuts = 0, stock = 0, advances = 0, balances = 0
     for (const [p, item] of data.entries()) {
       const expected = crossCase(seed, p)
       assert.deepEqual(item, JSON.parse(JSON.stringify(expected)))
       assert.deepEqual(Object.keys(item).sort(), ['company', 'events', 'opts', 'result', 'sales_path'])
-      assert.deepEqual(Object.keys(item.opts).sort(), ['H', 'grace_days'])
-      assert.deepEqual(Object.keys(item.result).sort(), ['broke', 'cash', 'drawn', 'min_cash', 'min_cash_day',
-        'min_room', 'min_room_day', 'reacted', 'sales_total'])
+      const {company, events, opts} = expected
+      assert.deepEqual(Object.keys(item.opts).sort(), modern ? ['H', 'grace_days', 'keep_going'] : ['H', 'grace_days'])
+      const fields = ['broke', 'cash', 'drawn', 'min_cash', 'min_cash_day', 'min_room', 'min_room_day',
+        'reacted', 'sales_total']
+      if (opts.keep_going) {
+        continued++
+        fields.push('short_days', 'deepest', 'recovered')
+        const cash: number[] = item.result.cash
+        const short = cash.filter(x => x < -1e-9).length
+        const last = cash.findLastIndex(x => x < 0)
+        assert.equal(item.result.short_days, short)
+        assert.equal(item.result.deepest, Math.min(0, ...cash))
+        assert.equal(item.result.recovered, last === opts.H - 1 ? null : short === 0 ? 0 : last + 1)
+      }
+      assert.deepEqual(Object.keys(item.result).sort(), fields.sort())
       assert.deepEqual(JSON.parse(JSON.stringify(daily(item.company, item))), item.result.cash)
       assert.equal(item.result.cash.length, item.opts.H)
       assert.equal(item.result.drawn.length, item.opts.H)
-      const {company, events, opts} = expected
-      const stop = item.result.broke === null ? opts.H : item.result.broke + opts.grace_days
+      const stop = opts.keep_going || item.result.broke === null ? opts.H : item.result.broke + opts.grace_days
+      balances += stop
       for (const key of ['cash', 'drawn']) {
         const values = item.result[key]
         assert.ok(values.slice(0, stop).every(Number.isFinite))
@@ -88,10 +115,28 @@ test('all three batches replay 500 exported cases with nulls after confirmation'
       for (const c of company.customers) receivable.add(c.pays_in_days)
       for (const s of company.suppliers) payable.add(s.paid_in_days)
       const policy = company.insurance
+      if (modern) {
+        assert.equal(typeof opts.keep_going, 'boolean')
+        assert.ok(company.scheduled?.length && company.tax_month !== undefined && company.grow_costs !== undefined)
+        assert.ok(company.can_cut.notice_days !== undefined && policy.credit_wait_days !== undefined)
+        assert.ok(policy.cyber_interruption_cover !== undefined)
+        assert.ok(company.customers.every(c => c.payroll_share !== undefined))
+        assert.ok(company.suppliers.every(s => s.stock_days !== undefined))
+        stock += company.suppliers.filter(s => s.stock_days! > 0).length
+        advances += company.customers.filter(c => c.pays_in_days < 0).length
+      }
       insured ||= policy.cyber_cover > 0 && policy.interruption_cover > 0 && policy.credit_cover > 0
       over ||= company.line.drawn > company.line.limit
       for (const a of events) {
         types.add(a.type)
+        if (a.type === 'credit_cut') {
+          if (!modern) assert.equal(a.size, 1)
+          if (a.size > 0 && a.size < 1) partialCuts++
+        }
+        if (modern && a.type === 'customer_lost') {
+          assert.ok(a.regain !== undefined && a.regain_days !== undefined)
+          if (a.regain > 0 && a.day + a.regain_days < stop) resumed++
+        }
         sameDay ||= events.filter(b => a.day === b.day).length >= 3
         if (a.type === 'supplier_fails')
           repeated ||= events.some(b => b !== a && b.type === a.type && b.target === a.target)
@@ -100,12 +145,16 @@ test('all three batches replay 500 exported cases with nulls after confirmation'
       }
     }
     assert.ok(over && sameDay && repeated && delays && insured)
+    assert.equal(continued, modern ? 250 : 0)
+    if (modern) assert.ok(resumed && partialCuts && stock && advances)
+    t.diagnostic(`seed ${seed}: ${balances} balances, ${continued} continued, ${partialCuts} partial cuts, ` +
+      `${stock} stock terms and ${advances} advance terms`)
     assert.equal(types.size, 14)
     assert.ok(horizons.has(60) && horizons.has(400))
-    for (const terms of [receivable, payable]) {
-      assert.equal(Math.min(...terms), 0)
-      assert.equal(Math.max(...terms), 150)
-    }
+    assert.equal(Math.min(...receivable), modern ? -180 : 0)
+    assert.equal(Math.min(...payable), 0)
+    assert.equal(Math.max(...receivable), 150)
+    assert.equal(Math.max(...payable), 150)
   }
 })
 

@@ -91,8 +91,42 @@ export function randomCase(seed: number, p: number, horizon?: number, grace?: nu
       {type: 'premises_stop', target: null, day, size: pick(17, 2, 6), duration: 30, share: 0.3},
       {type: 'lawsuit', target: null, day, size: pick(17, 3, 6), duration: 0, share: 0})
   }
+  const opts: {grace_days: number; keep_going?: boolean} = {grace_days}
+  if (seed === 7 || seed === 8 || seed === 9) {
+    // The old generator wrote an unused size. Its cuts always closed the line.
+    for (const e of events) if (e.type === 'credit_cut') e.size = 1
+  } else {
+    // One of every pair continues, alternating within each overlap stratum.
+    opts.keep_going = p % 2 === Math.floor(p / 4) % 2
+    for (const [i, buyer] of company.customers.entries()) {
+      // Binary fractions keep the total at or below one even after rounding.
+      buyer.payroll_share = pick(19, 3*i, Math.floor(256 / n)) / 256
+      if (i === 0 && p % 100 === 0) buyer.pays_in_days = -180
+      else if (pick(19, 3*i+1, 3) === 0) buyer.pays_in_days = -1 - pick(19, 3*i+2, 179)
+    }
+    for (const [i, supplier] of company.suppliers.entries()) {
+      supplier.stock_days = i === 0 && p % 100 === 0 ? 365 : pick(20, i, 365)
+    }
+    company.can_cut.notice_days = pick(21, 0, 120)
+    company.grow_costs = pick(21, 1, 100) / 100
+    company.tax_month = pick(21, 2, 3000)
+    company.insurance.credit_wait_days = pick(21, 3, 120)
+    company.insurance.cyber_interruption_cover = pick(21, 4, 10) / 10
+    company.scheduled = Array.from({length: 1 + pick(21, 5, 5)}, (_, i) => ({
+      day: i < 2 ? day : pick(22, 2*i, H + 10), amount: pick(22, 2*i+1, 5000)
+    }))
+    if (p % 4 === 3) {
+      events.push({type: 'credit_cut', target: null, day, size: (1 + pick(23, 0, 98)) / 100,
+        duration: 0, share: 0}, {type: 'customer_lost', target: 'c' + pick(23, 1, n-1),
+        day, size: pick(23, 2, 100) / 100, duration: 0, share: 0})
+    }
+    for (const [i, e] of events.entries()) if (e.type === 'customer_lost') {
+      e.regain = pick(24, 2*i, 100) / 100
+      e.regain_days = pick(24, 2*i+1, 150)
+    }
+  }
   const salesPath = Array.from({length: Math.ceil(H / 30.4375)}, (_, i) => (60 + pick(16, i, 80)) / 100)
-  return {company, events, salesPath, H, opts: {grace_days}}
+  return {company, events, salesPath, H, opts}
 }
 
 export function crossCase(seed: number, p: number) {
@@ -104,7 +138,7 @@ export function crossCase(seed: number, p: number) {
 }
 
 export function stressCase(seed: number, p: number, source: readonly BlowSpec[]) {
-  const {company, H, opts: {grace_days}} = randomCase(seed, p, 365)
+  const {company, H, opts: simulation} = randomCase(seed, p, 365)
   const random = (k: number) => u(seed, p, 18, k)
   const types: EventType[][] = [
     ['customer_lost', 'customer_late', 'demand_fall', 'lawsuit'],
@@ -136,7 +170,7 @@ export function stressCase(seed: number, p: number, source: readonly BlowSpec[])
   company.cash = Math.round(revenue * (6 + 28 * random(9)))
   const context = {channels: [{id: 'web', name: 'Web', share: 0.2 + 0.6 * random(10)}],
     systems_share: random(11), premises_share: random(12), key_person_share: random(13)}
-  const opts = {H, grace_days, paths: 200, seed}
+  const opts = {H, ...simulation, paths: 200, seed}
   const options = {...opts, library}
   const sample = createSampler(buildBlows(company, context, library), H, seed)
   const run = createRunner(company, H, opts)

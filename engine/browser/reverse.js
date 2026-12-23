@@ -1,12 +1,17 @@
 import { validateOptions } from './types.js'
-import { buildBlows, travelProbability } from './blows.js'
+import { buildBlows, fillSales, travelProbability } from './blows.js'
 import { createRunner } from './simulate.js'
 
 function adverse(b      )        {
-  return {
+  const event        = {
     type: b.type, target: b.target, day: 0, share: b.share,
     size: b.size.bad, duration: Math.max(1, Math.round(b.duration.bad))
   }
+  if (b.type === 'customer_lost') {
+    if (b.regain !== undefined) event.regain = b.regain
+    if (b.regain_days !== undefined) event.regain_days = b.regain_days
+  }
+  return event
 }
 
 // Never retain the runner's reusable cash or credit buffers.
@@ -60,10 +65,11 @@ export function* reverseSteps(company         , context          = {},
   validateOptions(options)
   const H = options.H ?? 365
   const blows = buildBlows(company, context, options.library)
-  // Each scenario shares the untouched prefix of this same unit sales path.
+  // All schedules use the same deterministic path, including the baseline.
   const run = createRunner(company, H, options, true)
-  const ones = new Float64Array(Math.ceil(H / 30.4375)).fill(1)
-  const baseline = outcome(run([], ones))
+  const sales = new Float64Array(Math.ceil(H / 30.4375)).fill(1)
+  if (options.salesPath) fillSales(sales, options.seed ?? 1, 0, options.salesPath)
+  const baseline = outcome(run([], sales))
   const alone                 = [], pairs                = [], triples                = []
   const survivors           = []
   const n = blows.length, k = Math.min(12, n)
@@ -77,18 +83,19 @@ export function* reverseSteps(company         , context          = {},
 
   function limit(worst       , max        , badLethal         )                {
     // These mechanisms never read the size field, even for a lethal blow.
-    if (worst.type === 'supplier_fails' || worst.type === 'credit_cut' ||
-        worst.type === 'channel_closed') return null
+    if (worst.type === 'supplier_fails' || worst.type === 'channel_closed') return null
+    if (worst.type === 'customer_late' &&
+        company.customers.some(c => c.id === worst.target && c.pays_in_days < 0)) return null
     const probe = [{ ...worst, size: 0 }]
-    if (run(probe, ones).broke !== null) return 0
-    let lo = 0, hi = badLethal ? worst.size : max
+    if (run(probe, sales).broke !== null) return 0
+    let lo = badLethal ? 0 : worst.size, hi = badLethal ? worst.size : max
     probe[0].size = hi
-    if (!badLethal && run(probe, ones).broke === null) return null
+    if (!badLethal && run(probe, sales).broke === null) return null
     // Keep a witnessed failure as the upper bound, even for integer delays.
     for (let step = 0; step < 24; step++) {
       const mid = lo + (hi - lo) / 2
       probe[0].size = mid
-      if (run(probe, ones).broke === null) lo = mid
+      if (run(probe, sales).broke === null) lo = mid
       else hi = mid
     }
     return hi
@@ -97,10 +104,10 @@ export function* reverseSteps(company         , context          = {},
   for (const [index, b] of blows.entries()) {
     const probe = [adverse(b)]
     const event = { ...probe[0] }
-    let worst = outcome(run(probe, ones))
+    let worst = outcome(run(probe, sales))
     for (let day = 30; day <= 330 && day < H; day += 30) {
       probe[0].day = day
-      const trial = run(probe, ones)
+      const trial = run(probe, sales)
       if (worse(trial, worst, day, event.day)) {
         event.day = day
         worst = outcome(trial)
@@ -116,14 +123,14 @@ export function* reverseSteps(company         , context          = {},
   // A triple can put a subset outside the smaller search's calendar.
   function minimal(events         )          {
     for (const e of events) {
-      if (e.day > 330 && run([e], ones).broke !== null) return false
+      if (e.day > 330 && run([e], sales).broke !== null) return false
     }
     if (events.length === 3) {
       for (let i = 0; i < 2; i++) {
         for (let j = i + 1; j < 3; j++) {
           const a = events[i], b = events[j]
           if (a.day <= 300 && a.day % 60 === 0 && b.day - a.day <= 90) continue
-          if (run([a, b], ones).broke !== null) return false
+          if (run([a, b], sales).broke !== null) return false
         }
       }
     }
@@ -154,7 +161,7 @@ export function* reverseSteps(company         , context          = {},
             }
             const duplicate = gap === 0 ? (last === 0 ? swapBoth : swapSecond) : last === 0 && swapThird
             if (!duplicate && start + Math.max(gap, last) < H) {
-              const trial = run(events, ones)
+              const trial = run(events, sales)
               if (trial.broke !== null && (!best || worse(trial, best, start, best.events[0].day))) {
                 const snapshot = { ...outcome(trial), broke: trial.broke }
                 if (minimal(events)) {
@@ -186,7 +193,7 @@ export function* reverseSteps(company         , context          = {},
       }
     }
     done = tripleStart
-    const shortlist = survivors.sort((a, b) => alone[a].min_room - alone[b].min_room).slice(0, 12)
+    const shortlist = survivors.sort((a, b) => alone[a].min_room - alone[b].min_room || a - b).slice(0, 12)
     for (let i = 0; i < shortlist.length; i++) {
       for (let j = i + 1; j < shortlist.length; j++) {
         for (let l = j + 1; l < shortlist.length; l++) {

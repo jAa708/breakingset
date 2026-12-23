@@ -3,6 +3,8 @@ import { whySteps } from './why.js'
 import { reverseSteps } from './reverse.js'
 import { protectSteps } from './protect.js'
 
+// A table crosses the worker boundary. Functions cannot be cloned by postMessage.
+
 function buffers(value         , found                  )       {
   if (ArrayBuffer.isView(value)) {
     if (value.buffer instanceof ArrayBuffer) found.add(value.buffer)
@@ -12,7 +14,20 @@ function buffers(value         , found                  )       {
 }
 
 function start(req                                  )                                     {
-  const {company, context = {}, options} = req
+  const {company, context = {}} = req
+  const {salesPath: table, ...rest} = req.options ?? {}
+  const options                 = rest
+  if (table !== undefined) {
+    if (!Array.isArray(table)) throw new TypeError('Expected a salesPath table')
+    options.salesPath = (p, out) => {
+      const row = table[p]
+      if (!row || row.length !== out.length) throw new RangeError('Invalid salesPath row ' + p)
+      for (let i = 0; i < out.length; i++) {
+        if (typeof row[i] !== 'number') throw new TypeError('Invalid salesPath value')
+        out[i] = row[i]
+      }
+    }
+  }
   switch (req.op) {
     case 'stress': return stressSteps(company, context, options)
     case 'why': return whySteps(company, context, options)
@@ -53,7 +68,7 @@ export function attachWorker(port      )       {
             }
             progress = step.value
           } while (performance.now() < until)
-          if (performance.now() - last >= 45) {
+          if (performance.now() - last >= 32) {
             report('progress', progress)
             last = performance.now()
           }

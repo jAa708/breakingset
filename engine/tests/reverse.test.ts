@@ -37,6 +37,9 @@ test('reverse brackets the first lethal size whether bad fails or survives', () 
   for (const { limit } of alone.slice(0, 2)) {
     assert.ok(limit !== null && limit > 10 && limit <= 10 + 1e-10 + 20 / 2 ** 24)
   }
+  // First failing grid point in [0,11] and [6,20], respectively.
+  assert.equal(alone[0].limit, (Math.floor(10 * 2**24 / 11) + 1) * 11 / 2**24)
+  assert.equal(alone[1].limit, 6 + (Math.floor(4 * 2**24 / 14) + 1) * 14 / 2**24)
   assert.equal(alone[2].limit, null)
   assert.deepEqual(pairs, [])
 })
@@ -78,9 +81,32 @@ test('a mechanism independent of size has no lethal size limit', () => {
   const options = { H: 30, grace_days: 1, library }
   const { alone } = reverse(company, context, options)
   assert.deepEqual(alone.map(x => [x.broke, x.limit]), [[29, null], [29, null]])
+})
+
+test('the smallest lethal credit cut leaves slightly less than the 20 due', () => {
   const credit = firm({ cash: 0, rent_month: 20, line: { limit: 25, drawn: 0, rate_year: 0 } })
-  const [cut] = reverse(credit, {}, { ...options, library: [blow('credit_cut', 2)] }).alone
-  assert.deepEqual([cut.broke, cut.limit], [29, null])
+  const library = [{type: 'credit_cut' as const, r: 1, duration: {median: 1, bad: 1}}]
+  const [cut] = reverse(credit, {}, { H: 30, grace_days: 1, library }).alone
+  assert.equal(cut.event.size, 1)
+  assert.equal(cut.broke, 29)
+  assert.equal(cut.limit, (Math.floor(0.2 * 2**24) + 1) / 2**24)
+})
+
+test('reverse reuses the supplied sales path at index zero and includes regained business', () => {
+  const c = firm({ other_variable_rate: 0, scheduled: [{day: 120, amount: 406}] })
+  const library = [{...blow('customer_lost', 1), regain: .5, regain_days: 30}]
+  const calls: number[] = []
+  const result = reverse(c, {}, {H: 125, grace_days: 1, library, keep_going: true,
+    salesPath(p, out) { calls.push(p); out.fill(.5) }})
+  assert.deepEqual(calls, [0])
+  assert.equal(result.baseline.broke, null)
+  const [single] = result.alone
+  assert.equal(single.event.regain, .5)
+  assert.equal(single.event.regain_days, 30)
+  assert.equal(single.event.day, 0)
+  assert.equal(single.broke, 120)
+  assert.equal(single.min_room, 100 + 91 * 2.5 - 406)
+  assert.equal(reverse(c, {}, {H: 125, grace_days: 1, library}).alone[0].broke, null)
 })
 
 test('reverse explores the opposite order and a 30-day gap', () => {
@@ -251,4 +277,12 @@ test('a failing baseline precludes minimal pairs and triples', () => {
   assert.deepEqual(result.pairs, [])
   assert.deepEqual(result.triples, [])
   assert.deepEqual(reverse(firm()).alone, [])
+})
+
+test('a tie for twelfth place keeps the lower exposure index', () => {
+  const library = Array.from({length: 13}, () => blow('lawsuit', 4))
+  const result = reverse(firm(), {}, {H: 1, grace_days: 1, library})
+  assert.equal(result.triples.length, 12 * 11 * 10 / 6)
+  const selected = new Set(result.triples.flatMap(t => t.indices))
+  assert.deepEqual([...selected].sort((a,b) => a-b), Array.from({length: 12}, (_, i) => i))
 })

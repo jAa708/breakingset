@@ -19,7 +19,7 @@ export function* whySteps(c: Company, context: Context = {},
                          opts: Options = {}): Generator<Progress, WhyResult, void> {
   validateOptions(opts)
   const {paths = 10000, seed = 1, H = 365} = opts
-  const sample = createSampler(buildBlows(c, context, opts.library), H, seed)
+  const sample = createSampler(buildBlows(c, context, opts.library), H, seed, undefined, opts.salesPath)
   const run = createRunner(c, H, opts)
   const shares = new Float64Array(4)
   const bySet = new Map<string, Cause>()

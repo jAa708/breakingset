@@ -1,21 +1,24 @@
-# Daily cash stress engine · v1.1
+# Motor de estrés de caja · v1.3
 
-Run from the parent of `engine/` in PowerShell with Node 26. No packages or network required.
+Usa Node 26 y PowerShell desde la carpeta que contiene `engine/`. Funciona sin paquetes ni red.
 
 ```powershell
 node engine/cli.ts engine/tests/fixtures/bakery.json engine/tests/fixtures/events.json
-foreach ($seed in 7,8,9) { node engine/cli.ts --random 500 $seed; node engine/cli.ts --random-stress 6 $seed }
+foreach ($seed in 7,8,9,11,12,13) { node engine/cli.ts --random 500 $seed }
+foreach ($seed in 7,8,9) { node engine/cli.ts --random-stress 6 $seed }
 node engine/tests/uniform.ts
 node engine/build.ts
-node --test engine/tests/*.test.ts
+node --test --test-isolation=none engine/tests/*.test.ts
 node --single-threaded engine/tests/speed.ts
 node --single-threaded engine/tests/search_speed.ts
 node engine/tests/progress.ts
 ```
 
-- `cli.ts` prints daily cash from an event list or `{events,sales_path,opts:{H,grace_days}}`. Missing sales default to ones. Undefined balances become JSON null. The two generators write [comparison files](tests/results.md) in `tests/cross/`.
-- `src/index.ts` exports the API. `types.ts` validates inputs. `simulate.ts` settles the books. `simulate_reference.ts` tracks individual invoices. `rng.ts` supplies indexed draws. `blows.ts` builds the list and samples paths.
-- `stress.ts` computes bands and survival, `why.ts` reduces causes and `reverse.ts` tests deterministic schedules. `protect.ts` searches plans or enumerates them with `exact`. `fees.ts` bounds the effect of changing prices.
-- `build.ts` refreshes `browser/`. Import `stress` from `./engine/browser/index.js` and call `stress(company, context, {library, paths:10000, seed:1})`. Pass the parsed array of blows. Omitting it gives sales variation alone.
-- Load `browser/worker.js` as a module worker. Send `{id,op,company,context,options,protections}` or `{id,op:'cancel'}`. The operations are stress, why, reverse and protect. Replies carry progress, result, cancelled or error.
-- `tests/` includes [examples](tests/fixtures/README.md), [hand calculations](tests/hand.md), 200 uniform vectors and [measured checks](tests/results.md). For hosts blocking child processes use `node --test --test-isolation=none engine/tests/*.test.ts`. See [open questions](QUESTIONS.md).
+- `cli.ts` imprime la caja diaria. Acepta una lista de eventos o `{events,sales_path,opts:{H,grace_days,keep_going}}`. Sin senda usa unos. Los días sin saldo se escriben como `null`. Las semillas 7–9 conservan las condiciones originales. Las demás activan v1.3. Los lotes quedan en `tests/cross/`.
+- `src/index.ts` exporta la API. `types.ts` define y valida campos. `simulate.ts` liquida cada día y `simulate_reference.ts` sigue cada factura. `keep_going` conserva la primera quiebra y añade `short_days`, `deepest` y `recovered`.
+- `rng.ts` genera números por índice. `blows.ts` sortea eventos y ventas. Para usar ventas propias, pasa `options.salesPath(p, out)` y llena los `ceil(H/30.4375)` meses del año simulado `p`, desde cero.
+- `stress.ts` calcula supervivencia y bandas. `why.ts` reduce causas. `reverse.ts` busca escenarios y límites. `protect.ts` busca planes y ofrece `exact` hasta 4.096 combinaciones. `fees.ts` comprueba si varios precios comparten resultado.
+- `build.ts` regenera `browser/`. Importa desde `./engine/browser/index.js` y llama a `stress(company, context, {library, paths:10000, seed:1})` con la biblioteca ya leída. Si la omites solo varían las ventas.
+- Carga `browser/worker.js` como Worker de módulo. Envía `{id,op,company,context,options,protections}` o `{id,op:'cancel'}`. Para las cuatro operaciones, el Worker recibe ventas propias como tabla `options.salesPath[p][mes]`. Devuelve avance, resultado, cancelación o error.
+
+[Ejemplos](tests/fixtures/README.md) · [Cuentas manuales](tests/hand.md) · [Resultados y pruebas](tests/results.md) · [Criterios de interpretación](QUESTIONS.md)

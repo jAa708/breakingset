@@ -2,7 +2,8 @@
 // disagree, the caller always uses the actual simulation, including its cuts.
 export function feeRange(c         , H        , options            , trace                ) {
   const grace = options.grace_days ?? 10
-  const trigger = Math.min(30 * ((c.payroll_month + c.rent_month + c.other_fixed_month + c.owner_month) / 30.4375),
+  const tax = c.tax_month ?? 0
+  const trigger = Math.min(30 * ((c.payroll_month + c.rent_month + c.other_fixed_month + c.owner_month + tax) / 30.4375),
     (c.cash + c.line.limit - c.line.drawn) / 2)
   const lag = Math.max(1, c.can_cut.lag_days)
   const severance = c.payroll_month * c.can_cut.payroll
@@ -12,8 +13,8 @@ export function feeRange(c         , H        , options            , trace      
   function bills(day        , price        , cuts         , debt        ) {
     let monthly = c.payroll_month * trace.staff[day] * (cuts ? 1 - c.can_cut.payroll : 1)
     monthly += c.rent_month + price / 12
-    monthly += c.other_fixed_month * (cuts ? 1 - c.can_cut.other : 1)
-    if (!cuts) monthly += c.owner_month
+    monthly += c.other_fixed_month * (c.grow_costs ? trace.growth [day] : 1) * (cuts ? 1 - c.can_cut.other : 1)
+    if (!cuts) monthly += c.owner_month + tax
     for (const loan of c.loans) if (day < 30 * loan.months_left) monthly += loan.payment_month
     return monthly + debt * (c.line.rate_year + trace.rates[day]) / 12
   }
@@ -26,12 +27,13 @@ export function feeRange(c         , H        , options            , trace      
     let lowDebt = c.line.drawn, highDebt = lowDebt
     let earliest = Infinity, latest = Infinity, streak = 0
     const freeze = trace.freeze
+    const reduced = trace.reducedLimit ?? 0
     // Net cash (cash minus debt) ignores transfers to and from the line.
     // Keep severance separate so even an uncertain cut incurs it only once.
     for (let t = 0; t < stop; t++) {
       if (t === freeze) {
-        lowLimit = lowDebt
-        highLimit = highDebt
+        lowLimit = Math.max(lowDebt, reduced)
+        highLimit = Math.max(highDebt, reduced)
       }
       low += trace.flow[t] - error
       high += trace.flow[t] + error
@@ -42,7 +44,11 @@ export function feeRange(c         , H        , options            , trace      
         high -= bills(t, lowFee, t >= earliest, lowDebt)
       }
       if (!(low > -bound && high < bound)) return false
-      if (t === freeze + 60) lowLimit = highLimit = lowDebt = highDebt = 0
+      if (t === freeze + 60) {
+        lowLimit = highLimit = reduced
+        lowDebt = Math.min(lowDebt, reduced)
+        highDebt = Math.min(highDebt, reduced)
+      }
       const lo = low - (t >= earliest ? severance : 0)
       const hi = high - (t >= latest ? severance : 0)
       const worstRoom = lo + lowLimit - error, bestRoom = hi + highLimit + error

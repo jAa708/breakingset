@@ -6,7 +6,7 @@
   {"type":"input_price","r":0.3,"size":{"median":0.18,"bad":0.45,"max":0.9},"duration":{"median":45,"bad":140},"share":0,"travels_with":{}},
   {"type":"cyberattack","r":0.14,"size":{"median":3,"bad":13,"max":40},"duration":{"median":6,"bad":25},"share":0.6,"travels_with":{"lawsuit":0.1}},
   {"type":"key_person","r":0.09,"size":{"median":1,"bad":6,"max":20},"duration":{"median":25,"bad":90},"share":0.4,"travels_with":{}},
-  {"type":"credit_cut","r":0.06,"size":{"median":0,"bad":0,"max":0},"duration":{"median":1,"bad":1},"share":0,"travels_with":{}},
+  {"type":"credit_cut","r":0.06,"size":{"median":1,"bad":1,"max":1},"duration":{"median":1,"bad":1},"share":0,"travels_with":{}},
   {"type":"rates_up","r":0.25,"size":{"median":0.03,"bad":0.08,"max":0.2},"duration":{"median":120,"bad":270},"share":0,"travels_with":{"credit_cut":0.06}},
   {"type":"premises_stop","r":0.08,"size":{"median":5,"bad":18,"max":55},"duration":{"median":10,"bad":42},"share":0.9,"travels_with":{}},
   {"type":"lawsuit","r":0.09,"size":{"median":9,"bad":35,"max":70},"duration":{"median":1,"bad":1},"share":0,"travels_with":{}},

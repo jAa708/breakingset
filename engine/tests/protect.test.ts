@@ -130,14 +130,14 @@ test('serializable changes and callbacks each get private company, context and l
   assert.deepEqual(options, charge)
 })
 
-test('removing an exposure leaves the next blow on its original random stream', () => {
+test('disabling an exposure leaves the next blow on its original random stream', () => {
   const c = firm()
   c.loans.push({ id: 'L', balance: 1, payment_month: 1, months_left: 1 })
   const options = { H: 90, paths: 123, seed: 4, grace_days: 1,
     library: [shock('customer_lost', 1, 1), shock('lawsuit', 3, 1)] }
   const group: Protection = {
-    id: 'shift', levels: [{ cost: 5, apply({ company }) {
-      company.customers[0].crowd = true
+    id: 'shift', levels: [{ cost: 5, apply({ company, blows }) {
+      blows[0].r = 0
       company.cash = 3
     } }]
   }
@@ -149,13 +149,116 @@ test('removing an exposure leaves the next blow on its original random stream', 
   assert.deepEqual(result.best, { levels: [1], cost: 5, survival: wins / options.paths })
 })
 
-test('an ineligible customer cannot be pulled into the path by a linked blow', () => {
+test('a disabled exposure cannot be pulled into the path by a linked blow', () => {
   const trigger = { ...shock('demand_fall', 1e6, 0.1), travels_with: { customer_late: 1 } }
   const options = { H: 100, paths: 10, grace_days: 1, library: [trigger, shock('customer_late', 1e-12, 10)] }
   const group: Protection = {
-    id: 'spread', levels: [{ cost: 1, apply({ company }) { company.customers[0].crowd = true; company.cash = 1 } }]
+    id: 'spread', levels: [{ cost: 1, apply({ company, blows }) { blows[1].r = 0; company.cash = 1 } }]
   }
   assert.deepEqual(protect(firm(), {}, [group], options).frontier.map(x => x.survival), [0, 1])
+})
+
+function unitSales(_p: number, out: Float64Array) {
+  out.fill(1)
+}
+
+test('§9 freezes eligible buyers, preserving the exposure at its new share below 5%', () => {
+  const c = firm()
+  c.other_variable_rate = 0
+  c.customers[0].share = .98
+  c.customers.push({...c.customers[0], id: 'B', share: .02})
+  const groups: Protection[] = [{id: 'split', levels: [{cost: 0, apply({company}) {
+    company.customers[0].share = .04
+    company.customers[1].share = .96
+    company.customers.reverse()
+  }}]}]
+  const opts = {...charge, library: [shock('customer_lost', 1e6, 1)], salesPath: unitSales}
+  // A is still lost, B is still exempt. Only 96 of the 100 are collected.
+  for (const search of [protect, exact]) {
+    for (const amount of [95, 97]) {
+      const protectedCompany = {...c, scheduled: [{day: 0, amount}]}
+      assert.equal(search(protectedCompany, {}, groups, opts).best!.survival, amount === 95 ? 1 : 0)
+    }
+  }
+})
+
+test('a new customer adds sales without adding a blow or displacing an existing target', () => {
+  const c = {...firm(), other_variable_rate: 0, scheduled: [{day: 0, amount: 40}]}
+  const group: Protection = {id: 'diversify', levels: [{cost: 1, apply({company}) {
+    company.customers[0].share = .6
+    company.customers.unshift({...company.customers[0], id: 'B', share: .4})
+  }}]}
+  const invalid: Protection = {id: 'replace', levels: [{cost: 0, apply({company}) {
+    company.customers[0].id = 'B'
+  }}]}
+  const opts = {...charge, library: [shock('customer_lost', 1e6, 1)], salesPath: unitSales}
+  for (const search of [protect, exact]) {
+    assert.deepEqual(search(c, {}, [group], opts).best, {cost: 1, survival: 1, levels: [1]})
+    assert.throws(() => search(c, {}, [invalid], opts), /customer ID/)
+  }
+})
+
+test('§9 keeps a supplier or channel event even if a plan takes its share below 10%', () => {
+  const c = firm()
+  c.other_variable_rate = 0
+  c.suppliers = [{id: 's', name: 'S', cost_rate: 0, stops_share: 1,
+    buffer_days: 0, replace_days: 0, paid_in_days: 0}]
+  const context = {channels: [{id: 'web', share: 1}]}
+  for (const type of ['supplier_fails', 'channel_closed'] as const) {
+    const path = type === 'supplier_fails' ? 'company.suppliers.0.stops_share' : 'context.channels.0.share'
+    const groups = [{id: 'split', levels: [level(0, path, .08, 'set')]}]
+    const opts = {...charge, library: [shock(type, 1e6, 1)], salesPath: unitSales}
+    for (const search of [protect, exact]) {
+      for (const amount of [91, 93]) {
+        const subject = {...c, scheduled: [{day: 0, amount}]}
+        assert.equal(search(subject, context, groups, opts).best!.survival, amount === 91 ? 1 : 0)
+      }
+    }
+  }
+  const unknown: Protection = {id: 'bad', levels: [{cost: 0, apply({context}) {
+    context.channels![0].id = 'unknown'
+  }}]}
+  for (const search of [protect, exact])
+    assert.throws(() => search(c, context, [unknown], charge), /channel/)
+})
+
+test('replacing the lost customer saves exactly two paths with the same custom sales', () => {
+  const c = {...firm(), other_variable_rate: 0, scheduled: [{day: 1, amount: 100}]}
+  const groups: Protection[] = [{id: 'replacement', levels: [{cost: 1, changes: [
+    {path: 'blows.customer_lost.regain', op: 'add', value: 1},
+    {path: 'blows.customer_lost.regain_days', op: 'set', value: 1}
+  ]}]}]
+  const options = {...charge, keep_going: true, library: [shock('customer_lost', 1e6, 1)],
+    salesPath(p: number, out: Float64Array) { out.fill(.5 + p / 2) }}
+  for (const search of [protect, exact])
+    assert.deepEqual(search(c, {}, groups, options).best, {cost: 1, survival: 2/3, levels: [1]})
+})
+
+test('serializable protections can change formerly absent optional fields and prepayment terms', () => {
+  const c = firm()
+  c.insurance.interruption_cover = .8
+  c.suppliers = [{id: 's', name: 'S', cost_rate: 0, stops_share: 0,
+    buffer_days: 0, replace_days: 0, paid_in_days: 0}]
+  const groups: Protection[] = [
+    {id: 'terms', levels: [{cost: 0, changes: [
+      {path: 'company.customers.0.pays_in_days', op: 'set', value: -180},
+      {path: 'company.customers.0.payroll_share', op: 'add', value: .5},
+      {path: 'company.can_cut.notice_days', op: 'multiply', value: .5},
+      {path: 'company.grow_costs', op: 'set', value: .5},
+      {path: 'company.tax_month', op: 'add', value: 25},
+      {path: 'company.suppliers.0.stock_days', op: 'set', value: 365},
+      {path: 'company.insurance.credit_wait_days', op: 'multiply', value: .5},
+      {path: 'company.insurance.cyber_interruption_cover', op: 'multiply', value: .5}
+    ]}]},
+    {id: 'policy', levels: [{cost: 1, phase: 'blows', apply({company, blows}) {
+      if (company.customers[0].pays_in_days === -180 && company.customers[0].payroll_share === .5 &&
+          company.can_cut.notice_days === 30 && company.grow_costs === .5 && company.tax_month === 25 &&
+          company.suppliers[0].stock_days === 365 && company.insurance.credit_wait_days === 45 &&
+          company.insurance.cyber_interruption_cover === .4) blows[0].r = 0
+    }}]}
+  ]
+  for (const search of [protect, exact])
+    assert.deepEqual(search(c, {}, groups, charge).best, {cost: 1, survival: 1, levels: [1, 1]})
 })
 
 test('repeated library entries retain separate streams and receive type-wide changes', () => {
@@ -236,6 +339,41 @@ function problem(seed: number) {
 function survivalAt(frontier: Plan[], budget: number) {
   return frontier.filter(plan => plan.cost <= budget).at(-1)!.survival
 }
+
+test('cached prices agree with direct settlement under the v1.3 operating rules', () => {
+  // One group lets both searches visit every alternative with the same draws.
+  const groups: Protection[] = [{id: 'cover', levels: Array.from({length: 8}, (_, i) => ({
+    cost: (i + 1) * 40, changes: [
+      {path: 'blows.credit_cut.r', op: 'multiply' as const, value: (7 - i) / 8},
+      {path: 'blows.customer_lost.regain', op: 'set' as const, value: (i + 1) / 8},
+      {path: 'blows.customer_lost.regain_days', op: 'set' as const, value: 30 - 4 * i}
+    ]
+  }))}]
+  let improved = 0
+  for (let seed = 1; seed <= 6; seed++) {
+    const { c, options } = problem(seed)
+    c.season = [1.3, .7, .5, 1.5, ...Array(8).fill(1)]
+    c.customers[0].pays_in_days = -35
+    c.customers[0].payroll_share = .35
+    c.can_cut.notice_days = 10
+    c.suppliers[0].stock_days = 70
+    c.tax_month = 90
+    c.grow_costs = .6
+    c.scheduled = [{day: 63, amount: 150}]
+    c.insurance = {...c.insurance, credit_cover: .7, credit_wait_days: 10,
+      interruption_cover: .2, cyber_interruption_cover: .8}
+    const library = [...options.library, shock('credit_cut', 3, .35, .7, 1),
+      {...shock('premises_stop', 1, 3), share: .5}]
+    const opts = {...options, library, keep_going: seed % 2 === 0, salesPath(p: number, out: Float64Array) {
+      for (let m = 0; m < out.length; m++) out[m] = .6 + u(seed, p, 13, m)
+    }}
+    const result = protect(c, {}, groups, opts)
+    const oracle = exact(c, {}, groups, opts)
+    assert.deepEqual(result.frontier, oracle.frontier)
+    if (oracle.frontier.length > 1) improved++
+  }
+  assert.ok(improved > 0)
+})
 
 test('check 30 searches against exact at all 13 budgets', t => {
   let gaps = 0, worst = 0, evaluated = 0, compared = 0, missed = 0

@@ -1,6 +1,7 @@
 # Hand calculations for the daily ledger
 
-All inputs are invented in `hand.test.ts` and `protect.test.ts`. The rules come from ENGINE_SPEC.md v1.1 §§1–3, 7 and 8.
+The examples use invented inputs from `hand.test.ts`, `protect.test.ts` and `v13.test.ts`.
+The original ledger follows ENGINE_SPEC.md §§1–3, 7 and 8, with plan costs under §9.
 Day 0 is the first simulated day. Each case starts with 1,000 cash, sales of 100 a day to
 one customer, immediate settlement, flat season and demand, and no other flows unless
 specified. Arrays show consecutive closing balances from day 0.
@@ -91,3 +92,178 @@ payments stop on day 1. Each 30th day still costs 240 / 12 = 20. Days 29 and 59
 close at 100 and 80. In the separate search test the first-year price is 120 + 15
 = 135. A 225 reserve less a 200 lawsuit and the 15 initial payment leaves 10, exactly
 enough for the day-29 fee of 10. Day 59 closes at −10.
+
+## New cash flows in v1.3
+
+These examples use the invented inputs in `v13.test.ts` and the rules in ENGINE_SPEC.md §10
+and REVISION.md point 2. The opening defaults at the top of this file still apply.
+
+### 10.1 Stock
+
+Start on day 363 of the year. December weighs 0.5 and January 1.5 after normalization.
+Two equal buyers share demand of 2. One disappears on day 0. A 50% demand loss and a 50%
+operating stop affect that day only. Sales are 100 × 0.5 × 0.5 × 2 × 0.5 × 0.5 = 12.50,
+then 50, 150 and 150, totaling 362.50.
+
+The supplier charges 20%, orders three days early and allows two days to pay. Opening bills
+use year days 363 + 3 − 2 = 364 and 365, which wraps to 0. They cost 10 and 30.
+The day-0 order uses January's season and a doubled input price, so day 2 costs
+100 × 1.5 × 2 × 0.5 × 0.5 × 0.5 × 0.2 × 2 = 15. Day 3 costs
+100 × 1.5 × 2 × 0.5 × 0.2 = 30. Closing cash is **1,002.50, 1,022.50, 1,157.50, 1,277.50**.
+
+### 10.2 Prepayments
+
+Start on day 30. Today weighs 0 and tomorrow weighs 2. The buyer prepays one day early
+and stock arrives one day early. The path factor is 2. Two half losses on day 0 give
+100 × 2 × 2 × 0.5 × 0.5 = 100 of receipts despite zero sales. A delay of 12 days has
+no effect. Losing the buyer on day 2 leaves nothing to insure. A quarter returns on day 3.
+Receipts are 100, 400, 0, 100, 100. Paying 20% of each leaves **1,080, 1,400, 1,400,
+1,480, 1,560**. Recorded sales sum to 0 + 400 + 0 + 100 + 100 = 600.
+
+With a flat season, 180 days of prepayment and 365 days of stock, today's path still
+governs both flows. At 2 through day 30 and 0.5 on day 31, sales total
+31 × 200 + 50 = 6,250. Cash rises from 1,000 to 5,960 and then 6,000.
+
+### 10.3 Notice and payroll
+
+With zero sales, two buyers lost on days 0 and 1 carry 50% and 25% of payroll.
+Paying 650 on day 0 leaves 350, below 30 × 400 / 30.4375 ≈ 394.25.
+Management cuts 25% on day 1 and pays 400 × 0.25 = 100 once, leaving 250.
+Notice lasts 29 days. Day 29 costs 400 × 0.75 × 0.5 = 150 and day 59 costs
+400 × 0.75 × 0.25 = 75. Cash closes at **100 and 25**.
+With the default 60-day notice, no initial payment and no management payroll cut,
+pay 400, 400 and 100 on days 29, 59 and 89. The closes are 600, 200 and 100.
+
+### 10.4 Replacements
+
+The lost buyer pays half of two outstanding invoices of 100, leaving 1,100 on day 1.
+With zero notice, day 29 costs 200 × (1 − 0.6) = 80. Half the sales return on day 30.
+Two-day terms put the first receipt on day 32. Day 59 costs 200 × (1 − 0.6 × 0.5) = 140.
+Sales total 30 × 50 = 1,500. Cash closes at **1,020 + 28 × 50 − 140 = 2,280**.
+In a separate case, the default replacement delay puts the first 25 on day 365.
+
+For a repeated loss with 30 days of notice, a buyer carrying all wages returns halfway
+on day 0, is lost again on day 59 and returns at 25% on day 79. Each loss starts notice
+again. With no sales, days 29 and 59 each cost 200 and day 89 costs 200 × 0.25 = 50,
+leaving 800, 600 and 550.
+
+### 10.5 Growth
+
+Sales are zero. The path alone sets the multiplier. At 1.1, 2.1 and 0.5 the factors
+are 1, 1 + 0.5 × (2.1 − 1.1) = 1.5, and 1. The middle payroll also doubles.
+Pay 100 + 100 + 10 + 20 = 230, then (200 + 100) × 1.5 + 10 + 20 = 480,
+then 230 again. Cash closes at **770, 290, 60**.
+
+### 10.6 Tax and scheduled payments
+
+With no sales, the two payments on day 0 leave 1,000 − 150 − 250 = 600.
+Tax of 200 on day 29 leaves 400. Paying 210 on day 57 leaves 190,
+below min(30 × 200 / 30.4375, 500) ≈ 197.13. The two-day lag ends on day 59,
+so that month's tax is zero. The 999 due on day 60 falls outside the horizon.
+Final cash is **190**.
+
+### 10.7 Continuing after failure
+
+Start at zero and collect 1 per day. Pay 3 on day 0 and 5 on day 3.
+Closing cash is **−2, −1, 0, −4, −3, −2, −1, 0, 1**. Grace of two days confirms
+the day-0 failure on day 1. Six days are short, the low is −4 on day 3 and the
+last recovery is day 7. Ending on day 6 gives no recovery. With the default grace
+and only the first three days observed, there is no failure and recovery is day 2.
+Starting again at zero with no revenue, two payments of 10⁻⁹ and 10⁻¹⁰ leave
+−10⁻⁹ and −1.1 × 10⁻⁹. Only the second crosses the strict shortfall threshold.
+
+One buyer pays 600 × 0.31 = 186 each day. Another pays two invoices of
+b = 600 × 0.69 on day 1 because the first was delayed. The closing balance after
+paying 1,200 is 186 + (186 + (b + b) − 1,200) = −2⁻⁴³ in binary64. That is above
+the shortfall threshold but still below zero on the last day. No day counts as
+short and there is no final nonnegative stretch.
+
+## Importer paying 100 days early
+
+Under §1, September begins at ceil(8 × 30.4375) = 244. Assign the first 244 days
+sales of 363 each and the remaining 121 sales of 1,098 each. The twelve weights
+average (8 × 363 + 4 × 1,098) / 12 = 608, also the daily revenue input. Thus the
+two blocks bring in 88,572 and 132,858. September–December accounts for
+132,858 / 221,430 = **60%**. The supplier receives 75% of the sale 100 days earlier.
+The following four constant flows give all 365 closes independently of the engine's
+calendar and invoicing code.
+
+| Days | Count | Receipts less purchases per day | Cash at end |
+| --- | ---: | ---: | ---: |
+| 0–143 | 144 | 363 − 0.75 × 363 = 90.75 | 1,000 + 144 × 90.75 = 14,068 |
+| 144–243 | 100 | 363 − 0.75 × 1,098 = −460.50 | −31,982 |
+| 244–264 | 21 | 1,098 − 0.75 × 1,098 = 274.50 | −26,217.50 |
+| 265–364 | 100 | 1,098 − 0.75 × 363 = 825.75 | 56,357.50 |
+
+Failure starts on day 144 + floor(14,068 / 460.50) = **174**. Cash stays negative
+until day 264 + ceil(26,217.50 / 825.75) = **296**. This gives 296 − 174 = 122 short days.
+
+## Insurance and the credit line
+
+- **Credit.** On day 1 half of four invoices of 100 is erased, including the one due
+  after day 3. The insurer pays 4 × 100 × 0.5 × 0.75 = 150. With a two-day wait,
+  closes are 1,100, 1,150, 1,200, 1,400. With no wait they are 1,100, 1,300, 1,350, 1,400.
+- **Claim rounding.** Two buyers with two days of credit each owe 2 × 0.5 = 1 on day 0.
+  Losing both gives two insurance payments of 0.03 on day 46. The cyberattack on day 1
+  exhausts the opening 10,000,000 and returns that amount on day 46. The original ledger
+  books this known refund first. In binary64 the balance after the scheduled bill is
+  (10,000,000 + 0.03 + 0.03) − (10,000,000 + 0.06) = −2⁻²⁹, just below −10⁻⁹.
+  One day of grace puts the failure on day 46. Grouping the small payments first gives zero.
+- **Interruptions.** A key-person stop leaves 80 of sales. A cyberattack removes 25% and
+  a premises stop removes 50%. The base margin is 75%. The first day of each stop is
+  excluded by the wait. When only the cyberattack has passed it, the site still halves
+  the base. Recovery is 80 × 0.5 × 0.25 × 0.4 × 0.75 = 3. Once both qualify, cyber
+  first gives (20 × 0.4 + 30 × 0.8) × 0.75 = 24. With the site first the amount is
+  (40 × 0.8 + 10 × 0.4) × 0.75 = 27. Equal starts follow input order. A zero second
+  cover leaves 6 or 24 respectively. Add each recovery to the ordinary 75 after 45 days.
+- **Credit cut.** Start with 100 cash, no sales and 800 drawn against 1,000.
+  A half cut on day 2 freezes the limit at 800 through day 61. On day 62 repay
+  800 − 500 = 300, leaving −200 and debt 500. A full cut, also the default when
+  size is omitted, leaves −700 and no debt.
+  With only 100 drawn, a half cut immediately permits another 400. A charge of 600
+  leaves 100 − 600 + 400 = −100. A zero cut allows the whole shortfall to be drawn.
+- **Debt above the limit.** With 1,200 drawn against 1,000, even a cut of zero
+  (including an explicit null under S3) freezes 1,200 through day 61. On day 62
+  repay 1,200 − 1,000 = 200, leaving 100 − 200 = −100 and debt 1,000.
+- **Overlapping cuts.** With 800 drawn, a second half cut on day 3 targets
+  800 × 0.5 = 400. The two maturities call 300 and 100 on consecutive days.
+  With 100 drawn, the targets instead become 500 and 250. The first maturity keeps
+  the lower cap. Paying 500 on day 62 leaves 100 − 500 + (250 − 100) = −250.
+
+## Daily reconciliation with all v1.3 features
+
+The 91-day case starts with 1,000 cash and a 2,000 undrawn line. Daily sales before
+shocks are 120 × 1.5 = 180. Buyer A accounts for 120 and prepays ten days ahead.
+Buyer B accounts for 60 on two-day terms, is lost on day 0 and returns at half
+volume on day 30. On day 1 two half stops reduce A's sales to 30. Season doubles
+on day 92, so A's receipts and advance purchases double from day 82.
+
+| Flow | Calculation | Total |
+| --- | --- | ---: |
+| Sales | 29 × 120 + 30 + 61 × 150 | 12,660 |
+| Collections | A pays 90 × 120 + 30 + 9 × 120. B pays 59 × 30 from day 32. | 13,680 |
+| Other variable | 0.25 × 12,660 | 3,165 |
+| Stock | 0.25 × (12,660 + 9 × 150) | 3,502.50 |
+| Credit insurance on day 3 | 0.5 × 2 opening invoices × 120 / 3 | 40 |
+| Insurance on day 46 | 0.5 × 240 cyber charge + 0.5 margin × (60 × 0.8 + 30 × 0.4) | 150 |
+
+Growth is 1 + 0.5 × (1.5 − 1.1) = 1.2. Notice expires on day 29. That day costs
+400 × 0.5 × 1.2 in wages, 100 × 1.2 in other fixed charges, 20 rent, 10 owner,
+50 tax, 50 loan and 120 / 12 in protection, totaling 500. The scheduled 4,000
+forces a draw of 1,965. Room is 35, below the trigger of 30 × 580 / 30.4375.
+On day 30 the line freezes at 1,965, management pays 400 × 0.25 = 100 and drops
+owner and tax payments. The next two month ends each cost
+400 × 0.75 × 0.75 × 1.2 + 100 × 0.5 × 1.2 + 20 + 10 = 360 before interest.
+Only day 59 bears interest of 800 × 0.12 / 12 = 8.
+
+Including the initial 20 for protection, the cyber charge and both scheduled payments,
+the extra payments are 20 + 240 + 4,500 + 100 + 368 + 4,660 = 9,888. Total payments
+before principal are 3,165 + 3,502.50 + 9,888 = 16,555.50.
+
+Cash above the opening 1,000 repays 40 on day 45, 225 on day 46 and 12 × 75 through
+day 58. It repays another 7 on day 63, 10 × 75 through day 73 and 43 on day 74.
+Those repayments total 1,965. Day 89 draws 1,843. On day 90 the half cut matures,
+calling 1,843 − 1,000 = 843. Advances total 3,808 and repayments total 2,808.
+The last cash balance is **1,000 + 13,680 + 190 − 16,555.50 + 3,808 − 2,808 = −685.50**.
+Only days 30, 31 and 90 are short at −55, −10 and −685.50. Two days of grace date
+failure to day 30. The last deficit prevents recovery.
