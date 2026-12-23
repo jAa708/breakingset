@@ -1,12 +1,13 @@
 # What we may say and what we may not (binding for the page, the texts, the video and the AI)
 
-Every sentence that a judge or a user reads must fit here. Main evidence: `evidence/real-engine/RESULTS.md` (the page's own engine on real bankruptcies: run once on 23-Dec-2026 with its plan committed before, and once more, with a second plan, after correcting the errors that a blind
-review of the code found: 0.769 and 0.768; the page uses the second), `evidence/failures/` (an earlier, simpler monthly program), `evidence/sales/`, `evidence/reader-exam/`. Population of the bankruptcy tests: 5,567 yearly accounts of 2,353 listed companies of the United
-States, outside finance, with 2 to 1,000 million dollars in assets; 107 filed for bankruptcy within 12 months (in six, a main subsidiary did). Test years 2022, 2023 and 2024.
+Every sentence that a judge or a user reads must fit here. Main evidence: `evidence/private-companies/RESULTS.md` (5,818 companies of Poland, 403 of them bankrupt within a year, more than nine in ten small or medium, accounts worked back from ratios; one run, plan sealed before),
+`evidence/real-engine/RESULTS.md` (5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets; 107 filed for bankruptcy within 12 months, in six of them a main subsidiary; test years 2022 to 2024; three runs, 0.769, 0.768 and
+0.764, each with its plan committed before, because errors of the program were corrected in between: the page uses the third), `evidence/failures/` (an earlier, simpler program), `evidence/sales/`, `evidence/reader-exam/`.
 
 ## We may say
-1. «With figures that were already public, the page's engine ranks companies that went bankrupt better than counting months of cash (0.77 against 0.71) and better than the Altman score (0.72). 0.5 is a coin, 1 is perfect. A formula
-   trained on past bankruptcies does better: 0.82.» All four figures together, always.
+1. **Small companies.** The sentence of `evidence/private-companies/for_page.json`, whole: of a pair of companies, one that went bankrupt within a year and one that did not, it points at the right one 76 times in 100; counting how many months of bills it has in cash, 61; how many months cash lasts at the pace it is being lost, 74, and the Altman
+   score, 77: no advantage over these two could be shown; a formula trained on past bankruptcies, 80. Always with «accounts worked back from ratios», at least once in each text. The steps by blows hold there too (none 32.5 %, one 4.6 %, two or more 2.8 %), in a set made with one bankrupt in fourteen: never as a frequency of real life.
+1b. **Listed companies.** «It ranks companies that went bankrupt better than counting months of cash (0.76 against 0.71) and better than the Altman score (0.72). A formula trained on past bankruptcies does better: 0.82. 0.5 is a coin, 1 is perfect.» All four figures together, always, and never without 1 beside it.
 2. **The headline.** «Companies that ran out of cash with no blow went bankrupt within a year in 4.5 % of the cases; with one blow, 1.4 %; with two or more, 0.2 %.» (88 of 1,941; 14 of 1,030; 5 of 2,596; the same order in the reports of 2017, 2018, 2019 and 2021: 3.1,
    1.1 and 0.3 %.) Next to it: 95.5 % of the companies already on course to run out did not go bankrupt within a year, and sorting by months of cash alone gives 4.1, 1.3 and 0.6 %.
 3. «Two programs written separately from the same text agree on the cash of every day in 3,600 of 3,600 random companies.» The largest relative difference is 2e-13. The searches (worst cases, pairs, sets of three, plans) were compared on 78 companies: say that.
@@ -26,10 +27,10 @@ States, outside finance, with 2 to 1,000 million dollars in assets; 107 filed fo
 0. «The first stress test for small companies», «only banks do this», «we invented the reverse test», «what breaks first?» (a line of Risk Sovereignty). Regulators and safety engineers already use the idea (reverse stress test; minimal
    cut set): say so.
 1. That it predicts bankruptcy, or that the share of simulated years is the chance of failing. Where all 10,000 years ran out, 4.3 % went bankrupt.
-2. That the random years, the random blows or the combinations improve the ranking of real failures: one average year scores the same (0.767). They answer another question: what would happen if.
-3. That it beats a trained formula, or Altman in each year taken alone. That the corrected program ranks better or the same as before: it ranks 0.0012 lower (0.0005 to 0.0018), a thousandth, and that is said on the evidence page.
+2. That the random years, the random blows or the combinations improve the ranking of real failures: one average year does as well (0.767 against 0.764 on the listed ones). They answer another question: what would happen if.
+3. That it beats a trained formula, or Altman in each year taken alone. **Any lead over Altman or over months of cash at their pace in small companies.** That it says more than «already running out» there: among the ones that get through an average year Altman does better (0.69 against 0.63).
 4. That real companies usually fall by two blows together: one of the 107 needed exactly two. Public accounts do not name customers or suppliers, so those blows could not be tried there.
-5. That it was tested on small private companies: the test is on listed ones.
+5. That it was tested on real accounts of small companies: they were worked back from ratios, with a typical split of costs. That it was tested on what the page is about, large customers, key suppliers or credit lines: neither set has them. That it was tried by owners: nobody has, yet.
 6. Anything about how fragile a company of today is. Only closed cases.
 7. «Financial advice», «guaranteed», «safe», «approved by», or any bank's endorsement. The readers and the finance director who reviewed it were AI readers: if they are mentioned, say so.
 
