@@ -71,12 +71,19 @@ export interface Judged {
   alone: WorstYear;
   /** With each blow of the library that is not enough alone. `yearly`: the chance of that blow. */
   with_each: (WorstYear & { id: string; name: string; type: EventType; target: string | null; yearly: number })[];
+  /** What the engine plays of each event, in words. */
+  plays?: string[];
 }
+/** What the list of protections has against a proposal, looking for its worst dates again with the measure in place. The cheapest one that gets the company
+ *  through, or, when none is enough alone, the one that leaves the smallest hole (`got_through` false). */
+export interface Answer { protection: string; level: number; name: string; what: string; price: number; got_through: boolean; ran_out: number | null; missing: number; text: string }
 
 export interface EnginePort {
   /** A proposal exactly as if it had been accepted: its one or two events, `later` days apart. The dates are those that the page shows afterwards: this side has
    *  no calendar of its own. `only`: null = just alone; the id of a blow = just with that one. */
   judge(blows: ExtraBlow[], later: number, only?: string | null): Judged;
+  /** null: no measure of the list changes anything. */
+  answer?(blows: ExtraBlow[], later: number, only: string | null): Answer | null;
   /** Every blow of the library alone, on its worst day. */
   singles(): (WorstYear & { id: string })[];
   /** One company, one future, normal sales (section 3 of the specification). */

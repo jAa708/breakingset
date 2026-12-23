@@ -106,3 +106,18 @@ By fifths of the simulated share, closings go up in order: 5.2, 6.8, 9.5, 11.8 a
 
 ## 6. Sector table (`sectores.json`)
 Shape of the year, change of 2009 and 2020 and worst quarter of 2020 for the Eurostat and US Census sectors; and noise of individual companies for 32 groups. Examples, worst quarter of 2020 against the year before (median of countries): travel agencies -91 %, hotels -80 %, food service -57 %, clothing shops -55 %, computer services -1 %, internet shops +12 %.
+
+## The exam again, with a limit on what a month can sell (23-Dec-2026)
+
+The product does not let a month sell more than **1.5 times the normal month** of its season: a company cannot sell much more than it can make. It is an assumption, and this is what it does. Script: `scripts/19_exam_with_limit.py`. The same 6,000 futures of businesses never seen, the same draws; only the simulated months are lowered, not the real ones.
+
+| | Loss, year 1 / year 2 | 80 % band holds | 95 % band holds | Year down over 30 % (real 6.2) | Average level of the first year (real 0.996) | Years 20 % over normal (real 9.4) |
+|---|---|---|---|---|---|---|
+| Without limit | 11.41 / 14.83 | 77.6 % | 93.4 % | 5.1 % | 1.027 | 11.8 % |
+| **Limit 1.5** | 11.75 / 15.09 | 75.9 % | 89.9 % | 5.4 % | 0.984 | 8.6 % |
+| Limit 2 | 11.54 / 14.86 | 77.1 % | 92.3 % | 5.2 % | 0.999 | - |
+
+- **What it improves:** bad years come a little closer to the real ones, and good years stop being too many.
+- **What it makes worse:** the loss, by 3 %, and the 95 % band, because real businesses do have such months: 4.45 % of the real months of this exam are over 1.5 (1.83 % over 2), and 3.2 % of the real years are 50 % over normal.
+- **In the library**, 5.6 % of the months of the first year are over 1.5: bars and restaurants of Texas 4.5 %, listed companies of Taiwan 8.3 %, car services of New York 12.2 %, liquor shops of Oregon 0.5 %.
+- It was not chosen with this exam: it is there because a haulier of ten trucks ended a year with 1.9 million. By this exam alone, no limit or one of 2 would be better.

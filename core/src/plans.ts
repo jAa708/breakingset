@@ -18,7 +18,8 @@ export interface Judged { choice: Choice; price: number; score: number }
 export class Workshop {
   readonly base: State; readonly offers: Offer[]; readonly luck: Luck; readonly paths: SalesPaths; readonly years: Base
   private sales = new Float64Array(12)
-  constructor(base: State, offers: Offer[], luck: Luck, paths: SalesPaths, years: Base) { this.base = base; this.offers = offers; this.luck = luck; this.paths = paths; this.years = years }
+  readonly country: string | undefined                 // of the company: a price of the same one is not a foreign price
+  constructor(base: State, offers: Offer[], luck: Luck, paths: SalesPaths, years: Base, country?: string) { this.base = base; this.offers = offers; this.luck = luck; this.paths = paths; this.years = years; this.country = country }
 
   /** The company with a plan in place, and what each of its measures costs there. In the order of the file; the bank last, because it lends on the invoices
    *  that the rest of the plan leaves. */

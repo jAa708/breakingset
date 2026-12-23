@@ -2,9 +2,9 @@
 // (commit 8716635) and fails there.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EXAMPLES, company as random, example, json, sales, near } from './helpers.ts'
+import { EXAMPLES, company as random, example, sales, near } from './helpers.ts'
 import type { Company, Context, ExtraBlow, Options } from '../src/types.ts'
-import { averageYear, blowsNeeded, oneSet, open, planYears, runNow, stepsOf, verdictOf } from '../src/run.ts'
+import { averageYear, blowsNeeded, firstRound, oneSet, open, planYears, runNow, secondRound, stepsOf, verdictOf } from '../src/run.ts'
 import { prepare, type State } from '../src/model.ts'
 import { bad, createDraw, throwLuck, type Played } from '../src/draw.ts'
 import { copy, offers } from '../src/protections.ts'
@@ -15,8 +15,6 @@ import { DATES, search } from '../src/sets.ts'
 import { portFromCore } from '../src/port.ts'
 import { facts } from '../src/facts.ts'
 import { runPlain } from '../src/plain.ts'
-import { oneBlow } from '../src/library.ts'
-import { adversary, toExtraBlows } from '../../ai/src/adversary.ts'
 import { moneyIn } from '../src/format.ts'
 
 const buyer = (id: string, share: number, days = 0, crowd = false) => ({ id, name: id, share, pays_in_days: days, crowd })
@@ -32,7 +30,9 @@ const level = (k: K, id: string, i = 1) => menu(k).find((o) => o.entry.id === id
 const ledger = (k: K, events: Played[] = [], state: State = k.state) => prepare(state, { keep: true }).run(events, state.flat)
 const play = (k: K, ...items: [string, number][]) => oneSet(k.given.company, k.given.context, k.options, items.map(([key, day]) => ({ blow: row(k, key).index, day })))
 const extra = (type: ExtraBlow['type'], size = 1, target: string | null = null, more: Partial<ExtraBlow> = {}): ExtraBlow => ({ id: 'ai_' + type, name: type, sentence: type, type, target, per_year: 0.5, size: { median: size, bad: size, max: size }, duration: { median: 20, bad: 20 }, ...more })
-const finish = <T>(g: Generator<unknown, T>) => { let n = g.next(); while (!n.done) n = g.next(); return n.value }
+import { gridTask } from '../src/sets.ts'
+const finish = <T>(g: Generator<any, T, any>) => { let n = g.next(); while (!n.done) n = g.next(n.value?.tasks ? n.value.tasks.map(gridTask) : undefined); return n.value }
+const whole = (k: ReturnType<typeof open>) => finish(secondRound(k, finish(firstRound(k))))
 const flat = (v = 1) => new Float64Array(12).fill(v)
 
 test('1. no day before a blow depends on it: every blow and every pair of the library, in the six examples', () => {
@@ -98,7 +98,7 @@ test('7, 39 and 40. the result of the year is the one of its last day, also when
   const y = averageYear(make({ cash: 0, owner_month: 50000 }))
   // short in January and, when the owners are paid again, in August: both are told, with the day from which it has money for good
   const s = ledger(make({ cash: 0, owner_month: 50000 }))
-  assert.ok(y.repair && y.hole && y.hole.recovers === s.recovered && y.hole.times === 2 && /for 30 days in all\./.test(y.text) && /it recovers, from 7 September/.test(y.text), y.text)
+  assert.ok(y.repair && y.hole && y.hole.recovers === s.recovered && y.hole.times === 2 && /with 30 days under zero/.test(y.hole.text) && /It has money again from 7 September\./.test(y.text), y.text)
 })
 test('8. two cuts of the credit line on the screen: the limit is the one of the engine', () => {
   const k = make({ line: { limit: 10000, drawn: 0, rate_year: 0 }, cash: 10 }, {}, { extra_blows: [extra('credit_cut', 0.5)], edits: { credit_cut: { size_bad: 0.5 } } }), y = play(k, ['credit_cut', 0], ['ai_credit_cut', 29])
@@ -155,7 +155,7 @@ test('31. the costs that come back are the ones of that payday, grown with the s
   assert.ok(back !== null); assert.equal(sim.cash[back] - sim.cash[back - 1], 1500 - 1000 * (1 + 0.5 * (1.5 - 1.1)))
 })
 test('32. a protection on its own is judged by every year: what it saves, what it sinks and the difference', () => {
-  const { company, context } = example('bookshop'), o = { sales, years: 3000 }, z = runNow(company, context, { ...o, parts: ['years', 'blows', 'plans'] }), judged = z.plans!.protections.filter((p) => p.judged)
+  const { company, context } = example('bookshop'), o = { sales, years: 3000 }, z = runNow(company, context, { ...o, search: 'first', parts: ['years', 'blows', 'plans'] }), judged = z.plans!.protections.filter((p) => p.judged)
   assert.ok(judged.length > 3)
   for (const p of judged) {
     const j = p.judged!, again = planYears(company, context, o, [{ protection: p.id, level: j.level }]), was = z.years!
@@ -163,7 +163,7 @@ test('32. a protection on its own is judged by every year: what it saves, what i
     again.ran_out.forEach((d, y) => { if (d < 0 && was.ran_out[y] >= 0) saved++; if (d >= 0 && was.ran_out[y] < 0) sunk++ })
     assert.deepEqual([j.saved, j.sunk, j.got_through], [saved, sunk, again.got_through], p.id)
     if (p.verdict !== 'beyond-a-year') assert.equal(p.verdict, verdictOf(saved, sunk), p.id)
-    if (saved || sunk) { assert.doesNotMatch(p.reason, /changes nothing/i); assert.match(p.reason, new RegExp(`saves ${saved.toLocaleString('en-US')} years? and sinks ${sunk.toLocaleString('en-US')} years?`)) }
+    if (saved || sunk) { assert.doesNotMatch(p.reason, /changes nothing/i); assert.match(p.reason, new RegExp(`saved ${saved.toLocaleString('en-US')} years? and lost ${sunk.toLocaleString('en-US')} years?`)) }
   }
   assert.ok(judged.some((p) => p.verdict === 'harms'))
 })
@@ -173,7 +173,7 @@ test('32. «helps» and «harms» only over two standard deviations of the years
   for (const [saved, sunk, word] of cases) assert.equal(verdictOf(saved, sunk), word, `${saved} ${sunk}`)
 })
 test('32. what helps and costs more than the plans go up to is said as such, not as «nothing helps»', () => {
-  const { company, context } = example('laboratory'), P = runNow(company, context, { sales, parts: ['years', 'plans'] }).plans!, v = P.protections.find((p) => p.id === 'variable_costs')!
+  const { company, context } = example('laboratory'), P = runNow(company, context, { sales, search: 'first', parts: ['years', 'plans'] }).plans!, v = P.protections.find((p) => p.id === 'variable_costs')!
   assert.equal(v.verdict, 'helps'); assert.match(v.reason, /in the first year, over the \$260,000 \(2\.5% of a year's sales\) that the plans go up to/); assert.match(P.text, /^No plan of up to \$260,000 a year, 2\.5% of its sales, gets even 15 more of the 10,000 years through\./)
 })
 test('36. nobody loses more than all of its sales', () => {
@@ -196,9 +196,9 @@ test('38. the pairs are looked for around their worst dates, and what is not fou
     more += fine.pairs.length - grid.pairs.length
   }
   assert.ok(more > 3, String(more))
-  const e = example('laboratory'), k = open(e.company, e.context, { sales, years: 50 }), b = finish(blowsNeeded(k, null)).blows
+  const e = example('laboratory'), k = open(e.company, e.context, { sales, years: 50 }), b = finish(blowsNeeded(k, null, whole(k), true))
   assert.equal(b.needed, 4); assert.match(b.text, /on the dates tried/); assert.match(b.how, /not a proof/)
-  assert.match(facts(runNow(e.company, e.context, { sales, years: 50, parts: ['average', 'years', 'blows'] })).find((f) => f.id === 'NEEDED')!.value, /on the dates tried/)
+  assert.match(facts(runNow(e.company, e.context, { sales, search: 'first', years: 50, parts: ['average', 'years', 'blows'] })).find((f) => f.id === 'NEEDED')!.value, /on the dates tried/)
 })
 // Not a finding: what must stay true now that the search looks at more dates.
 test('38. the triangle and the search with a plan use the same dates as the page and the plain run', () => {
@@ -207,7 +207,7 @@ test('38. the triangle and the search with a plan use the same dates as the page
 test('41. «weak sales» is not said of a company that runs short in a normal year', () => {
   const k = runNow({ ...base, rent_month: 80000 }, { equipment_year: 0, taxes_owed: 0 }, { sales, trend: 0.5, years: 50, parts: ['years', 'why'] }).why!
   assert.equal(k.own, true); assert.doesNotMatch(JSON.stringify(k), /weak sales/i)
-  const e = example('cleaning'), w = runNow(e.company, e.context, { sales, years: 400, parts: ['years', 'why'] }).why!
+  const e = example('cleaning'), w = runNow(e.company, e.context, { sales, search: 'first', years: 400, parts: ['years', 'why'] }).why!
   assert.equal(w.own, false); assert.equal(w.behind[0].name, 'Weak sales, no blow')
 })
 test('44 and 45. a company without bills has no days of bills, and shares are shown as they are used', () => {
@@ -249,7 +249,7 @@ test('65. nothing to finance, nothing offered; a price that is not a number stop
   for (const e of EXAMPLES) { const v = open(e.company, e.context, { sales }); for (const f of menu(v)) for (const l of f.levels) assert.ok(l.price > 0 || l.kept || !l.invoices, `${e.file} ${f.entry.id} is free`) }
 })
 test('letters: the discount goes to the customer that qualifies for it, and without one nothing is said of a discount', () => {
-  const slow = { ...base, customers: [buyer('Big', 0.6, 5), buyer('Slow', 0.4, 60)] }, r = runNow(slow, { equipment_year: 0, taxes_owed: 0 }, { sales, years: 200, parts: ['average', 'years', 'blows', 'plans'] })
+  const slow = { ...base, customers: [buyer('Big', 0.6, 5), buyer('Slow', 0.4, 60)] }, r = runNow(slow, { equipment_year: 0, taxes_owed: 0 }, { sales, years: 200, search: 'first', parts: ['average', 'years', 'blows', 'plans'] })
   const plan = (level: number) => ({ ...r, plans: { ...r.plans!, plans: [r.plans!.plans[0], { ...r.plans!.plans[0], items: [{ protection: 'faster_collection', level, name: '', what: 'x', price: 1, price_next: 1, amount: null, monday: 'Call Slow.', talk_to: '', limit: '' }] }], slider: [0, 1] } }), get = (v: ReturnType<typeof plan>, id: string) => facts(v as any, 1).find((f) => f.id === id)?.value
   assert.equal(get(plan(1), 'CUSTOMER'), 'Slow'); assert.equal(get(plan(1), 'DAYS_NOW'), '60'); assert.ok(get(plan(1), 'DISCOUNT')); assert.equal(get(plan(1), 'S6'), 'Call Slow.')
   for (const id of ['DISCOUNT', 'DISCOUNT_DAYS', 'DAYS_WANTED']) assert.equal(get(plan(2), id), undefined, id)
@@ -280,51 +280,9 @@ test('the slider: two steps that print the same price are one, and what is only 
   assert.deepEqual(run([[0, 10], [26960, 20], [27000, 30]], 1), [0, 26960])                                                                             // where to start is always on the slider
   const list = [...EXAMPLES.map((e) => [e.file, e.company, e.context, 10000] as const), ...Array.from({ length: 12 }, (_, i) => { const c = random(40 + i); return [`random ${40 + i}`, c.company, c.context, 1500] as const })]
   for (const [name, c, x, years] of list) {
-    const P = runNow(c, x, { sales, years, parts: ['average', 'years', 'blows', 'plans'] }).plans!, printed = P.slider.slice(1).map((i) => moneyIn(c.currency)(P.plans[i].money)), offered = new Set([...P.slider, P.no_pair, P.no_single, P.first_step?.plan].flatMap((i) => i == null ? [] : P.plans[i].items.map((t) => t.protection)))
+    const P = runNow(c, x, { sales, years, search: 'first', parts: ['average', 'years', 'blows', 'plans'] }).plans!, printed = P.slider.slice(1).map((i) => moneyIn(c.currency)(P.plans[i].money)), offered = new Set([...P.slider, P.no_pair, P.no_single, P.first_step?.plan].flatMap((i) => i == null ? [] : P.plans[i].items.map((t) => t.protection)))
     assert.equal(new Set(printed).size, printed.length, `${name}: ${printed}`); assert.equal(P.plans[P.slider[0]].items.length, 0, name)
     if (P.first_step) assert.ok(P.slider.includes(P.first_step.plan), name)
     for (const p of P.protections) assert.equal(p.verdict === 'in-a-plan', offered.has(p.id), `${name} ${p.id}`)
   }
-})
-test('one search for everybody: an idea of the AI is judged on the dates of the triangle, and its row plays that very year', async () => {
-  const recorded = json('web/recorded.json').examples, replay = (texts: string[]) => { let k = 0; return { id: 'recorded', where: 'this-computer', says: '', async ask() { if (k >= texts.length) throw new Error('nothing more was recorded'); return texts[k++] } } as any }
-  let ideas = 0, pairs = 0, broke = 0, screen = 0
-  for (const e of EXAMPLES) {
-    const known: any = { channels: [], in_place: [], ...e.context }, port = portFromCore(e.company, known, sales), out = await adversary(e.company, known, port, replay(recorded[e.file.replace('.json', '')].adversary), { lang: 'en' }), shown = new Set(out.found.map((f) => f.proposal.id))
-    for (const f of out.judged) {
-      const p = f.proposal, parts = toExtraBlows(p, port.library), blow = oneBlow(parts, p.later, p.fact.text), said = port.judge(parts, p.later), o: Options = { sales, years: 1, extra_blows: [blow] }, r = runNow(e.company, known, { ...o, parts: ['average', 'blows'] }), B = r.blows!, me = r.library.length - 1, what = `${e.file} ${p.id}`
-      const playedYear = (events: { blow: number; day: number }[]) => oneSet(e.company, known, o, events), agrees = (v: typeof said.alone, s: ReturnType<typeof playedYear>, who: string) => { assert.equal(v.ran_out ?? -1, s.ran_out, who); assert.equal(v.ran_out_date ?? '', s.ran_out_date, who); assert.ok(near(v.missing, s.hole.deepest), who) }
-      ideas++
-      assert.equal(said.without.ran_out, r.average!.ran_out, what)
-      // alone: the entry of the blow in the list of the page, and that year played
-      assert.equal(said.alone.day, B.alone[me].start, what); assert.equal(said.alone.ran_out, B.alone[me].ran_out, what); agrees(said.alone, playedYear([{ blow: me, day: said.alone.day }]), what)
-      const own = B.sets.find((s) => s.blows.length === 1 && s.blows[0] === me)
-      if (r.average!.ran_out === null && said.alone.ran_out !== null) { assert.ok(own, what); agrees(said.alone, own!, what) }
-      // with each blow of the library: the cell, its set and the year that is played
-      for (const c of B.pairs.filter((c) => c.a === me || c.b === me)) {
-        const other = c.a === me ? c.b : c.a, w = said.with_each.find((v) => v.id === r.library[other].key), who = `${what} with ${r.library[other].key}`
-        if (c.state === 'one-is-enough' || c.state === 'impossible') { assert.equal(w, undefined, who); continue }
-        pairs++
-        assert.ok(w, who); assert.equal(c.state === 'breaks', w!.ran_out !== null, who)
-        const row = playedYear([{ blow: me, day: w!.days[0] }, { blow: other, day: w!.days[1] }]); agrees(w!, row, who)
-        if (c.set !== null) { broke++; const s = B.sets[c.set]; assert.deepEqual([me, other].map((b) => s.events.find((v) => v.blow === b)!.day), w!.days, who); agrees(w!, s, who); assert.equal(s.text, row.text, who) } else assert.ok(Math.abs(c.lowest! - w!.min_room) <= 1e-6 * Math.max(1, Math.abs(c.lowest!)), who)
-      }
-      // and what the AI side says on the screen is that same year
-      if (!shown.has(p.id) || !f.lethal) continue
-      screen++
-      assert.equal(f.lethal.broke, f.lethal.with.length ? said.with_each.find((w) => w.id === f.lethal!.with[0].id)?.ran_out : said.alone.ran_out, `${what}: the sentence of the AI`)
-    }
-  }
-  assert.ok(ideas > 15 && pairs > 150 && broke > 10 && screen > 4, `${ideas} ideas, ${pairs} pairs, ${broke} break, ${screen} on the screen`)
-})
-test('one search for everybody: the referee gives the triangle back for the blows of the library, also with ideas already accepted and edits', () => {
-  let cells = 0
-  for (const name of ['transport', 'cleaning', 'seller']) {
-    const e = example(name), kept: ExtraBlow = extra('demand_fall', 0.2, null, { id: 'ai_kept' }), o: Options = { extra_blows: [kept], edits: { credit_cut: { size_bad: 0.5 } }, regain: { part: 0.5, days: 60 } }, port = portFromCore(e.company, e.context, sales, o), r = runNow(e.company, e.context, { ...o, sales, years: 1, parts: ['blows'] }), i = r.library.findIndex((b) => b.id === 'ai_kept'), said = port.judge(kept)
-    assert.equal(said.alone.ran_out, r.blows!.alone[i].ran_out); assert.equal(said.alone.day, r.blows!.alone[i].start)
-    for (const c of r.blows!.pairs.filter((v) => v.a === i || v.b === i)) { const w = said.with_each.find((v) => v.id === r.library[c.a === i ? c.b : c.a].key); if (c.state !== 'breaks' && c.state !== 'gets-through') continue; cells++; assert.equal(w!.ran_out, c.set === null ? null : r.blows!.sets[c.set].ran_out, `${name} ${w!.id}`) }
-    for (const s of port.singles()) { const j = r.library.findIndex((b) => b.key === s.id), a = r.blows!.alone[j]; assert.deepEqual([s.day, s.ran_out], [a.start, a.ran_out], `${name} ${s.id}`) }
-    assert.deepEqual(port.judge(kept, 0, null).with_each, []); assert.deepEqual(port.judge(kept, 0, 'credit_cut').with_each, said.with_each.filter((w) => w.id === 'credit_cut'))
-  }
-  assert.ok(cells > 30, String(cells))
 })

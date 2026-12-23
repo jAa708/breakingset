@@ -2,6 +2,8 @@
 // a Company is always built by code from a checked Draft.
 
 export type Lang = 'en' | 'es' | 'pt' | 'fr' | 'de' | 'hi';
+/** What the page writes for the owner. The reader of the owner's words keeps the six of `Lang`. */
+export type WriteLang = 'en' | 'es';
 export type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
 export type Unit = Period | 'percent' | 'days' | 'months' | 'times' | 'money';
 
@@ -113,7 +115,7 @@ export interface Message {
 export interface AskOptions {
   schema?: object; maxTokens?: number; signal?: AbortSignal; temperature?: number;
   /** The same request as a job name and its variables. The hosted door sends this and never the messages (see jobs.ts). */
-  job?: { name: 'read' | 'ask' | 'adversary' | 'advise'; vars: object };
+  job?: { name: 'read' | 'adversary' | 'suggest'; vars: object };
 }
 
 export interface Provider {

@@ -24,8 +24,15 @@ export function accountsOf(c: Company, x: Context): Accounts {
   const loans = c.loans.map(loanYear), interest = sum(loans, (l) => l.interest) + c.line.drawn * c.line.rate_year, equipment = x.equipment_year ?? 0, tax = (c.tax_month ?? 0) * 12
   const profit = sales - purchases - wages - other_costs - owner - interest - equipment, loan_payments = sum(loans, (l) => l.paid), left = profit - tax - sum(loans, (l) => l.principal)
   const bills_day = (purchases + wages + other_costs + owner + tax + equipment + loan_payments + c.line.drawn * c.line.rate_year) / 365, money = moneyIn(c.currency)
+  // E12. An account that an owner can add up: each month as it is printed, the year twelve times the month, and what is left is the sum of the lines.
+  const line = (label: string, month: number) => { const k = month === 0 ? 1 : 10 ** Math.max(0, Math.floor(Math.log10(Math.abs(month))) - 3), m = Math.round(month / k) * k; return { label, month: m, year: 12 * m } }
+  const lines = [
+    line('Sales', c.revenue_per_day * 30.4375), line('Purchases', -purchases / 12), line('Other costs of each sale', -sales * c.other_variable_rate / 12), line('Wages, rent and bills', -(wages + (c.rent_month + c.other_fixed_month) * 12) / 12), line('The owner', -owner / 12),
+    line('Loans, machines and tax', -(interest + sum(loans, (l) => l.principal) + equipment + tax) / 12),
+  ]
+  lines.push({ label: 'What is left', month: sum(lines, (l) => l.month), year: sum(lines, (l) => l.year) })
   return {
-    sales, purchases, wages, other_costs, owner, interest, profit, tax, equipment, loan_payments, left, bills_day, cash_days: bills_day > 0 ? c.cash / bills_day : null,
+    lines, sales, purchases, wages, other_costs, owner, interest, profit, tax, equipment, loan_payments, left, bills_day, cash_days: bills_day > 0 ? c.cash / bills_day : null,
     text: profit >= 0 ? `This says that you sell ${money(sales)} a year and earn ${money(profit)} before tax. Does it match your last accounts?` : `This says that you sell ${money(sales)} a year and lose ${money(-profit)} before tax. Does it match your last accounts?`,
   }
 }

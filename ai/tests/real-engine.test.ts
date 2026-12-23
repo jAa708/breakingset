@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { checkProposal, judge, RANGE_NOTE, viewOf, weigh } from '../src/adversary.ts';
+import { checkProposal, toExtraBlows, judge, RANGE_NOTE, viewOf, weigh } from '../src/adversary.ts';
 import { ALL_KEYS, buildCompany, NEW_KEYS, type BuildOptions } from '../src/build-company.ts';
 import { engineFromCore, type CoreModule } from '../src/engine-adapter.ts';
 import { effects, withAnswer } from '../src/interviewer.ts';
@@ -65,7 +65,7 @@ test('the adversary is judged by the port of core: its sizes are not cut a secon
     const p = checkProposal({ story: `A burst water main floods the harbour road, so ${x[1]} and ${y[1]}`, events: [{ type: b.type, target: x[0], size: 1e6, days: 1e6 }, { type: o.type, target: y[0], size: 1e6, days: 1e6 }], later: 0, month: null }, company, context, port.library, 'P1', 'en', 0, view);
     if ('reason' in p || p.events.length < 2) continue;
     judged++;
-    for (const e of p.events) { const tried = port.tryBlow({ type: e.type, target: e.target, size: e.size, duration: e.duration, share: 0.1 }); assert.equal(tried.cut, false, `${e.type}: ${e.size} for ${e.duration} days`); assert.equal(tried.note, RANGE_NOTE); }
+    for (const e of p.events) if (e.type === 'demand_fall' && e.target) { const [said] = port.judge(toExtraBlows({ ...p, events: [e] }, port.library), 0, null).plays; assert.ok(said.includes(`${Math.round(e.size * 100)}% less for ${e.duration} days`), said); } else { const tried = port.tryBlow({ type: e.type, target: e.target, size: e.size, duration: e.duration, share: 0.1 }); assert.equal(tried.cut, false, `${e.type}: ${e.size} for ${e.duration} days`); assert.equal(tried.note, RANGE_NOTE); }
     const f = weigh(p, company, context, port, judge(company, context, port)); if (f && f.needed !== null) assert.ok(f.needed > 0 && f.needed <= 1);
   }
   assert.ok(judged >= 6, String(judged));

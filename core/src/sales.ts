@@ -111,9 +111,12 @@ export function sectorNoise(sector: string, monthlySales: number, currency: stri
   return { noise: s.noise, how: s.how, assumption: s.kind !== 'measured', crisis: s.crisis_source }
 }
 
-export interface PathOptions { lib?: SalesLibrary; history?: SalesHistory; seed: number; crisis: number; trend: number }
+/** E6. A company cannot sell much more than it can make: a month stops at this many times the normal month of its season. Ours. In the library 5.6% of the months are over it
+ *  and so are 4.5% of the real months of the exam: it is rare, not impossible, and it is about what a company can make (4.5% of those of Texas, 8.3% of the listed companies of Taiwan, 12.2% of the car services of New York, 0.5% of the shops of Oregon): evidence/sales. */
+export const SALES_CAP = 1.5
+export interface PathOptions { lib?: SalesLibrary; history?: SalesHistory; seed: number; crisis: number; trend: number; cap?: number }
 export function buildPaths(c: Company, o: PathOptions): SalesPaths {
-  const scale = 1 + o.trend
+  const scale = 1 + o.trend, cap = o.cap ?? SALES_CAP
   const slump = (out: Float64Array): number => {
     for (let m = 2; m < MONTHS; m++) if (out[m] < 0.8 && out[m - 1] < 0.8 && out[m - 2] < 0.8) return Math.ceil((m + 1) * 30.4375)
     return Infinity
@@ -139,7 +142,7 @@ export function buildPaths(c: Company, o: PathOptions): SalesPaths {
   const wide = nearest(L, traits, SECTORS.fall.nearest), near = wide.subarray(0, K)
   const nearCrisis = o.crisis > 0 ? nearest(L, traits, K, typical.crisis) : undefined
   const table = new Float64Array(K * 13)
-  for (let i = 0; i < K; i++) for (let m = 0; m < 13; m++) table[i * 13 + m] = L.decode[L.normal.paths[near[i] * L.horizon + m]] * scale
+  for (let i = 0; i < K; i++) for (let m = 0; m < 13; m++) table[i * 13 + m] = Math.min(cap, L.decode[L.normal.paths[near[i] * L.horizon + m]] * scale)
   // how often and how hard a whole year falls among the stretches most like this one
   const falls: number[] = []
   for (const i of wide) {
@@ -158,7 +161,7 @@ export function buildPaths(c: Company, o: PathOptions): SalesPaths {
       let before = 0
       for (let m = Math.max(0, s - 3); m < s; m++) before += out[m]
       const level = s ? clip(before / Math.min(3, s), 0.3, 3) : scale
-      for (let m = s; m < out.length; m++) out[m] = Math.min(8, L.decode[L.crisis.paths[j * L.horizon + m - s]] * level)
+      for (let m = s; m < out.length; m++) out[m] = Math.min(8, cap, L.decode[L.crisis.paths[j * L.horizon + m - s]] * level)
       return -1
     }
     return i

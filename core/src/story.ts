@@ -10,6 +10,27 @@ const MONTH = 30.4375
 const total = (c: Company) => c.customers.reduce((s, a) => s + a.share, 0)
 const nameOf = (c: Company, x: { channels?: { id: string; name: string }[] }, id: string | null) => [...c.customers, ...c.suppliers, ...(x.channels ?? [])].find((a) => a.id === id)?.name ?? ''
 
+/** In words, what the engine plays of an event: so that nobody takes the sentence of an idea for something else. */
+export function playedAs(s: State, x: { channels?: { id: string; name: string }[] }, e: Pick<Played, 'type' | 'target' | 'size' | 'duration' | 'share'>, waits = 0): string {
+  const c = s.company, name = nameOf(c, x, e.target), who = inside(name), p = percent(e.size), d = Math.round(e.duration), long = d >= 365 ? 'for the rest of the year' : `for ${d} days`, does = (v: string) => verb(name, v), cost = e.size > 0 ? `, and it costs ${moneyIn(c.currency)(e.size * c.revenue_per_day)} the first day` : '', a = c.customers.find((k) => k.id === e.target), supplier = c.suppliers.find((k) => k.id === e.target)
+  switch (e.type) {
+    case 'demand_fall': return a ? `${who} ${does('buys')} ${p} less ${long}, ${percent(e.size * a.share / total(c))} of all sales; the others buy and pay as always` : `the sales of the whole company fall ${p} ${long}, and everybody pays as always`
+    case 'customer_lost': return `${who} ${does('stops')} buying${e.size > 0 ? `, and ${p} of what it owes never arrives` : ', and pays what it owes on its days'}`
+    case 'customer_late': return `what ${who} owes and buys ${long} is paid ${Math.round(e.size)} days late`
+    case 'supplier_fails': return `${who} ${does('delivers')} nothing for ${Math.max(d, supplier?.replace_days ?? 0)} days: ${percent(supplier?.stops_share ?? 0)} of sales stop when the stock ends, and what is bought elsewhere costs 15% more`
+    case 'input_price': return `${name ? `what is bought from ${who}` : 'all that it buys'} costs ${p} more ${long}, after passing part of it on`
+    case 'currency': return `all that it buys costs ${p} more ${long}, after passing part of it on`
+    case 'cyberattack': return `${percent(e.share)} of all sales stop ${long}${cost}`
+    case 'key_person': return `${percent(e.share)} of all sales are lost ${long}${cost}`
+    case 'premises_stop': return `${percent(e.share)} of all sales stop ${long}${cost}`
+    case 'channel_closed': return `the ${percent(e.share)} of sales that go through ${who} stop ${long}`
+    case 'credit_cut': return `the bank cuts ${p} of the credit line, and what is owed above it is due in 60 days`
+    case 'rates_up': return `the credit line costs ${(e.size * 100).toFixed(1)} points more ${long}`
+    case 'lawsuit': return `a bill of ${moneyIn(c.currency)(e.size * c.revenue_per_day)}, paid ${waits} days later`
+    case 'staff_cost': return `wages cost ${p} more ${long}, after passing part of it on`
+  }
+}
+
 /** One blow in a few words, to be joined with others: «the hotel pays 73 days late». */
 export function phrase(s: State, x: { channels?: { id: string; name: string }[] }, e: Played, given?: string): string {
   const name = nameOf(s.company, x, e.target), who = inside(name), p = percent(e.size), does = (v: string) => verb(name, v)
@@ -17,7 +38,7 @@ export function phrase(s: State, x: { channels?: { id: string; name: string }[] 
   switch (e.type) {
     case 'customer_lost': return e.size >= 0.995 ? `${who} ${does('goes')} bust` : `${who} ${does('leaves')}`
     case 'customer_late': return `${who} ${does('pays')} ${Math.round(e.size)} days late`
-    case 'demand_fall': return `sales fall ${p}`
+    case 'demand_fall': return e.target !== null ? `${who} ${does('buys')} ${p} less` : `sales fall ${p}`
     case 'supplier_fails': return `${who} ${does('stops')} delivering`
     case 'input_price': return name ? `${who} ${does('gets')} ${p} dearer` : `all it buys gets ${p} dearer`
     case 'cyberattack': return `a cyberattack stops the computers for ${e.duration} days`
@@ -44,13 +65,13 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
   const month = rev * MONTH, unused = c.line.limit - c.line.drawn
   at(0, 'start', `It starts with ${money(c.cash)} in cash${unused > 0 ? ` and ${money(unused)} of unused credit` : ''}.`, c.cash)
   /** Part of the sales that a customer still brings on a day, with its losses and what somebody else took of them. */
-  const brings = (id: string, day: number, others: readonly Played[]) => others.reduce((f, o) => o.type === 'customer_lost' && o.target === id && day >= o.day ? (o.regain && day >= o.day + (o.regain_days ?? 365) ? o.regain : 0) : f, 1)
+  const brings = (id: string, day: number, others: readonly Played[]) => others.reduce((f, o) => o.target !== id ? f : o.type === 'customer_lost' && day >= o.day ? (o.regain && day >= o.day + (o.regain_days ?? 365) ? o.regain : 0) : o.type === 'demand_fall' && day >= o.day && day < o.day + o.duration ? f * (1 - o.size) : f, 1)
   /** Part of the sales that the customers who are left bring: each one is a part of its own, and they add up. */
-  const buyers = (day: number, others: readonly Played[]) => others.some((o) => o.type === 'customer_lost') ? c.customers.reduce((f, a) => f + a.share * brings(a.id, day, others), 0) / total(c) : 1
+  const buyers = (day: number, others: readonly Played[]) => others.some((o) => o.type === 'customer_lost' || (o.type === 'demand_fall' && o.target !== null)) ? c.customers.reduce((f, a) => f + a.share * brings(a.id, day, others), 0) / total(c) : 1
   /** What the blows that touch every sale leave of them: these multiply. */
   const general = (day: number, others: readonly Played[]) => others.reduce((f, o) => {
     if (day < o.day) return f
-    if (o.type === 'demand_fall') return day < o.day + o.duration ? f * Math.max(0, 1 - o.size) : f
+    if (o.type === 'demand_fall') return o.target === null && day < o.day + o.duration ? f * Math.max(0, 1 - o.size) : f
     if (o.type === 'cyberattack' || o.type === 'key_person' || o.type === 'premises_stop' || o.type === 'channel_closed') return day < o.day + o.duration ? f * (1 - o.share) : f
     if (o.type === 'supplier_fails') { const s_ = c.suppliers.find((a) => a.id === o.target)!; return day >= o.day + s_.buffer_days && day < o.day + Math.max(o.duration, s_.replace_days) ? f * (1 - s_.stops_share) : f }
     return f
@@ -83,7 +104,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
         if (d + k < (sim.broke ?? H)) at(d + k, 'invoices-late', `The first late invoices of ${inside(customer!.name)} arrive.`, null, e.row)
         break
       }
-      case 'demand_fall': blow(`Sales fall ${percent(e.size)} ${lasts}: ${money(month * sold * e.size)} less a month.`, month * sold * e.size); break
+      case 'demand_fall': if (customer) { const m = month * general(d, before) * brings(customer.id, d, before) * customer.share / total(c) * e.size; blow(`${who} ${does('buys')} ${percent(e.size)} less ${lasts}: ${money(m)} less a month. The others buy and pay as always.`, m); break } blow(`Sales fall ${percent(e.size)} ${lasts}: ${money(month * sold * e.size)} less a month.`, month * sold * e.size); break
       case 'supplier_fails': {
         const stop = Math.min(H, d + Math.max(e.duration, supplier!.replace_days)), from = d + supplier!.buffer_days
         blow(`${who} ${does('stops')} delivering. Stock lasts ${supplier!.buffer_days} days.`, null)
@@ -126,17 +147,17 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
   }
   sim.cuts.forEach((k, i) => {
     const part = sim.payroll_cut ?? 0, payday = Math.min(H - 1, k.from - k.from % 30 + 29), less = r.savings(events, s.flat, payday, part), fired = c.payroll_month * part
-    at(k.from, 'cuts', `${i ? 'Costs are cut again' : 'Only now are costs cut'}: ${money(less)} a month less${c.owner_month > 0 ? '. The owner takes nothing' : ''}, no machines are bought and taxes wait.${fired > 0 ? ` There is less work, so people are let go: that costs ${money(fired)} on the day.` : ' Wages stay: the work is still there.'}`, less)
+    at(k.from, 'cuts', `${i ? 'Costs are cut again' : 'Only now are costs cut'}: ${money(less)} a month less${c.owner_month > 0 ? s.needs > 0 ? `. The owner takes only the ${money(s.needs)} a month to live on` : '. The owner takes nothing' : ''}, no machines are bought and tax is left unpaid, and owed.${fired > 0 ? ` There is less work, so people are let go: that costs ${money(fired)} on the day.` : ' Wages stay: the work is still there.'}`, less)
     if (k.back !== null) at(k.back - 30, 'normal', `The company has the money it started with: from the next payday its costs go back to normal.`, less)
   })
   if (sim.broke !== null) {
     const d = sim.broke, payday = (d + 1) % 30 === 0, fixed = r.bills(events, s.flat, sim)(d)
-    at(d, 'ran-out', payday ? `Wages, rent and the other bills of the month come to ${money(fixed)}, and ${money(-sim.cash[d])} is missing. Cash runs out.` : `${money(-sim.cash[d])} is missing to pay the bills of the day. Cash runs out.`, -sim.cash[d])
+    at(d, 'ran-out', payday ? `Wages, rent and the other bills of the month come to ${money(fixed)}, and ${money(-sim.cash[d])} is missing. From this day it is ten days in a row without money: cash runs out.` : `${money(-sim.cash[d])} is missing to pay the bills of the day. From this day it is ten days in a row without money: cash runs out.`, -sim.cash[d])
   }
   if (hole && hole.days > 0) {
-    if (hole.from < end || sim.broke === null) at(hole.from, 'short', `${money(hole.missing[hole.from])} is missing that day.${sim.broke === null ? ` It is short ${forDays(hole)}, fewer than ten in a row: it does not run out of cash.` : ''}`, hole.missing[hole.from])
+    if (hole.from < end || sim.broke === null) at(hole.from, 'short', `The first ${(hole.from + 1) % 30 === 0 ? 'payday that it cannot pay' : 'bills that it cannot pay'} in full: ${money(hole.missing[hole.from])} is missing.${sim.broke === null ? ` It is short ${forDays(hole)}, never ten in a row: it does not run out of cash.` : ''}`, hole.missing[hole.from])
     if (hole.deepest_day !== hole.from && hole.deepest_day !== sim.broke) at(hole.deepest_day, 'deepest', `The worst day: ${money(hole.deepest)} is missing.`, hole.deepest)
-    if (hole.recovers !== null) at(hole.recovers, 'recovers', `There is money again. It was short ${forDays(hole)}${hole.ends_with > 0 ? `, and it ends the year with ${money(hole.ends_with)}` : ''}.`, hole.ends_with)
+    if (hole.recovers !== null) at(hole.recovers, 'recovers', `There is money again. It was short ${forDays(hole)}${hole.ends_with > 0 ? `, and it ends the year with ${money(hole.ends_with)}${hole.waits && hole.waits.tax_owed > 0 ? ' once the tax that waits is taken off' : ''}` : ''}.${hole.waits ? ` ${hole.waits.text}` : ''}`, hole.ends_with)
   } else {
     let low = 0
     for (let t = 1; t < H; t++) if (left[t] < left[low]) low = t
@@ -147,13 +168,13 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
 }
 
 /** «The hotel pays 73 days late and, 30 days later, the oven stops: cash runs out on 27 April, day 117.» */
-export function sentence(r: Runner, x: { channels?: { id: string; name: string }[] }, events: readonly Played[], broke: number | null, names?: (string | undefined)[]): string {
-  if (!events.length) return broke === null ? 'No blow: it gets through the year.' : `No blow: cash runs out on ${dateOf(r.state.company.start_day, broke)}.`
+export function sentence(r: Runner, x: { channels?: { id: string; name: string }[] }, events: readonly Played[], hole: Hole, names?: (string | undefined)[]): string {
+  const end = !hole.days ? hole.text : `${hole.dates.text}${hole.recovers === null ? ' It does not recover within the year.' : ` It has money again from ${hole.recovers_date}.`}${hole.waits ? ` ${hole.waits.text}` : ''}`
+  if (!events.length) return `No blow. ${end}`
   const parts = events.map((e, i) => {
     const gap = i ? e.day - events[i - 1].day : 0, last = i === events.length - 1
     return (i === 0 ? '' : gap ? `${last ? ' and' : ''}, ${gap} days later, ` : last ? ' and ' : ', ') + phrase(r.state, x, e, names?.[i])
   })
-  const day = broke === null ? 0 : broke - events[0].day, when = broke === null ? '' : dateOf(r.state.company.start_day, broke)
-  return `${upper(parts.join(''))}: ${broke === null ? 'it gets through the year' : day === 0 ? 'cash runs out the same day' : `cash runs out on ${when}, ${day} days after ${events.length > 1 ? 'the first blow' : 'it starts'}`}.`
+  return `${upper(parts.join(''))}. ${hole.dates.ten_days === null ? 'It gets through the year. ' : ''}${end}`
 }
 export { bare }

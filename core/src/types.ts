@@ -20,8 +20,20 @@
 //   KeptApart.month and .months in the place of week and weeks.       ProtectionInfo.verdict: helps, harms, changes-little, changes-nothing; .judged.
 //   Hole.times.   BlowAlone.breaks_day.   BlowInfo.per_year_from.     Why.own.   Accounts.cash_days can be null.   Settings.costs_note.
 //   AverageYear.hole also with `repair`, and yearly_result always of the last day.   StoryFact.kind `short`.
+//
+// VERSION 4 (23-Dec, after two judges and three visitors, CHANGES_V4.md). What is new for the page:
+//   Two rounds: `blows` and `plans` come twice. The first time with final: false, as fast as before: their stories, prices and years are good, their counts of
+//   pairs are not (pairs_out, count, pairs_*, needed, singles_left, marks, first_step) and must not be shown. The second time, final: true, after every pair was tried on
+//   37 x 37 dates. In between, `looking`. `first-step` comes once, final.
+//   Context.owner_needs. Options.sales_cap. Settings.sales_cap, .sales_cap_note, .dates_note.
+//   Hole.dates and .waits (E1, E8), also for the normal year (AverageYear.hole, or .waits when costs were cut and it was never short). AverageYear.bank. Accounts.lines (E12).
+//   BlowInfo.often (E7).   BlowsNeeded.count, .enough_text, .fall_note (E2, E4).   ExampleYear.sales_change, .sales_text (E6).
+//   Plan.net, .pairs_kept, .pairs_gone, .years_text, .pairs_text, .when_text, .credit, .price_text (E3, E4, E5).   PlanItem.ready_in, .price_from.
+//   Plans.repair, .fears, .titles, .keep_cover (E9).   Bridge.missing, .ask.   Why.first_cause, .headline (A7, E2).
+//   Job `plan`: any plan, also one that the person ticks, whole.
 
 import type { Company, EventType } from '../../engine/src/types.ts'
+import type { Cell, GridTask } from './sets.ts'
 export type { Company, EventType }
 
 // ------------------------------------------------------------------------------------------------ input
@@ -43,6 +55,7 @@ export interface Context {
   region?: 'advanced' | 'emerging' // kind of economy; when missing it is read from the currency
   equipment_price?: number    // price of the one machine that would stop it. Missing = that protection is left out
   in_place?: string[]         // ids of data/protections.json that it already has: they are not offered again
+  owner_needs?: number        // V4. Money a month, part of owner_month, that the owner cannot live without: it goes on being paid when costs are cut
 }
 
 /** Last 12 to 36 months of sales, oldest first. null = unknown, 0 = no sales. `month` = calendar month (1..12) of the last one. */
@@ -73,12 +86,18 @@ export interface Options {
   crisis?: { per_year?: number }              // a common crisis like 2020. Missing = off. {} = our yearly chance
   regain?: { part: number; days: number }     // A2. A lost customer is replaced: this part of its sales, after these days. default nothing in twelve months
   trend?: number               // sales of the whole sector move this much in the year, -0.05 = five percent less. default 0
+  sales_cap?: number           // V4 (E6). A month sells at most this many times the normal month of its season. Default 1.5; Infinity = no limit
+  search?: 'whole' | 'first'   // V4. 'first' = only the first round of pairs, for tests and while somebody waits: its counts are not final
   edits?: Record<string, BlowEdit>
   extra_blows?: ExtraBlow[]
   focus?: string[]             // keys of the blows of the set to open first (about.focus of an example). Default: the likeliest of the smallest
   ready_within?: number        // offer only protections that can be in place within these days
+  helpers?: Helpers            // V4. Who shares the second round: the worker of the core brings its own. Missing: it is done in one thread
   cancelled?: () => boolean    // looked at every few milliseconds; the run stops with a CancelledError
 }
+
+/** V4. Pieces of the grid of dates, done by other threads, in the order in which they were given. */
+export interface Helpers { run(tasks: GridTask[], done: (count: number) => void, cancelled?: () => boolean): Promise<Cell[][]> }
 
 /** Opaque: made by loadSales(json) or loadSales(text) from data/sales/library.json. */
 export interface SalesLibrary { readonly kind: 'paths'; readonly n: number; readonly n_crisis: number }
@@ -93,12 +112,13 @@ export type Progress =
   | { kind: 'years-chunk'; chunk: YearsChunk }                                   // every 500 years or so
   | { kind: 'years'; years: RandomYears }                                        // of `run`, or of `plan-years`: the same years living with a plan
   | { kind: 'range'; range: Range }                                              // A12: right after the years
-  | { kind: 'blows'; blows: BlowsNeeded }
+  | { kind: 'blows'; blows: BlowsNeeded }                                        // V4. Twice: first with final false, then with final true
+  | { kind: 'looking'; what: 'pairs' | 'plans'; done: number; total: number }    // V4. Still trying dates: between the two
   | { kind: 'counts'; counts: Counts }                                           // A4: after `blows`, in the same worker
   | { kind: 'remedy'; for_main: Plans['for_main'] }                              // plans.for_main, as soon as the search of plans starts
   | { kind: 'plans-working'; done: number; total: number }                      // 0..1 = done / total, only for a bar
   | { kind: 'first-step'; first_step: FirstStep | null; plan: Plan | null }      // plans.first_step and its plan, counted on every year, before the rest of the slider. The same that `plans` brings later
-  | { kind: 'plans'; plans: Plans }
+  | { kind: 'plans'; plans: Plans }                                              // V4. Twice, like `blows`
   | { kind: 'why'; why: Why }
 
 export interface YearsChunk {
@@ -126,7 +146,7 @@ export interface StressResult {
   counts?: Counts
   plans?: Plans
   why?: Why
-  ms: Partial<Record<Part | 'total', number>>
+  ms: Partial<Record<Part | 'pairs' | 'total', number>>
 }
 
 export interface Settings {
@@ -137,6 +157,8 @@ export interface Settings {
   links: 'all' | 'measured' | 'none'; frequency: 'by-company' | 'low' | 'high'
   crisis_per_year: number      // 0 = off
   costs_note: string          // V3 (D1). How wages are cut, in one sentence: it goes with the other assumptions
+  sales_cap: number | null; sales_cap_note: string    // V4 (E6). «A month sells at most 1.5 times the normal month of its season: …»
+  dates_note: string           // V4. «Each blow on 37 days of the year, and each pair on every combination of them: 1,369.»
   crisis_note: string          // A13. «Years like 2020 are not among them.»
   regain: { part: number; days: number }
   sales_from: 'history' | 'sector' | 'formula'
@@ -151,7 +173,7 @@ export interface Filled { field: string; name: string; value: number; unit: 'mon
 
 export interface LeftOut { what: 'blow' | 'protection'; id: string; name: string; reason: string }
 
-export type Confidence = 'measured' | 'survey' | 'assumption'
+export type Confidence = 'measured' | 'survey' | 'assumption' | 'chosen'    // chosen (V4, E7): one of the measured figures of its sources, picked for this kind of company: not to be called measured. Only for per_year: `often.changed` says which
 export interface Source { publisher: string; url: string; year: number | string; geography: string; says: string }
 
 /** One blow aimed at this company. */
@@ -161,7 +183,8 @@ export interface BlowInfo {
   type: EventType; target: string | null; target_name: string | null
   name: string                 // «Hotel leaves»: at most four words, for the triangle
   sentence: string             // «The hotel stops buying from you.»
-  per_year: number             // yearly rate used in the random years
+  per_year: number             // yearly rate used in the random years: of the blow at ANY size
+  often: Often                 // V4 (E7). Any size, and this size. Beside a strong blow say always both
   once_in: string              // «about once in 10 years»
   size: { median: number; bad: number; max: number }  // engine units
   days: { median: number; bad: number }
@@ -179,6 +202,9 @@ export interface BlowInfo {
   edited: boolean
   proposed_by_ai: boolean
 }
+/** V4 (E7). `strong`: chance in a year of one at least as strong as the case that is played. `text`: «A fall of 10% or more: about once in 4 years. One this strong: about once in 40.»
+ *  `changed`: when the chance was chosen for this company among those of its sources, which one and why; then it is not called measured. */
+export interface Often { any: number; strong: number; any_text: string; strong_text: string; text: string; changed: string | null }
 export type SizeUnit = 'days late' | 'share of sales' | 'price rise' | 'cost rise' | 'days of sales' | 'points of interest' | 'days stopped' | 'part of the line' | 'none'
 
 /** Money left = cash + unused credit - the part of this month's fixed payments and loan payments already built up since the last
@@ -199,6 +225,8 @@ export interface AverageYear {
   repair: Repair | null        // A11. Only for a company whose normal year does not pay for itself. The gap of the business; what the year does is in `hole`
   hole: Hole | null            // the days without money of the normal year, when there are any, also fewer than ten in a row; with or without `repair`
   bridge: Bridge | null        // what closes it
+  waits: Waits | null          // V4 (E8). What was not paid in the normal year, when costs were cut
+  bank: { start: number; end: number; text: string }     // V4 (E12). «In the bank: €105,000 → €115,800». The line takes off the bills that build up; this does not
   text: string                 // «If nothing changes, cash runs out on 14 August.»
 }
 
@@ -209,6 +237,7 @@ export interface Accounts {
   profit: number               // before tax and before what the owner takes is left in: sales - all of the above
   tax: number; equipment: number; loan_payments: number                     // what goes out after the profit
   left: number                 // what stays in the company
+  lines: { label: string; month: number; year: number }[]                   // V4 (E12). Six lines and what is left. year = month x 12, as printed, and they add up
   bills_day: number            // everything it pays on an average day, suppliers included: the only meaning of «days of bills» in the product
   cash_days: number | null     // today's cash in days of bills. null: it pays no bills, there is nothing to divide by. Say it in words
   text: string                 // «This says that you sell €4,200,000 a year and earn €126,000 before tax. Does it match your accounts?»
@@ -251,13 +280,19 @@ export interface ExampleYear {
   year: number; ran_out: number | null
   events: PlayedBlow[]
   sales: Float32Array          // 12 multipliers of normal sales, a stretch that a real business lived
+  sales_change: number         // V4 (E6). Sales of the whole year against a normal one: -0.12 = twelve percent less
+  sales_text: string           // «Sales 31% over a normal year.» or «Sales near those of a normal year.» (up to 20%). «Nothing unusual» only with the second
   money: MoneyLeft             // 365
 }
 export interface PlayedBlow { blow: number; day: number; date: string; size: number; duration: number; share: number; also?: { type: EventType; target: string | null; day: number; date: string; size: number; duration: number; share: number } }   // also: the second event of a blow made of two
 
 export interface BlowsNeeded {
+  final: boolean               // V4. false: first round. `needed`, `pairs_out`, `count`, `pairs` and `text` are not to be shown yet
   needed: 0 | 1 | 2 | 3 | 4    // 4 = more than three: no set of up to three was found
   pairs_out: [number, number][]                       // cells of the triangle that end without cash: the one count of pairs in the product
+  count: { all: number; one_is_enough: number; together: number; text: string }     // V4 (E4). all = pairs_out.length. «43 pairs, 39 of them because one of the two is enough alone.»
+  enough_text: string | null   // V4 (E2). «Three different blows can each do it alone: the premises close, …»
+  fall_note: string | null     // V4 (E2). «A lasting fall in sales counts as one.» null when that blow is not in the story nor among the ones enough alone
   how: string                  // what was tried: sizes, days and sets. To print beside the result
   text: string                 // «With normal sales it takes two blows to leave it without cash.»
   alone: BlowAlone[]           // one per entry of `library`, same order
@@ -302,15 +337,29 @@ export interface Hole {
   deepest: number; deepest_day: number // what is missing on the worst day, a positive number
   recovers: number | null      // first day from which it has money until the end of the year; null: it does not recover
   recovers_date: string | null
-  ends_with: number            // cash minus debt on the last day of the year
+  ends_with: number            // cash minus debt, and minus the tax that waited (V4), on the last day of the year
+  dates: Dates                 // V4 (E1). Two dates, the first one large
+  waits: Waits | null          // V4 (E8). null: costs were never cut
   missing: Float32Array        // 365. What is missing each day, a positive number; 0 when there is money
   text: string                 // «Short of €25,000 for 22 days, then it recovers.» or «It does not recover within the year: up to €210,000 is missing.»
 }
-export interface Bridge { amount: number; days: number; from_date: string; to_date: string; text: string }   // «A bridge of €26,000 from 31 March to 25 April…»
+/** V4 (E1). `first_short`: the first day that cannot be paid in full, with what is missing that day; `payday`: whether wages, rent and loans fall on it.
+ *  `ten_days`: the first of ten days in a row without money, what this product calls running out of cash; null when it never happens. */
+export interface Dates { first_short: { day: number; date: string; missing: number; payday: boolean } | null; ten_days: { day: number; date: string } | null; worst: { day: number; date: string; missing: number } | null; text: string }
+/** V4 (E8). At what price the year goes on. `still`: the cuts are in force on the last day. Money of the whole year: `owner` not paid, `machines` not bought, `tax_owed` not paid and still
+ *  owed, `dismissals` what letting people go cost. `tax_note`, `dismissals_note`: sentences to print with it. */
+export interface Waits { from: number; from_date: string; until: number | null; until_date: string | null; still: boolean; owner: number; machines: number; tax_owed: number; dismissals: number; text: string; tax_note: string | null; dismissals_note: string | null }
+/** V4: an estimate of the money and the days. `missing`: what is short on the worst day; `amount` is a tenth more. `ask`: whom to ask; no bank that cut the line in this very story. */
+export interface Bridge { amount: number; missing: number; days: number; from_date: string; to_date: string; ask: ('bank' | 'another-bank' | 'supplier' | 'customer')[]; text: string }   // «A bridge of €26,000 from 31 March to 25 April…»
 export type StoryKind = 'start' | 'blow' | 'unpaid' | 'invoices-late' | 'sales' | 'credit-used' | 'credit-full' | 'credit-due' | 'cuts' | 'wages-stop' | 'insurance' | 'payday' | 'lowest' | 'short' | 'ran-out' | 'deepest' | 'recovers' | 'normal'
 export interface StoryFact { day: number; date: string; kind: StoryKind; text: string; cash: number; money: number; amount: number | null; blow: number | null }
 
 export interface Plans {
+  final: boolean               // V4. false: first round. Prices and years are good; needed, singles_left, pairs_*, the marks and first_step are not
+  repair: Repair | null        // V4 (T15). Whenever the normal year does not pay for itself, whatever the number of blows needed. The same of `average`
+  fears: Fear[]                // V4 (E9). The blows that worry an owner (enough alone, the largest customer, the premises) and what there is for each
+  titles: Record<ProtectionInfo['verdict'], string>    // V4 (E9). Plain title of each list
+  keep_cover: string           // V4 (E9). «Do not cancel cover that the law, a contract or your bank requires.» Always with the list
   plans: Plan[]                // by `money`. plans[0] costs nothing: the company as it is. The slider shows the last one within the budget
   slider: number[]             // positions in `plans` of the steps of the slider: more money, more years, always. The step for a budget is the last one it reaches
   no_single: number | null     // position of the cheapest plan found with which no blow is enough on its own. 0 when it already holds. null: not found
@@ -322,6 +371,8 @@ export interface Plans {
   protections: ProtectionInfo[]
   text: string
 }
+/** V4 (E9). `answers`: protections that this company can use against that blow. `in_plan`: some of them is in the first step (or, without one, in the last step of the slider). */
+export interface Fear { blow: number; name: string; answers: { protection: string; name: string; price: number; verdict: ProtectionInfo['verdict'] }[]; in_plan: boolean; text: string }
 /** The last plan of the slider whose every step closes pairs for less than the «no two blows» plan pays for each one. */
 /** Where to start. `first`: what goes first. A yearly plan that takes more than a tenth of the profit goes second when the story recovers by itself: then
  *  `bridge` is the place to start, with `bridge_text`, and the plan comes after, with `plan_text`. `text` = both, in order.
@@ -338,6 +389,13 @@ export interface Plan {
   got_through: number; of_100: number                 // what the simulation gives with the whole plan
   credited: number             // the same count, without the years saved by a protection that has nothing to do with them (paying makes an owner react sooner). The search uses this one
   back: number; lost: number   // years that now get through; years that only now run out, because the plan has a price
+  net: number                  // V4 (E4). back - lost
+  years_text: string           // V4. «226 saved, 47 lost: 179 more.» and why it can lose some
+  pairs_kept: [number, number][]; pairs_gone: [number, number][]                    // V4. pairs_left = pairs_kept + pairs_new; the pairs of today = pairs_kept + pairs_gone
+  pairs_text: string           // V4. «Before 34. With this, 13: 7 of the same and 6 new, that come with the larger credit line: the bank can cut it.»
+  when_text: string            // V4 (E5). «Counted as if it were agreed today; it takes about 45 days to have it.» and, when the hole of the story comes before, that it would arrive late
+  price_text: string           // V4 (E3). «€1,100 the first year at US prices: ask yours.»
+  credit: { more: number; limit: number; rate: number; owed: number; owed_years: number; interest_year: number; text: string } | null   // V4 (E3). What is borrowed and what is usually owed: beside the price, always
   kept_apart: KeptApart | null // A7. Own savings. Never borrowed. Say it apart from the price
   back_with_debt: number       // A8. Of the years it brings back, how many end owing money on the new credit line
   owes_after: number           // what those owe at the end, on average
@@ -353,7 +411,7 @@ export interface Plan {
 }
 /** A7. «€2,600 a month that the owners do not take, until there are €66,000, 10 days of bills: full in 26 months.» Payday by payday, and only while the owners are paid. */
 export interface KeptApart { month: number; target: number; days_of_bills: number; months: number; first_year: number; text: string }
-export interface PlanItem { protection: string; level: number; name: string; price: number; price_next: number; what: string; monday: string; talk_to: string; limit: string; amount: number | null }   // monday, talk_to and limit are those of this level: use them and not the ones of the protection
+export interface PlanItem { protection: string; level: number; name: string; price: number; price_next: number; what: string; monday: string; talk_to: string; limit: string; amount: number | null; ready_in: number; ready_text: string; price_from: string | null }   // price_from: the country of the price, when it is not the one of the company. monday, talk_to and limit are those of this level: use them and not the ones of the protection
                                  // amount: money it puts within reach (reserve, credit line)
 
 export interface ProtectionInfo {
@@ -376,6 +434,8 @@ export interface ProtectionInfo {
 
 export interface Why {
   examined: number; ran_out: number
+  first_cause: { blow: number | null; name: string; share: number; text: string } | null   // V4 (A7). What is most often behind, weak sales included: for the summary of the owner
+  headline: string             // V4 (E2). «It gets through 94 years of 100. More than half of the others need no blow: weak sales are enough.» Before «it takes 2»
   own: boolean                 // the company runs short in a normal year, with normal sales and no blow: then nothing is said of weak sales
   need: [number, number, number, number]              // of the years that ran out: share that needed 0 (sales alone, or the company itself: `own`), 1, 2, 3 or more blows
   causes: { blows: number[]; count: number; share: number; text: string }[]           // smallest causes, most frequent first
@@ -401,11 +461,12 @@ export type Job =
   | { id: number; op: 'set'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'>; events: { blow: number; day: number }[]; plan?: { protection: string; level: number }[] }
   | { id: number; op: 'year'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'>; year: number; plan?: { protection: string; level: number }[] }
   | { id: number; op: 'plan-years'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'>; plan: { protection: string; level: number }[] }   // progress `years-chunk` and `years`, as in `run`, with the plan in place: same seed, same layout. The result is only how many get through
+  | { id: number; op: 'plan'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'>; plan: { protection: string; level: number }[] }   // V4 (E9). Any plan, whole: years, pairs on every date, price, words. Progress `looking`
   | { id: number; op: 'sensitivity'; company: Company; context: Context; options: Omit<Options, 'sales' | 'cancelled'>; field: string; values: number[] }
   | { id: number; op: 'cancel' }
 export type Reply =
   | { id: number; type: 'loaded' }
   | { id: number; type: 'progress'; progress: Progress }
-  | { id: number; type: 'result'; result: StressResult | BreakingSet | ExampleYear | Sensitivity | { got_through: number; of_100: number; n: number } }   // for `run`: the parts already sent are not repeated
+  | { id: number; type: 'result'; result: StressResult | BreakingSet | ExampleYear | Sensitivity | Plan | { got_through: number; of_100: number; n: number } }   // for `run`: the parts already sent are not repeated
   | { id: number; type: 'cancelled' }
   | { id: number; type: 'error'; message: string }

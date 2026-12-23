@@ -3,7 +3,7 @@
 import type { Company, Context, Options } from './types.ts'
 import { prepare } from './model.ts'
 import { createDraw, throwLuck } from './draw.ts'
-import { search } from './sets.ts'
+import { gridPair, pairsToTry, search } from './sets.ts'
 import { open } from './run.ts'
 
 export interface Plain {
@@ -23,8 +23,11 @@ export function runPlain(company: Company, context: Context = {}, options: Optio
   let blows_needed: Plain['blows_needed'] = null
   if (average.broke !== null) blows_needed = 0
   else if (!options.parts || options.parts.includes('blows')) {
-    const fixed = prepare(k.state, { fixedSales: true }), finish = (g: ReturnType<typeof search>) => { let v = g.next(); while (!v.done) v = g.next(); return v.value }
-    blows_needed = finish(search(fixed, k.rows, { pairs: false, refine: true })).alone.some((a) => a?.broke != null) ? 1 : finish(search(fixed, k.rows, { first: true, stop: 1, refine: true })).pairs.length ? 2 : 3
+    // The same answer as the page: a first look, and the whole grid only for a company that got through it.
+    const run = (state: typeof k.state) => prepare(state, { fixedSales: true }), finish = (g: ReturnType<typeof search>) => { let v = g.next(); while (!v.done) v = g.next(); return v.value }, one = finish(search(run(k.state), k.rows, { pairs: false, refine: true }))
+    if (one.alone.some((a) => a?.broke != null)) blows_needed = 1
+    else if (finish(search(run(k.state), k.rows, { first: true, stop: 1, refine: true })).pairs.length) blows_needed = 2
+    else { const r2 = run(k.state); r2.run([], k.state.flat); blows_needed = pairsToTry(k.state, one.alone).some(([a, b]) => gridPair(r2, k.rows[a], k.rows[b], true).broke !== null) ? 2 : 3 }
   }
   return { average_runs_out_day: average.broke, through_share: got / n, blows_needed, smallest_room: average.min_room }
 }

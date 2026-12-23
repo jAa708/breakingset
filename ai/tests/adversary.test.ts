@@ -93,9 +93,9 @@ test('the first sentence is written by code from what is run, with both events a
 });
 test('sizes and days are cut to the range of the library, and what is read is what is run', () => {
   const big = ok({ events: [less('C1', 0.99, 5000)] });
-  assert.ok(Math.abs(big.said - 0.25 / 0.35) < 0.01 && big.size <= 0.25 + 1e-9, 'one customer never weighs more than the worst fall of all the sales'); assert.equal(big.duration, 183); assert.equal(big.cut, true);
+  assert.ok(Math.abs(big.said - 0.25 / 0.35) < 0.01 && big.size === big.said && big.size * 0.35 <= 0.25 + 1e-9, 'one customer never weighs more than the worst fall of all the sales'); assert.equal(big.duration, 183); assert.equal(big.cut, true);
   const odd = ok({ events: [less('C1', 'huge', null)] }); assert.ok(Number.isFinite(odd.size) && Number.isFinite(odd.duration));
-  const p = ok({ events: [less('C1', 0.4321, 100)] }); assert.equal(p.said, 0.43); assert.equal(p.duration, 91); assert.match(p.fact.text, /43 % less for 3 months/); assert.ok(Math.abs(p.size - 0.43 * 0.35) < 1e-9); assert.equal(p.target, null, 'the engine takes the fall of all the sales');
+  const p = ok({ events: [less('C1', 0.4321, 100)] }); assert.equal(p.said, 0.43); assert.equal(p.duration, 91); assert.match(p.fact.text, /43 % less for 3 months/); assert.equal(p.size, 0.43, 'its own percentage'); assert.equal(p.target, company.customers[0].id, 'the engine plays that customer, with its own days of payment');
   assert.equal(ok({ events: [less('C1', 0.4, 20)] }).duration, 20, 'a cause of a few days is not stretched');
 });
 test('one ward or one building takes away only a part of what a customer buys, and no cause with a story lasts more than half a year', () => {
@@ -123,7 +123,7 @@ test('names fit in the sentence: one, many, in a building of theirs, and their o
 });
 test('an accepted proposal becomes one blow of the library for each event', () => {
   const p = ok(WET), [a, b] = toExtraBlows(p, LIBRARY);
-  assert.deepEqual([a.type, a.target, b.type, b.target], ['input_price', company.suppliers[0].id, 'demand_fall', null]); assert.notEqual(a.id, b.id); assert.match(a.id, /^ai_/);
+  assert.deepEqual([a.type, a.target, b.type, b.target], ['input_price', company.suppliers[0].id, 'demand_fall', company.customers[0].id]); assert.equal(b.size.bad, 0.4); assert.notEqual(a.id, b.id); assert.match(a.id, /^ai_/);
   assert.equal(a.sentence, 'What you buy from North Mill gets 20 % dearer for 4 months.'); assert.equal(b.sentence, 'Harbour Hotel buys 40 % less for 3 months.'); assert.equal(b.name, 'Harbour Hotel buys less');
   assert.ok(a.size.median <= a.size.bad && a.size.bad === 0.2); assert.deepEqual(toExtraBlow(p, LIBRARY), a);
   const one = ok(); assert.equal(toExtraBlows(one, LIBRARY).length, 1); assert.equal(toExtraBlow(one, LIBRARY).sentence, one.fact.text, 'what is accepted is what was run');
@@ -142,9 +142,22 @@ test('when none leaves it without cash, only the one that came closest is given,
   const r = await adversary({ ...company, cash: 1e9 }, context, engineOf({ ...company, cash: 1e9 }, context), scripted(IDEAS, round(WET, { ...WORKS, story: 'The harbour closes for a regatta, so C2 cancels its bread', events: [less('C2', 0.2, 20)] })), { rounds: 1 });
   assert.equal(r.reached, false); assert.equal(r.judged.length, 2); assert.equal(r.found.length, 1); assert.equal(r.found[0].proposal.events.length, 2); assert.ok(r.found[0].alone.min_room > 0); assert.equal(r.found[0].lethal, null);
 });
+test('a customer that buys less can lose up to all of its orders when it weighs little, and that is never told as a fall of all the sales', async () => {
+  const small = { ...company, customers: company.customers.map((c, i) => (i === 0 ? { ...c, share: 0.1 } : c)) }, p = checkProposal({ ...WORKS, events: [less('C1', 1, 60)] }, small, context, LIBRARY, 'P1'); assert.ok(!('reason' in p), JSON.stringify(p)); assert.equal(p.size, 1);
+  const real = engineOf(company, context), r = await adversary(company, context, { ...real, judge: (b, l, o) => { const j = real.judge(b, l, o); return { ...j, alone: { ...j.alone, ran_out: null }, with_each: [{ id: 'sales_fall', name: 'Sales fall', type: 'demand_fall', target: null, yearly: 0.5, day: 0, ran_out: 40, min_room: -1, min_room_day: 40 }] }; } }, scripted(IDEAS, round(WORKS)), { rounds: 1 });
+  assert.equal(r.judged[0].lethal, null, 'a fall of all the sales beside it would be twice the same');
+});
+test('an idea that ends without cash brings what the engine played and what can be done about it', async () => {
+  const tight = { ...company, cash: 60000 }, real = engineOf(tight, context), asked: any[] = [], measure = { protection: 'credit_line', level: 1, name: 'x', what: 'x', price: 300, got_through: true, ran_out: null, missing: 0, text: 'What there is for this: credit line agreed in advance.' };
+  const go = (answer: any) => adversary(tight, context, { ...real, judge: (b, l, o) => ({ ...real.judge(b, l, o), plays: ['Harbour Hotel buys 40% less'] }), answer }, scripted(IDEAS, round(WET)), { rounds: 1 });
+  const r = await go((b: any, later: number, only: string | null) => { asked.push([b, later, only]); return measure; }), f = r.found[0]; assert.ok(f.lethal); assert.equal(f.answer, measure); assert.equal(f.todo, measure.text); assert.deepEqual(f.plays, ['Harbour Hotel buys 40% less']);
+  assert.deepEqual(asked[0], [toExtraBlows(f.proposal, LIBRARY), f.proposal.later, f.lethal!.with[0]?.id ?? null], 'the same idea, as it is shown, with the same partner');
+  const none = await go(() => null); assert.equal(none.found[0].answer, null); assert.match(none.found[0].todo!, /Nothing in our list of protections answers this one by itself\. Take it to your accountant/);
+  const rich = { ...company, cash: 1e9 }, calm = await adversary(rich, context, { ...engineOf(rich, context), answer: () => { throw new Error('nobody asks for what does not run out'); } }, scripted(IDEAS, round(WET)), { rounds: 1 }); assert.equal(calm.found[0].todo, undefined);
+});
 test('at most three on the screen: alone before with another blow, the one that needs least on top, and three different ones', () => {
-  const p = ok(), f = (id: string, needed: number, partner = false, events = p.events, order = 0): Found => ({ proposal: { ...p, id, events, order }, alone: { broke: partner ? null : 100, min_room: -1, min_room_day: 100, start: 0 }, needed, sooner: null, lethal: { with: partner ? [{ id: 'x', name: 'x', type: 'lawsuit', target_name: null }] : [], start: 0, broke: 100, chance: 0.1 } });
-  const other = (t: string) => [{ ...p.events[0], target_name: t }];
+  const p = ok(), f = (id: string, needed: number, partner = false, events = p.events, order = 0): Found => ({ proposal: { ...p, id, events, order }, alone: { broke: partner ? null : 100, min_room: -1, min_room_day: 100, start: 0 }, needed, sooner: null, plays: [], lethal: { with: partner ? [{ id: 'x', name: 'x', type: 'lawsuit', target_name: null }] : [], start: 0, broke: 100, chance: 0.1 } });
+  const other = (t: string) => [{ ...p.events[0], target: t, target_name: t }];
   assert.deepEqual(choose([f('a', 0.2, true, other('a')), f('b', 0.9, false, other('b')), f('c', 0.5, false, other('c')), f('d', 0.6, false, other('c')), f('e', 1, true, other('e'))]).found.map((x) => x.proposal.id), ['c', 'b', 'a'], 'd has the same events as c');
   assert.deepEqual(choose([f('a', 0.5, false, other('a'), 3), f('b', 0.5, false, other('b'), 1)]).found.map((x) => x.proposal.id), ['b', 'a'], 'with the same need, the more believable'); assert.deepEqual(choose([]), { found: [], reached: false });
 });

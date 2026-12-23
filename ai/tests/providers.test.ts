@@ -14,17 +14,17 @@ const file: Message[] = [...typed, { role: 'user', content: 'my table', carries:
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const code = (c: string) => (e: unknown) => e instanceof ProviderError && e.code === c;
 
-const job = { name: 'ask' as const, vars: { lang: 'en', key: 'cash' } };
+const job = { name: 'suggest' as const, vars: { task: 'bank_credit_line', lang: 'en' } };
 
 test('hosted: sends the name of the job and its variables, never a message, and only after consent', async () => {
   const sent: RequestInit[] = [];
   const fetch = async (_u: string, i: RequestInit) => { sent.push(i); return answer({ text: 'hello' }); };
   await assert.rejects(hosted('/api/ask', { fetch }).ask(typed, { job }), code('consent'));
   await assert.rejects(hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(file, { job }), code('consent'));
-  await assert.rejects(hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(typed), code('refused'), 'a message that is not one of the four jobs has no door');
+  await assert.rejects(hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(typed), code('refused'), 'a message that is not one of the three jobs has no door');
   assert.equal(sent.length, 0, 'nothing left the computer');
   assert.equal(await hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(typed, { job }), 'hello');
-  assert.deepEqual(JSON.parse(String(sent[0].body)), { job: 'ask', vars: { lang: 'en', key: 'cash' } });
+  assert.deepEqual(JSON.parse(String(sent[0].body)), { job: 'suggest', vars: { task: 'bank_credit_line', lang: 'en' } });
   assert.equal(sent[0].credentials, 'omit'); assert.equal(sent[0].referrerPolicy, 'no-referrer');
 });
 test('hosted: the reader is recognised by its prompt, in the first and in the second look', async () => {

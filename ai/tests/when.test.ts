@@ -45,6 +45,7 @@ test('the recorded ideas of the six examples: the date on the screen is the one 
       const me = played.library.findIndex((b: any) => b.id === blow.id), mate = f.lethal.with[0] ? played.library.findIndex((b: any) => b.key === f.lethal!.with[0].id) : null, set = played.blows.sets.find((s: any) => s.blows.includes(me) && (mate === null ? s.blows.length === 1 : s.blows.length === 2 && s.blows.includes(mate)));
       assert.ok(set, `${e.file}: the triangle has that set`); assert.equal(set.ran_out, f.lethal.broke, `${e.file}: ${f.proposal.fact.text}`); assert.equal(set.ran_out_date, core.dateOf(e.company.start_day, f.lethal.broke));
       for (const x of f.proposal.events) if (x.type === 'supplier_fails') { const s = e.company.suppliers.find((q: any) => q.id === x.target); assert.ok(x.duration >= s.replace_days && f.proposal.fact.text.includes(x.duration >= 60 ? `${Math.round(x.duration / 30.4375)} months` : `${x.duration} days`), `${e.file}: the days without deliveries are the ones that are played: ${f.proposal.fact.text}`); } assert.equal(set.events.find((x: any) => x.blow === me).day, f.lethal.start); compared++;
+      assert.ok(f.todo && f.todo.length > 30 && f.plays.length === f.proposal.events.length, `${e.file}: what was played, and something to do about it`); if (f.answer) assert.equal(f.answer.got_through, f.answer.ran_out === null);
     }
   }
   assert.ok(compared >= 4, String(compared));

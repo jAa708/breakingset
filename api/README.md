@@ -1,6 +1,6 @@
 # The hosted model: one small function
 
-Optional: without it the page works with no AI. It takes the name of a job (`read`, `ask`, `adversary`, `advise`) and its variables, writes the messages with **our** prompts, asks the model and sends back only what
+Optional: without it the page works with no AI. It takes the name of a job (`read`, `adversary`, `suggest`) and its variables, writes the messages with **our** prompts, asks the model and sends back only what
 that job may give. It keeps and logs no text, and it does not accept names of companies. The adversary asks the model twice in one request (ideas, then events), with our rules between the two. Before each request it reserves its place and the most it can cost, both questions included; when a limit is reached it says so and the page goes on without AI.
 
 ## Put it on (about 15 minutes, only the owner of the accounts can do it)
@@ -24,7 +24,7 @@ that job may give. It keeps and logs no text, and it does not accept names of co
 | `COUNT_ROUND` | leave it out. Another word (`spring`) starts `TOTAL` and `BUDGET_USD` again from zero: check the bill of the service first |
 
 5. **Try it:** open the address in the browser: `{"on":true}`. If it says `false`, a variable or the store is missing: it stays off until everything is there. Write the address in `web/config.js` as `HOSTED_AI`, build the
-   page again and try the four jobs once: this was tested with an open model on a local server, not with Google's nor on the real platforms.
+   page again and try the three jobs once: this was tested with an open model on a local server, not with Google's nor on the real platforms.
 
 ## What it can cost
 No request is made if its highest cost (all the bytes of the question as tokens, and the longest answer with its thinking) does not fit in what is left of `BUDGET_USD`; what was not used comes back when the service says what it
@@ -34,7 +34,7 @@ counted. So the total does not pass `BUDGET_USD` **as long as the prices you wro
 Variable `OFF` = `1` and deploy: the page goes on without AI. For good: delete the key in AI Studio, which works even if everything else fails.
 
 ## What it does not stop
-Another program can pretend to be the page, because the origin is written by whoever calls. It would still get only the four jobs, their short answers and one visitor's limits. `COUNT_IN_MEMORY` = `1` lets it run without a store,
+Another program can pretend to be the page, because the origin is written by whoever calls. It would still get only the three jobs, their short answers and one visitor's limits. `COUNT_IN_MEMORY` = `1` lets it run without a store,
 and then each copy counts by itself and the limits are not shared: only for a trial. A very long text may pass the time that Cloudflare's free plan gives to a request: the page then goes on without AI.
 
 Tests: `node --test api/tests/*.test.ts` (a fake model on a local server, attempts to misuse it, twenty at the same instant).

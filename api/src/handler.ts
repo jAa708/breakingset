@@ -1,4 +1,4 @@
-// The hosted model behind four jobs. The same code runs on Cloudflare and on Vercel; it writes nothing to any log.
+// The hosted model behind three jobs. The same code runs on Cloudflare and on Vercel; it writes nothing to any log.
 
 import { IDEA_TEMPERATURE } from '../../ai/src/adversary.ts';
 import { ANSWER_TOKENS, messagesOf, SECOND_STEP, secondMessages, secondSize } from '../../ai/src/jobs.ts';
@@ -41,7 +41,7 @@ function settings(env: Env): Settings | null {
 }
 
 const SAY: Record<string, [number, string]> = {
-  off: [503, 'The hosted model is switched off. The page works without it.'], origin: [403, 'This function only answers its own page.'], method: [405, 'Only POST.'], 'bad-request': [400, 'This is not one of the four jobs.'],
+  off: [503, 'The hosted model is switched off. The page works without it.'], origin: [403, 'This function only answers its own page.'], method: [405, 'Only POST.'], 'bad-request': [400, 'This is not one of the three jobs.'],
   'too-long': [413, 'The text is too long.'], 'limit-visitor': [429, 'You reached the free answers of today. The page goes on without AI.'], 'limit-day': [429, 'The free answers of today are used up. The page goes on without AI.'],
   'limit-total': [429, 'The free answers are used up. The page goes on without AI.'], 'limit-money': [429, 'The money for free answers is used up. The page goes on without AI.'], unsure: [503, 'The free answers cannot be counted now, so there is none. The page goes on without AI.'],
   model: [502, 'The model did not answer.'], 'unsafe-answer': [502, 'The model did not give a usable answer.'],

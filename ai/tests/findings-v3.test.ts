@@ -2,7 +2,7 @@
 // places where a figure is read. Each one failed before its correction.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adversary, advise, buildCompany, emptyDraft, read, readAnswer, tableSource, toEvents, toExtraBlows, wordsSource, type BuildOptions, type Draft, type Fact, type Lang, type ReadResult, type Source } from '../src/index.ts';
+import { adversary, buildCompany, checkParagraph, emptyDraft, read, readAnswer, tableSource, toEvents, toExtraBlows, wordsSource, type BuildOptions, type Draft, type Fact, type Lang, type ReadResult, type Source } from '../src/index.ts';
 import { checkProposal, viewOf, type Proposal } from '../src/adversary.ts';
 import { numberRule } from '../src/number-rule.ts';
 import { engineOf, LIBRARY, scripted, SECTORS_FILE } from './helpers.ts';
@@ -129,22 +129,9 @@ test('18: a quantity in words is a figure, in the six languages', async () => {
     fr: ['Dans une année normale, elle gagne un peu.', 'Un mauvais mois se remarque.'], de: ['In einem normalen Jahr bleibt etwas übrig.', 'Ein schlechter Monat fällt auf.', 'Langjährige Kunden zahlen gut.'], hi: ['सामान्य साल में थोड़ा बचता है।', 'Bank se baat kar do.', 'हर महीने किराया जाता है।'],
   };
   for (const l of Object.keys(BAD) as Lang[]) { for (const t of BAD[l]) assert.equal(numberRule(t, [], l).ok, false, `${l}: ${t}`); for (const t of GOOD[l]) assert.deepEqual(numberRule(t, [], l).breaches, [], `${l}: ${t}`); }
-  const a = await advise('summary', S1, model('The company gets through {{S1}} simulated years. The company needs two more months of cash.')); assert.equal(a.by, 'hand'); assert.equal(a.breaches[0][0].what, 'number-word'); assert.ok(!/two more months/.test(a.text));
+  assert.ok(checkParagraph('Companies in this sector need two more months of cash.', 'en').some((b) => b.what === 'number-word'));
 });
-const LETTER: Fact[] = [['COMPANY', 'Pinfold'], ['CUSTOMER', 'Harbour Hotel'], ['DAYS_NOW', '0'], ['DAYS_WANTED', '10'], ['DISCOUNT', '2%'], ['DISCOUNT_DAYS', '10']].map(([id, value]) => ({ id, value, text: '' }));
-test('33: nobody offers a discount to a customer that already pays within its days', async () => {
-  for (const lang of ['en', 'es', 'pt', 'fr', 'de'] as Lang[]) for (const now of ['0', '7', '10', '-30', '\u221230']) {
-    const l = await advise('customer_shorter_terms', LETTER.map((f) => (f.id === 'DAYS_NOW' ? { ...f, value: now } : f)), model(''), lang); assert.ok(!/Harbour Hotel|2%|\b10\b/.test(l.text), `${lang}, ${now} days: ${l.text}`); assert.ok(l.text.includes('Pinfold'));
-  }
-  const early = await advise('supplier_longer_terms', [['SUPPLIER', 'North Mill'], ['SUPPLIER_DAYS_NOW', '-15'], ['SUPPLIER_DAYS_WANTED', '0']].map(([id, value]) => ({ id, value, text: '' })), model('')); assert.ok(!/15|\b0\b/.test(early.text), 'nor is a supplier paid before told that it is paid after');
-  const l = await advise('customer_shorter_terms', LETTER.map((f) => (f.id === 'DAYS_NOW' ? { ...f, value: '60' } : f)), model('')); assert.match(l.text, /Dear Harbour Hotel,[\s\S]*60 days[\s\S]*2% on invoices paid within 10 days/);
-});
-test('34: the first step of the summary is the one of the plan that was chosen', async () => {
-  const quote = { id: 'S6', text: '', value: 'Ask one invoice finance company for a quote' };
-  const first = { id: 'S6', text: '', value: 'Print on every new invoice: «2% off if you pay within 10 days»; that is the discount' };
-  assert.match((await advise('summary', [...S1, first, quote, { id: 'ADVANCE', text: '', value: '80%' }], model(''))).text, /Something to ask about first: Ask one invoice finance company for a quote/);
-  assert.ok(!/discount/.test((await advise('summary', [...S1, first, { id: 'ADVANCE', text: '', value: '80%' }], model(''))).text), 'a finance company advances the invoices: there is no discount'); assert.match((await advise('summary', [...S1, first, { id: 'DISCOUNT', text: '', value: '2%' }], model(''))).text, /2% off/);
-});
+// 33 and 34 are in letters.test.ts
 
 // ---- 47: what is accepted is what was judged --------------------------------------------------------------------------------------------
 

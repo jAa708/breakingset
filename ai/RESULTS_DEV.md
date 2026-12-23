@@ -27,15 +27,16 @@ Model: Qwen4 35B (Q5) on a home server, thinking off, temperature 0. It stands i
 
 ## What the tests hold (`node --test ai/tests/*.test.ts`)
 Whatever a model answers, each figure of the Draft is read by code in the owner's text (300 random answers among the tests). Orders hidden in the text or in a cell, in six languages, are shown to the person and not
-obeyed. No text of the adviser can hold a digit, a number in words or a word that `CLAIMS.md` forbids.
+obeyed. No paragraph that a model suggests can hold a digit, a number in words or a word that `CLAIMS.md` forbids.
 
-## The other three jobs, tried with the same model and the real engine
-After the reviews (`REVIEW.md`), with the final prompts:
-- **Adviser**: 32 texts in English, Spanish, Portuguese and German (the summary and the paragraph of seven letters): 23 accepted at the first try, 7 at the second, 2 replaced by the letter written by hand. In a letter everything but
+## The other jobs, tried with the same model and the real engine
+After the first reviews (`REVIEW.md`):
+- **Paragraph for a letter** (23-Dec, the prompt and the rule of today): 24 requests for 18 paragraphs, nine kinds of letter and sector in English and in Spanish: 12 passed at the first try, 4 at the second, 2 never did. Refused on the way: «already», «paid back», «aprobada»,
+  and sentences that begin without the kind of business. All that it said is in `recorded-paragraphs.json`.
+- (before 23-Dec, with the old prompt and the old rule; the summary is no longer written by a model) **Adviser**: 32 texts in English, Spanish, Portuguese and German (the summary and the paragraph of seven letters): 23 accepted at the first try, 7 at the second, 2 replaced by the letter written by hand. In a letter everything but
   that paragraph is by hand. Refused on the way: «agreed», «paid», «committed», «cancelan», «desde».
   Earlier rounds found what a rule of figures does not see: a German summary said that the company «gets into money trouble in 71 of 100 years», the right figure with the opposite meaning, and a paragraph for an insurer spoke of
   «renewing our protection», which nobody had said. Both are refused now, by lists of words.
-- **Interviewer**: six questions in six languages accepted at the first try, before the new inputs were added. Its German and Spanish were clumsy in one question each: the ones written by hand read better.
 
 ## The adversary, before and now (23-Dec-2026)
 The six examples of the page with the same local model. Before: the version that the page showed until today, with every proposal it put on the screen. Now: ideas without figures first, events after, and code refuses what the library

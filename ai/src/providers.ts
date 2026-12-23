@@ -143,7 +143,7 @@ export function hosted(url: string, options: RemoteOptions = {}): Provider {
       checkConsent(messages, allowed);
       checkSize(messages, options.maxChars ?? 40_000);
       const job = o.job ?? readJob(messages);
-      if (!job) throw new ProviderError('refused', 'The hosted model only does the four jobs of this page');
+      if (!job) throw new ProviderError('refused', 'The hosted model only does the three jobs of this page');
       const body = JSON.stringify({ job: job.name, vars: job.vars });
       return withRetry(options.timeoutMs ?? 45_000, o.signal, async (signal) =>
         readHosted(await go(url, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer', body, signal })));

@@ -9,7 +9,7 @@ import { inside, moneyIn, percent, price, round3 } from './format.ts'
 import { usualTerms } from './complete.ts'
 
 interface Entry {
-  id: string; name: string; plain: string; monday: string; talk_to: string; needs: string; cannot: string | null; ready_in: number; waits: string | null; beyond: string | null; limits: string[]; numbers: Record<string, any>
+  id: string; name: string; plain: string; monday: string; talk_to: string; needs: string; cannot: string | null; ready_in: number; waits: string | null; beyond: string | null; answers: string[] | string; limits: string[]; numbers: Record<string, any>
   levels: ({ name: string; what: string } & Record<string, any>)[]; confidence: 'high' | 'medium' | 'low'; proxy: string | null; assumptions: string[]; sources: ProtectionInfo['sources']
 }
 export const PROTECTIONS = FILE.protections as unknown as Entry[]
@@ -41,6 +41,12 @@ export function copy(s: State): State {
 /** The events of the blows: a blow made of two gives both. A protection changes the half that it answers. Its chance only falls for blows of one event: the
  *  other half would come all the same. */
 const halves = (rows: Row[]) => rows.flatMap((b) => b.also ? [b, b.also] : [b])
+
+/** E3. The country from which each price comes (data/protections.json, sources). A price is an example until somebody asks for theirs. */
+export const PRICE_FROM: Record<string, string[]> = {
+  credit_line: ['US'], customer_cap: ['US'], second_supplier: ['DE', 'US'], supplier_terms: ['NL', 'US'], faster_collection: ['GB', 'US'], credit_insurance: ['GB'], business_interruption: ['GB', 'US'], cyber_cover: ['US'], price_contracts: ['US'],
+  variable_costs: ['GB', 'US'], cross_training: ['US'], spare_equipment: ['US'], second_channel: ['US'], liability_insurance: ['US'],
+}
 
 /** `a`: the accounts of a normal year. They say what a bank would look at, and what the owners take. */
 export function offers(c: Company, x: Context, a: Accounts, within = Infinity): { offers: Offer[]; cannot: { id: string; reason: string }[] } {

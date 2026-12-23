@@ -1,9 +1,10 @@
 // Runs every check of core/SANITY.md and writes that file. Every figure in it is computed here, and a sentence that stops being true stops the script.
 // node core/tools/sanity.ts   (three or four minutes; `--text` writes it again from sanity.json)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { runNow, survival } from '../src/index.ts'
+import { runStressTest, survival } from '../src/index.ts'
+import { nodeHelpers } from './helpers.ts'
 import { moneyIn } from '../src/format.ts'
-import { DATES } from '../src/sets.ts'
+import { CLOSE, DATES, schedules } from '../src/sets.ts'
 import type { Company, Context, Options } from '../src/types.ts'
 import { EXAMPLES, json, sales } from '../tests/helpers.ts'
 
@@ -30,6 +31,7 @@ function typical(sector: string, year: number, o: { cash?: 'low' | 'typical' | '
   }
 }
 const out = (c: Company, x: Context, o: Options = {}) => 1 - survival(c, x, { sales, years: 3000, ...o })
+const helpers = nodeHelpers(6), whole = (c: Company, x: Context, o: Options) => runStressTest(c, x, { ...o, helpers }), each = async <A, B>(xs: readonly A[], f: (x: A) => Promise<B>): Promise<B[]> => { const out: B[] = []; for (const x of xs) out.push(await f(x)); return out }
 const doc: string[] = [], say = (...s: string[]) => doc.push(...s), table = (head: string[], rows: (string | number)[][]) => say('', `| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`), '')
 
 // The slow part is kept in core/tools/sanity.json: `--text` writes the document again from it.
@@ -37,9 +39,9 @@ const KEPT = 'core/tools/sanity.json', kept = process.argv.includes('--text') &&
 const pts = (x: number) => `${(x * 100).toFixed(1)} points`, row = (n: string) => a.find((r) => r.n === n)!
 
 // ---- (a) typical companies ------------------------------------------------------------------------------------------
-const a: any[] = kept?.a ?? names.map((n) => {
+const a: any[] = kept?.a ?? await each(names, async (n) => {
   const sizes = Object.fromEntries(Object.entries(SIZES).map(([k, v]) => { const t = typical(n, v); return [k, out(t.c, t.x)] })) as Record<keyof typeof SIZES, number>
-  const m = typical(n, SIZES.medium), r = runNow(m.c, m.x, { sales, years: 1000, parts: ['blows'] }), low = typical(n, SIZES.medium, { cash: 'low' }), loss = typical(n, SIZES.medium, { margin: -0.03 }), usd = typical(n, SIZES.small, { currency: 'USD' })
+  const m = typical(n, SIZES.medium), r = await whole(m.c, m.x, { sales, years: 1000, parts: ['blows'] }), low = typical(n, SIZES.medium, { cash: 'low' }), loss = typical(n, SIZES.medium, { margin: -0.03 }), usd = typical(n, SIZES.small, { currency: 'USD' })
   const quiet = out(m.c, m.x, { edits: Object.fromEntries(r.library.map((b) => [b.key, { off: true }])) })
   const margin = 1 - (S[n].inputs.typical + S[n].payroll.typical + S[n].rent.typical + S[n].owner.typical + S[n].other.typical)
   return { n, margin, days: S[n].cash_days.typical, ...sizes, low: out(low.c, low.x), loss: out(loss.c, loss.x), usd: out(usd.c, usd.x), quiet, needed: r.blows!.needed, alone: r.blows!.alone.filter((v) => v.breaks).map((v) => r.library[v.blow].name) }
@@ -69,7 +71,7 @@ interface Win { any: number; mark: number; first: number; price: number[]; verdi
 const wins = new Map<string, Win>(), marks: number[] = [], cases = [...EXAMPLES.map((e) => ({ c: e.company, x: e.context })), ...names.flatMap((n) => [SIZES.small, SIZES.medium].map((v) => typical(n, v, { cash: 'low' })))]
 let none = 0, already = 0, slowest = 0, starts = 0, debtors = 0, companies = 0
 if (kept) { for (const [k, v] of kept.wins) wins.set(k, v); marks.push(...kept.marks); [none, already, slowest, starts, debtors, companies] = kept.counts } else for (const t of cases) {
-  const r = runNow(t.c, t.x, { sales, years: 2000, parts: ['average', 'years', 'blows', 'plans'] }), p = r.plans!, year = t.c.revenue_per_day * 365, used = new Set(p.plans.flatMap((q) => q.items.map((i) => i.protection))), start = p.first_step ? p.plans[p.first_step.plan] : null
+  const r = await whole(t.c, t.x, { sales, years: 2000, parts: ['average', 'years', 'blows', 'plans'] }), p = r.plans!, year = t.c.revenue_per_day * 365, used = new Set(p.plans.flatMap((q) => q.items.map((i) => i.protection))), start = p.first_step ? p.plans[p.first_step.plan] : null
   companies++; slowest = Math.max(slowest, r.ms.total!); if (start) starts++
   if (p.slider.some((i) => p.plans[i].back_with_debt > 0)) debtors++
   for (const q of p.protections) { const w = wins.get(q.id) ?? { any: 0, mark: 0, first: 0, price: [], verdicts: {} }; wins.set(q.id, w); w.verdicts[q.verdict] = (w.verdicts[q.verdict] ?? 0) + 1; if (used.has(q.id)) w.any++; if (start?.items.some((i) => i.protection === q.id)) w.first++ }
@@ -78,17 +80,17 @@ if (kept) { for (const [k, v] of kept.wins) wins.set(k, v); marks.push(...kept.m
 console.log('protections done')
 // ---- (e) the companies of the reviewer in the role of a finance director ---------------------------------------------------------------------------------
 const F = json('core/tests/fixtures/finance.json').companies as any[], steady = (c: Company) => ({ month: 12, values: Array.from({ length: 24 }, (_, m) => Math.round(c.revenue_per_day * 30.4 * (1 + 0.015 * Math.sin(m * 2.4)))) })
-const tell = (id: string, o: Options = {}, change: (c: any, x: any) => void = () => {}) => {
+const tell = async (id: string, o: Options = {}, change: (c: any, x: any) => void = () => {}) => {
   const e = structuredClone(F.find((v) => v.id === id)); change(e.company, e.context)
-  const r = runNow(e.company, e.context, { sales, ...o }), v = r.average!, b = r.blows!, p = r.plans!, m = b.main === null ? null : b.sets[b.main], money = moneyIn(e.company.currency)
+  const r = await whole(e.company, e.context, { sales, ...o }), v = r.average!, b = r.blows!, p = r.plans!, m = b.main === null ? null : b.sets[b.main], money = moneyIn(e.company.currency)
   return { of: r.range!.text, needed: b.needed, pairs: b.pairs_out.length, enough: b.alone.filter((q) => q.breaks).map((q) => r.library[q.blow].name), main: m ? m.text : v.text, low: money(v.lowest), low_day: v.lowest_day, short: Math.round(-Math.min(...v.cash)), short_day: v.cash.indexOf(Math.min(...v.cash)), hole: v.hole?.text ?? null, bridge: v.bridge?.amount ?? null,
     first: p.first_step?.text ?? null, bank: r.why!.behind.find((q) => /^Bank/.test(q.name))?.share ?? 0, line: p.protections.find((q) => q.id === 'credit_line')!.reason, borrows: p.plans.some((q) => q.items.some((t) => t.protection === 'credit_line')) }
 }
 const hers = (c: any, x: any) => { c.suppliers[1].stock_days = 0; Object.assign(c, { tax_month: 0, grow_costs: 0, can_cut: { payroll: 0, other: 0, lag_days: 365 } }); x.equipment_year = 0 }
-const f: any = kept?.f ?? { cleaning: tell('cleaning'), steady: tell('cleaning', { history: steady(F[0].company) }), loose: tell('cleaning', { history: steady(F[0].company) }, (c) => { for (const a of c.customers) a.payroll_share = 0 }), installer: tell('installer'), toys: tell('toys'), toys_400: tell('toys_400'), hers: tell('toys_400', {}, hers) }
+const f: any = kept?.f ?? { cleaning: await tell('cleaning'), steady: await tell('cleaning', { history: steady(F[0].company) }), loose: await tell('cleaning', { history: steady(F[0].company) }, (c) => { for (const a of c.customers) a.payroll_share = 0 }), installer: await tell('installer'), toys: await tell('toys'), toys_400: await tell('toys_400'), hers: await tell('toys_400', {}, hers) }
 console.log('reviewer done')
 // ---- (f) every piece of advice for the six examples ---------------------------------------------------------------------------
-const g: any[] = kept?.g ?? EXAMPLES.map((e) => { const r = runNow(e.company, e.context, { sales, focus: e.about.focus ?? undefined }), p = r.plans!, v = r.average!.accounts, m = r.blows!.main === null ? null : r.blows!.sets[r.blows!.main], ids = m?.blows ?? [], n = r.library.length
+const g: any[] = kept?.g ?? await each(EXAMPLES, async (e) => { const r = await whole(e.company, e.context, { sales, focus: e.about.focus ?? undefined }), p = r.plans!, v = r.average!.accounts, m = r.blows!.main === null ? null : r.blows!.sets[r.blows!.main], ids = m?.blows ?? [], n = r.library.length
   return { n: e.about.tab, one: ids.length === 1, of: r.range!.text, needed: r.blows!.text, main: m?.text ?? r.average!.text, came: m?.came, ran: m ? (ids.length === 2 ? r.counts!.pair_ran_out[ids[0] * n + ids[1]] : r.counts!.ran_out[ids[0]]) : null, bridge: m?.bridge?.text ?? null, first: p.first_step?.text ?? null, remedy: p.for_main?.text ?? null, repair: r.average!.repair?.remedies.map((q) => q.text) ?? null, profit: v.profit, start: p.first_step ? p.plans[p.first_step.plan].price : 0, currency: e.company.currency } })
 console.log('advice done')
 if (!kept) writeFileSync(KEPT, JSON.stringify({ a, cells, b, c, wins: [...wins], marks, counts: [none, already, slowest, starts, debtors, companies], f, g }))
@@ -152,7 +154,7 @@ table(['Company', 'The reviewer expected', 'Version 2'], [
 ])
 say(`- The cleaning company comes out harsher than expected until it types its own sales: contracts move less than the stretches of its sector, and the library has no cleaning company. The page asks for twelve months of sales, and it is worth it.`,
   `- The expected pair no longer breaks the cleaning company because a late customer is now 47 days late in the bad case, as measured, and not 73. The other half of it, the bank, is still in it.`,
-  `- With its own steady sales it has ${f.steady.pairs} pairs and not the one expected: since version 3 each pair is also looked for on the days around its worst ones.`,
+  `- With its own steady sales it has ${f.steady.pairs} pairs and not the one expected: each pair is looked for on every combination of the dates.`,
   `- Version 1 said that the importer was fine, because goods were paid as they were sold.`, '',
   '## (f) Would an experienced person laugh at any plan? Does the main story hold for somebody of the trade?', '',
   'All the advice that the six examples give, as the page prints it. It was read line by line with those two questions.')
@@ -161,7 +163,7 @@ say('', '**What made us laugh, and was changed before this version**', '',
   '- *Fire a quarter of the cleaners while cleaning the same offices.* Wages are cut only as far as work is missing; the owner, the machines and the taxes wait first.',
   '- *End a bad year half a million richer.* Costs stayed cut for ever. They go back to normal when the money does.',
   '- *Pay the soap supplier a month later to close a hole of £58,000.* It «worked» because the hole went from eleven days to nine. The remedy of a story now has to leave not one day without money.',
-  '- *Ask the bank for a larger line in the story in which the bank cancels the line.* That first step is not offered there.',
+  '- *Ask the bank for a larger line in the story in which the bank cancels the line.* That first step is not offered there, and its bridge is asked of another bank, a supplier or the customer.',
   '- *A cleaning contractor or a haulier that is told to buy liability insurance.* They have it. The examples say so.',
   '- *Start by paying £27,000 a year for a hole of 25 days.* When the first step takes more than a tenth of the profit and the story recovers by itself, the bridge goes first.',
   '- *Fuel «€14,700 dearer a month» for a haulier that has lost a third of its trips.* The story counts the fuel of the trips that are left.',
@@ -173,32 +175,36 @@ say('', '**What made us laugh, and was changed before this version**', '',
   '- The bad case of the hospital is measured on large UK payers, averages over all their suppliers. For one supplier the delay can be longer.',
   '- The haulier has no clause on fuel: it puts almost half of a rise into its prices from the first day. Many have the clause, some customers refuse it, and some countries order it by law. Its story and its example say so.',
   '- A dismissal costs one month of pay (in many countries more), on one day.')
-// ---- (g) before and after the second blind review ----
-const old = json('core/tools/before_v3.json') as any[], NAME: Record<string, string> = Object.fromEntries(EXAMPLES.map((e) => [e.file, e.about.tab]))
+// ---- (g) before and after the two judges and the three visitors ----
+const old = json('core/tools/before_v4.json') as any[], JUDGE = json('core/tests/fixtures/judge.json').companies as Record<string, { company: Company; context: Context }>
 const WHY_: Record<string, string> = {
-  'transport.json': 'Five more pairs: all of them on the dates around the worst ones (finding 38); on the old dates there are still 25. Five years fewer: three because costs that come back are part of the ledger now (31), the rest from the wage cut (1). The step of €32,500 is gone: the bank no longer lends on invoices that a discount already turned into money, and that plan gives 9,687 now (48). The one of €7,800 still gives 9,705; the search leaves it out because it adds about 20 years of 10,000, its limit for another step.',
-  'cleaning.json': 'Of the 34 years fewer, 28 are the wage cut, decided with what is known that day and not with the rest of the year (1), and four the costs that come back (31). The two new pairs come from the finer dates (38). The discount and the credit line no longer count the same invoices twice (48). The slider had one more step, of £26,960, that printed the same price as the one of £27,000 and got 87 fewer years through: two steps that print the same price are one now.',
-  'restaurant.json': 'Fifteen years fewer: ten because costs that come back are part of the ledger (31), five from the wage cut (1). One new pair from the finer dates (38).',
-  'seller.json': 'Thirty more years, all of them because the currency and the prices of the same factory no longer rise twice in one year (28). One new pair from the finer dates (38).',
-  'bookshop.json': 'Three years fewer: costs that come back (31). The result of its normal year was the one of the day on which it ran out; now it is the one of the last day, 7,500 dollars worse (40).',
+  'transport.json': 'Four more pairs: the ones that the technical judge found, on dates that the first search did not try. Every step of the slider leaves more pairs for the same reason, and now says which are new. 29 more years: with the limit on sales 33 get through that did not and 4 no longer do. A year of very fast growth also ends without cash, because it pays its costs before its customers, who take 60 days, pay it.',
+  'cleaning.json': 'No year moves. The pair of the story is the same and its worst dates are not: the bank cancels 15 days after the hospital starts paying late, and not the same day. The first payday that is missed comes a month sooner, and the bridge is larger and longer.',
+  'restaurant.json': 'No year moves, and no pair. Its slider leaves one or two pairs more, on the whole grid.',
+  'seller.json': 'One more pair (the marketplace closes and later the premises). Two more years, by the limit on sales. Its first step has liability insurance too.',
+  'bookshop.json': '26 fewer years, all by the limit on sales: it lost money in a normal year, and those were years saved only by sales that a shop of its size could hardly make.',
   'laboratory.json': 'Nothing moves.',
+  'judge:canada': 'Written by the technical judge. The larger credit line still leaves more pairs than there were, and the plan now says that they come with it.', 'judge:japan': 'Written by the technical judge. With the part that the owner lives on (`owner_needs`) its normal year runs out on 28 August instead of getting through.', 'judge:mexico': 'Written by the technical judge.',
 }
-const plansOf = (money: (x: number) => string, xs: [number, number][]) => xs.map(([m, y]) => `${money(m)}: ${y.toLocaleString('en-US')}`).join('; ')
-say('', '## (g) Before and after the second blind review (version 3)', '', 'The same six examples, 10,000 years. «Before» is commit 8716635. The reasons were measured by taking one correction away at a time.')
-table(['Company', 'Years that get through', 'Blows needed', 'Pairs that end without cash', 'Smallest set: day and missing money', 'Bridge', 'Steps of the slider: money in the first year and years'], old.flatMap((o) => {
-  const r = runNow(...(((e) => [e.company, e.context, { sales, focus: e.about.focus ?? undefined }]) (EXAMPLES.find((e) => e.file === o.file)!) as [Company, Context, Options])), b = r.blows!, m = b.main === null ? null : b.sets[b.main], money = moneyIn(o.currency), day = (t: string) => t.match(/on (\d+ \w+)/)?.[1] ?? '-'
-  const line = (label: string, v: { got: number; needed: number; pairs: number; day: string; missing: number; bridge: [number, number] | null; plans: [number, number][] }) => [`${NAME[o.file]}, ${label}`, v.got.toLocaleString('en-US'), v.needed === 4 ? 'none found' : v.needed, v.pairs, v.missing ? `${v.day}, ${money(v.missing)}` : v.day, v.bridge ? `${money(v.bridge[0])}, ${v.bridge[1]} days` : '-', plansOf(money, v.plans)]
-  return [line('before', { ...o, day: day(o.main), plans: o.plans.map((p: any) => [p[0], p[1]]) }), line('now', { got: r.years!.got_through, needed: b.needed, pairs: b.pairs_out.length, day: day(m?.text ?? r.average!.text), missing: Math.round(m?.hole.deepest ?? 0), bridge: m?.bridge ? [m.bridge.amount, m.bridge.days] : null, plans: r.plans!.slider.map((i) => [r.plans!.plans[i].money, r.plans!.plans[i].got_through]) })]
-}))
-for (const o of old) say(`- **${NAME[o.file]}.** ${WHY_[o.file]}`)
-say('', 'The smallest set of each company, its day and its missing money are the same as before: that part of each story does not change. The counts of pairs and the steps of the slider do.')
+say('', '## (g) Before and after the two judges and the three visitors (version 4)', '', '10,000 years. «Before» is core 2.3.2 (commit 5354b90). «Pairs» are the ones found: at least those. The reason of the years was measured by taking the limit on sales away.')
+const plansOf = (money: (x: number) => string, xs: [number, number, number][]) => xs.map(([m, y, q]) => `${money(m)}: ${y.toLocaleString('en-US')}, ${q}`).join('; ')
+const nine = [...EXAMPLES.map((e) => ({ file: e.file, company: e.company, context: e.context, focus: e.about.focus as string[] | null })), ...Object.entries(JUDGE).map(([k, v]) => ({ file: 'judge:' + k, ...v, focus: null }))]
+table(['Company', 'Years that get through', 'Blows needed', 'Pairs found', 'Smallest set', 'Ten days without money from, and most that is missing', 'Bridge', 'Steps of the slider: money in the first year, years, pairs'], (await each(old, async (o) => {
+  const e = nine.find((v) => v.file === o.file)!, r = await whole(e.company, e.context, { sales, focus: e.focus ?? undefined }), b = r.blows!, m = b.main === null ? null : b.sets[b.main], money = moneyIn(o.currency)
+  const line = (label: string, v: any) => [`${o.name}, ${label}`, v.got.toLocaleString('en-US'), v.needed === 4 ? 'none found' : v.needed, v.pairs, v.set ?? '-', v.missing ? `${v.runs_out}, ${money(v.missing)}` : v.runs_out ?? '-', v.bridge ? `${money(v.bridge[0])}, ${v.bridge[1]} days` : '-', plansOf(money, v.steps)]
+  return [line('before', o), line('now', { got: r.years!.got_through, needed: b.needed, pairs: b.pairs_out.length, set: m ? m.blows.map((i) => r.library[i].name).join(' + ') : null, runs_out: m ? m.ran_out_date : r.average!.ran_out_date, missing: Math.round(m?.hole.deepest ?? 0), bridge: m?.bridge ? [m.bridge.amount, m.bridge.days] : null, steps: r.plans!.slider.map((i) => [r.plans!.plans[i].money, r.plans!.plans[i].got_through, r.plans!.plans[i].pairs_left.length]) })]
+})).flat())
+for (const o of old) say(`- **${o.name}.** ${WHY_[o.file]}`)
+say('', '**The limit on sales (1.5 times the normal month).** In the library 5.6% of the months are over it: 4.5% in bars and restaurants of Texas, 8.3% in listed companies of Taiwan, 12.2% in car services of New York, 0.5% in liquor shops of Oregon. It is rare and it does happen: 4.45% of the real months of the exam are over it too. It is an assumption about what a company can make, not a finding. ' +
+  'The exam of evidence/sales, repeated with it on the same 6,000 futures: years down over 30%, 5.4% (5.1% without the limit, 6.2% real); level of the average year 0.984 (1.027 without, 0.996 real); years 20% over normal, 8.6% (11.8% without, 9.4% real). What gets worse: the loss, 11.75 (11.41 without), and the band of 95%, that holds 89.9% of the months (93.4% without).')
 
 say('', '## What this cannot check', '',
   '- The simulated share is not a probability of closing (CLAIMS.md): in the test with listed companies, where the simulation said 98%, 4.8% went bankrupt.',
   '- The year is 365 days. Taxes are paid in twelve parts, not when each country wants them. Sales tax only counts as what is owed on the first day.',
-  `- Dates: every blow alone starts on ${DATES.length} days of the year; pairs on six days and 0, 30, 60 or 90 days apart, and then on the days around their worst ones. Other days could break a company that gets through these.`,
+  `- Dates: every blow alone starts on ${DATES.length} days of the year, and every pair on the ${(DATES.length ** 2).toLocaleString('en-US')} combinations of them. Sets of three, only among the 12 blows that leave least money, on a calendar of ${schedules([(d) => ({ day: d } as any), (d) => ({ day: d } as any), (d) => ({ day: d } as any)]).length} combinations, and around the worst ones for the ${CLOSE} that come closest. Other days could break a company that gets through these.`,
   '- The plans are found by a search on a sample of the years, and counted whole afterwards. A step of the slider is the best we found up to that price, and there can be a better one: with the reserve of the owners added to the last step, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure is the same.',
   '- The typical figures are averages of US tax returns and EU turnover: they are not a real company, and firms that close or do not file are missing from them.',
   `- Speed: the slowest of these ${companies} companies took ${(slowest / 1000).toFixed(1)} s with 2,000 years, on a busy computer.`, '')
 writeFileSync('core/SANITY.md', doc.join('\n'))
 console.log('core/SANITY.md written')
+helpers.close()

@@ -1,7 +1,7 @@
 // Job 3: look for the blow that the library does not list. The model proposes in two steps (ideas without a figure, then the events they
 // bring), code refuses what the library already says and cuts every size to its range, and the engine is the only referee.
 
-import { EVENT_TYPES, type Company, type CompanyContext, type EnginePort, type Event, type EventType, type ExtraBlow, type LibraryBlow, type SimResult, type WorstYear } from './engine-port.ts';
+import { EVENT_TYPES, type Answer, type Company, type CompanyContext, type EnginePort, type Event, type EventType, type ExtraBlow, type LibraryBlow, type SimResult, type WorstYear } from './engine-port.ts';
 import { fill, numberRule, type Fact, type Filled } from './number-rule.ts';
 import { PROMPTS } from './prompts.ts';
 import { forbiddenClaims } from './claims.ts';
@@ -27,7 +27,7 @@ export interface Run {
   type: EventType;
   target: string | null;              // id, as the engine takes it: null for a customer that buys less, because the engine takes the fall of all the sales
   target_name: string | null;
-  size: number; duration: number;     // after the cut, rounded as the sentence says them; the size of a customer that buys less is already weighed by its share
+  size: number; duration: number;     // after the cut, rounded as the sentence says them; of a customer that buys less, its own percentage
   least?: number;                     // a supplier stays away at least the days that this company needs to replace it: the engine plays them, so the sentence says them
   said: number;                       // the size in the words of the sentence: the part of ITS orders
   cut: boolean;                       // the model asked for more or less than the library allows
@@ -58,7 +58,13 @@ export interface Found {
   lethal: { with: Partner[]; start: number; broke: number; chance: number } | null;
   needed: number | null;              // part of the worst case proposed by the AI that is enough, 0 to 1: `proposal` is already cut to it. null when it does not apply
   sooner: number | null;              // for a company that runs out of cash with no blow: how many days earlier it happens
+  plays: string[];                    // what the engine plays of each event, in its words: to print under the idea
+  /** What can be done about it: the measure of the list that answers it, found by the engine. null: none does. Only in the ideas of `found` that end without cash. */
+  answer?: Answer | null;
+  /** The same in one line, always with something to do. */
+  todo?: string;
 }
+const NO_ANSWER = 'Nothing in our list of protections answers this one by itself. Take it to your accountant as it is: the cause, the days and what is missing.';
 export interface Partner { id: string; name: string; type: EventType; target_name: string | null }
 export interface AdversaryResult {
   label: typeof LABEL;
@@ -128,8 +134,8 @@ export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en'
     if (!like) { if (raw.events.length > 1) continue; return { reason: 'no-like' }; }
     const target = targetOf(type, e.target, named.filter((l) => !(raw.events as unknown[]).some((o) => isObject(o) && o.target === l)), view);
     if (target === undefined) { if (raw.events.length > 1) continue; return { reason: 'no-target' }; }
-    // «C1 buys a third less»: the engine takes the fall of all the sales, so the range is that of what C1 weighs
-    const share = type === 'demand_fall' && target ? shareOf(target, view) : 1, size: [number, number] = share > 0 && share < 1 ? [Math.min(0.1, like.size[1]), Math.min(0.9, like.size[1] / share)] : like.size;
+    // «C1 buys a third less»: up to all of it, as a customer that leaves, while what it takes from all the sales stays inside the range of a general fall
+    const share = type === 'demand_fall' && target ? shareOf(target, view) : 1, size: [number, number] = share > 0 && share < 1 ? [Math.min(0.1, like.size[1]), Math.min(1, like.size[1] / share)] : like.size;
     const said = Number(e.size), days = Number(e.days);
     events.push({ type, target, size: neat(type, clamp(e.size !== null && Number.isFinite(said) ? said : (size[0] + size[1]) / 2, ...size), size[1]), days: neatDays(clamp(e.days !== null && Number.isFinite(days) ? days : (like.duration[0] + like.duration[1]) / 2, ...like.duration), PASSING.includes(type) ? Math.min(HALF_YEAR, like.duration[1]) : like.duration[1]) });
   }
@@ -228,8 +234,8 @@ export function checkProposal(raw: unknown, company: Company, context: CompanyCo
   if ('reason' in told) return { reason: told.reason, said: raw };
   const names = labels(company, context), asked = (raw as { events: { type?: unknown; size?: unknown; days?: unknown }[] }).events;
   const events: Run[] = told.events.map((e) => {
-    const who = e.target ? names.get(e.target)! : null, weight = e.type === 'demand_fall' && who ? who.share ?? 1 : 1, like = likeOf(library, e.type)!, first = asked.find((o) => o.type === e.type), least = e.type === 'supplier_fails' ? company.suppliers.find((x) => x.id === who?.id)?.replace_days ?? 0 : 0;
-    return { type: e.type, target: e.type === 'demand_fall' ? null : who?.id ?? null, target_name: who?.name ?? null, size: e.size * weight, said: e.size, duration: Math.max(e.days, least), least, cut: e.size < Number(first?.size) || e.days < Number(first?.days), like: like.id, ...stops(e.type, who?.id ?? null, context, like.share) };
+    const who = e.target ? names.get(e.target)! : null, like = likeOf(library, e.type)!, first = asked.find((o) => o.type === e.type), least = e.type === 'supplier_fails' ? company.suppliers.find((x) => x.id === who?.id)?.replace_days ?? 0 : 0;
+    return { type: e.type, target: who?.id ?? null, target_name: who?.name ?? null, size: e.size, said: e.size, duration: Math.max(e.days, least), least, cut: e.size < Number(first?.size) || e.days < Number(first?.days), like: like.id, ...stops(e.type, who?.id ?? null, context, like.share) };
   });
   const named = nameThem(told.story, view, names);
   if (CLUMSY.test(named)) return { reason: 'words', said: raw };
@@ -376,23 +382,23 @@ export function weigh(p: Proposal, company: Company, context: CompanyContext, en
   if (all.without.ran_out !== null) {
     if (!fits(all.alone)) return null;
     const sooner = alone.broke === null ? 0 : all.without.ran_out - alone.broke;
-    return { proposal: p, alone, lethal: sooner >= SOONER ? { with: [], start: alone.start, broke: alone.broke!, chance: p.chance } : null, needed: null, sooner };
+    return { proposal: p, alone, lethal: sooner >= SOONER ? { with: [], start: alone.start, broke: alone.broke!, chance: p.chance } : null, needed: null, sooner, plays: all.plays ?? [] };
   }
   // The AI says how bad it can be; the engine looks for how little of it is enough, and that is what is shown.
   if (alone.broke !== null) {
     for (const part of PARTS) {
-      const less = part === 1 ? p : milder(p, part), y = part === 1 ? all.alone : ask(less, null).alone;
-      if (y.ran_out !== null && fits(y)) return { proposal: less, alone: read(y), lethal: { with: [], start: y.day, broke: y.ran_out, chance: p.chance }, needed: part, sooner: null };
+      const less = part === 1 ? p : milder(p, part), judged = part === 1 ? all : ask(less, null), y = judged.alone;
+      if (y.ran_out !== null && fits(y)) return { proposal: less, alone: read(y), lethal: { with: [], start: y.day, broke: y.ran_out, chance: p.chance }, needed: part, sooner: null, plays: judged.plays ?? [] };
     }
     return null;
   }
   // Nothing twice: not the same kind of blow on the same target (a customer that buys less is a fall in sales), nor another one on the same customer.
-  const twice = (w: { type: EventType; target: string | null }) => { const who = nameOf(w.target, company, context); return p.events.some((e) => (e.type === w.type && e.target === w.target) || (who !== null && e.target_name === who)); };
+  const twice = (w: { type: EventType; target: string | null }) => { const who = nameOf(w.target, company, context); return p.events.some((e) => (e.type === w.type && (e.target === w.target || e.type === 'demand_fall')) || (who !== null && e.target_name === who)); };
   const beside = all.with_each.filter((w) => w.ran_out !== null && !twice(w)), other = beside.filter(fits).sort((a, b) => b.yearly - a.yearly)[0];
-  if (!other) return beside.length > 0 || !fits(all.alone) ? null : { proposal: p, alone, lethal: null, needed: null, sooner: null };
+  if (!other) return beside.length > 0 || !fits(all.alone) ? null : { proposal: p, alone, lethal: null, needed: null, sooner: null, plays: all.plays ?? [] };
   for (const part of PARTS) {
     const less = part === 1 ? p : milder(p, part), judged = part === 1 ? all : ask(less, other.id), y = part === 1 ? other : judged.with_each[0];
-    if (y && y.ran_out !== null && fits(y)) return { proposal: less, alone: read(judged.alone), lethal: { with: [{ id: other.id, name: other.name, type: other.type, target_name: nameOf(other.target, company, context) }], start: y.day, broke: y.ran_out, chance: p.chance * other.yearly }, needed: part, sooner: null };
+    if (y && y.ran_out !== null && fits(y)) return { proposal: less, alone: read(judged.alone), lethal: { with: [{ id: other.id, name: other.name, type: other.type, target_name: nameOf(other.target, company, context) }], start: y.day, broke: y.ran_out, chance: p.chance * other.yearly }, needed: part, sooner: null, plays: judged.plays ?? [] };
   }
   return null;
 }
@@ -456,7 +462,10 @@ export async function adversary(company: Company, context: CompanyContext, engin
     if (new Set(out.judged.filter((f) => f.lethal).map((f) => keyOf(f.proposal))).size >= SHOWN) break;
     news = { results: fresh.map((f) => outcomeOf(f, company, context)), refused };
   }
-  return { ...out, ...choose(out.judged) };
+  const shown = choose(out.judged);
+  // an idea that ends without cash ends in something to do, and not only in a scare
+  for (const f of shown.found) if (f.lethal && engine.answer) { f.answer = engine.answer(toExtraBlows(f.proposal, engine.library), f.proposal.later, f.lethal.with[0]?.id ?? null); f.todo = f.answer?.text ?? NO_ANSWER; }
+  return { ...out, ...shown };
 }
 /** The same events on the same targets, or the same story with other words. */
 function sameAs(a: Proposal, b: Proposal): boolean {
@@ -564,7 +573,7 @@ function kinds(view: BusinessView): string {
   return USABLE.flatMap((t) => {
     const b = likeOf(view.library, t);
     if (!b) return [];
-    const size = t === 'demand_fall' ? [0.1, 0.9] : b.size;
+    const size = t === 'demand_fall' ? [0.1, 1] : b.size;
     return [`- ${t} | ${MEASURE[t][0]} | ${MEASURE[t][1]}${/not used/.test(MEASURE[t][1]) ? '' : `, ${size.map((x) => Number(x.toPrecision(2))).join(' to ')}`} | ${b.duration.join(' to ')}`];
   }).join('\n');
 }

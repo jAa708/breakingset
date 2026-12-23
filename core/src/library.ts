@@ -1,6 +1,6 @@
 // data/blows.json aimed at one company: which blows it can suffer, how often, how hard, and the words of each one.
 
-import type { BlowEdit, BlowInfo, Company, Context, EventType, ExtraBlow, LeftOut, Options, SizeUnit } from './types.ts'
+import type { BlowEdit, BlowInfo, Company, Context, EventType, ExtraBlow, LeftOut, Often, Options, SizeUnit } from './types.ts'
 import type { FallStats } from './sales.ts'
 import BLOWS from '../../data/blows.json' with { type: 'json' }
 import MONEY from '../../data/protections.json' with { type: 'json' }
@@ -63,11 +63,22 @@ export const keyPay = (c: Company, x: Context): number => c.payroll_month * 12 /
 const chanceToRate = (p: number) => -Math.log(1 - Math.min(0.999, Math.max(0, p)))
 const split = (p: number, n: number) => n > 1 ? 1 - (1 - p) ** (1 / n) : p      // the chance of the company, split between its key suppliers
 
-function choose(e: Entry, c: Company, x: Context, frequency: Options['frequency']): Level {
-  if (frequency === 'low' || frequency === 'high') return frequency
+function choose(e: Entry, c: Company, x: Context, frequency: Options['frequency']): { level: Level; why: string | null } {
+  if (frequency === 'low' || frequency === 'high') return { level: frequency, why: null }
   const size = sizeClass(x), region = regionOf(c, x)
   const rule = e.per_year.choose.find((r) => (!r.sector || r.sector.includes(c.sector)) && (!r.size || r.size.includes(size)) && (!r.region || r.region.includes(region)))
-  return rule?.use ?? 'typical'
+  return { level: rule?.use ?? 'typical', why: rule && rule.use !== 'typical' ? rule.why : null }
+}
+/** E7. What «any size» means in the source of each blow: the step from which it counts. */
+const ANY: Record<string, string> = {
+  sales_fall: 'A fall of 10% or more in a year', input_price: 'A rise of 25% or more before passing any of it on', staff_cost_jump: 'A rise of 7% or more before passing any of it on', currency_move: 'A fall of the currency of 10% or more', rates_up: 'A rise of one point or more', late_payment: 'Fifteen days later or more',
+}
+const inHundred = (p: number) => p >= 0.095 ? String(Math.round(p * 100)) : String(Number((p * 100).toFixed(1)))
+/** E7. How often of any size, and how often as strong as the case that is played: one in ten of them, when its size varies. */
+function oftenOf(id: string, any: number, row: Row, changed: string | null): Often {
+  const varies = row.dial === 'size' ? row.size.bad > row.size.median * (1 + 1e-9) : row.dial === 'duration' ? row.duration.bad > row.duration.median * (1 + 1e-9) : row.dial === 'share' ? row.bad_share > row.share * (1 + 1e-9) : row.size.bad > row.size.median * (1 + 1e-9), strong = varies ? any * 0.1 : any
+  const any_text = varies || ANY[id] ? `${ANY[id] ?? 'Of any size'}: ${onceIn(any)}.` : upper(`${onceIn(any)}.`), strong_text = varies ? `One this strong: ${onceIn(strong)}.` : 'Always this strong.'
+  return { any, strong, any_text, strong_text, text: `${any_text} ${strong_text}`, changed }
 }
 
 export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequency' | 'edits' | 'extra_blows' | 'regain'>, fall: FallStats | null): { rows: Row[]; infos: BlowInfo[]; left_out: LeftOut[] } {
@@ -84,7 +95,7 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
   const days = (m: number) => m / c.revenue_per_day
   const size = sizeClass(x)
 
-  const push = (e: { id: string; type: EventType; name: string; sentence: string; confidence: BlowInfo['confidence']; assumptions: string[]; sources: BlowInfo['sources']; in_years: boolean; ai: boolean; same_measure: string; wait_days: number }, who: { id: string; name: string } | null, chance: number,
+  const push = (e: { id: string; type: EventType; name: string; sentence: string; confidence: BlowInfo['confidence']; assumptions: string[]; sources: BlowInfo['sources']; in_years: boolean; ai: boolean; changed?: string | null; same_measure: string; wait_days: number }, who: { id: string; name: string } | null, chance: number,
     q: { size: Row['size']; duration: Row['duration']; share: number; bad_share: number; stops: boolean }, extra: Partial<Row> = {}) => {
     const k = who ? `${e.id}:${who.id}` : e.id, edit: BlowEdit = { ...o.edits?.[e.id], ...o.edits?.[k] }
     const good = (v: number | undefined): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
@@ -109,13 +120,13 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
       key: k, id: e.id, type: e.type, target: row.target, target_name: who?.name ?? null, name: who ? agree(e.name).replace('{who}', bare(who.name)) : e.name, sentence: fillIn(e.sentence),
       per_year: edit.off ? 0 : chance, once_in: onceIn(edit.off ? 0 : chance), size: { ...s }, days: { ...d }, share: q.stops ? { typical: q.share, bad: q.bad_share } : null,
       bad_case: badCase(row, c, who?.name ?? null), bad_value: dial === 'size' ? s.bad : dial === 'duration' ? d.bad : dial === 'share' ? q.bad_share : 0, bad_unit: unit,
-      confidence: e.confidence, assumptions: e.assumptions, sources: e.sources, in_years: e.in_years, same_measure: e.same_measure, wait_days: e.wait_days, made_of: null, per_year_from: by_hand ? 'person' : e.ai ? 'ai' : e.in_years ? 'library' : 'sales', edited, proposed_by_ai: e.ai,
+      confidence: e.changed && !by_hand ? { ...e.confidence, per_year: 'chosen' } : e.confidence, often: oftenOf(e.id, edit.off ? 0 : chance, row, by_hand ? null : e.changed ?? null), assumptions: e.assumptions, sources: e.sources, in_years: e.in_years, same_measure: e.same_measure, wait_days: e.wait_days, made_of: null, per_year_from: by_hand ? 'person' : e.ai ? 'ai' : e.in_years ? 'library' : 'sales', edited, proposed_by_ai: e.ai,
     })
   }
 
   for (const e of LIBRARY) {
-    const level = choose(e, c, x, o.frequency), p = e.per_year[level]
-    const base = { id: e.id, type: e.engine, name: e.short, sentence: e.sentence, confidence: e.confidence, assumptions: e.assumptions, sources: e.sources, in_years: e.in_years, ai: false, same_measure: e.same_measure, wait_days: e.wait_days }
+    const { level, why } = choose(e, c, x, o.frequency), p = e.per_year[level], changed = why ? `Chosen for this company among the figures of its sources: ${inHundred(p)} in 100 years (${why}). All of them together: ${inHundred(e.per_year.typical)} in 100.` : null
+    const base = { id: e.id, type: e.engine, name: e.short, sentence: e.sentence, confidence: e.confidence, assumptions: e.assumptions, sources: e.sources, in_years: e.in_years, ai: false, changed, same_measure: e.same_measure, wait_days: e.wait_days }
     const plain = { size: { median: e.size.median, bad: e.size.bad, max: e.size.max }, duration: { ...e.duration }, share: 0, bad_share: 0, stops: false }
     const skip = (reason: string) => { left_out.push({ what: 'blow', id: e.id, name: e.name, reason }) }
     switch (e.id) {
@@ -132,7 +143,7 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
         for (const a of credit) push(base, a, p, plain)
         break
       case 'sales_fall':
-        push(fall ? { ...base, assumptions: [`Chance and size come from the ${fall.of.toLocaleString('en-US')} real stretches most like this company: ${fall.n} of them sold 10% less or worse over a year, and one in ten of those lost ${percent(fall.bad)} or more.`, ...base.assumptions] } : base, null,
+        push(fall ? { ...base, changed: null, assumptions: [`Chance and size come from the ${fall.of.toLocaleString('en-US')} real stretches most like this company: ${fall.n} of them sold 10% less or worse over a year, and one in ten of those lost ${percent(fall.bad)} or more.`, ...base.assumptions] } : base, null,
           fall ? fall.chance : p, fall ? { ...plain, size: { median: fall.median, bad: fall.bad, max: e.size.max } } : plain)
         break
       case 'supplier_fails':
@@ -182,30 +193,30 @@ export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequenc
   // A blow of the AI meets the same rules as the library: a target of its kind, a size and days inside the range.
   const everybody = [...c.customers, ...c.suppliers, ...(x.channels ?? [])], known = rows.slice()
   const target = (type: EventType, id: string | null) => {
-    const list = type === 'customer_lost' || type === 'customer_late' ? c.customers : type === 'supplier_fails' || type === 'input_price' ? c.suppliers : type === 'channel_closed' ? x.channels ?? [] : everybody
+    const list = type === 'customer_lost' || type === 'customer_late' || type === 'demand_fall' ? c.customers : type === 'supplier_fails' || type === 'input_price' ? c.suppliers : type === 'channel_closed' ? x.channels ?? [] : everybody
     const who = id === null ? null : list.find((a) => a.id === id) ?? null
     // a rise of prices with no supplier is of all that it buys; the others need to say whom they hit
     if ((id !== null && !who) || (id === null && ['customer_lost', 'customer_late', 'supplier_fails', 'channel_closed'].includes(type))) throw new RangeError(`Unknown target of the added blow: ${id}`)
     return who
   }
   /** Entries of the library that an event is like. */
-  const like = (type: EventType, size: number) => type === 'customer_lost' ? [size >= 0.5 ? 'customer_fails' : 'customer_loss'] : LIBRARY.filter((e) => e.engine === type).map((e) => e.id)
+  const like = (type: EventType, size: number, target: string | null = null) => type === 'demand_fall' && target !== null ? ['sales_fall', 'customer_loss'] : type === 'customer_lost' ? [size >= 0.5 ? 'customer_fails' : 'customer_loss'] : LIBRARY.filter((e) => e.engine === type).map((e) => e.id)
   const chanceOf = (type: EventType, id: string | null, size: number) => { const same = known.filter((r) => r.type === type && like(type, size).includes(r.id)), near = same.filter((r) => r.target === id), list = near.length ? near : same; return list.length ? Math.max(...list.map((r) => infos[r.index].per_year)) : 1 }
   const held = (type: EventType, id: string | null) => type === 'channel_closed' ? c.customers.find((k) => k.id === (x.channels ?? []).find((a) => a.id === id)?.paid_by)?.id : undefined
   const back = { regain: Math.min(1, Math.max(0, o.regain?.part ?? 0)) }
   for (const b of o.extra_blows ?? []) {
-    const who = target(b.type, b.target), cut = inRange(known, b.type, b.target, b.size, b.duration), share = shareOf(x, b.type, b.target, b.share), two = b.also, pair = two ? { who: target(two.type, two.target), cut: inRange(known, two.type, two.target, two.size, two.duration) } : null
+    const who = target(b.type, b.target), cut = inRange(known, b.type, b.target, b.size, b.duration, weigh(c, b.target)), share = shareOf(x, b.type, b.target, b.share), two = b.also, pair = two ? { who: target(two.type, two.target), cut: inRange(known, two.type, two.target, two.size, two.duration, weigh(c, two.target)) } : null
     // two events at once are as rare as the rarer of the two
     const chance = two ? Math.min(b.per_year, chanceOf(b.type, b.target, cut.size.bad), chanceOf(two.type, two.target, pair!.cut.size.bad)) : b.per_year, wait = LIBRARY.find((e) => e.engine === 'lawsuit')!.wait_days
     push({ id: b.id, type: b.type, name: b.name, sentence: b.sentence, confidence: { per_year: 'assumption', size: 'assumption', duration: 'assumption' }, assumptions: ['Size and days proposed by the AI, inside the range of the library. Its chance is that of the published blow it resembles.', ...(two ? ['Two things that come together and count as one blow: as rare in a year as the rarer of the two.'] : [])], sources: [], in_years: true, ai: true, same_measure: 'Its chance is that of the published blow it resembles; its size and days are of the AI, inside the range of the library.', wait_days: b.type === 'lawsuit' || two?.type === 'lawsuit' ? wait : 0 },
       who, chance, { size: cut.size, duration: cut.duration, share, bad_share: share, stops: share > 0 }, { holds: held(b.type, b.target), ...(two?.type === 'customer_lost' ? back : {}) })
     const row = rows[rows.length - 1], info = infos[row.index]
-    row.kinds = like(b.type, cut.size.bad)
+    row.kinds = like(b.type, cut.size.bad, b.target)
     if (!two || !pair) continue
     const later = Math.max(0, Math.min(364, Math.round(two.later)))
     row.also = { type: two.type, target: two.target, later, size: { ...pair.cut.size }, duration: { median: Math.max(1, pair.cut.duration.median), bad: Math.max(1, pair.cut.duration.bad) }, share: shareOf(x, two.type, two.target, two.share), bad_share: shareOf(x, two.type, two.target, two.share), imported: two.type === 'input_price' && imported(two.target) }
     if (info.per_year_from === 'person') info.assumptions = info.assumptions.map((t, i) => i === info.assumptions.length - 1 ? 'Two things that come together and count as one blow. You wrote how often it comes: it is not held to the rarer of the two.' : t)
-    row.kinds.push(...like(two.type, pair.cut.size.bad)); row.dial = null
+    row.kinds.push(...like(two.type, pair.cut.size.bad, two.target)); row.dial = null
     const second = badCase({ ...row, ...row.also, wait, holds: held(two.type, two.target) }, c, pair.who?.name ?? null)
     info.made_of = [{ type: b.type, target: b.target, target_name: who?.name ?? null, bad_case: info.bad_case, later: 0 }, { type: two.type, target: two.target, target_name: pair.who?.name ?? null, bad_case: second, later }]
     const of = (name: string | undefined, text: string) => name ? `${upper(inside(name))}: ${text}` : upper(text)
@@ -235,11 +246,12 @@ export function oneBlow(blows: ExtraBlow[], later = 0, sentence?: string): Extra
 
 /** A15. A proposal of the AI never goes beyond the case one in ten of the library for the same kind of blow (and target, when it has it). A claim never
  *  goes over a month of sales. */
-export function inRange(rows: readonly Row[], type: EventType, target: string | null, size: Row['size'], duration: Row['duration']): { size: Row['size']; duration: Row['duration']; cut: boolean } {
+/** `weight`: part of the sales of the one customer that buys less. Its own fall can be larger than a general one, as long as what the company loses is not. */
+export function inRange(rows: readonly Row[], type: EventType, target: string | null, size: Row['size'], duration: Row['duration'], weight = 1): { size: Row['size']; duration: Row['duration']; cut: boolean } {
   const same = rows.filter((b) => b.type === type && b.id !== undefined), near = same.filter((b) => b.target === target), list = near.length ? near : same
   // A kind of blow that this company does not have is held to the published case one in ten all the same: a charge, to a month of sales.
   const none = LIBRARY.filter((e) => e.engine === type), charge = type === 'lawsuit' || type === 'key_person' ? 30.4375 : Infinity
-  const most = Math.min(type === 'lawsuit' || !list.length ? charge : Infinity, MOST[type] ?? Infinity, Math.max(...(list.length ? list : none).map((b) => b.size.bad))), days = Math.max(...(list.length ? list : none).map((b) => b.duration.bad))
+  const most = Math.min(type === 'lawsuit' || !list.length ? charge : Infinity, MOST[type] ?? Infinity, Math.max(...(list.length ? list : none).map((b) => b.size.bad)) / (type === 'demand_fall' && target !== null && weight > 0 ? weight : 1)), days = Math.max(...(list.length ? list : none).map((b) => b.duration.bad))
   const s = { median: Math.min(size.median, most), bad: Math.min(size.bad, most), max: Math.min(size.max, most) }, d = { median: Math.min(duration.median, days), bad: Math.min(duration.bad, days) }
   return { size: s, duration: d, cut: s.bad < size.bad || d.bad < duration.bad }
 }
@@ -247,9 +259,13 @@ export function inRange(rows: readonly Row[], type: EventType, target: string | 
  *  currency. One rule for the triangle, the plans and the random years: there the first one that is drawn stays. */
 export const impossible = (a: Row, b: Row): boolean => {
   const ai = a.also || b.also || a.id.startsWith('ai_') || b.id.startsWith('ai_'), halves = (r: Row) => r.also ? [r, r.also] : [r]
-  return halves(a).some((p) => halves(b).some((q) => (ai && p.type === q.type && p.target === q.target && p.target !== null) || (p.type === 'customer_lost' && q.type === 'customer_lost' && p.target === q.target)
+  // a customer that buys less, and the same one leaving, going bust or paying late
+  const fall = (p: { type: EventType; target: string | null }, q: { type: EventType; target: string | null }) => p.type === 'demand_fall' && p.target !== null && p.target === q.target && (q.type === 'customer_lost' || q.type === 'customer_late')
+  return halves(a).some((p) => halves(b).some((q) => fall(p, q) || fall(q, p) || (ai && p.type === q.type && p.target === q.target && p.target !== null) || (p.type === 'customer_lost' && q.type === 'customer_lost' && p.target === q.target)
     || (p.type === 'currency' && q.type === 'input_price' && q.imported) || (q.type === 'currency' && p.type === 'input_price' && p.imported)))
 }
+/** Part of the sales of a customer; 1 for the whole company. */
+export const weigh = (c: Company, id: string | null): number => id === null ? 1 : (c.customers.find((a) => a.id === id)?.share ?? 0) / c.customers.reduce((s, a) => s + a.share, 0) || 1
 /** The most that a size can be: nobody loses more than all its sales. */
 const MOST: Partial<Record<EventType, number>> = { demand_fall: 1, credit_cut: 1, customer_lost: 1, customer_late: 365, input_price: 100, currency: 100, staff_cost: 100, rates_up: 10 }
 /** Part of the sales that an event stops: what this company said, and for a platform the part that is sold through that one. Without either, what was given or
@@ -272,7 +288,7 @@ export function badCase(b: Row, c: Company, who: string | null): string {
   switch (b.type) {
     case 'customer_lost': return `${percent((customer?.share ?? 0) / total)} of sales gone${b.size.bad >= 0.995 ? ', and nothing of what it owes is paid' : b.size.bad > 0 ? `, and ${percent(b.size.bad)} of what it owes is not paid` : ''}`
     case 'customer_late': return `${Math.round(b.size.bad)} days late ${lasts}`
-    case 'demand_fall': return `${percent(b.size.bad)} less sales ${lasts}`
+    case 'demand_fall': return customer ? `it buys ${percent(b.size.bad)} less ${lasts}: ${percent(b.size.bad * customer.share / total)} of all sales` : `${percent(b.size.bad)} less sales ${lasts}`
     case 'supplier_fails': return `no deliveries for ${Math.max(d, supplier?.replace_days ?? 0)} days`
     case 'input_price': return `${percent(b.size.bad)} dearer ${lasts}, after passing part of it on`
     case 'currency': return `purchases ${percent(b.size.bad)} dearer ${lasts}, after passing part of it on`

@@ -87,3 +87,31 @@ A reader of another family of models read commit 8716635 blind and left 71 findi
 - The last step of the slider is the best we found up to that price, by a search on a sample, and there can be another one above it. With the reserve of the owners added, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure on the screen is the same.
 - Sets of three: the dates around are tried only for the 20 sets that come closest, among the 12 blows that leave least money.
 - The dates around a pair are not tried when, adding up what each blow takes alone on its worst dates, more than ten days of sales are left. In 105 companies that lost no pair.
+
+## Version 4: a technical judge and three visitors, 23-Dec-2026
+
+The decisions are in `CHANGES_V4.md` (E1 to E18). T, J, O and A are the numbers of the technical judge, the visiting judge, the owner and the accountant. Tests: `core/tests/version4.test.ts` and `ideas.test.ts`.
+
+| Finding | What was wrong | What was done |
+|---|---|---|
+| T3 | The search missed four pairs of the haulier: 30 found, 34 on its own dates | Every pair on the 37 x 37 combinations of the dates, with its worst ones, for the company as it is, each step of the slider, the first step, the marks and the ideas of the AI. The first result comes as before, and the counts only when they are final. The four witnesses are a test |
+| T2, J21, A12 | «30 to 9» hid that five of the nine were new, and «179 more» that 47 were lost | Each step says the pairs that stay, the ones that go and the new ones with their reason, and the years saved, lost and net |
+| T10, A4 | One date, that of ten days in a row, when bills were missed before | Two dates in every story, the first one with what is missing |
+| T10, A6, A15 | A year «recovered» because the owner, the machines and the tax went unpaid, and it was not said | `waits`: how much of each, since when, and whether it is still so on the last day. The tax counts as owed. The café of the judge runs out on 28 August when its owner has to be paid (`owner_needs`) |
+| T8 | A customer of 30% that bought 70% less was played as a fall of 21% of everybody | Only its sales fall, on its own terms, with two events that the engine already had. And the words of what is played |
+| T13, T14, T16 | «Three blows are enough» when each one is; «the likeliest»; a bridge asked of the bank that cuts the credit, with a tenth more that was not said | The three sentences |
+| T9, J8, A21 | The plan is there from the first day | Said beside the gain, with its days, and when it would arrive after the first missed payment |
+| T15 | The remedies of a business that does not pay for itself, only when no blow was needed | Always, when there are any |
+| A2 | Ten trucks that end a year with €1,920,000 | A month sells at most 1.5 times its normal month. The richest year of the haulier ends with €496,000. Its effect is in SANITY.md, (g) |
+| A5, A16 | «Once in 4 years» of the blow of one in 40; a figure picked for Western Europe called «measured» | Two frequencies, and the reason of the choice. The staff cost stays at 5 in 100 for Western Europe: its sources say 25 for 28 countries together |
+| A7 | The summary of the owner named the first blow and not the first cause | `why.first_cause`, weak sales included |
+| J20, O18, A14 | Good advice that sank more years than it saved, and «it harms» | Lists by what each measure does, and its price said as a price |
+| O14 | Nothing about the largest customer and the premises | `plans.fears` |
+| J17, O22 | 4 pairs in one place and 43 in another | One count, with its two parts in words |
+| J7, A9, A31 | An account that did not add up | Six lines that do; the year is the month twelve times |
+
+**Left as it is, and said**
+- Sets of three are not tried on every combination: only among the 12 blows that leave least money, on 204 combinations of dates each, and around the worst ones for the 20 that come closest.
+- The first payment missed is the first day that cash and credit do not reach. The model pays everything on that day all the same and goes under zero: it does not choose whom to leave unpaid.
+- Tax that waits is counted as owed at the end; it is not paid when costs are whole again.
+- A customer that buys less cannot leave, go bust or pay late in the same year: those pairs are marked as impossible, not as safe.

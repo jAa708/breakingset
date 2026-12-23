@@ -1,0 +1,329 @@
+[
+ {
+  "file": "transport.json",
+  "name": "Refrigerated transport",
+  "currency": "EUR",
+  "got": 9442,
+  "needed": 2,
+  "pairs": 30,
+  "set": "Sales fall + Fuel company dearer",
+  "runs_out": "29 July",
+  "missing": 81182,
+  "bridge": null,
+  "steps": [
+   [
+    0,
+    9442,
+    30
+   ],
+   [
+    360,
+    9574,
+    16
+   ],
+   [
+    710,
+    9586,
+    13
+   ],
+   [
+    1100,
+    9621,
+    9
+   ],
+   [
+    3700,
+    9682,
+    7
+   ]
+  ],
+  "first": "credit_line"
+ },
+ {
+  "file": "cleaning.json",
+  "name": "Office cleaning",
+  "currency": "GBP",
+  "got": 9480,
+  "needed": 2,
+  "pairs": 9,
+  "set": "Hospital group pays late + Bank cuts credit",
+  "runs_out": "1 March",
+  "missing": 56338,
+  "bridge": [
+   62000,
+   93
+  ],
+  "steps": [
+   [
+    0,
+    9480,
+    9
+   ],
+   [
+    160,
+    9488,
+    8
+   ],
+   [
+    480,
+    9534,
+    5
+   ],
+   [
+    27000,
+    9639,
+    2
+   ]
+  ],
+  "first": "faster_collection"
+ },
+ {
+  "file": "restaurant.json",
+  "name": "Restaurant",
+  "currency": "MXN",
+  "got": 9672,
+  "needed": 1,
+  "pairs": 25,
+  "set": "Premises closed",
+  "runs_out": "30 April",
+  "missing": 785079,
+  "bridge": [
+   870000,
+   159
+  ],
+  "steps": [
+   [
+    0,
+    9672,
+    25
+   ],
+   [
+    4800,
+    9746,
+    19
+   ],
+   [
+    48300,
+    9780,
+    21
+   ]
+  ],
+  "first": null
+ },
+ {
+  "file": "seller.json",
+  "name": "Lamp importer",
+  "currency": "PLN",
+  "got": 9933,
+  "needed": 1,
+  "pairs": 21,
+  "set": "Currency falls",
+  "runs_out": "27 September",
+  "missing": 18507,
+  "bridge": [
+   21000,
+   33
+  ],
+  "steps": [
+   [
+    0,
+    9933,
+    21
+   ],
+   [
+    7700,
+    9951,
+    14
+   ],
+   [
+    29100,
+    9970,
+    13
+   ]
+  ],
+  "first": "supplier_terms"
+ },
+ {
+  "file": "bookshop.json",
+  "name": "Bookshop",
+  "currency": "CAD",
+  "got": 1019,
+  "needed": 0,
+  "pairs": 65,
+  "set": null,
+  "runs_out": "17 September",
+  "missing": 0,
+  "bridge": null,
+  "steps": [
+   [
+    0,
+    1019,
+    65
+   ],
+   [
+    2600,
+    1536,
+    65
+   ],
+   [
+    5790,
+    1736,
+    65
+   ],
+   [
+    7400,
+    1967,
+    65
+   ],
+   [
+    13600,
+    2445,
+    65
+   ],
+   [
+    19756,
+    2717,
+    65
+   ]
+  ],
+  "first": null
+ },
+ {
+  "file": "laboratory.json",
+  "name": "Water laboratory",
+  "currency": "NZD",
+  "got": 9952,
+  "needed": 4,
+  "pairs": 0,
+  "set": null,
+  "runs_out": null,
+  "missing": 0,
+  "bridge": null,
+  "steps": [
+   [
+    0,
+    9952,
+    0
+   ]
+  ],
+  "first": null
+ },
+ {
+  "file": "judge:canada",
+  "name": "Payroll software (judge)",
+  "currency": "CAD",
+  "got": 9534,
+  "needed": 1,
+  "pairs": 29,
+  "set": "Payroll reseller leaves",
+  "runs_out": "27 October",
+  "missing": 68784,
+  "bridge": null,
+  "steps": [
+   [
+    0,
+    9534,
+    29
+   ],
+   [
+    400,
+    9654,
+    33
+   ],
+   [
+    600,
+    9714,
+    30
+   ],
+   [
+    3900,
+    9731,
+    27
+   ],
+   [
+    25830,
+    9756,
+    23
+   ],
+   [
+    28770,
+    9776,
+    19
+   ]
+  ],
+  "first": "credit_line + customer_cap + liability_insurance"
+ },
+ {
+  "file": "judge:japan",
+  "name": "Café (judge)",
+  "currency": "JPY",
+  "got": 3880,
+  "needed": 1,
+  "pairs": 21,
+  "set": "Sales fall",
+  "runs_out": "30 April",
+  "missing": 6406581,
+  "bridge": null,
+  "steps": [
+   [
+    0,
+    3880,
+    21
+   ],
+   [
+    110000,
+    4938,
+    21
+   ]
+  ],
+  "first": null
+ },
+ {
+  "file": "judge:mexico",
+  "name": "Cartons (judge)",
+  "currency": "MXN",
+  "got": 9278,
+  "needed": 1,
+  "pairs": 73,
+  "set": "Imported board fails",
+  "runs_out": "30 May",
+  "missing": 625858,
+  "bridge": [
+   690000,
+   154
+  ],
+  "steps": [
+   [
+    0,
+    9278,
+    73
+   ],
+   [
+    4700,
+    9590,
+    54
+   ],
+   [
+    6900,
+    9663,
+    44
+   ],
+   [
+    49900,
+    9714,
+    42
+   ],
+   [
+    92900,
+    9733,
+    33
+   ],
+   [
+    132900,
+    9754,
+    32
+   ]
+  ],
+  "first": "credit_line"
+ }
+]

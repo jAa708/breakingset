@@ -26,7 +26,7 @@ export function simulate(c: Company, events: Event[]): SimResult {
       const share = c.customers.find((x) => x.id === e.target)?.share ?? 0;
       if (e.type === 'customer_lost') sales -= share;
       if (e.type === 'customer_late' && t < e.day + e.size) late += share;
-      if (e.type === 'demand_fall') sales *= 1 - e.size;
+      if (e.type === 'demand_fall') sales *= 1 - e.size * (c.customers.find((k) => k.id === e.target)?.share ?? 1);
       if (e.type === 'input_price') dearer *= 1 + e.size;
       if (e.type === 'cyberattack' || e.type === 'premises_stop' || e.type === 'key_person') { sales *= 1 - e.share; if (t === e.day) extra += e.size * c.revenue_per_day; }
     }

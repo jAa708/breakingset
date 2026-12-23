@@ -87,5 +87,19 @@ for y in data["years"]:                                            # each year e
         if d > 1e-6: bad.append(f"{k} {d:.2e}")
     if bad: wrong += 1; print("DIFFERENT", y["name"], *bad)
 print(f"{len(data['years'])} years of the examples as core ran them, {sum(y['broke'] is not None for y in data['years'])} of them out of cash: largest relative gap of a daily balance {far:.1e}")
+far = 0.0
+for y in data["cells"]:                                            # cells of the grid of dates, as core sent them
+    r = simulate(y["company"], y["events"], [1.0] * 12, 365, {"keep_going": True, "payroll_cut_on": lambda t, v=y["payroll_cut"]: v, "protection_yearly": y["yearly"], "protection_one_off": y["one_off"]})
+    d = max(abs(a - b) / max(1.0, abs(a), abs(b)) for a, b in zip(r["cash"], y["cash"], strict=True)); far = max(far, d)
+    if r["broke"] != y["broke"] or not close(r["min_room"], y["min_room"]) or d > 1e-6: wrong += 1; print("DIFFERENT", y["name"], r["broke"], y["broke"])
+print(f"{len(data['cells'])} cells of the grid of dates, {sum(y['broke'] is not None for y in data['cells'])} of them out of cash: largest relative gap of a daily balance {far:.1e}")
+for p in data["pairs"]:                                            # a whole pair: this program goes through the 1,369 cells and chooses the worst by itself
+    best = None; order = sorted(p["all"], key=lambda c: (min(c["days"]), abs(c["days"][0] - c["days"][1]), 0 if c["days"][0] <= c["days"][1] else 1))
+    for c in order:
+        r = simulate(p["company"], c["events"], [1.0] * 12, 365, {"payroll_cut_on": lambda t, v=c["payroll_cut"]: v, "protection_yearly": p["yearly"], "protection_one_off": p["one_off"]}); b, room = r["broke"] if r["broke"] is not None else 999, r["min_room"]
+        if best is None or b < best[0] or (b == best[0] and room < best[1] - 1e-9 * max(abs(best[1]), p["revenue"])): best = (b, room, c["days"])
+    w = p["worst"]; ok = best[0] == (w["broke"] if w["broke"] is not None else 999) and close(best[1], w["min_room"]) and best[2] == w["days"]
+    if not ok: wrong += 1
+    print(f"{p['name']}: {'the same worst dates' if ok else 'DIFFERENT'} {best[2]} / {w['days']}")
 print(f"{'All agree' if not wrong else str(wrong) + ' differences'}. {ties} ties between start days, run again and equal. Largest gap between the two searches for the same money: {worst * 100:.1f} points of years. {time.time() - t0:.0f} s")
 sys.exit(1 if wrong else 0)

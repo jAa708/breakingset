@@ -5,7 +5,7 @@
 // Two shortcuts of its own: triples only when nothing smaller breaks it, and, while plans are being looked for, pairs that cannot break it are skipped.
 
 import type { Simulation } from '../../engine/src/types.ts'
-import type { Runner } from './model.ts'
+import { prepare, type Runner, type State } from './model.ts'
 import { impossible, type Row } from './library.ts'
 import { bad, type Played } from './draw.ts'
 
@@ -175,6 +175,43 @@ function* calendar(run: Runner, set: Row[], first: boolean, tried: () => void): 
 export function* pairOf(run: Runner, set: [Row, Row], low: [Float64Array, Float64Array], plain: Float64Array, o: { fine?: boolean; first?: boolean; reach?: number; tried?: () => void } = {}): Generator<void, Worst> {
   const tried = o.tried ?? (() => {}), w = yield* calendar(run, set, o.first ?? false, tried)
   return w.lethal || !(o.fine ?? true) || !w.events.length || apart(low[0], low[1], plain, o.reach ?? NEAR * run.state.company.revenue_per_day) ? w : around(run, set, w.events, w.low, tried)
+}
+
+/** What the whole grid says of a pair: its worst dates of the 37 x 37 and, there, the day on which cash runs out or the least room. a < b, by index. */
+export interface Cell { a: number; b: number; days: [number, number]; broke: number | null; min_room: number }
+/** A piece of the grid, made of plain data: whoever runs it needs neither the company nor the sales. `first`: enough with the first dates that break. */
+export interface GridTask { state: State; pairs: [number, number][]; first?: boolean }
+
+/** Two blows on every combination of the 37 dates, both orders. In the order of ENGINE_SPEC 13.8: earliest start, smallest gap, the lower index first. */
+export function gridPair(run: Runner, a: Row, b: Row, first = false): Cell {
+  const { flat } = run.state, revenue = run.state.company.revenue_per_day, A = DATES.map((d) => bad(a, d)), B = DATES.map((d) => bad(b, d)), n = DATES.length
+  let best: Outcome | null = null, days: [number, number] = [0, 0]
+  const on = (i: number, j: number): boolean => {
+    const s = run.run(i <= j ? [A[i], B[j]] : [B[j], A[i]], flat)
+    if (best && !(s.broke !== best.broke ? (s.broke ?? Infinity) < (best.broke ?? Infinity) : lower(s.min_room, best.min_room, revenue))) return false
+    best = { broke: s.broke, min_room: s.min_room }; days = [DATES[i], DATES[j]]
+    return first && s.broke !== null
+  }
+  for (let i = 0; i < n; i++) for (let j = i; j < n; j++) if (on(i, j) || (j > i && on(j, i))) i = j = n
+  return { a: a.index, b: b.index, days, broke: best!.broke, min_room: best!.min_room }
+}
+export function gridTask(t: GridTask): Cell[] {
+  const run = prepare(t.state, { fixedSales: true })
+  run.run([], t.state.flat)                             // the engine keeps the start of the year without blows
+  return t.pairs.map(([a, b]) => gridPair(run, t.state.rows[a], t.state.rows[b], t.first))
+}
+/** The pairs of a state that the grid has to try: both blows are possible, they can come together, and neither is enough alone. */
+export function pairsToTry(state: State, alone: Search['alone']): [number, number][] {
+  const live = state.rows.filter((b) => active(b) && alone[b.index]?.broke === null), out: [number, number][] = []
+  for (let j = 1; j < live.length; j++) for (let i = 0; i < j; i++) if (!impossible(live[i], live[j])) out.push([live[i].index, live[j].index])
+  return out
+}
+/** The first round with what the grid found in the place of its pairs. */
+export function withGrid(found: Search, rows: readonly Row[], cells: readonly Cell[]): Search {
+  const out: Search = { ...found, pairs: [], triples: [], lowest: new Map(), tested: { ...found.tested, pairs: cells.length * DATES.length ** 2 } }
+  for (const c of cells) if (c.broke === null) out.lowest.set(pairKey(c.a, c.b), c.min_room); else { const events = [bad(rows[c.a], c.days[0]), bad(rows[c.b], c.days[1])].sort((x, y) => x.day - y.day); out.pairs.push({ broke: c.broke, min_room: c.min_room, rows: events.map((e) => e.row), events }) }
+  if (!out.pairs.length) out.triples = found.triples
+  return out
 }
 
 export function* search(run: Runner, rows: readonly Row[], o: SearchOptions = {}): Generator<void, Search> {

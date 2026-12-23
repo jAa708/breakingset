@@ -7,7 +7,7 @@ import type { Lang } from './types.ts';
 
 export interface Fact { id: string; text: string; value: string }
 
-export type Breach = { what: 'digit' | 'number-word' | 'unknown-fact' | 'broken-mark' | 'foreign-script' | 'forbidden-word' | 'other-language' | 'wrong-meaning' | 'commitment' | 'no-text'; piece: string };
+export type Breach = { what: 'digit' | 'number-word' | 'unknown-fact' | 'broken-mark' | 'foreign-script' | 'forbidden-word' | 'other-language' | 'commitment' | 'not-allowed' | 'no-text'; piece: string };
 export interface RuleResult { ok: boolean; breaches: Breach[]; used: string[] }
 
 const MARK = /\{\{\s*([A-Za-z][A-Za-z0-9_]{0,23})\s*\}\}/g;
@@ -119,14 +119,7 @@ export function numberRule(text: string, facts: Fact[], lang: Lang): RuleResult 
   return { ok: breaches.length === 0, breaches, used };
 }
 
-export interface Filled { text: string; parts: ({ text: string; by?: 'model' } | { fact: Fact })[] }
-
-/** Read again once the facts are in: the figures of the text are those of the facts, in the same order and with nothing added. */
-export function sameFigures(x: Filled): boolean {
-  const runs = (s: string) => s.normalize('NFKC').match(/\d+(?:[.,'\u00a0 ]?\d+)*/g) ?? [];
-  const own = x.parts.flatMap((p) => ('fact' in p ? runs(p.fact.value) : []));
-  return JSON.stringify(runs(x.text)) === JSON.stringify(own);
-}
+export interface Filled { text: string; parts: ({ text: string } | { fact: Fact })[] }
 
 /** Puts the value of each fact in its place. `parts` lets the page show where every figure comes from. */
 export function fill(text: string, facts: Fact[]): Filled {

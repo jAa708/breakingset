@@ -14,7 +14,7 @@ import { EXAMPLES, company, example, json, near, sales, sentences } from './help
 
 const done = <T>(g: Generator<unknown, T>): T => { let n = g.next(); while (!n.done) n = g.next(); return n.value }
 const kept = new Map<string, StressResult>(), YEARS = 3000
-const result = (name: string) => { let r = kept.get(name); if (!r) { const e = example(name); r = runNow(e.company, e.context, { sales, years: YEARS, focus: e.about.focus ?? undefined }); kept.set(name, r) } return r }
+const result = (name: string) => { let r = kept.get(name); if (!r) { const e = example(name); r = runNow(e.company, e.context, { sales, search: 'first', years: YEARS, focus: e.about.focus ?? undefined }); kept.set(name, r) } return r }
 const all = () => EXAMPLES.map((e) => [e, result(e.file.replace('.json', ''))] as const)
 const flat = new Float64Array(12).fill(1), off = (keep: string[] = []) => Object.fromEntries((json('data/blows.json').blows as any[]).filter((b) => !keep.includes(b.id)).map((b) => [b.id, { per_year: 0, off: true }]))
 const plan = (c: Company, x: Context, items: [string, number][]) => {
@@ -46,7 +46,7 @@ test('A2. costs follow a rise of sales; a lost customer is replaced only by the 
   // (a cleaning company does not gain: its people leave with the customer, and a new contract asks for wages before it pays)
   const e = example('transport'), never = survival(e.company, e.context, { sales, years: 1500 }), half = survival(e.company, e.context, { sales, years: 1500, regain: { part: 0.8, days: 30 } }); assert.ok(half > never, `${half} ${never}`)
   const story = result('transport').blows!.sets.flatMap((s) => s.story).filter((f) => f.kind === 'blow' && /stops buying/.test(f.text)); assert.ok(story.length && story.every((f) => /nobody takes its place in twelve months/.test(f.text)))
-  const again = runNow(example('transport').company, example('transport').context, { sales, years: 200, parts: ['blows'], regain: { part: 0.5, days: 90 } }).blows!.sets.flatMap((s) => s.story).filter((f) => /stops buying/.test(f.text)); assert.ok(again.every((f) => /Somebody else takes 50% of them after 90 days/.test(f.text)))
+  const again = runNow(example('transport').company, example('transport').context, { sales, search: 'first', years: 200, parts: ['blows'], regain: { part: 0.5, days: 90 } }).blows!.sets.flatMap((s) => s.story).filter((f) => /stops buying/.test(f.text)); assert.ok(again.every((f) => /Somebody else takes 50% of them after 90 days/.test(f.text)))
 })
 
 test('A3. every set tells its hole, and a hole that passes gets a bridge that is enough', () => {
@@ -55,7 +55,7 @@ test('A3. every set tells its hole, and a hole that passes gets a bridge that is
     assert.ok(s.hole.deepest > 0 && s.hole.days >= 10 && s.hole.from <= s.ran_out)
     if (s.hole.recovers === null) { stays++; assert.equal(s.bridge, null); assert.match(s.hole.text, /does not recover within the year/); continue }
     passes++
-    assert.match(s.hole.text, new RegExp(`for ${s.hole.days} days( in all)?\\. Then it recovers`)); assert.ok(s.bridge!.amount > s.hole.deepest && s.bridge!.amount < 1.25 * s.hole.deepest && s.money[s.hole.recovers] > 0)
+    assert.match(s.hole.text, new RegExp(`from ${s.hole.from_date} to ${s.hole.recovers_date}, with ${s.hole.days} days under zero`)); assert.ok(s.bridge!.amount > s.hole.deepest && s.bridge!.amount < 1.25 * s.hole.deepest && s.money[s.hole.recovers] > 0)
     // with that money from the first day of the hole to the last of the bridge, and the costs of the story, not one day is short
     const k = open(e.company, e.context, { sales }), run = prepare(k.state, { keep: true }).run(s.events.map((v) => bad(k.rows[v.blow], v.day)), flat), to = s.hole.from + s.bridge!.days; for (let d = 0; d < 365; d++) assert.ok(run.cash[d] + (d >= s.hole.from && d < to ? s.bridge!.amount : 0) > -1e-6, `${e.file} day ${d}`); assert.equal(/counts on cutting costs on/.test(s.bridge!.text), run.reacted !== null && run.reacted > s.hole.from)
   }
@@ -105,7 +105,7 @@ test('A8. the credit line: agreed in advance, its ceiling, its price, its rate, 
     assert.ok(!sentences(r).some(([, s]) => /committed/i.test(s)))
   }
   const used = structuredClone(example('cleaning').company); used.line.drawn = 0.7 * used.line.limit
-  const r = runNow(used, example('cleaning').context, { sales, years: 400 }), no = r.plans!.protections.find((p) => p.id === 'credit_line')!; assert.equal(no.verdict, 'cannot-be-used'); assert.match(no.reason, /already uses 70% of the line/); assert.ok(!r.plans!.plans.some((p) => p.items.some((t) => t.protection === 'credit_line')))
+  const r = runNow(used, example('cleaning').context, { sales, search: 'first', years: 400 }), no = r.plans!.protections.find((p) => p.id === 'credit_line')!; assert.equal(no.verdict, 'cannot-be-used'); assert.match(no.reason, /already uses 70% of the line/); assert.ok(!r.plans!.plans.some((p) => p.items.some((t) => t.protection === 'credit_line')))
   // M27: the rate that is said is the one that is charged
   const { o, w } = plan(example('cleaning').company, example('cleaning').context, []), i = o.findIndex((v) => v.entry.id === 'credit_line'); o[i].levels.forEach((l, j) => { const s = w.build(new Uint8Array(o.length).with(i, j + 1)); assert.ok(l.what.includes(`costs ${Number((s.company.line.rate_year * 100).toFixed(1))}% a year`), l.what) })
 })
@@ -115,7 +115,7 @@ test('A9 and A10. longer terms cost nothing inside the usual term; what one year
   c.suppliers.forEach((s) => { s.paid_in_days = 45 }); assert.ok(plan(c, {}, []).o.find((v) => v.entry.id === 'supplier_terms')!.levels[0].price > 0)
   const P = json('data/protections.json').protections as any[]; assert.ok(P.every((p) => p.limits.length > 0)); assert.ok(P.find((p) => p.id === 'credit_insurance').assumptions.some((t: string) => /when all customers are insured/.test(t)))
   let beyond = 0
-  for (const [, r] of all()) for (const p of r.plans!.protections) { assert.ok(p.limit && p.limits.includes(p.limit)); if (p.verdict === 'beyond-a-year') { beyond++; assert.match(p.reason, /^It does not show in twelve months\. .*pays in later years/) } if (['customer_cap', 'second_supplier'].includes(p.id)) assert.ok(['beyond-a-year', 'in-a-plan', 'cannot-be-used'].includes(p.verdict)) }
+  for (const [, r] of all()) for (const p of r.plans!.protections) { assert.ok(p.limit && p.limits.includes(p.limit)); if (p.verdict === 'beyond-a-year') { beyond++; assert.match(p.reason, /pays in later years/); assert.ok(!p.judged || p.judged.saved - p.judged.sunk <= 2 * Math.sqrt(p.judged.saved + p.judged.sunk), 'what helps already this year is not among the things of later years') } if (['customer_cap', 'second_supplier'].includes(p.id)) assert.ok(['beyond-a-year', 'in-a-plan', 'cannot-be-used', 'helps'].includes(p.verdict)) }
   assert.ok(beyond >= 3)
 })
 
@@ -126,18 +126,18 @@ test('A11. a company that runs out with no blow gets its gap and four remedies, 
 })
 
 test('A1 and A11. the companies of the reviewer in the role of a finance director: staff that leaves with the contract, a line half used, goods paid before the season', () => {
-  const F = json('core/tests/fixtures/finance.json').companies as any[], go = (id: string, o = {}) => { const e = F.find((v) => v.id === id); return runNow(e.company, e.context, { sales, years: 2000, ...o }) }
+  const F = json('core/tests/fixtures/finance.json').companies as any[], go = (id: string, o = {}) => { const e = F.find((v) => v.id === id); return runNow(e.company, e.context, { sales, search: 'first', years: 2000, ...o }) }
   // the importer: by hand the reviewer found €52,000 missing at the end of September with 400,000 in cash, and none with 700,000
   const short = go('toys_400', { parts: ['average'] }).average!, fine = go('toys', { parts: ['average'] }).average!
-  assert.ok(short.repair === null && short.hole !== null && short.hole.deepest > 50000 && /September$/.test(short.hole.from_date) && short.hole.recovers !== null); assert.ok(short.bridge!.amount > short.hole.deepest); assert.match(short.text, /it earns money over the year but runs short/); assert.equal(fine.ran_out, null)
+  assert.ok(short.repair === null && short.hole !== null && short.hole.deepest > 50000 && /September$/.test(short.hole.from_date) && short.hole.recovers !== null); assert.ok(short.bridge!.amount > short.hole.deepest); assert.match(short.text, /Over the whole year it earns money: what is wrong is the calendar/); assert.equal(fine.ran_out, null)
   // with the assumptions of that calculation (no tax, no machines, freight paid after the sale, nobody cuts costs) it is the same figure: €51,962 on day 269
-  const hers = structuredClone(F.find((v) => v.id === 'toys_400')); hers.company.suppliers[1].stock_days = 0; Object.assign(hers.company, { tax_month: 0, grow_costs: 0, can_cut: { payroll: 0, other: 0, lag_days: 365 } }); const h = runNow(hers.company, { ...hers.context, equipment_year: 0 }, { sales, parts: ['average'] }).average!, low = Math.min(...h.cash); assert.equal(Math.round(-low), 51962); assert.equal(h.cash.indexOf(low), 269); assert.equal(h.cash.filter((v) => v < 0).length, 9)
-  const late = structuredClone(F.find((v) => v.id === 'toys_400')); late.company.suppliers.forEach((s: any) => { s.stock_days = 0 }); assert.equal(runNow(late.company, late.context, { sales, parts: ['average'] }).average!.ran_out, null, 'paid as they are sold: the hole is not seen')
+  const hers = structuredClone(F.find((v) => v.id === 'toys_400')); hers.company.suppliers[1].stock_days = 0; Object.assign(hers.company, { tax_month: 0, grow_costs: 0, can_cut: { payroll: 0, other: 0, lag_days: 365 } }); const h = runNow(hers.company, { ...hers.context, equipment_year: 0 }, { sales, search: 'first', parts: ['average'] }).average!, low = Math.min(...h.cash); assert.equal(Math.round(-low), 51962); assert.equal(h.cash.indexOf(low), 269); assert.equal(h.cash.filter((v) => v < 0).length, 9)
+  const late = structuredClone(F.find((v) => v.id === 'toys_400')); late.company.suppliers.forEach((s: any) => { s.stock_days = 0 }); assert.equal(runNow(late.company, late.context, { sales, search: 'first', parts: ['average'] }).average!.ran_out, null, 'paid as they are sold: the hole is not seen')
   // the installer uses 52% of its line: nobody tells it to borrow, and Builder A is enough
   const i = go('installer'); assert.equal(i.plans!.protections.find((p) => p.id === 'credit_line')!.verdict, 'cannot-be-used'); assert.ok(!i.plans!.plans.some((p) => p.items.some((t) => t.protection === 'credit_line'))); assert.ok(i.blows!.alone.some((a) => a.breaks && i.library[a.blow].key === 'customer_fails:a')); assert.ok(i.why!.behind.slice(0, 3).some((v) => /Bank cuts credit/.test(v.name)))
   // the contractor with its own steady sales: 99 of 100 and two or three pairs. Without the staff tied to the contract, more
   const e = F.find((v) => v.id === 'cleaning'), steady = { month: 12, values: Array.from({ length: 24 }, (_, m) => Math.round(e.company.revenue_per_day * 30.4 * (1 + 0.015 * Math.sin(m * 2.4)))) }, c = go('cleaning', { history: steady }); assert.ok(c.years!.of_100 >= 98 && c.blows!.pairs_out.length <= 3, `${c.years!.of_100} ${c.blows!.pairs_out.length}`)
-  const loose = structuredClone(e); loose.company.customers.forEach((a: any) => { a.payroll_share = 0 }); assert.ok(runNow(loose.company, loose.context, { sales, years: 2000, history: steady, parts: ['blows'] }).blows!.pairs_out.length >= c.blows!.pairs_out.length)
+  const loose = structuredClone(e); loose.company.customers.forEach((a: any) => { a.payroll_share = 0 }); assert.ok(runNow(loose.company, loose.context, { sales, search: 'first', years: 2000, history: steady, parts: ['blows'] }).blows!.pairs_out.length >= c.blows!.pairs_out.length)
 })
 
 test('A12 and A13. the large figure carries its range, weak sales go first, and the year 2020 is said', () => {
@@ -145,9 +145,9 @@ test('A12 and A13. the large figure carries its range, weak sales go first, and 
     const g = r.range!, y = r.years!, only = (frequency: 'low' | 'high') => Math.round(survival(e.company, e.context, { sales, years: YEARS, frequency }) * YEARS); if (e.file === 'restaurant.json') { assert.equal(g.low, only('low')); assert.equal(g.high, only('high')) }
     assert.ok(g.of_100[0] <= y.of_100 && y.of_100 <= g.of_100[1]); assert.match(g.text, /^\d+, (between \d+ and \d+|also with the low and with the high chances)$/)
     const w = r.why!; if (w.need[0] > 0) assert.ok(w.behind[0].blow === null && w.behind[0].name === (e.file === 'bookshop.json' ? 'Short in a normal year, no blow' : 'Weak sales, no blow') && near(w.behind[0].share, w.need[0]))
-    assert.equal(r.settings.crisis_note, 'Years like 2020 are not among them.'); assert.match(r.blows!.text, /^With normal sales/)
+    assert.equal(r.settings.crisis_note, 'Years like 2020 are not among them.'); assert.match(r.blows!.text, /^With steady sales/)
   }
-  const e = example('transport'), c = runNow(e.company, e.context, { sales, years: 800, crisis: {}, parts: ['years'] }); assert.match(c.settings.crisis_note, /^One year in 19 is like 2020/); assert.ok(c.years!.got_through < survival(e.company, e.context, { sales, years: 800 }) * 800)
+  const e = example('transport'), c = runNow(e.company, e.context, { sales, search: 'first', years: 800, crisis: {}, parts: ['years'] }); assert.match(c.settings.crisis_note, /^One year in 19 is like 2020/); assert.ok(c.years!.got_through < survival(e.company, e.context, { sales, search: 'first', years: 800 }) * 800)
 })
 
 test('A14. each example answers «does this profit match these accounts?»', () => {
@@ -160,7 +160,7 @@ test('A15. a proposal of the AI never goes beyond one in ten of the library, nor
   const e = example('transport'), k = open(e.company, e.context, { sales }), late = k.rows.find((b) => b.key === 'late_payment:supermarket')!, big = (v: number) => ({ median: v, bad: v, max: v })
   const cut = inRange(k.rows, 'customer_late', 'supermarket', big(200), { median: 900, bad: 900 }); assert.ok(cut.cut && cut.size.bad === late.size.bad && cut.duration.bad === late.duration.bad); assert.equal(inRange(k.rows, 'customer_late', 'supermarket', big(20), { median: 90, bad: 90 }).cut, false)
   assert.ok(inRange(k.rows, 'lawsuit', null, big(300), { median: 1, bad: 1 }).size.bad <= 30.4375)
-  const r = runNow(e.company, e.context, { sales, years: 200, parts: ['years'], extra_blows: [{ id: 'ai', name: 'Late', sentence: 'x', type: 'customer_late', target: 'supermarket', per_year: 0.1, size: big(200), duration: { median: 900, bad: 900 } }] }).library.at(-1)!; assert.equal(r.size.bad, late.size.bad); assert.match(r.assumptions[0], /^Size and days proposed by the AI, inside the range of the library/)
+  const r = runNow(e.company, e.context, { sales, search: 'first', years: 200, parts: ['years'], extra_blows: [{ id: 'ai', name: 'Late', sentence: 'x', type: 'customer_late', target: 'supermarket', per_year: 0.1, size: big(200), duration: { median: 900, bad: 900 } }] }).library.at(-1)!; assert.equal(r.size.bad, late.size.bad); assert.match(r.assumptions[0], /^Size and days proposed by the AI, inside the range of the library/)
 })
 
 test('wages are cut only as far as there is less work, and costs come back when the money does', () => {
@@ -176,20 +176,20 @@ test('wages are cut only as far as there is less work, and costs come back when 
 })
 
 test('runPlain gives the numbers of the page, without a text', () => {
-  for (const [e] of all()) { const a = runPlain(e.company, e.context, { sales, years: 400 }), r = runNow(e.company, e.context, { sales, years: 400, parts: ['average', 'years', 'blows'] }); assert.deepEqual([a.average_runs_out_day, a.through_share, a.blows_needed], [r.average!.ran_out, r.years!.got_through / 400, Math.min(3, r.blows!.needed)], e.file) }
+  for (const [e] of all()) { const a = runPlain(e.company, e.context, { sales, search: 'first', years: 400 }), r = runNow(e.company, e.context, { sales, search: 'first', years: 400, parts: ['average', 'years', 'blows'] }); assert.deepEqual([a.average_runs_out_day, a.through_share, a.blows_needed], [r.average!.ran_out, r.years!.got_through / 400, Math.min(3, r.blows!.needed)], e.file) }
   assert.equal(runPlain(example('transport').company, {}, { sales, years: 50, parts: ['years'] }).blows_needed, null)
 })
 
 // ----------------------------------------------------------------------------------------- the blind review
 
 test('M01 and M23. a mark is searched whole, on the days that are used, both blows on the same day included', () => {
-  const c = tiny({ cash: 6000 }), o = { sales, years: 300, edits: { ...off(['cyberattack', 'lawsuit']), cyberattack: { per_year: 0.1, days_bad: 20, size_bad: 20 }, lawsuit: { per_year: 0.1, size_bad: 5 } } }, r = runNow(c, { systems_share: 1, equipment_year: 0 }, o), p = r.plans!
+  const c = tiny({ cash: 6000 }), o = { sales, search: 'first', years: 300, edits: { ...off(['cyberattack', 'lawsuit']), cyberattack: { per_year: 0.1, days_bad: 20, size_bad: 20 }, lawsuit: { per_year: 0.1, size_bad: 5 } } }, r = runNow(c, { systems_share: 1, equipment_year: 0 }, o), p = r.plans!
   for (const i of [p.no_pair, p.first_step?.plan ?? null]) if (i !== null && i > 0) for (const a of r.library.keys()) for (const b of r.library.keys()) if (a < b && r.blows!.alone[a].money.length && r.blows!.alone[b].money.length && i === p.no_pair) for (const day of [0, 60, 120]) assert.equal(oneSet(c, { systems_share: 1, equipment_year: 0 }, o, [{ blow: a, day }, { blow: b, day }], p.plans[i].items).ran_out, -1)
   // the control of the review: no pair missed by the short cut, day by day
   const k = open(tiny({ cash: 10500 }), { systems_share: 1, equipment_year: 0 }, { sales, edits: { ...off(['cyberattack', 'lawsuit']), cyberattack: { days_bad: 10, size_bad: 6 }, lawsuit: { size_bad: 5 } } }); for (const b of k.rows) if (b.type === 'lawsuit') b.wait = 0
   const key = (skip?: number) => done(search(prepare(k.state, { fixedSales: true }), k.rows, { first: true, skip })).pairs.map((v) => v.rows.join()); assert.deepEqual(key(skipOver(k.state)), key())
   for (const [e, q] of all()) { const i = q.plans!.no_pair; if (i === null) continue; const v = q.plans!.plans[i], choice = plan(e.company, e.context, v.items.map((t) => [t.protection, t.level])); assert.equal(pairsOut(done(search(prepare(choice.state, { fixedSales: true }), choice.state.rows, { first: true })), choice.state.rows).length, 0, e.file); assert.ok(v.needed > 2 && !v.pairs_left.length) }
-  for (const [, q] of all()) { assert.match(q.blows!.how, /0, 30, 60 or 90 days/); if (q.blows!.needed === 4) assert.match(q.blows!.text, /we found no set/); assert.doesNotMatch(q.plans!.text, /\bsafe\b/) }
+  for (const [, q] of all()) { assert.match(q.blows!.how, /Pairs on forty dates/); if (q.blows!.needed === 4) assert.match(q.blows!.text, /we found no set/); assert.doesNotMatch(q.plans!.text, /\bsafe\b/) }
 })
 
 test('M02, M07, M08. insurers and finance companies move only money that exists', () => {
@@ -207,7 +207,7 @@ test('M06, M20, M21, M22. the plans: the least money we found, more money never 
     for (let i = 1; i < p.slider.length; i++) assert.ok(p.plans[p.slider[i]].got_through > p.plans[p.slider[i - 1]].got_through)
   }
   // no change of one part for another gives a cheaper plan with the same mark (M06, on the company of the review)
-  const c = structuredClone(example('seller').company), x = example('seller').context, r = runNow(c, x, { sales, years: 300 }), i = r.plans!.no_pair!; if (i) {
+  const c = structuredClone(example('seller').company), x = example('seller').context, r = runNow(c, x, { sales, search: 'first', years: 300 }), i = r.plans!.no_pair!; if (i) {
     const { o, w } = plan(c, x, []), best = new Uint8Array(o.length); for (const t of r.plans!.plans[i].items) best[o.findIndex((v) => v.entry.id === t.protection)] = t.level
     for (let a = 0; a < o.length; a++) if (best[a]) for (let b = 0; b < o.length; b++) if (!best[b] && !o[b].levels[0].bank) for (let l = 1; l <= o[b].levels.length; l++) { const t = best.with(a, 0).with(b, l); if (w.price(t) < w.price(best)) { const s = w.build(t), f = done(search(prepare(s, { fixedSales: true }), s.rows, { first: true, stop: 1 })); assert.ok(f.pairs.length || f.alone.some((v) => v?.broke != null), `${o[a].entry.id} for ${o[b].entry.id} ${l}`) } }
   }
@@ -215,7 +215,7 @@ test('M06, M20, M21, M22. the plans: the least money we found, more money never 
 
 test('M09, M11, H14. zero sales, no currency and huge figures stop with a sentence; a currency without a rate prices nothing', () => {
   const c = example('transport').company; for (const [v, m] of [[{ revenue_per_day: 0 }, /without sales/], [{ currency: '' }, /currency/], [{ cash: 1e40 }, /too large/]] as const) assert.throws(() => open({ ...c, ...v }), (e: Error) => e instanceof RangeError && m.test(e.message))
-  const r = runNow({ ...c, currency: 'XYZ' }, example('transport').context, { sales, years: 200 }), no = r.plans!.protections.filter((p) => /no exchange rate for XYZ/.test(p.reason)); assert.ok(no.length >= 4 && no.every((p) => p.verdict === 'cannot-be-used' && !p.levels.length)); assert.ok(!r.plans!.plans.some((p) => p.items.some((t) => no.some((q) => q.id === t.protection))))
+  const r = runNow({ ...c, currency: 'XYZ' }, example('transport').context, { sales, search: 'first', years: 200 }), no = r.plans!.protections.filter((p) => /no exchange rate for XYZ/.test(p.reason)); assert.ok(no.length >= 4 && no.every((p) => p.verdict === 'cannot-be-used' && !p.levels.length)); assert.ok(!r.plans!.plans.some((p) => p.items.some((t) => no.some((q) => q.id === t.protection))))
 })
 
 test('M24 and M25. one count of pairs for the triangle, the first step and the plans; the curves carry the new day', () => {
@@ -259,7 +259,7 @@ test('R02 and R04. a threshold is printed on the side that breaks; the median da
 })
 
 test('the facts name the hole, the bridge, the range and the profit', () => {
-  const f = Object.fromEntries(facts(result('cleaning')).map((v) => [v.id, v.value])); assert.match(f.HOLE, /^£/); assert.equal(f.HOLE_DAYS, '25'); assert.match(f.BRIDGE, /^£/); assert.match(f.RANGE, /between/); assert.match(f.PROFIT, /^£/); assert.match(facts(result('bookshop')).find((v) => v.id === 'GAP')!.value, /^\$/)
+  const f = Object.fromEntries(facts(result('cleaning')).map((v) => [v.id, v.value])); assert.match(f.HOLE, /^£/); assert.equal(f.HOLE_DAYS, '35'); assert.match(f.BRIDGE, /^£/); assert.match(f.RANGE, /between/); assert.match(f.PROFIT, /^£/); assert.match(facts(result('bookshop')).find((v) => v.id === 'GAP')!.value, /^\$/)
 })
 
 // ------------------------------------------------------------------------------------------------ the last list
@@ -267,7 +267,7 @@ test('the facts name the hole, the bridge, the range and the profit', () => {
 test('the first step and the remedy come before the rest, and are the same that the plans bring', () => {
   for (const [e, r] of all()) {
     const order: string[] = []; let early: Extract<Progress, { kind: 'first-step' }> | null = null, remedy: Plans['for_main'] | undefined
-    runNow(e.company, e.context, { sales, years: YEARS, focus: e.about.focus ?? undefined, parts: ['plans'] }, (p) => { if (p.kind === 'start') assert.deepEqual(p.context, r.context); if (order.at(-1) !== p.kind) order.push(p.kind); if (p.kind === 'first-step') early = structuredClone(p); if (p.kind === 'remedy') remedy = p.for_main })
+    runNow(e.company, e.context, { sales, search: 'first', years: YEARS, focus: e.about.focus ?? undefined, parts: ['plans'] }, (p) => { if (p.kind === 'start') assert.deepEqual(p.context, r.context); if (order.at(-1) !== p.kind) order.push(p.kind); if (p.kind === 'first-step') early = structuredClone(p); if (p.kind === 'remedy') remedy = p.for_main })
     assert.ok(order.indexOf('remedy') < order.indexOf('first-step') && order.indexOf('first-step') < order.indexOf('plans'))
     const f = r.plans!.first_step, got = early! as { first_step: Plans['first_step']; plan: Plan | null }; assert.deepEqual(remedy, r.plans!.for_main)
     if (!f) { assert.equal(got.first_step, null); assert.equal(got.plan, null); continue }
@@ -281,7 +281,7 @@ test('a first step that takes more than a tenth of the profit goes after the bri
     const f = r.plans!.first_step; if (!f) continue
     const p = r.plans!.plans[f.plan], main = r.blows!.sets[r.blows!.main!], dear = p.price > 0.1 * r.average!.accounts.profit
     assert.equal(f.first, dear && main.bridge ? 'bridge' : 'plan', e.file)
-    if (f.first === 'bridge') { bridges++; assert.deepEqual(f.bridge, main.bridge); assert.match(f.bridge_text!, new RegExp(`^Where to start: agree a bridge of .+ before you need it, for ${main.bridge!.days} days`)); assert.match(f.plan_text, /^The yearly plan comes after: .*% of what it earns before tax/); assert.equal(f.text, f.bridge_text + ' ' + f.plan_text) }
+    if (f.first === 'bridge') { bridges++; assert.deepEqual(f.bridge, main.bridge); assert.match(f.bridge_text!, new RegExp(`^Where to start: agree a bridge before you need it\\. A bridge of .+, ${main.bridge!.days} days: an estimate`)); assert.match(f.plan_text, /^The yearly plan comes after: .*% of what it earns before tax/); assert.equal(f.text, f.bridge_text + ' ' + f.plan_text) }
     else { plans++; assert.equal(f.bridge, null); assert.equal(f.text, f.plan_text); assert.match(f.text, /^Where to start: /) }
   }
   assert.ok(bridges >= 1 && plans >= 1); assert.equal(result('cleaning').plans!.first_step!.first, 'bridge'); assert.equal(result('transport').plans!.first_step!.first, 'plan')
@@ -292,7 +292,7 @@ test('the years with a plan are the same 10,000, living with it', () => {
     const e = example(name), r = result(name), p = r.plans!.plans[r.plans!.slider.at(-1)!], y = planYears(e.company, e.context, { sales, years: YEARS }, p.items), P = y.bands.days.length
     assert.equal(y.got_through, p.got_through); assert.equal(y.money.length, r.years!.money.length); y.ran_out.forEach((d, i) => assert.equal(d < 0 ? 1 : 0, p.through[i], `${name} year ${i}`))
     p.changed.forEach((i, j) => { assert.equal(y.ran_out[i], p.changed_ran_out[j]); for (let k = 0; k < P; k++) assert.equal(y.money[i * P + k], p.changed_money[j * P + k]) })
-    const none = planYears(e.company, e.context, { sales, years: 400 }, []), plain = runNow(e.company, e.context, { sales, years: 400, parts: ['years'] }).years!; assert.deepEqual(none.money, plain.money); assert.deepEqual(none.ran_out, plain.ran_out)
+    const none = planYears(e.company, e.context, { sales, search: 'first', years: 400 }, []), plain = runNow(e.company, e.context, { sales, search: 'first', years: 400, parts: ['years'] }).years!; assert.deepEqual(none.money, plain.money); assert.deepEqual(none.ran_out, plain.ran_out)
   }
 })
 
@@ -314,7 +314,7 @@ const TWO = [{ id: 'ai_p1', name: 'The truck workshop cannot deliver', sentence:
   { id: 'ai_p1_b', name: 'Sales fall', sentence: 'Sales fall 27% for 5 months.', type: 'demand_fall', target: null, per_year: 0.3, size: { median: 0.12, bad: 0.27, max: 0.27 }, duration: { median: 60, bad: 150 } }] as ExtraBlow[]
 
 test('a proposal of two events is one blow: one chance, one draw, one line, one count', () => {
-  const e = example('transport'), one = oneBlow(TWO, 30), o = { sales, years: YEARS, extra_blows: [one] }, r = runNow(e.company, e.context, o), m = r.library.length, i = m - 1, b = r.library[i], plain = result('transport')
+  const e = example('transport'), one = oneBlow(TWO, 30), o = { sales, search: 'first', years: YEARS, extra_blows: [one] }, r = runNow(e.company, e.context, o), m = r.library.length, i = m - 1, b = r.library[i], plain = result('transport')
   assert.equal(m, plain.library.length + 1); assert.ok(b.proposed_by_ai && b.made_of!.length === 2 && b.made_of![1].later === 30); assert.match(b.bad_case, /^one blow made of two\. The truck workshop: no deliveries for 120 days\. 30 days later, 27% less sales for 150 days$/); assert.ok(b.assumptions.some((t) => /count as one blow/.test(t)))
   assert.equal(b.per_year, Math.min(0.1, plain.library.find((v) => v.key === 'supplier_fails:workshop')!.per_year, plain.library.find((v) => v.id === 'sales_fall')!.per_year), 'as rare as the rarer of the two')
   assert.equal(oneBlow([TWO[0]]).also, undefined); assert.ok(plain.library.every((v) => v.made_of === null))
@@ -346,9 +346,9 @@ test('the books of a blow made of two are those of its two events, with and with
 
 test('a rise of prices with no supplier is of all that it buys; an unknown target stops with a sentence', () => {
   const e = example('transport'), x = { id: 'ai_all', name: 'Everything gets dearer', sentence: 'All it buys costs more.', type: 'input_price', target: null, per_year: 0.1, size: { median: 0.1, bad: 0.2, max: 0.2 }, duration: { median: 200, bad: 365 } } as ExtraBlow
-  const r = runNow(e.company, e.context, { sales, years: 300, extra_blows: [x] }), i = r.library.length - 1, size = r.library[i].size.bad, set = oneSet(e.company, e.context, { sales, extra_blows: [x] }, [{ blow: i, day: 0 }]), f = set.story.find((v) => v.kind === 'blow')!
+  const r = runNow(e.company, e.context, { sales, search: 'first', years: 300, extra_blows: [x] }), i = r.library.length - 1, size = r.library[i].size.bad, set = oneSet(e.company, e.context, { sales, extra_blows: [x] }, [{ blow: i, day: 0 }]), f = set.story.find((v) => v.kind === 'blow')!
   assert.match(f.text, /All it buys gets \d+% dearer/); assert.ok(near(f.amount!, size * r.company.revenue_per_day * 30.4375 * r.company.suppliers.reduce((a, s) => a + s.cost_rate, 0)))
   const k = open(e.company, e.context, { sales, extra_blows: [x] }), run = prepare(k.state), a = run.run([bad(k.rows[i], 0)], flat).cash[25], z = run.run([], flat).cash[25]; assert.ok(a < z, 'it costs money in the books too')
-  assert.ok(runNow(e.company, e.context, { sales, years: 200, extra_blows: [oneBlow([x, TWO[1]], 0)] }).library.at(-1)!.made_of)
+  assert.ok(runNow(e.company, e.context, { sales, search: 'first', years: 200, extra_blows: [oneBlow([x, TWO[1]], 0)] }).library.at(-1)!.made_of)
   for (const [type, target] of [['input_price', 'nobody'], ['supplier_fails', null], ['customer_lost', 'workshop'], ['channel_closed', null]] as const) assert.throws(() => open(e.company, e.context, { extra_blows: [{ ...x, type, target }] }), /Unknown target of the added blow/)
 })

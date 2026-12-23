@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { effects, goodQuestion, MAX_QUESTIONS, nextField, nextQuestion, QUESTIONS, readAnswer, withAnswer } from '../src/interviewer.ts';
+import { forbiddenClaims } from '../src/claims.ts';
+import { effects, MAX_QUESTIONS, nextField, nextQuestion, QUESTIONS, readAnswer, withAnswer } from '../src/interviewer.ts';
 import { ALL_KEYS as FIELD_KEYS, buildCompany as draftToCompany, type AnyKey as FieldKey, type BuildOptions } from '../src/build-company.ts';
 import type { EnginePort } from '../src/engine-port.ts';
-import { emptyDraft, type Lang } from '../src/types.ts';
-import { fakeEngine, scripted, SECTORS_FILE } from './helpers.ts';
+import { numberRule } from '../src/number-rule.ts';
+import { emptyDraft, type Lang, type WriteLang } from '../src/types.ts';
+import { fakeEngine, SECTORS_FILE } from './helpers.ts';
 
 const O: BuildOptions = { sectors: SECTORS_FILE, today: new Date(2026, 0, 10) };
 const DRAFT = { ...emptyDraft(), sector: 'food', sales: { v: 30437.5, unit: 'month' as const, quote: '30,437.5 a month' } };
@@ -51,20 +53,11 @@ test('the same company always gets the same questions', async () => {
   assert.deepEqual(await effects(DRAFT, O, fakeEngine), await effects(DRAFT, O, fakeEngine));
 });
 
-test('the model words the question; a bad wording gives way to the one written by hand', async () => {
-  const e = weights(0.1, 0);
-  const ask = async (answer: string | Error, lang: Lang = 'en') => (await nextQuestion(DRAFT, O, e, { asked: [] }, scripted(answer), lang))!;
-  const good = await ask('"How much money could the bakery use today if it had to?"');
-  assert.deepEqual([good.by, good.text], ['model', 'How much money could the bakery use today if it had to?']);
-  assert.equal(good.why, 'This answer can move your result by 20 points.');
-  for (const bad of ['Do you have around 5,000 in the bank?', 'Do you have five thousand?', 'Tell me your cash.', 'How much cash? And how much rent?', '', 'x'.repeat(400) + '?', 'Is it {{S1}}?', new Error('down')]) {
-    const q = await ask(bad);
-    assert.deepEqual([q.by, q.text], ['hand', QUESTIONS.en.cash], String(bad));
-  }
-});
-test('hand-written questions exist for every field in six languages and follow the same rule', () => {
-  for (const [lang, list] of Object.entries(QUESTIONS) as [Lang, Record<FieldKey, string>][]) for (const k of FIELD_KEYS) assert.ok(goodQuestion(list[k], lang), `${lang}.${k}: ${list[k]}`);
-  assert.equal(Object.keys(QUESTIONS).length, 6);
+test('code words the question, in the two languages in which the page writes, and no question holds a figure', async () => {
+  const q = await nextQuestion(DRAFT, O, weights(0.1, 0), { asked: [] }); assert.deepEqual(q, { key: 'cash', unit: q!.unit, points: q!.points, text: QUESTIONS.en.cash, why: 'This answer can move your result by 20 points.' });
+  assert.equal((await nextQuestion(DRAFT, O, weights(0.1, 0), { asked: [], lang: 'es' }))!.text, QUESTIONS.es.cash);
+  assert.deepEqual(Object.keys(QUESTIONS), ['en', 'es']);
+  for (const [lang, list] of Object.entries(QUESTIONS) as [WriteLang, Record<FieldKey, string>][]) for (const k of FIELD_KEYS) { assert.ok(/\?$/.test(list[k]) && numberRule(list[k], [], lang).ok && forbiddenClaims(list[k], lang).length === 0, `${lang}.${k}: ${list[k]}`); if (lang === 'es') assert.ok(!/(?<!\p{L})(?:tú|tu|tus|te|ti)(?!\p{L})/iu.test(list[k]), list[k]); }
 });
 
 test('answers are read by code, in the unit of the field', () => {

@@ -1,0 +1,284 @@
+{
+ "note": "Three invented companies written by the technical judge of 23-Dec-2026, as they came.",
+ "companies": {
+  "canada": {
+   "invented": true,
+   "about": {
+    "place": "CA",
+    "note": "Fictional Canadian payroll software vendor. Its reseller contract is at renewal. Subscriber fees settle immediately. Staff remain if the reseller walks."
+   },
+   "company": {
+    "name": "Spruce Ledger Software",
+    "sector": "software",
+    "currency": "CAD",
+    "start_day": 0,
+    "revenue_per_day": 4000,
+    "season": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "cash": 225000,
+    "customers": [
+     {
+      "id": "anchor",
+      "name": "Payroll reseller",
+      "share": 0.52,
+      "pays_in_days": 60,
+      "crowd": false
+     },
+     {
+      "id": "subs",
+      "name": "Monthly subscribers",
+      "share": 0.48,
+      "pays_in_days": 0,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "cloud",
+      "name": "Cloud hosting",
+      "cost_rate": 0.08,
+      "paid_in_days": 30,
+      "stops_share": 1,
+      "buffer_days": 0,
+      "stock_days": 0,
+      "replace_days": 10
+     }
+    ],
+    "other_variable_rate": 0.04,
+    "payroll_month": 71000,
+    "rent_month": 3000,
+    "other_fixed_month": 9000,
+    "owner_month": 5500,
+    "loans": [],
+    "line": {
+     "limit": 0,
+     "drawn": 0,
+     "rate_year": 0.09
+    },
+    "can_cut": {
+     "payroll": 0.15,
+     "other": 0.2,
+     "lag_days": 60,
+     "notice_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "country": "CA",
+    "people": 10,
+    "equipment_year": 12000,
+    "taxes_owed": 0,
+    "systems_share": 1,
+    "key_person_share": 0.4,
+    "premises_share": 0
+   }
+  },
+  "japan": {
+   "invented": true,
+   "about": {
+    "place": "JP",
+    "note": "Fictional Japanese neighbourhood cafe. Counter receipts daily, fixed staffing and lease, no bank debt. The owner needs the monthly draw to live."
+   },
+   "company": {
+    "name": "Lantern Counter Cafe",
+    "sector": "food",
+    "currency": "JPY",
+    "start_day": 0,
+    "revenue_per_day": 100000,
+    "season": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "cash": 2400000,
+    "customers": [
+     {
+      "id": "walkin",
+      "name": "Walk in diners",
+      "share": 1,
+      "pays_in_days": 0,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "grocer",
+      "name": "Food wholesaler",
+      "cost_rate": 0.32,
+      "paid_in_days": 7,
+      "stops_share": 0.45,
+      "buffer_days": 2,
+      "stock_days": 2,
+      "replace_days": 4
+     }
+    ],
+    "other_variable_rate": 0.06,
+    "payroll_month": 1320000,
+    "rent_month": 420000,
+    "other_fixed_month": 320000,
+    "owner_month": 220000,
+    "loans": [],
+    "line": {
+     "limit": 0,
+     "drawn": 0,
+     "rate_year": 0.05
+    },
+    "can_cut": {
+     "payroll": 0,
+     "other": 0.1,
+     "lag_days": 30,
+     "notice_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "country": "JP",
+    "people": 6,
+    "equipment_year": 240000,
+    "taxes_owed": 0,
+    "systems_share": 0.08,
+    "key_person_share": 0.3,
+    "premises_share": 1
+   }
+  },
+  "mexico": {
+   "invented": true,
+   "about": {
+    "place": "MX",
+    "note": "Fictional Mexican carton producer. Slow collection, imported board, a financed press and a partly drawn working capital line."
+   },
+   "company": {
+    "name": "Taller Nube Packaging",
+    "sector": "manufacturing",
+    "currency": "MXN",
+    "start_day": 0,
+    "revenue_per_day": 48000,
+    "season": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "cash": 560000,
+    "customers": [
+     {
+      "id": "mill",
+      "name": "Anchor food processor",
+      "share": 0.4,
+      "pays_in_days": 75,
+      "crowd": false
+     },
+     {
+      "id": "other",
+      "name": "Regional buyers",
+      "share": 0.6,
+      "pays_in_days": 35,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "paper",
+      "name": "Imported board",
+      "cost_rate": 0.36,
+      "paid_in_days": 30,
+      "stops_share": 0.85,
+      "buffer_days": 10,
+      "stock_days": 10,
+      "replace_days": 35
+     },
+     {
+      "id": "ink",
+      "name": "Ink",
+      "cost_rate": 0.06,
+      "paid_in_days": 15,
+      "stops_share": 0.4,
+      "buffer_days": 8,
+      "stock_days": 8,
+      "replace_days": 20
+     }
+    ],
+    "other_variable_rate": 0.1,
+    "payroll_month": 340000,
+    "rent_month": 68000,
+    "other_fixed_month": 115000,
+    "owner_month": 35000,
+    "loans": [
+     {
+      "id": "press",
+      "balance": 1080000,
+      "payment_month": 50000,
+      "months_left": 24
+     }
+    ],
+    "line": {
+     "limit": 600000,
+     "drawn": 160000,
+     "rate_year": 0.16
+    },
+    "can_cut": {
+     "payroll": 0.12,
+     "other": 0.25,
+     "lag_days": 30,
+     "notice_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "country": "MX",
+    "people": 22,
+    "equipment_year": 330000,
+    "taxes_owed": 0,
+    "systems_share": 0.2,
+    "key_person_share": 0.18,
+    "premises_share": 1,
+    "imports_share": 0.85,
+    "equipment_price": 1500000
+   }
+  }
+ }
+}
