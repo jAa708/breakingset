@@ -19,7 +19,9 @@ that job may give. It keeps and logs no text, and it does not accept names of co
 | `MODEL_EXTRA` | `{"reasoning_effort":"none"}`. For a model that always thinks: `{"reasoning_effort":"low"}` and `THINKING_TOKENS` = `2000` |
 | `PRICE_IN` · `PRICE_OUT` · `BUDGET_USD` | dollars per million tokens, as the service publishes them (`0.10` · `0.40` on 23-Dec-2026), and the most you accept to spend in all: `5` |
 | `ALLOWED_ORIGINS` | the address of the page, without a path: `https://name.github.io`. Several, with commas |
-| `VISITOR_PER_MINUTE` · `VISITOR_PER_DAY` · `PER_DAY` · `TOTAL` | 12 · 60 · 600 · 5000 when missing |
+| `VISITOR_PER_DAY` · `PER_DAY` · `TOTAL` | 60 · 600 · 5000 when missing. Shared by all the copies of the function. `TOTAL` and `BUDGET_USD` are of the whole life: they never start again by themselves |
+| `VISITOR_PER_MINUTE` | 12 when missing. Counted by each copy of the function in its own memory: it stops a burst, it is not a cap. With several copies running, one visitor may pass it; the limits of the day still hold |
+| `COUNT_ROUND` | leave it out. Another word (`spring`) starts `TOTAL` and `BUDGET_USD` again from zero: check the bill of the service first |
 
 5. **Try it:** open the address in the browser: `{"on":true}`. If it says `false`, a variable or the store is missing: it stays off until everything is there. Write the address in `web/config.js` as `HOSTED_AI`, build the
    page again and try the four jobs once: this was tested with an open model on a local server, not with Google's nor on the real platforms.

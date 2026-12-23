@@ -22,6 +22,8 @@ export interface Draft {
   customers: DraftCustomer[];
   small_customers?: { amount?: Num; pays_in?: Num };
   suppliers: DraftSupplier[];
+  /** All that is bought, when it is known as one figure: nothing typical is added to it. The reader does not fill it; the short form and the files do. */
+  purchases?: Num;
   payroll?: Num;
   rent?: Num;
   other_fixed?: Num;
@@ -60,6 +62,7 @@ export interface Evidence {
   how: 'digits' | 'words' | 'fraction' | 'product';
   period: 'said' | 'assumed' | 'none';   // was the period of a money figure written near it?
   corrected?: boolean;           // the model wrote another scale; the text won
+  currency?: string[];           // put by after-reader.ts: the codes that the sign beside the figure can stand for
   v?: number;                    // only for `people`, which has no place in the Draft
 }
 
@@ -76,7 +79,7 @@ export interface Conflict { field: string; quotes: string[]; values: number[]; s
 export interface Mention { kind: 'customer' | 'supplier' | 'loan' | 'channel'; name: string; lacks: string }
 
 /** Something the reader found that the step after it does not trust: it is not in the Draft any more, or it stays and has to be confirmed. */
-export interface Doubt { path: string; field: string; quote: string; why: 'denied' | 'not-in-force' | 'copies-are-not-a-policy' | 'speaks-of-something-else' | 'negative' | 'old'; out: boolean; about?: string }
+export interface Doubt { path: string; field: string; quote: string; why: 'denied' | 'not-in-force' | 'copies-are-not-a-policy' | 'speaks-of-something-else' | 'negative' | 'not-whole' | 'in-thousands' | 'two-currencies' | 'range' | 'old'; out: boolean; about?: string }
 
 export interface ReadResult {
   draft: Draft;

@@ -1,5 +1,5 @@
 // The number rule: a text written by a model may hold a figure only as {{ID}} of a known fact.
-// Any digit of any script, and any number written in words except «one» and «two», makes it be refused.
+// Any digit of any script and any quantity written in words makes it be refused. Only «one» and the articles are let through, when they do not measure anything.
 
 import { LEXICON, germanNumber } from './number-words.ts';
 import { fold } from './quotes.ts';
@@ -22,7 +22,7 @@ const COMMON: Record<Lang, string> = {
   de: 'do das des dos sat char bis tin pone sade cent once mil sept m k cr elf_ acht_ an',
   hi: 'dos des once mil cent sent elf acht sept m k an',
 };
-// One and two, as ordinary words, in every language; articles as well.
+// One and two are looked at apart, in hiddenCounts().
 const ALLOWED = new Set(('one two a an un una uno unos unas dos um uma uns umas dois duas une deux ein eine einen einem einer eines eins zwei zwo ek do ' +
   '\u090f\u0915 \u0926\u094b').split(' ').map((w) => fold(w).s));
 // Quantities that are figures in disguise and that the number tables hold only next to another number.
@@ -32,15 +32,51 @@ const DISGUISED = new RegExp('(?<![\\p{L}\\p{M}])(?:(?:a|one|two) (?:third|quart
 
 const SETS = Object.fromEntries((Object.keys(COMMON) as Lang[]).map((l) => [l, new Set(COMMON[l].split(' ').filter((w) => !w.endsWith('_')))])) as Record<Lang, Set<string>>;
 
-// One and two are ordinary words («one good customer»), except when they measure: «two dollars», «within a month».
+// One and the articles are ordinary words («one good customer», «a bad month»), except when they measure: «one dollar», «for a month».
 export const TIME = 'days?|weeks?|months?|years?|quarters?|dias?|semanas?|mes|meses|anos?|jours?|semaines?|mois|ans?|annees?|tage?n?|wochen?|monate?n?|jahre?n?|din|hafte|hafton|mahine|mahino|saal|\u0926\u093f\u0928|\u0939\u092b\u094d\u0924\u0947|\u092e\u0939\u0940\u0928\u0947|\u0938\u093e\u0932';
 const COIN = 'dollars?|euros?|pounds?|pesos?|rupees?|rupaye|reais|real|francs?|cents?|centavos?|centimes?|percent|per cent|por ciento|por cento|pour cent|prozent|pratishat|points?|puntos?|pontos?|punkte?n?|invoices?|payments?|instal\\w*|facturas?|faturas?|pagos|cuotas?|factures?|rechnungen?|raten?|times|veces|vezes|fois|mal|\u0930\u0941\u092a\u092f\u0947|\u092a\u094d\u0930\u0924\u093f\u0936\u0924';
-const ONE_TWO: Record<Lang, [one: string, two: string, within: string]> = {
-  en: ['one', 'two', '(?:one|within an?|in an?|in one|after an?)'], es: ['uno?|una', 'dos', '(?:dentro de|en) un[ao]?'], pt: ['uma?', 'dois|duas', '(?:em uma?|numa?|dentro de uma?)'], fr: ['une?', 'deux', '(?:dans|sous|en) une?'],
-  de: ['eine?[nmrs]?', 'zwei', '(?:(?:in|nach|binnen|innerhalb) eine[mrs])'], hi: ['ek|\u090f\u0915', 'do|\u0926\u094b', '(?:ek|\u090f\u0915)'],
+const SPAN = `${TIME}|hours?|nights?|fortnights?|weekends?|decades?|paydays?|horas?|noches|noites|quincenas?|quinzenas?|quinzaines?|trimestres?|semestres?|semesters?|decadas?|heures?|nuits|decennies?|stunden?|nachte|quartale?n?|jahrzehnte?|timahi|mahina|maheena|hafta|\u092e\u0939\u0940\u0928\u093e|\u092e\u0939\u0940\u0928\u094b\u0902|\u0939\u092b\u094d\u0924\u093e|\u0939\u092b\u094d\u0924\u094b\u0902|\u0926\u093f\u0928\u094b\u0902|\u0918\u0902\u091f\u0947|\u0924\u093f\u092e\u093e\u0939\u0940|\u0938\u092a\u094d\u0924\u093e\u0939`;
+/** By language: one and two; the articles that also count («a month»); «another»; words between an article and a span that make it a duration («a whole month») and not a description
+ *  («a bad month»); adjectives that describe it from behind («un mes flojo»); quantities without a number («a few weeks»); ordinals. */
+interface Says { one: string; two: string; article: string; another: string; long: string; kind: string; vague: string; nth: string }
+const NONE = '(?!)';
+const COUNTS: Record<Lang, Says> = {
+  en: { one: 'one', two: 'two', article: 'an?', another: 'another|one more', long: 'full|whole|entire|extra|more|further|additional|single|other|half|business|working|calendar|solid|straight', kind: NONE, vague: '(?:a )?(?:few|couple(?: of)?|handful of)|several|so many|too many', nth: 'second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|twelfth' },
+  es: { one: 'uno|una', two: 'dos', article: 'una?', another: 'otr[oa]s?', long: 'solo|sola|unic[oa]|buen puñado de|medio|media|largo', kind: 'normal|mal[oa]|buen[oa]|floj[oa]|fuerte|dificil|tranquil[oa]|tipic[oa]|cualquiera|corriente|baj[oa]|alt[oa]|lent[oa]|en que|como', vague: 'un(?:os)? (?:par|pocos|cuantos)(?: de)?|un[oa]s|varios|varias|poc[oa]s|un puñado de', nth: 'segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|septim[oa]|octav[oa]|noven[oa]|decim[oa]' },
+  pt: { one: 'uma?', two: 'dois|duas', article: '(?:n|d)?uma?', another: 'outr[oa]s?|mais um', long: 'so|unic[oa]|mei[oa]|longo', kind: 'normal|mau|ma|bom|boa|frac[oa]|forte|dificil|calm[oa]|tipic[oa]|qualquer|corrente|baix[oa]|alt[oa]|lent[oa]|em que|como', vague: 'uns|umas|vari[oa]s|pouc[oa]s|um par de|uns poucos|mais alguns', nth: 'segund[oa]|terceir[oa]|quart[oa]|quint[oa]|sext[oa]|setim[oa]|oitav[oa]|non[oa]|decim[oa]' },
+  fr: { one: 'une?', two: 'deux', article: 'une?', another: 'une? autres?|encore une?|autres', long: 'seule?|demie?|long|longue|petite?|entiere?|bon|bonne', kind: 'normale?|mauvaise?|difficile|calme|faible|forte?|typique|ordinaire|quelconque|creux|creuse|lente?|ou|comme', vague: 'quelques|plusieurs|une? poignee de|une? couple de', nth: 'deuxieme|seconde?|troisieme|quatrieme|cinquieme|sixieme|septieme|huitieme|neuvieme|dixieme' },
+  de: { one: 'ein(?:e[nmrs]?|s)?', two: 'zwei|zwo|zweier|zweien', article: 'eine?[nmrs]?', another: '(?:noch )?(?:eine?[nmrs]? )?(?:weitere[nmrs]?|andere[nmrs]?|zusatzliche[nmrs]?)|noch eine?[nmrs]?', long: 'ganze[nmrs]?|volle[nmrs]?|halbe[nmrs]?|einzige[nmrs]?|langen?|guten?', kind: NONE, vague: 'einige[nr]?|ein paar|mehrere[nr]?|wenige[nr]?|etliche[nr]?', nth: 'zweite[nmrs]?|dritte[nmrs]?|vierte[nmrs]?|funfte[nmrs]?|sechste[nmrs]?|siebte[nmrs]?|achte[nmrs]?|neunte[nmrs]?|zehnte[nmrs]?' },
+  hi: { one: 'ek|\u090f\u0915', two: 'do|\u0926\u094b', article: 'ek|\u090f\u0915', another: 'ek aur|\u090f\u0915 \u0914\u0930', long: 'pura|poora|pure|poore|aadha|\u092a\u0942\u0930\u093e|\u092a\u0942\u0930\u0947|\u0906\u0927\u093e', kind: NONE, vague: 'kuch|kai|chand|\u0915\u0941\u091b|\u0915\u0908|\u091a\u0902\u0926', nth: 'doosr[aei]|dusr[aei]|teesr[aei]|tisr[aei]|chauth[aei]|\u0926\u0942\u0938\u0930[\u093e\u0947\u0940]|\u0924\u0940\u0938\u0930[\u093e\u0947\u0940]|\u091a\u094c\u0925[\u093e\u0947\u0940]' },
 };
-/** «in a normal year» is not a span of time. */
-const MEASURED = Object.fromEntries(Object.entries(ONE_TWO).map(([l, [one, two, within]]) => [l, new RegExp(`(?<![\\p{L}\\p{M}])(?:(?:${two}) (?:${TIME}|${COIN})|(?:${one}) (?:${COIN})|${within} (?:${TIME}))(?![\\p{L}\\p{M}])(?! normal)`, 'gu')])) as Record<Lang, RegExp>;
+const L = '(?<![\\p{L}\\p{M}])', R = '(?![\\p{L}\\p{M}])', word = (w: string) => new RegExp(`^(?:${w})$`, 'u');
+const RULES = Object.fromEntries(Object.entries(COUNTS).map(([l, c]) => [l, {
+  // «dos» is always a figure; in Hindi «do» is also «give», so there it needs what it counts
+  two: new RegExp(l === 'hi' ? `${L}(?:${c.two})[ -](?:[\\p{L}\\p{M}]+[ -]){0,3}(?:${SPAN}|${COIN})${R}` : `${L}(?:${c.two})${R}`, 'gu'),
+  coin: new RegExp(`${L}(?:${c.one}) (?:${COIN})${R}`, 'gu'),
+  // «two more months», «a couple of weeks», «the third year», «another month»: words may stand between the quantity and the span
+  sure: new RegExp(`${L}(?:${[...(l === 'en' ? [c.one] : []), c.another, c.vague, c.nth].join('|')})[ -](?:[\\p{L}\\p{M}]+[ -]){0,2}(?:${SPAN})${R}`, 'gu'),
+  article: new RegExp(`${L}(?:${c.article})[ -]((?:[\\p{L}\\p{M}]+[ -]){0,2}?)(${SPAN})${R}`, 'gu'),
+  long: word(c.long), kind: new RegExp(`^ (?:${c.kind})${R}`, 'u'),
+}])) as Record<Lang, { two: RegExp; coin: RegExp; sure: RegExp; article: RegExp; long: RegExp; kind: RegExp }>;
+/** «month-long», «einmonatig»: the quantity is inside the word. «Langjährig» says nothing of how many. */
+const LONG = new RegExp(`${L}(?:(?:day|week|month|year)s?-?long|(?!lang)\\p{L}+(?:tagig|wochig|monatig|jahrig|stundig)\\p{L}*|(?:zwei|drei|vier|mehr|vielf|zig)mal|anderthalb|eineinhalb|bimestr\\p{L}*|bimonthly|biweekly)${R}`, 'gu');
+/** «Sales of a month» is a rate, «for a month» is a duration. */
+const LASTS = /(?:^|[ (])(?:for|within|in|after|before|over|during|by|than|almost|nearly|about|around|under|up to|at least|only|just|through|until|another|extra|needs?|buys?|gives?|lasts?|takes?|waits?|has|have|saves?|covers?|gains?|loses?|holds?)$/u, STILL = /^(?:'s| of (?:cash|money|sales|wages|rent|stock|cover|costs|breath)| more| longer| later| earlier| ahead| sooner| late| left| without| or two| from now| ago)(?![\p{L}])/u;
+
+/** The quantities in words that a small number or an article hides: «two more months», «another week», «un par de semanas», «einen ganzen Monat». `text` is folded, with a square in the place of each fact. */
+export function hiddenCounts(text: string, lang: Lang): string[] {
+  const r = RULES[lang], out: string[] = [];
+  for (const re of [r.two, r.coin, r.sure, LONG]) for (const m of text.matchAll(re)) out.push(m[0].trim());
+  for (const m of text.matchAll(r.article)) {
+    const between = m[1].split(/[ -]/).filter(Boolean), before = text.slice(0, m.index).trimEnd(), after = text.slice(m.index + m[0].length);
+    if (between.length > 0 && !between.some((w) => r.long.test(w))) continue;                             // «a normal year», «ein schlechter Monat»
+    if (between.length === 0 && r.kind.test(after)) continue;                                              // «un mes flojo»
+    // English says «a month» for «every month», and for a month like any other
+    if (lang === 'en' && between.length === 0 && !LASTS.test(before) && !STILL.test(after)) continue;
+    out.push(m[0].trim());
+  }
+  return [...new Set(out)];
+}
 
 /** Does this word say a number in any of the six languages? */
 function saysNumber(w: string, lang: Lang): boolean {
@@ -78,7 +114,7 @@ export function numberRule(text: string, facts: Fact[], lang: Lang): RuleResult 
   const spelled = f.replace(/(?<![\p{L}\p{M}])(?:\p{L}[ .\-_*]){2,}\p{L}(?![\p{L}\p{M}])/gu, (m) => ' ' + m.replace(/[ .\-_*]/g, '') + ' ');
   for (const m of spelled.matchAll(/[\p{L}\p{M}]+/gu)) if (saysNumber(m[0], lang)) breaches.push({ what: 'number-word', piece: m[0] });
   for (const m of spelled.matchAll(DISGUISED)) breaches.push({ what: 'number-word', piece: m[0] });
-  for (const m of f.matchAll(MEASURED[lang])) breaches.push({ what: 'number-word', piece: m[0] });
+  for (const piece of hiddenCounts(f, lang)) breaches.push({ what: 'number-word', piece });
   if (fold(rest).s.replace(/[^\p{L}]/gu, '').length < 3) breaches.push({ what: 'no-text', piece: '' });
   return { ok: breaches.length === 0, breaches, used };
 }

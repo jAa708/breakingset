@@ -21,14 +21,14 @@ export { LETTER_LANGS, type LetterId, type TaskId } from './letters.ts';
 export const FACT_MEANING: Record<string, string> = {
   S1: 'simulated years the company gets through as it is today, such as «71 of 100»', S2: 'day of the year on which it usually runs out of cash, when it does', S3: 'blow most often behind the years that run out',
   S4: 'simulated years it would get through with the plan', S5: 'price of the plan in the first year', S6: 'first thing to ask about: a whole sentence, to put after a colon', PRICE_NEXT: 'price of the plan in each following year', READY: 'days until the whole plan is in place',
-  APART: 'money kept apart every week as a reserve, besides the price of the plan', APART_WEEKS: 'weeks until the reserve is full', HOLE: 'what is missing on the worst day of the set of blows shown first', HOLE_DAYS: 'days without money in that set', GAP: 'money missing every month of a normal year',
+  APART: 'money kept apart every month as a reserve, besides the price of the plan', APART_MONTHS: 'months until the reserve is full', HOLE: 'what is missing on the worst day of the set of blows shown first', HOLE_DAYS: 'days without money in that set', GAP: 'money missing every month of a normal year',
   COMPANY: 'name of the company', CUSTOMER: 'name of the customer', SUPPLIER: 'name of the supplier', INPUT: 'what is bought', LIMIT: 'amount of the credit line', DAYS_NOW: 'days the customer takes to pay today', DAYS_WANTED: 'days of payment asked of the customer',
   SUPPLIER_DAYS_NOW: 'days the company takes to pay the supplier today', SUPPLIER_DAYS_WANTED: 'days asked of the supplier', DISCOUNT: 'discount for paying early, only when the plan has it', DISCOUNT_DAYS: 'days within which that discount is given', COVER: 'what the insurance should cover',
   AMOUNT: 'amount to be insured', INSURED: 'customers to insure: name, sales a year, days they take to pay', BOUGHT: 'what is bought from them per month', RENT: 'rent per month', SALES_MONTH: 'average sales a month',
 };
 /** Each text sees only the facts that belong to it. */
 export const FACTS_OF: Record<TaskId, string[]> = {
-  summary: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'APART', 'APART_WEEKS', 'HOLE', 'HOLE_DAYS', 'GAP', 'READY', 'PRICE_NEXT'],
+  summary: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'APART', 'APART_MONTHS', 'HOLE', 'HOLE_DAYS', 'GAP', 'READY', 'PRICE_NEXT'],
   bank_credit_line: ['COMPANY', 'LIMIT', 'S1', 'S4'], customer_shorter_terms: ['COMPANY', 'CUSTOMER', 'DAYS_NOW', 'DAYS_WANTED', 'DISCOUNT', 'DISCOUNT_DAYS'], invoice_finance: ['COMPANY', 'SALES_MONTH', 'INSURED'], second_supplier: ['COMPANY', 'INPUT', 'BOUGHT'],
   insurance_quote: ['COMPANY', 'COVER', 'AMOUNT', 'INSURED', 'SALES_MONTH'], landlord_terms: ['COMPANY', 'RENT'], supplier_longer_terms: ['COMPANY', 'SUPPLIER', 'SUPPLIER_DAYS_NOW', 'SUPPLIER_DAYS_WANTED', 'BOUGHT'],
 };
@@ -98,7 +98,9 @@ export function checkText(text: string, facts: Fact[], lang: Lang, task: TaskId)
 
 /** `sector` helps the model to choose its words; it is one of the twelve of the list. */
 export async function advise(task: TaskId, facts: Fact[], provider: Provider, lang: Lang = 'en', signal?: AbortSignal, sector?: string): Promise<Advice> {
-  const known = sane(task, facts.filter((f) => FACTS_OF[task].includes(f.id))).map((f) => ({ ...f, value: ofHundred(f.value, lang) }));
+  // The first step of a plan that advances the invoices is not a discount: a sentence about another action than the chosen one is left out.
+  const other = (f: Fact) => f.id === 'S6' && facts.some((x) => x.id === 'ADVANCE') && /discount/i.test(f.value);
+  const known = sane(task, facts.filter((f) => FACTS_OF[task].includes(f.id) && !other(f)).filter((f, i, all) => all.findIndex((x) => x.id === f.id) === i)).map((f) => ({ ...f, value: ofHundred(f.value, lang) }));
   const breaches: Breach[][] = [], note = NOTE[lang];
   let tries = 0;
   if (provider.where !== 'none') {
@@ -145,7 +147,7 @@ export function adviceMessages({ task, lang, sector, facts, refused }: AdviceVar
   return [
     { role: 'system', content: task === 'summary' ? PROMPTS.adviser : PROMPTS['adviser-letter'] },
     { role: 'user', content: JSON.stringify({ language: LANGUAGE[lang], ...(task === 'summary' ? { task: TASKS[task] } : { the_letter: TASKS[task] }), ...(sector ? { sector } : {}), ...about }), carries },
-    ...(refused ? [{ role: 'user' as const, content: `The program refused a first text: ${refused.map((b) => `${b.what} «${b.piece}»`).join('; ')}. Write it without that.${task === 'summary' ? ' Figures only as ids between double braces.' : ''}` }] : []),
+    ...(refused ? [{ role: 'user' as const, content: `The program refused a first text: ${refused.map((b) => (b.piece ? `${b.what} «${b.piece}»` : b.what)).join('; ')}. Write it without that.${task === 'summary' ? ' Figures only as ids between double braces.' : ''}` }] : []),
   ];
 }
 
@@ -168,13 +170,16 @@ export function buysOf(draft: Draft, company: { suppliers: { id: string; name: s
   return Object.fromEntries(company.suppliers.flatMap((s) => { const what = draft.suppliers.find((d) => d.name === s.name)?.what; return what ? [[s.id, what]] : []; }));
 }
 
-/** A letter that asks for more time cannot ask for fewer days: terms that point the wrong way are left out. */
+/** A letter that asks for more time cannot ask for fewer days: terms that point the wrong way are left out. A customer that already pays within the
+ *  days of the discount gets neither its name in the letter nor an offer: there is nothing to ask of it. */
 function sane(task: TaskId, all: Fact[]): Fact[] {
   // «The butcher» describes somebody, it is not a name to greet with
   const facts = all.filter((f) => !((f.id === 'CUSTOMER' || f.id === 'SUPPLIER') && ARTICLE.test(f.value)));
-  const days = (id: string) => Number(/\d+/.exec(facts.find((f) => f.id === id)?.value ?? '')?.[0] ?? NaN);
+  // Money that comes, or goes, before the invoice is written with a minus: «-30»
+  const days = (id: string) => { const m = /([-\u2212]?)(\d[\d,]*)/.exec(facts.find((f) => f.id === id)?.value ?? ''); return m ? Number(m[2].replace(/,/g, '')) * (m[1] ? -1 : 1) : NaN; };
+  if (task === 'supplier_longer_terms' && days('SUPPLIER_DAYS_NOW') < 0) return facts.filter((f) => !f.id.startsWith('SUPPLIER_DAYS'));
   if (task === 'supplier_longer_terms' && days('SUPPLIER_DAYS_WANTED') <= days('SUPPLIER_DAYS_NOW')) return facts.filter((f) => f.id !== 'SUPPLIER_DAYS_WANTED');
-  if (task === 'customer_shorter_terms' && days('DAYS_WANTED') >= days('DAYS_NOW')) return facts.filter((f) => f.id !== 'DAYS_WANTED');
+  if (task === 'customer_shorter_terms' && (days('DISCOUNT_DAYS') >= days('DAYS_NOW') || days('DAYS_WANTED') >= days('DAYS_NOW') || days('DAYS_NOW') <= 0)) return facts.filter((f) => f.id === 'COMPANY');
   return facts;
 }
 

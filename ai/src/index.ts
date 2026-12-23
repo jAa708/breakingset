@@ -24,7 +24,7 @@ export { numbersIn, findQuote, detectLang, decimalStyle, periodsIn, monthsIn, cl
 export { numberPaths, type Answer, type SectorsFile } from './draft-to-company.ts';
 /** The whole step from Draft to company, with the inputs of version 2. */
 export { buildCompany, buildCompany as draftToCompany, forBuild, ALL_KEYS, NEW_KEYS, type AnyField, type AnyKey, type AnyUnit, type BuildOptions, type Built, type Check, type NewKey } from './build-company.ts';
-export { effects, nextField, nextQuestion, readAnswer, withAnswer, goodQuestion, QUESTIONS, MAX_QUESTIONS, MIN_EFFECT, type Effect, type Question, type AskState } from './interviewer.ts';
+export { effects, nextField, nextQuestion, readAnswer, withAnswer, goodQuestion, type AnswerProblem, type AnswerResult, QUESTIONS, MAX_QUESTIONS, MIN_EFFECT, type Effect, type Question, type AskState } from './interviewer.ts';
 export { adversary, checkProposal, choose, toExtraBlow, toExtraBlows, toEvents, rangeOf, judge, weigh, LABEL, RANGE_NOTE, SHOWN, whatAdversarySends, type AdversaryOptions, type AdversaryResult, type ExtraBlow, type Found, type Proposal, type Run } from './adversary.ts';
 export { advise, buysOf, byHand, checkText, FACT_MEANING, LETTER_LANGS, NEVER_SENT, whatIsSent, type Advice, type LetterId, type TaskId } from './adviser.ts';
 export { numberRule, fill, sameFigures, type Fact, type Filled, type Breach } from './number-rule.ts';

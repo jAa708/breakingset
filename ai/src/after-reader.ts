@@ -2,9 +2,12 @@
 // quote speaks of that field («We have no credit insurance», «Monthly sales are 50,000» as cash). This step reads the sentence around each
 // fact and can only do two things: take the fact away, or leave it marked for the person to confirm. It never adds or changes a figure.
 // The reader is frozen since its sealed exam; the published figure is the one of the reader alone.
+// It also looks at how the figure is written: a sign, an exponent, a scale or a second currency that the reader does not see becomes a question.
 
-import { clauseAround, fold, sentenceAround } from './quotes.ts';
-import type { Doubt, Draft, Evidence, ReadResult, Source } from './types.ts';
+import { currencyAt, currencyNamed, meets, sayCurrency } from './currency.ts';
+import { clauseAround, decimalStyle, detectLang, findQuote, fold, numbersIn, sentenceAround } from './quotes.ts';
+import type { Doubt, Draft, Evidence, Num, ReadResult, Source } from './types.ts';
+import { allInThousands, endOfRange, flawOf, saysThousands, type Look } from './whole.ts';
 
 const W = (...lists: string[]) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${lists.join('|')})(?![\\p{L}\\p{M}\\p{N}])`, 'u');
 
@@ -63,11 +66,8 @@ const get = (d: Draft, path: string): unknown => path.split('.').reduce<unknown>
 export function afterReader(r: ReadResult, sources: Source[]): ReadResult {
   const draft = structuredClone(r.draft), evidence = { ...r.evidence }, doubts: Doubt[] = [];
   const note = (d: Doubt) => { doubts.push(d); };
-  const drop = (path: string) => {
-    delete evidence[path];
-    const keys = path.split('.'), last = keys.pop()!, o = keys.length === 0 ? draft : get(draft, keys.join('.'));
-    if (o !== null && typeof o === 'object') delete (o as Record<string, unknown>)[last];
-  };
+  const drop = (path: string) => take(draft, evidence, path);
+  const words = sources.filter((s) => s.kind === 'words').map((s) => s.text).join('\n'), lang = detectLang(words.trim() === '' ? sources.map((s) => s.text).join('\n') : words);
 
   // Protections: what was denied, is only planned, or is a copy and not a policy does not count.
   draft.existing_protections = draft.existing_protections.filter((p) => {
@@ -78,11 +78,16 @@ export function afterReader(r: ReadResult, sources: Source[]): ReadResult {
     return why === null;
   });
 
-  // Figures: a minus sign, and words of another field in the same clause with none of its own.
+  // Figures: one that is not written whole, and words of another field in the same clause with none of its own.
   for (const [path, e] of Object.entries(r.evidence)) {
     const near = around(e, sources);
     if (!near) continue;
-    if (near.negative && path !== 'people') { note({ path, field: path, quote: e.quote, why: 'negative', out: true }); drop(path); continue; }
+    const unit = (get(draft, path) as Num | undefined)?.unit, kind: Look['kind'] = unit === 'percent' ? 'share' : unit === 'days' || unit === 'months' ? 'span' : 'money';
+    const look: Look = { kind, lang, alone: e.cell !== undefined, below: path === 'cash', named: /^(?:customers|suppliers|loans|channels)\./.test(path), product: e.how === 'product' };
+    const flaw = path === 'people' ? null : flawOf(near.text, e.start, e.end, look) ?? (kind === 'money' && near.thousands ? 'in-thousands' : null);
+    if (flaw) { note({ path, field: path, quote: e.quote, why: flaw, out: true }); drop(path); continue; }
+    if (kind === 'money' && path !== 'people') { const c = currencyAt(near.text, e.start, e.end) ?? near.currency; if (c) evidence[path] = { ...e, currency: c }; }
+    if (path !== 'people' && e.how !== 'product' && endOfRange(near.text, e.start, e.end)) note({ path, field: path, quote: e.quote, why: 'range', out: false });
     if (!FIELDS.includes(path as Field)) continue;
     const own = OWN[path as Field].test(near.clause);
     const other = own ? undefined : FIELDS.find((f) => f !== path && NAMES_IT[f].test(near.clause));
@@ -94,10 +99,52 @@ export function afterReader(r: ReadResult, sources: Source[]): ReadResult {
     }
     if (OLD.test(near.clause)) note({ path, field: path, quote: e.quote, why: 'old', out: false });
   }
+  // A figure that the reader refused because of its sign or its exponent would be missing without a word.
+  for (const x of r.refused) if (x.reason === 'number-differs' && x.quote && (FIELDS.includes(x.path as Field) || x.path === 'other_fixed') && get(draft, x.path) === undefined && !doubts.some((d) => d.path === x.path)) {
+    const flaw = flawIn(x.quote, x.path, sources, lang);
+    if (flaw) note({ path: x.path, field: x.path, quote: x.quote, why: flaw, out: true });
+  }
+  // Two figures to choose from: one that is not written whole cannot be offered as it was read, so the person writes the right one.
+  const conflicts = r.conflicts.filter((c) => {
+    if (doubts.some((d) => d.path === c.field && d.out)) return false;
+    const bad = c.quotes.map((q) => ({ q, flaw: flawIn(q, c.field, sources, lang) })).find((x) => x.flaw);
+    if (bad && c.settled === undefined) note({ path: c.field, field: c.field, quote: c.quotes.join(' \u00b7 '), why: bad.flaw!, out: true });
+    return !bad || c.settled !== undefined;
+  });
   cleanLists(draft, evidence);
+  // Two currencies: nobody can add them up. The person says which one is of the company, and build-company.ts asks for the figures of the other.
+  const told = Object.entries(evidence).filter(([, e]) => e.currency), own = draft.currency ? [draft.currency] : null;
+  const [first, second] = told.flatMap(([, a], i) => told.slice(i + 1).filter(([, b]) => !meets(a.currency!, b.currency!)).map(([, b]) => [a, b]))[0] ?? (own ? told.filter(([, e]) => !meets(e.currency!, own)).map(([, e]) => [e, null])[0] : undefined) ?? [];
+  if (first) {
+    note({ path: 'currency', field: 'currency', quote: second ? `${first.quote} \u00b7 ${second.quote}` : first.quote, why: 'two-currencies', out: true, about: `${sayCurrency(first.currency!)} and ${second ? sayCurrency(second.currency!) : draft.currency}` });
+    delete draft.currency;
+  }
   // The page hands over the evidence but not always the rest: how many people work there goes with it.
   if (r.people) evidence.people = { source: 'words', start: 0, end: 0, number: String(r.people.v), quote: r.people.quote, how: 'digits', period: 'none', v: r.people.v };
-  return { ...r, draft, evidence, doubts };
+  return { ...r, draft, evidence, conflicts, doubts };
+}
+
+/** Takes one figure out of a Draft, with its evidence. */
+function take(d: Draft, evidence: Record<string, Evidence>, path: string): void {
+  delete evidence[path];
+  const keys = path.split('.'), last = keys.pop()!, o = keys.length === 0 ? d : get(d, keys.join('.'));
+  if (o !== null && typeof o === 'object') delete (o as Record<string, unknown>)[last];
+}
+/** A copy of the Draft without some of its figures; a row that loses its amount goes whole, and the evidence of the others keeps its place. */
+export function leaveOut(d: Draft, evidence: Record<string, Evidence>, paths: string[]): { draft: Draft; evidence: Record<string, Evidence> } {
+  const out = { draft: structuredClone(d), evidence: { ...evidence } };
+  for (const p of paths) take(out.draft, out.evidence, p);
+  cleanLists(out.draft, out.evidence);
+  return out;
+}
+/** What is wrong with the figure that a refused quote points at. */
+function flawIn(quote: string, path: string, sources: Source[], lang: ReturnType<typeof detectLang>): Doubt['why'] | null {
+  for (const s of sources) for (const text of s.kind === 'words' ? [s.text] : (s.rows ?? []).flat()) for (const at of findQuote(text, quote)) {
+    const read = numbersIn(text, lang === 'en' ? ['en'] : [lang, 'en'], decimalStyle(text, lang)).filter((x) => !x.weak && !x.people && !x.percent && !x.span && x.start < at.end && x.end > at.start);
+    const flaws = read.map((x) => flawOf(text, x.start, x.end, { kind: 'money', lang, alone: s.kind === 'table', below: path === 'cash' })).filter((x) => x !== null);
+    if (flaws.length > 0) return flaws[0];
+  }
+  return null;
 }
 
 /** A customer without its amount is not a customer of the Draft: it goes, and so does the evidence of its row. */
@@ -125,20 +172,24 @@ function sentenceOf(quote: string, sources: Source[]): string {
 }
 
 /** The words around a figure: its clause and its sentence, or its row and the heading of its column. */
-function around(e: Evidence, sources: Source[]): { clause: string; sentence: string; negative: boolean } | null {
+function around(e: Evidence, sources: Source[]): { clause: string; sentence: string; text: string; thousands: boolean; currency: string[] | null } | null {
   const s = sources.find((x) => x.id === e.source);
   if (!s) return null;
-  // «-800», «(800)»: glued to the figure and with nothing before it; «30-40» and «rent - 900» are something else
-  const signed = (text: string) => /(?:^|[\s(:=|])[-\u2212\u2013][^\p{L}\p{N}\s]{0,3}$/u.test(text.slice(0, e.start)) || (/\(\s*[^\p{L}\p{N}\s]{0,3}$/u.test(text.slice(0, e.start)) && /^\s*\)/.test(text.slice(e.end)));
   if (e.cell && s.rows) {
     const m = /^([A-Z]+)(\d+)$/.exec(e.cell);
     if (!m) return null;
     const row = Number(m[2]) - 1, col = [...m[1]].reduce((t, ch) => t * 26 + ch.charCodeAt(0) - 64, 0) - 1, cells = s.rows[row] ?? [];
     const label = fold(cells.filter((_, i) => i !== col).join(' ')).s;
     // the label of the row says what it is; the heading helps when the label is not enough
-    return { clause: label.trim() === '' ? fold(s.rows[0]?.[col] ?? '').s : label, sentence: fold([...cells, s.rows[0]?.[col] ?? ''].join(' ')).s, negative: signed(cells[col] ?? '') };
+    const heading = s.rows[0]?.[col] ?? '', others = cells.filter((_, i) => i !== col);
+    // a title above the table («Amounts in thousands of euros») stands alone in its row
+    const titles = s.rows.slice(0, row).filter((r) => r.filter((c) => c.trim() !== '').length === 1).map((r) => r.join(' '));
+    return {
+      clause: label.trim() === '' ? fold(heading).s : label, sentence: fold([...cells, heading].join(' ')).s, text: cells[col] ?? '', thousands: [heading, ...others, ...titles].some((c) => saysThousands(c) || allInThousands(c)),
+      currency: others.map((c) => (c.trim().length <= 4 ? currencyNamed(c) : null)).find((c) => c !== null) ?? currencyNamed(heading) ?? others.map(currencyNamed).find((c) => c !== null) ?? titles.map(currencyNamed).find((c) => c !== null) ?? null,
+    };
   }
   const c = clauseAround(s.text, e.start, e.end), w = sentenceAround(s.text, e.start, e.end);
   const words = s.text.slice(c.start, e.start) + ' ' + s.text.slice(e.end, c.end), bare = (words.match(/\p{L}{2,}/gu) ?? []).length === 0;      // «Sales: 50,000»
-  return { clause: fold(bare ? s.text.slice(w.start, w.end) : s.text.slice(c.start, c.end)).s, sentence: fold(s.text.slice(w.start, w.end)).s, negative: signed(s.text) };
+  return { clause: fold(bare ? s.text.slice(w.start, w.end) : s.text.slice(c.start, c.end)).s, sentence: fold(s.text.slice(w.start, w.end)).s, text: s.text, thousands: allInThousands(s.text), currency: null };
 }

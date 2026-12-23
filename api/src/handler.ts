@@ -36,7 +36,7 @@ function settings(env: Env): Settings | null {
   return {
     url, model, key, origins, extra, thinking: Math.min(8000, count(env.THINKING_TOKENS, 0)), input: Math.min(60_000, count(env.MAX_INPUT_CHARS, 16_000)),
     price, memory: local || /^1$/.test(str(env.COUNT_IN_MEMORY)),
-    limits: { money: budget * 1e6, visitorMinute: count(env.VISITOR_PER_MINUTE, 12), visitorDay: count(env.VISITOR_PER_DAY, 60), day: count(env.PER_DAY, 600), total: count(env.TOTAL, 5000) },
+    limits: { money: budget * 1e6, visitorMinute: count(env.VISITOR_PER_MINUTE, 12), visitorDay: count(env.VISITOR_PER_DAY, 60), day: count(env.PER_DAY, 600), total: count(env.TOTAL, 5000), ...(/^[\w-]{1,30}$/.test(str(env.COUNT_ROUND)) ? { round: str(env.COUNT_ROUND) } : {}) },
   };
 }
 
@@ -86,7 +86,7 @@ export async function handle(request: Request, env: Env, around: Around): Promis
         tokens = tokens && answer.tokens ? { in: tokens.in + answer.tokens.in, out: tokens.out + answer.tokens.out } : null;
       } else if (second) answer = { ...answer, text: '[]' };                          // nothing to turn into events: an empty round
     } catch { return no('model'); }                                                    // it may have been charged: the reservation stays
-    if (tokens) await settle(store, cost, Math.ceil(tokens.in * s.price.in + tokens.out * s.price.out));
+    if (tokens) await settle(store, cost, Math.ceil(tokens.in * s.price.in + tokens.out * s.price.out), s.limits.round);
     const out = cleanAnswer(job, answer.text);
     return out === null ? no('unsafe-answer') : reply(out);
   } catch { return no('model'); }                                                   // no detail: it could hold a piece of the text or of the key
@@ -127,8 +127,10 @@ async function askModel(s: Settings, most: number, messages: { role: string; con
   const body = JSON.parse(await upTo(res.body, 200_000)) as any;                       // stopped while it is read, not after
   const text = body?.choices?.[0]?.message?.content, u = body?.usage;
   if (typeof text !== 'string' || text.trim() === '' || text.length > 40_000) throw new Error('model');
-  const whole = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
-  // what the service says it counted, thinking included; with anything odd the whole reservation stays
-  const out = whole(u?.total_tokens) && whole(u?.prompt_tokens) ? Math.max(u.total_tokens - u.prompt_tokens, whole(u.completion_tokens) ? u.completion_tokens : 0) : NaN;
-  return { text, tokens: whole(u?.prompt_tokens) && u.prompt_tokens > 0 && whole(out) ? { in: u.prompt_tokens, out } : null };
+  // What the service says it counted, thinking included. Whole numbers that agree with each other, or the whole booking stays: what is asked and what
+  // is answered are inside the total, and an answer that has a text has at least one token.
+  const whole = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
+  const { prompt_tokens: asked, completion_tokens: said, total_tokens: total } = (u ?? {}) as Record<string, unknown>;
+  const agree = whole(asked) && whole(total) && asked > 0 && total > asked && (said === undefined || (whole(said) && asked + said <= total));
+  return { text, tokens: agree ? { in: asked, out: total - asked } : null };
 }

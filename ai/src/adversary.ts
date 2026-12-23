@@ -28,6 +28,7 @@ export interface Run {
   said: number;                       // the size in the words of the sentence: the part of ITS orders
   cut: boolean;                       // the model asked for more or less than the library allows
   like: string;                       // library blow whose yearly chance it takes
+  share?: number;                     // part of the sales that stops: of THIS platform, or of this company without computers, person or premises. Judged and accepted with the same one
 }
 export interface Proposal extends Run {   // the fields of `Run` are those of its first event
   id: string;                         // 'P1', 'P2'…
@@ -223,7 +224,7 @@ export function checkProposal(raw: unknown, company: Company, context: CompanyCo
   const names = labels(company, context), asked = (raw as { events: { type?: unknown; size?: unknown; days?: unknown }[] }).events;
   const events: Run[] = told.events.map((e) => {
     const who = e.target ? names.get(e.target)! : null, weight = e.type === 'demand_fall' && who ? who.share ?? 1 : 1, like = likeOf(library, e.type)!, first = asked.find((o) => o.type === e.type);
-    return { type: e.type, target: e.type === 'demand_fall' ? null : who?.id ?? null, target_name: who?.name ?? null, size: e.size * weight, said: e.size, duration: e.days, cut: e.size < Number(first?.size) || e.days < Number(first?.days), like: like.id };
+    return { type: e.type, target: e.type === 'demand_fall' ? null : who?.id ?? null, target_name: who?.name ?? null, size: e.size * weight, said: e.size, duration: e.days, cut: e.size < Number(first?.size) || e.days < Number(first?.days), like: like.id, ...stops(e.type, who?.id ?? null, context, like.share) };
   });
   const named = nameThem(told.story, view, names);
   if (CLUMSY.test(named)) return { reason: 'words', said: raw };
@@ -307,13 +308,17 @@ function sentenceOf(type: EventType, target: string | null, n: number): string {
   return t[type];
 }
 
+/** The part of the sales that an event stops, worked out once: the platform it closes, or what the company said of its computers, its person and its premises. The library only has the typical one, and of the first platform. */
+function stops(type: EventType, target: string | null, context: CompanyContext, typical?: number): { share?: number } {
+  const own: Partial<Record<EventType, number | undefined>> = { cyberattack: context.systems_share, key_person: context.key_person_share, premises_stop: context.premises_share, channel_closed: context.channels?.find((c) => c.id === target)?.share };
+  const share = own[type] ?? typical;
+  return share === undefined ? {} : { share };
+}
 /** The events of a proposal on their days. */
 export function toEvents(p: Proposal, day: number, company: Company, context: CompanyContext, library: LibraryBlow[]): Event[] {
-  const stop: Partial<Record<EventType, number | undefined>> = { cyberattack: context.systems_share, key_person: context.key_person_share, premises_stop: context.premises_share };
-  return p.events.map((e, i) => {
-    const channel = e.type === 'channel_closed' ? context.channels.find((c) => c.id === e.target)?.share : undefined, like = library.find((b) => b.id === e.like);
-    return { type: e.type, target: e.target, day: day + (i > 0 ? p.later : 0), size: e.size, duration: e.duration, share: channel ?? stop[e.type] ?? like?.share ?? 0 };
-  });
+  return p.events.map((e, i) => ({
+    type: e.type, target: e.target, day: day + (i > 0 ? p.later : 0), size: e.size, duration: e.duration, share: e.share ?? stops(e.type, e.target, context, library.find((b) => b.id === e.like)?.share).share ?? 0,
+  }));
 }
 
 /** A blow of the AI once the person accepts it: the form that core/src/types.ts takes in `extra_blows`. */
@@ -332,7 +337,7 @@ export function toExtraBlows(p: Proposal, library: LibraryBlow[]): ExtraBlow[] {
     const spread = like.size.median > 0 ? like.size.bad / like.size.median : 1, longer = like.duration.median > 0 ? like.duration.bad / like.duration.median : 1;
     return {
       id: `ai_${p.id.toLowerCase()}${i > 0 ? '_b' : ''}`, name: e.type === 'demand_fall' && e.target_name ? `${e.target_name} ${isPlural(e.target_name) ? 'buy' : 'buys'} less` : SHORT[e.type].replace('{}', e.target_name ?? 'An input'), sentence, type: e.type, target: e.target, per_year: like.rate,
-      size: { median: e.size / spread, bad: e.size, max: e.size }, duration: { median: Math.max(1, Math.round(e.duration / longer)), bad: e.duration }, ...(like.share !== undefined ? { share: like.share } : {}),
+      size: { median: e.size / spread, bad: e.size, max: e.size }, duration: { median: Math.max(1, Math.round(e.duration / longer)), bad: e.duration }, ...(e.share !== undefined ? { share: e.share } : {}),      // without it, core takes the one of the target
     };
   });
 }
@@ -589,7 +594,7 @@ export function describe(v: BusinessView): string {
     'Business:', `- sector: ${v.sector}${v.trade?.length ? `; what it does or sells: ${v.trade.join(', ')}` : ''}${v.country ? `; country: ${countryName(v.country)}` : ''}${v.people ? `; people: ${v.people}` : ''}`,
     `- sales per month: ${v.sales_month}; cash: ${v.cash}; best month: ${MONTHS[v.best - 1]}, worst month: ${MONTHS[v.worst - 1]}`,
     ...(v.premises_share !== undefined ? [`- ${pc(v.premises_share)} of its sales need its premises`] : []), ...(v.machines_share !== undefined ? [`- it spends ${small(v.machines_share)} of its sales on machines and vehicles`] : []),
-    ...v.customers.map((c) => `- customer ${name(c)}${c.crowd ? ' (many small ones, never all at the same time)' : ''}: ${pc(c.share)} of sales, pays in ${c.pays_in_days} days${c.wages ? `; ${pc(c.wages)} of the wages work for it` : ''}`),
+    ...v.customers.map((c) => `- customer ${name(c)}${c.crowd ? ' (many small ones, never all at the same time)' : ''}: ${pc(c.share)} of sales, pays ${c.pays_in_days < 0 ? `${-c.pays_in_days} days before` : `in ${c.pays_in_days} days`}${c.wages ? `; ${pc(c.wages)} of the wages work for it` : ''}`),
     ...v.suppliers.map((s) => `- supplier ${name(s)}: costs ${pc(s.cost_rate)} of sales, without it ${pc(s.stops_share)} of sales stop${s.stock_days !== undefined ? `; stock for ${s.stock_days} days` : ''}`),
     ...v.channels.map((c) => `- channel ${name(c)}: ${pc(c.share)} of sales`),
     '', `Already listed, with any cause: ${[...new Set(v.library.map((b) => LISTED[b.type]))].join('; ')}.`,

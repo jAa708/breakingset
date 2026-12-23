@@ -6,6 +6,8 @@
 import {
   draftToCompany, FIELD_KEYS, type Answer, type BuildOptions as FirstOptions, type Built as FirstBuilt, type Check as FirstCheck, type FieldKey as FirstKey, type FieldUnit as FirstUnit, type SectorsFile, type Typical,
 } from './draft-to-company.ts';
+import { leaveOut } from './after-reader.ts';
+import { currencyOfAnswer, meets, sayCurrency } from './currency.ts';
 import type { Company, CompanyContext } from './engine-port.ts';
 import type { Draft, Origin, Origins, ReadResult } from './types.ts';
 
@@ -26,29 +28,58 @@ export interface BuildOptions extends Omit<FirstOptions, 'answers' | 'assume' | 
   currency?: string;
   read?: Partial<Pick<ReadResult, 'evidence' | 'conflicts' | 'mentioned' | 'people' | 'doubts'>>;
 }
-export interface Check extends Omit<FirstCheck, 'id'> { id: FirstCheck['id'] | 'doubt' | 'no-currency' }
+export interface Check extends Omit<FirstCheck, 'id'> {
+  id: FirstCheck['id'] | 'doubt' | 'no-currency' | 'no-sales';
+  /** What settles it: a box whose answer goes, through readAnswer(), to `answers[key]`. Without it, the person confirms or corrects on the page. */
+  ask?: { key: AnyKey; unit: AnyUnit };
+}
+/** Fields of the Draft that one answer can fill again. */
+const ASK: Record<string, NonNullable<Check['ask']>> = {
+  sales: { key: 'sales', unit: 'money_month' }, cash: { key: 'cash', unit: 'money' }, payroll: { key: 'payroll', unit: 'money_month' }, rent: { key: 'rent', unit: 'money_month' }, other_fixed: { key: 'other_fixed', unit: 'money_month' }, owner: { key: 'owner', unit: 'money_month' },
+  'line.limit': { key: 'line_limit', unit: 'money' }, 'line.drawn': { key: 'line_drawn', unit: 'money' }, purchases: { key: 'inputs', unit: 'share' }, systems_share: { key: 'systems_share', unit: 'share' }, premises_share: { key: 'premises_share', unit: 'share' }, 'key_person.share': { key: 'key_person_share', unit: 'share' },
+};
+/** Without an answer to these the company would be another one: what the person wrote was left out, and a typical value took its place. */
+const MUST = new Set(['negative', 'not-whole', 'in-thousands', 'other-currency']);
 export interface Built extends Omit<FirstBuilt, 'open' | 'checks'> { company: Company; context: CompanyContext; origins: Origins; checks: Check[]; open: AnyField[] }
 
 const isNew = (k: string): k is NewKey => (NEW_KEYS as readonly string[]).includes(k);
 const good = (x: number | undefined): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 const YEAR = 365.25;
 
-export function buildCompany(draft: Draft, options: BuildOptions): Built {
+export function buildCompany(given: Draft, options: BuildOptions): Built {
   const old = <T>(all: Partial<Record<AnyKey, T>> | undefined) => Object.fromEntries(Object.entries(all ?? {}).filter(([k]) => !isNew(k))) as Partial<Record<FirstKey, T>>;
   const read = options.read;
   const people = read?.people ?? (read?.evidence?.people?.v !== undefined ? { v: read.evidence.people.v, quote: read.evidence.people.quote } : undefined);
-  const evidence = Object.fromEntries(Object.entries(read?.evidence ?? {}).filter(([k]) => k !== 'people'));
-  const b = draftToCompany(draft, { ...options, answers: old(options.answers), assume: old(options.assume), read: { evidence, conflicts: read?.conflicts ?? [], mentioned: read?.mentioned ?? [], ...(people ? { people } : {}) } });
+  const said = Object.fromEntries(Object.entries(read?.evidence ?? {}).filter(([k]) => k !== 'people'));
+  // One currency only. The figures of another one are left out and asked for: nobody adds dollars to euros.
+  const money = given.currency || options.currency || undefined, told = Object.entries(said).filter(([, e]) => e.currency), base = money ? [money] : said.sales?.currency ?? told[0]?.[1].currency;
+  const foreign = told.filter(([, e]) => base && !meets(e.currency!, base)), { draft, evidence } = leaveOut(given, said, foreign.map(([p]) => p));
+  const strange = Object.entries(options.answers ?? {}).flatMap(([k, a]) => { const c = money && a ? currencyOfAnswer(a.quote) : null; return c && !c.includes(money!) ? [{ key: k as AnyKey, quote: a!.quote, currency: c }] : []; });
+  const answers = Object.fromEntries(Object.entries(options.answers ?? {}).filter(([k]) => !strange.some((x) => x.key === k))) as NonNullable<BuildOptions['answers']>;
+  const b = draftToCompany(draft, { ...options, answers: old(answers), assume: old(options.assume), read: { evidence, conflicts: read?.conflicts ?? [], mentioned: read?.mentioned ?? [], ...(people ? { people } : {}) } });
   const { company, context, origins } = b, open: AnyField[] = [...b.open], checks: Check[] = [...b.checks];
   if (!company.currency) company.currency = options.currency ?? '';
-  if (!company.currency) checks.push({ id: 'no-currency', blocking: true, fields: ['currency'], text: 'In which currency are these figures?' });
+  const settled = (field: string) => ASK[field] !== undefined && answers[ASK[field].key] !== undefined;
+  const doubt = (field: string, quote: string, why: Why, about?: string) => { checks.push({ id: 'doubt', blocking: MUST.has(why) && ASK[field] !== undefined, fields: [field], quotes: [quote], text: DOUBT[why](field, about), ...(MUST.has(why) && ASK[field] ? { ask: ASK[field] } : {}) }); };
+  if (!company.currency) {
+    const mixed = foreign.length > 0 ? [...new Set(told.map(([, e]) => sayCurrency(e.currency!)))] : [], two = read?.doubts?.find((d) => d.why === 'two-currencies');
+    checks.push(mixed.length > 1 ? { id: 'no-currency', blocking: true, fields: ['currency'], quotes: told.map(([, e]) => e.quote), text: `You wrote figures in ${mixed.join(' and in ')}. In which currency is the company? The others will be asked for in it.` }
+      : { id: 'no-currency', blocking: true, fields: ['currency'], ...(two ? { quotes: [two.quote] } : {}), text: two ? `You wrote about ${two.about}. In which currency are these figures?` : 'In which currency are these figures?' });
+  } else for (const [path, e] of foreign) if (!settled(path)) doubt(path, e.quote, 'other-currency', `${sayCurrency(e.currency!)}|${company.currency}`);
+  for (const x of strange) checks.push({ id: 'doubt', blocking: true, fields: [x.key], quotes: [x.quote], text: DOUBT['other-currency'](x.key, `${sayCurrency(x.currency)}|${company.currency}`), ask: Object.values(ASK).find((a) => a.key === x.key) ?? { key: x.key, unit: x.key.endsWith('_year') || x.key === 'tax_year' ? 'money_year' : 'money' } });
+  // Sales of zero are what the person wrote: no figure is guessed in their place, and there is nothing to simulate until there is one.
+  const zero = answers.sales ? (answers.sales.v === 0 ? answers.sales.quote : null) : draft.sales?.v === 0 ? draft.sales.quote : null;
+  if (zero !== null) {
+    company.revenue_per_day = 0; origins.revenue_per_day = { from: 'said', quote: zero };
+    checks.splice(0, checks.length, ...checks.filter((c) => c.id !== 'no-amounts'), { id: 'no-sales', blocking: true, fields: ['sales'], quotes: [zero], text: 'You wrote sales of zero, and without sales there is nothing to test. How much does the company sell in a normal month?', ask: ASK.sales });
+  }
   const edited = (path: string) => origins[path]?.from === 'edited';
   const month = (company.revenue_per_day * YEAR) / 12, year = company.revenue_per_day * YEAR;
   const sector = options.sectors.sectors[company.sector] as unknown as Record<string, Typical | undefined>;
 
   /** The answer, or the value being tried, or nothing: then core fills it in. */
   const ask = (key: NewKey, unit: AnyUnit, typical: number, low: number, high: number): { v: number; o: Origin } | null => {
-    const a = options.answers?.[key];
+    const a = answers[key];
     if (a && good(a.v)) return { v: a.v, o: { from: 'said', quote: a.quote } };
     open.push({ key, unit, typical, low: Math.min(low, typical), high: Math.max(high, typical) });
     const t = options.assume?.[key];
@@ -96,21 +127,29 @@ export function buildCompany(draft: Draft, options: BuildOptions): Built {
   const machines = ask('equipment_year', 'money_year', (e?.typical ?? 0) * year, 0, Math.max(e?.high ?? 0, 0.05) * year);
   if (machines) { context.equipment_year = machines.v; origins['context.equipment_year'] = machines.o; }
 
-  for (const d of read?.doubts ?? []) checks.push({ id: 'doubt', blocking: false, fields: [d.field], quotes: [d.quote], text: DOUBT[d.why](d.field, d.about) });
+  for (const d of read?.doubts ?? []) if (d.why !== 'two-currencies' && !(d.out && settled(d.field))) doubt(d.field, d.quote, d.why, d.about);
   return { company, context, origins, checks, open };
 }
 
 const NAME: Record<string, string> = {
   sales: 'your sales', cash: 'the cash you have', payroll: 'your wages', rent: 'the rent', owner: 'what you take for yourself', credit_insurance: 'insurance against customers who do not pay', business_interruption: 'insurance for the days you are closed',
-  cyber_cover: 'insurance against a cyberattack', liability_insurance: 'insurance against claims', other_fixed: 'the other fixed costs',
+  cyber_cover: 'insurance against a cyberattack', liability_insurance: 'insurance against claims', other_fixed: 'the other fixed costs', 'line.limit': 'the limit of the credit line', 'line.drawn': 'what you use of the credit line', 'line.rate': 'the interest of the credit line',
+  purchases: 'what you buy', inputs: 'what you buy', systems_share: 'the sales that stop without computers', premises_share: 'the sales that need the premises', 'key_person.share': 'the sales that depend on one person', 'small_customers.amount': 'what your small customers buy',
+  line_limit: 'the limit of the credit line', line_drawn: 'what you use of the credit line', tax_year: 'the tax on profits', taxes_owed: 'the taxes you owe', equipment_year: 'what you spend on machines', loan_payment: 'your loan payments',
 };
-const name = (f: string) => NAME[f] ?? f.replace(/_/g, ' ').replace(/\.\d+\./, ' ');
-const DOUBT: Record<NonNullable<ReadResult['doubts']>[number]['why'], (field: string, about?: string) => string> = {
+const ROW: Record<string, string> = { 'customers.amount': 'what this customer buys', 'customers.pays_in': 'how long this customer takes to pay', 'suppliers.amount': 'what you buy from this supplier', 'suppliers.paid_in': 'when you pay this supplier', 'loans.payment': 'what you pay for this loan', 'loans.balance': 'what is left of this loan', 'channels.share': 'the sales through this channel' };
+const name = (f: string) => NAME[f] ?? ROW[f.replace(/\.\d+\./, '.')] ?? f.replace(/_/g, ' ').replace(/\.\d+\./, ' ');
+type Why = Exclude<NonNullable<ReadResult['doubts']>[number]['why'], 'two-currencies'> | 'other-currency';
+const DOUBT: Record<Why, (field: string, about?: string) => string> = {
   denied: (f) => `These words seem to say that you do not have ${name(f)}: we did not count it. Is that right?`,
   'not-in-force': (f) => `These words speak of ${name(f)} as something for later: we did not count it. Do you have it today?`,
   'copies-are-not-a-policy': (f) => `This does not mention a policy, so nobody would pay you for it: we did not count ${name(f)}. Do you have one?`,
   'speaks-of-something-else': (f, about) => `This figure speaks of ${name(about ?? '')}, not of ${name(f)}. Please put ${name(f)} yourself.`,
-  negative: (f) => `This figure has a minus sign, so we left ${name(f)} empty. What is the right figure?`,
+  negative: (f) => `This figure is written as one under zero, so we left ${name(f)} empty. What is the right figure?`,
+  'not-whole': (f) => `We could not read all of this figure safely, so we left ${name(f)} empty. How much is it, in plain digits?`,
+  'in-thousands': (f) => `These figures are written in thousands or in millions, so we left ${name(f)} empty. How much is it, with all its zeros?`,
+  'other-currency': (f, about) => { const [from, to] = about!.split('|'); return `You gave ${name(f)} in ${from}, and the company is in ${to}. How much is it in ${to}?`; },
+  range: (f) => `You gave two figures, from one to another, and we took one of them for ${name(f)}. Is it the right one?`,
   old: (f) => `These words sound as if the figure for ${name(f)} were an old one. Is it still so?`,
 };
 

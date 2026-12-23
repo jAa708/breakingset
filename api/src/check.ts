@@ -5,6 +5,7 @@ import { MAX_ROUNDS, parseList, readProposal, REASONS, type BusinessView, type N
 import { DOUBT_CODES, type Again } from '../../ai/src/again.ts';
 import { checkText, FACTS_OF, NEVER_SENT, tidyText, type AdviceVars, type TaskId } from '../../ai/src/adviser.ts';
 import { ALL_KEYS } from '../../ai/src/build-company.ts';
+import { ISO } from '../../ai/src/currency.ts';
 import { countryName, KIND_NAMES, PLACE_NAMES, THING_NAMES } from '../../ai/src/kinds.ts';
 import { EVENT_TYPES, type EventType } from '../../ai/src/engine-port.ts';
 import { goodQuestion, tidyQuestion } from '../../ai/src/interviewer.ts';
@@ -82,22 +83,38 @@ export function cleanJob(body: unknown, caps: Caps): Job {
       const vars: AdviceVars = { task, lang: one(v.lang, LANGS), ...(v.sector !== undefined ? { sector: one(v.sector, SECTORS) } : {}), facts: list(v.facts, task === 'summary' ? 20 : 0).map((x) => {
         const f = only(x, ['id', 'value']), id = one(f.id, FACTS_OF[task]);
         if (f.value !== undefined && NEVER_SENT.has(id)) throw new Bad();
-        return { id, ...(f.value !== undefined ? { value: figure(f.value) } : {}) };
+        return { id, ...(f.value !== undefined ? { value: figure(id, f.value) } : {}) };
       }) };
       if (new Set(vars.facts.map((f) => f.id)).size !== vars.facts.length) throw new Bad();
-      if (v.refused !== undefined) vars.refused = list(v.refused, 6).map((x) => {
-        const r = only(x, ['what', 'piece']);
-        return { what: one(r.what, WHATS), piece: text(r.piece, 40).replace(/[\p{Cc}<>{}]/gu, ' ') };
-      });
+      if (v.refused !== undefined) vars.refused = list(v.refused, 6).map((x) => reason(x, vars.lang, task));
       return { name: 'advise', vars };
     }
   }
 }
-/** «71 of 100», «2,100 NZD», «149»: a figure with a word or two beside it. */
-function figure(x: unknown): string {
-  const s = text(x, 40);
-  if (!/\p{Nd}/u.test(s) || !/^[\p{L}\p{M}\p{Nd}\p{Sc}.,'% \u00a0-]+$/u.test(s) || (s.match(/\p{L}+/gu) ?? []).length > 3) throw new Bad();
+/** What each fact of the summary looks like as core writes it. The value is written again here from its parts: a name has no place to stand. */
+const SHAPES: Record<string, (s: string) => string | null> = (() => {
+  // «71 of 100», in the language of the text
+  const years = (s: string) => { const m = /^(\d{1,3}) (of|de|sur|von) 100$/.exec(s), h = /^100 \u092e\u0947\u0902 \u0938\u0947 (\d{1,3})$/.exec(s); return m && Number(m[1]) <= 100 ? `${m[1]} ${m[2]} 100` : h && Number(h[1]) <= 100 ? `100 \u092e\u0947\u0902 \u0938\u0947 ${h[1]}` : null; };
+  const whole = (most: number) => (s: string) => (/^\d{1,5}$/.test(s) && Number(s) <= most ? String(Number(s)) : null);
+  // «€6,500», «PLN 7,700», «2,100 NZD», «-$300»
+  const money = (s: string) => {
+    const m = /^(-?)(?:([$\u20ac\u00a3\u00a5])|([A-Z]{3})[ \u00a0])?(\d{1,3}(?:,\d{3}){0,5}|\d{1,15})(?:[ \u00a0]([A-Z]{3}))?$/.exec(s), code = m?.[3] ?? m?.[5];
+    if (!m || (code !== undefined && !ISO.has(code)) || [m[2], m[3], m[5]].filter(Boolean).length > 1) return null;
+    return `${m[1]}${m[2] ?? (m[3] ? m[3] + ' ' : '')}${m[4]}${m[5] ? ' ' + m[5] : ''}`;
+  };
+  return { S1: years, S2: whole(366), S4: years, S5: money, APART: money, APART_MONTHS: whole(999), HOLE: money, HOLE_DAYS: whole(9999), GAP: money, READY: whole(9999), PRICE_NEXT: money };
+})();
+export const SHAPED = Object.keys(SHAPES);
+function figure(id: string, x: unknown): string {
+  const s = SHAPES[id]?.(text(x, 40));
+  if (!s) throw new Bad();
   return s;
+}
+/** What the first text was refused for: our own words for the reason, and a piece only if our own rule finds it again. */
+function reason(x: unknown, lang: Lang, task: TaskId): Breach {
+  const r = only(x, ['what', 'piece']), what = one(r.what, WHATS), piece = text(r.piece, 40).trim();
+  const again = what === 'unknown-fact' ? /^[A-Za-z]\w{0,23}$/.test(piece) : checkText(piece, [], lang, task).some((b) => b.what === what && b.piece === piece);
+  return { what, piece: again ? piece : '' };
 }
 const WHATS: Breach['what'][] = ['digit', 'number-word', 'unknown-fact', 'broken-mark', 'foreign-script', 'forbidden-word', 'other-language', 'wrong-meaning', 'commitment', 'no-text'];
 

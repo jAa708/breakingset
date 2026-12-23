@@ -50,6 +50,13 @@ export interface Check { id: CheckId; blocking: boolean; fields: string[]; text:
 export interface Built { company: Company; context: CompanyContext; origins: Origins; checks: Check[]; open: OpenField[] }
 
 const PURCHASES = /(?:what (?:i|we) (?:buy|purchase)|purchases|supplies|inputs|materials|compras|insumos|materiales|materia prima|achats|approvisionnement|fournitures|einkauf|einkaufe|material|kharid|kachcha maal|\u0916\u0930\u0940\u0926|\u0915\u091a\u094d\u091a\u093e)/;
+const LED = "(?:(?:all|total|the|our|my|todas?|todos|los|las|mis|nuestr[oa]s|os|as|meus|minhas|nossos|nossas|les|mes|nos|tous|toutes|alle|die|der|unsere|meine|saare|hamare)(?: (?:the|our|my|los|las|mis|os|as|les|nos|mes|unsere))? )?";
+/** A row that is everything bought and not one supplier among others: «Purchases», «Suppliers», «Costo de ventas», «Wareneinsatz». */
+const ALL_BOUGHT = new RegExp(`^${LED}(?:purchases|purchasing|suppliers|vendors|cost of (?:goods(?: sold)?|sales|materials)|cogs|compras|proveedores|cost[oe] de (?:las )?(?:ventas|mercanc\\p{L}*|mercader\\p{L}*)|fornecedores|custo (?:das|de) (?:vendas|mercadorias\\p{L}*)|achats|fournisseurs|cout des (?:ventes|marchandises\\p{L}*)|einkauf|einkaufe|wareneinkauf|wareneinsatz|lieferanten|kharid|kharidari|\u0916\u0930\u0940\u0926|\u0938\u092a\u094d\u0932\u093e\u092f\u0930\u094b\u0902)(?: total(?:es)?)?$`, 'u');
+/** The same when it stands alone; beside other rows it is one more of them. */
+const ALL_IF_ALONE = new RegExp(`^${LED}(?:goods|materials?|raw materials?|supplies|inputs|merchandise|stock|insumos|materiales|materias? primas?|mercanc\\p{L}*|mercader\\p{L}*|materiais|mercadorias|marchandises|matieres(?: premieres)?|approvisionnements?|waren|material(?:ien|kosten)?|rohstoffe|maal|kachcha maal|\u0915\u091a\u094d\u091a\u093e \u092e\u093e\u0932|\u092e\u093e\u0932)$`, 'u');
+/** «The others»: with this row, all that is bought has been said. */
+const THE_OTHERS = new RegExp(`^${LED}(?:(?:other|remaining)(?: (?:suppliers|purchases|vendors))?|others|rest|everyone else|otr[oa]s|demas|resto|restantes?|outr[oa]s|autres|reste|ubrigen?|anderen?|sonstigen?|baaki|\u092c\u093e\u0915\u0940)(?: (?:suppliers|purchases|proveedores|compras|fornecedores|fournisseurs|achats|lieferanten|einkaufe))?$`, 'u');
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const finite = (x: number | undefined): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 
@@ -90,7 +97,11 @@ export function draftToCompany(draft: Draft, options: BuildOptions): Built {
 
   // ---- sales: said, or worked out from another amount ----
   const amount = (n?: Num) => (n && isPeriod(n.unit) ? perDay(n) : undefined);
-  const fromPayroll = amount(draft.payroll), fromRent = amount(draft.rent), fromInputs = sum(draft.suppliers.map((x) => amount(x.amount) ?? 0));
+  // All that is bought, when it came as one figure: said apart, or as a row that is not one supplier. The named ones are inside it.
+  const rows = draft.suppliers.map((x, i) => ({ x, i, name: fold(x.name).s.trim() })), alls = rows.filter((r) => ALL_BOUGHT.test(r.name) || (rows.length === 1 && ALL_IF_ALONE.test(r.name)));
+  const row = !draft.purchases && alls.length === 1 && (alls[0].x.amount.unit === 'percent' || (amount(alls[0].x.amount) ?? 0) >= sum(rows.filter((r) => r !== alls[0]).map((r) => amount(r.x.amount) ?? 0))) ? alls[0] : undefined;
+  const bought = draft.purchases ? { n: draft.purchases, path: 'purchases' } : row ? { n: row.x.amount, path: `suppliers.${row.i}.amount` } : undefined, single = rows.filter((r) => r !== row);
+  const fromPayroll = amount(draft.payroll), fromRent = amount(draft.rent), fromInputs = Math.max(amount(bought?.n) ?? 0, sum(single.map(({ x }) => amount(x.amount) ?? 0)));
   const customersMoney = sum(draft.customers.map((c) => amount(c.amount) ?? 0)) + (amount(draft.small_customers?.amount) ?? 0);
   let perDaySales: number, salesOrigin: Origin, basis = '';
   const saidSales = answers.sales ? answers.sales.v / MONTH : amount(draft.sales);
@@ -157,7 +168,7 @@ export function draftToCompany(draft: Draft, options: BuildOptions): Built {
 
   // ---- costs as shares of sales: what was said first, then the typical ones, squeezed if they do not fit ----
   const part = (n?: Num) => (n ? share(n) : undefined);
-  const supplierRates = draft.suppliers.map((x) => {
+  const supplierRates = single.map(({ x }) => {
     if (x.amount.unit !== 'percent') return share(x.amount);
     return PURCHASES.test(fold(x.amount.quote).s) ? (x.amount.v / 100) * s.inputs.typical : x.amount.v / 100;
   });
@@ -166,7 +177,9 @@ export function draftToCompany(draft: Draft, options: BuildOptions): Built {
   const saidRent = answers.rent ? answers.rent.v / MONTH / S : part(draft.rent);
   const saidOther = answers.other_fixed ? answers.other_fixed.v / MONTH / S : part(draft.other_fixed);
   const saidOwner = answers.owner ? answers.owner.v / MONTH / S : part(draft.owner);
-  const saidInputs = answers.inputs ? Math.max(answers.inputs.v, namedInputs) : undefined;
+  const all = bought && finite(share(bought.n)) ? { v: Math.max(share(bought.n), namedInputs), o: said(bought.path, bought.n, bought.n.unit === 'percent' ? undefined : 'all that you buy, divided by your sales') }
+    : single.length > 0 && single.some((r) => THE_OTHERS.test(r.name)) ? { v: namedInputs, o: said(`suppliers.${single[0].i}.amount`, single[0].x.amount, 'the suppliers you named and the others') } : undefined;
+  const saidInputs = answers.inputs ? Math.max(answers.inputs.v, namedInputs) : all?.v;
   const otherFixed = s.other.typical * (1 - s.other_variable_part.typical), otherVariable = s.other.typical * s.other_variable_part.typical;
   const told = (saidInputs ?? namedInputs) + (saidPayroll ?? 0) + (saidRent ?? 0) + (saidOther ?? 0) + (saidOwner ?? 0);
   const untold = (saidInputs === undefined ? Math.max(0, s.inputs.typical - namedInputs) : 0) + (saidPayroll === undefined ? s.payroll.typical : 0) +
@@ -190,11 +203,11 @@ export function draftToCompany(draft: Draft, options: BuildOptions): Built {
 
   // ---- suppliers ----
   const suppliers: Company['suppliers'] = [];
-  const paid = settle('suppliers_paid_days', 'days', undefined, s.suppliers_paid_days, typical(s.suppliers_paid_days));
+  const paid = settle('suppliers_paid_days', 'days', row?.x.paid_in ? { v: inDays(row.x.paid_in), o: said(`suppliers.${row.i}.paid_in`, row.x.paid_in) } : undefined, s.suppliers_paid_days, typical(s.suppliers_paid_days));
   const REPLACE = { typical: 30, low: 7, high: 120 };
   const inputsTotal = Math.max(namedInputs, saidInputs ?? s.inputs.typical * k, 0.0001);
-  draft.suppliers.forEach((x, i) => {
-    const rate = supplierRates[i];
+  single.forEach(({ x, i }, n) => {
+    const rate = supplierRates[n];
     if (!finite(rate)) return;
     const at = `suppliers.${suppliers.length}`;
     const weight = clamp(rate / inputsTotal, 0, 1);
@@ -210,7 +223,7 @@ export function draftToCompany(draft: Draft, options: BuildOptions): Built {
     });
   });
   const inputs = scaled(s.inputs, k);
-  const inputsNow = settle('inputs', 'share', undefined, { typical: inputs.typical, low: Math.max(inputs.low, namedInputs), high: Math.max(inputs.high, namedInputs) }, typical(inputs, squeezed));
+  const inputsNow = settle('inputs', 'share', all, { typical: inputs.typical, low: Math.max(inputs.low, namedInputs), high: Math.max(inputs.high, namedInputs) }, typical(inputs, squeezed));
   const restInputs = Math.max(0, inputsNow.v - namedInputs);
   if (restInputs > 0.0005 || suppliers.length === 0) {
     const at = `suppliers.${suppliers.length}`;

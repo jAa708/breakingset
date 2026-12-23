@@ -7,7 +7,20 @@ export interface Store {
   add(key: string, n: number, seconds: number): Promise<number>;
   /** Keeps the first value written under a key and gives it back. */
   once(key: string, value: string, seconds: number): Promise<string>;
+  /** All of these or none, in one step: the place of the first one that would pass its limit, or -1 when all are booked. */
+  reserve?(all: Booking[]): Promise<number>;
 }
+export interface Booking { key: string; n: number; max: number; seconds: number }
+/** For the counts of the whole life: they do not go out of date by themselves. */
+export const FOREVER = Infinity;
+/** A count that a store really gave: «null» and «» are not zero. */
+function counted(x: unknown): number {
+  const v = typeof x === 'number' ? x : typeof x === 'string' && /^-?\d{1,15}$/.test(x) ? Number(x) : NaN;
+  if (!Number.isSafeInteger(v)) throw new Error('store');
+  return v;
+}
+/** The first booking that does not fit in what is left. */
+const over = (all: Booking[], now: (key: string) => number) => all.findIndex((b) => now(b.key) + b.n > b.max);
 
 /** The memory of one copy of the function. Exact inside it and unknown to the others: for tests, and for the owner who accepts it. */
 export function memoryStore(now: () => number = Date.now, room = 5000): Store {
@@ -26,6 +39,7 @@ export function memoryStore(now: () => number = Date.now, room = 5000): Store {
     kept.set(key, { v, until: now() + seconds * 1000 });
   };
   return {
+    async reserve(all) { const at = over(all, (k) => Number(get(k) ?? 0)); if (at < 0) for (const b of all) put(b.key, String(Number(get(b.key) ?? 0) + b.n), b.seconds); return at; },
     async add(key, n, seconds) { const v = Number(get(key) ?? 0) + n; put(key, String(v), seconds); return v; },
     async once(key, value, seconds) { const had = get(key); if (had !== undefined) return had; put(key, value, seconds); return value; },
   };
@@ -41,10 +55,21 @@ export class Counter {
   constructor(state: { storage: Storage }) { this.storage = state.storage; }
   fetch(request: Request): Promise<Response> {
     const work = this.turn.then(async () => {
-      const { op, key, n, value, seconds } = (await request.json()) as { op: 'add' | 'once'; key: string; n: number; value: string; seconds: number };
-      const now = Date.now(), kept = await this.storage.get(key), had = kept && kept.until > now ? kept.v : undefined;
-      const v = op === 'add' ? String(Number(had ?? 0) + n) : had ?? value;
-      if (op === 'add' || had === undefined) await this.storage.put(key, { v, until: now + seconds * 1000 });
+      const { op, key, n, value, seconds, all } = (await request.json()) as { op: 'add' | 'once' | 'reserve'; key: string; n: number; value: string; seconds: number | null; all: (Omit<Booking, 'max' | 'seconds'> & { max: number | null; seconds: number | null })[] };
+      // in JSON the infinite is written null: a limit that nobody passes, and a count for the whole life
+      const now = Date.now(), until = (s: number | null) => (s === null ? Infinity : now + s * 1000), held = async (k: string) => { const x = await this.storage.get(k); return x && x.until > now ? x.v : undefined; };
+      let v: string;
+      if (op === 'reserve') {
+        const had = new Map<string, number>();
+        for (const b of all) had.set(b.key, Number((await held(b.key)) ?? 0));
+        const at = over(all.map((b) => ({ ...b, max: b.max ?? Infinity, seconds: b.seconds ?? Infinity })), (k) => had.get(k)!);
+        if (at < 0) for (const b of all) await this.storage.put(b.key, { v: String(had.get(b.key)! + b.n), until: until(b.seconds) });
+        v = String(at);
+      } else {
+        const had = await held(key);
+        v = op === 'add' ? String(Number(had ?? 0) + n) : had ?? value;
+        if (op === 'add' || had === undefined) await this.storage.put(key, { v, until: until(seconds) });
+      }
       if (this.storage.setAlarm && !(await this.storage.getAlarm?.())) await this.storage.setAlarm(now + DAY * 1000);
       return new Response(JSON.stringify({ v }), { headers: { 'content-type': 'application/json' } });
     });
@@ -63,7 +88,8 @@ export function counterStore(space: Namespace): Store {
     return v;
   };
   return {
-    async add(key, n, seconds) { const v = Number(await ask({ op: 'add', key, n, seconds })); if (!Number.isFinite(v)) throw new Error('store'); return v; },
+    async add(key, n, seconds) { return counted(await ask({ op: 'add', key, n, seconds })); },
+    async reserve(all) { return counted(await ask({ op: 'reserve', all })); },
     once: (key, value, seconds) => ask({ op: 'once', key, value, seconds }),
   };
 }
@@ -78,17 +104,30 @@ export function redisStore(url: string, token: string, go: (u: string, i: Reques
     return out.map((x) => x.result);
   };
   return {
-    async add(key, n, seconds) { const v = Number((await run([['INCRBY', key, n], ['EXPIRE', key, seconds]]))[0]); if (!Number.isFinite(v)) throw new Error('store'); return v; },
+    async add(key, n, seconds) {
+      const [v, set] = await run([['INCRBY', key, n], ...(seconds === FOREVER ? [] : [['EXPIRE', key, seconds]])]);
+      if (seconds !== FOREVER && counted(set) !== 1) throw new Error('store');                  // a count that would never go out of date is not the one that was asked for
+      return counted(v);
+    },
     async once(key, value, seconds) { const v = (await run([['SET', key, value, 'NX', 'EX', seconds], ['GET', key]]))[1]; if (typeof v !== 'string') throw new Error('store'); return v; },
   };
 }
 
 // ---- admitting a visitor -------------------------------------------------------------------------------------------------------
 
-export interface Limits { visitorMinute: number; visitorDay: number; day: number; total: number; /** in millionths of a dollar; Infinity for a model that costs nothing */ money: number }
+export interface Limits {
+  /** Counted by each copy of the function, in its memory: it stops a burst of one visitor. It is not a cap; the other four are, and they are shared. */
+  visitorMinute: number;
+  visitorDay: number; day: number;
+  /** of the whole life, until the owner starts a new count with `round` */
+  total: number; /** in millionths of a dollar; Infinity for a model that costs nothing */ money: number;
+  round?: string;
+}
 export type Verdict = 'ok' | 'limit-visitor' | 'limit-day' | 'limit-total' | 'limit-money' | 'unsure';
 
-const DAY = 86400, LONG = 400 * DAY;
+const DAY = 86400;
+/** «total», «spent»: with another word from the owner they start again from zero. */
+const life = (name: 'total' | 'spent' | 'over', round = '') => (round ? `${name}:${round}` : name);
 
 /** One address for a house: IPv6 hands out a whole block to each visitor. */
 export function network(address: string): string {
@@ -109,22 +148,38 @@ export async function visitorId(address: string, store: Store, day: string): Pro
 }
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 
-/** Reserves the request and its highest possible cost. A refused attempt counts for its visitor, never for the others, and spends nothing. */
+/** Books the request and its highest possible cost: every shared count or none. What is refused spends nothing, of anybody. */
 export async function admit(address: string, cost: number, limits: Limits, store: Store, near: Store, now: () => number): Promise<Verdict> {
   const day = new Date(now()).toISOString().slice(0, 10);
   try {
     const who = await visitorId(address, store, day);
-    // the minute is counted in this copy: it stops a burst, it does not need to be exact
     if ((await near.add(`m:${who}:${Math.floor(now() / 60000)}`, 1, 60)) > limits.visitorMinute) return 'limit-visitor';
-    if ((await store.add(`v:${day}:${who}`, 1, 2 * DAY)) > limits.visitorDay) return 'limit-visitor';
-    if ((await store.add(`day:${day}`, 1, 2 * DAY)) > limits.day) return 'limit-day';
-    if ((await store.add('total', 1, LONG)) > limits.total) return 'limit-total';
-    if (cost > 0 && (await store.add('spent', cost, LONG)) > limits.money) { await store.add('spent', -cost, LONG); return 'limit-money'; }
-    return 'ok';
+    const all: Booking[] = [
+      { key: `v:${day}:${who}`, n: 1, max: limits.visitorDay, seconds: 2 * DAY }, { key: `day:${day}`, n: 1, max: limits.day, seconds: 2 * DAY }, { key: life('total', limits.round), n: 1, max: limits.total, seconds: FOREVER },
+      ...(cost > 0 ? [{ key: life('spent', limits.round), n: cost, max: limits.money, seconds: FOREVER }] : []),
+    ];
+    const at = store.reserve ? await store.reserve(all) : await oneByOne(store, all);
+    return at < 0 ? 'ok' : (['limit-visitor', 'limit-day', 'limit-total', 'limit-money'] as const)[at];
   } catch { return 'unsure'; }
 }
-/** Gives back what was reserved and not used. If it fails, the reservation stays: it errs on the side of spending less. */
-export async function settle(store: Store, reserved: number, used: number): Promise<void> {
-  const back = Math.floor(reserved - used);
-  if (back > 0) { try { await store.add('spent', -back, LONG); } catch { /* stays reserved */ } }
+/** For a store that only knows how to add: what was booked is given back when one of them does not fit, or when the store stops answering. For an instant
+ *  the others see a count that is too high: it errs on the side of answering less. */
+async function oneByOne(store: Store, all: Booking[]): Promise<number> {
+  const done: Booking[] = [], undo = async () => { for (const b of done) { try { await store.add(b.key, -b.n, b.seconds); } catch { /* it stays booked */ } } };
+  for (let i = 0; i < all.length; i++) {
+    let v: number;
+    try { v = await store.add(all[i].key, all[i].n, all[i].seconds); } catch (e) { await undo(); throw e; }
+    done.push(all[i]);
+    if (v > all[i].max) { await undo(); return i; }
+  }
+  return -1;
+}
+/** What was booked and not used comes back, and what was spent beyond it is added, so that the next decision knows of it. If the store fails, the booking stays. */
+export async function settle(store: Store, reserved: number, used: number, round?: string): Promise<void> {
+  const more = Math.ceil(used - reserved);
+  if (more === 0 || !Number.isFinite(more)) return;
+  try {
+    await store.add(life('spent', round), more, FOREVER);
+    if (more > 0) await store.add(life('over', round), 1, FOREVER);                             // how many times the service charged more than the most we had worked out: the prices or the model have to be looked at
+  } catch { /* stays booked */ }
 }

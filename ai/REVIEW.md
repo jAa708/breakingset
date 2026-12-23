@@ -22,3 +22,24 @@ Each one was run before changing anything, with the reviewer's own scripts, on t
 **What the step of M03 does to the exam** (recorded answers of the sealed exam, no new requests, graded once): reader alone 596 of 644 right, 25 not said, the published figure, repeated file by file; with the step 595 and 23. It acted twice in 60 cases: one insurance that nobody had said (two fields), and one figure that was right and that the page will ask for again.
 
 **Not tried:** the function on the real platforms, and with a model of Google. **Known:** the step looks for words; a denial written in an unusual way can pass, and then the person sees it with its quote before running.
+
+## The second blind review (23-Dec-2026)
+Another family of models read the published code and left 71 findings; these are the ones of `ai/` and `api/`. Each test of `tests/findings-v3.test.ts` (here and in `api/`) was also run on the code of before, and there it fails.
+
+| Finding | What was done | Found beside it, and in the tests |
+|---|---|---|
+| 13 negative answers become positive; 14 a piece of an answer is taken for all of it | an answer is read whole or asked again, with the reason in words (`say`): signs, parentheses, exponents, powers, and scales of the other five languages | `500-`, `im Minus`, `en rojo`; «30-45 days» and «20 or 30 %» (one of two figures); `0.4` for a share; `1.250k`; «no idea», which was a zero; `50 T€`, `5 mill`, `5th`, `50kg` |
+| 15 a sign on the other side of the currency; 46 the first digit of `1e6` | a step after the reader looks at what touches each figure (`src/whole.ts`) and turns it into a question with a box (`Check.ask`) | `10⁶`, read as 106, and a footnote mark, read as one more digit; headings such as `Sales (£000)`; a year read as money; a signed figure among two to choose from; a figure that the reader refused for its sign and that nobody asked for. `Hotel Sol (12,000)`, which was refused, is accepted now |
+| 16 two currencies added up | each figure carries the currency beside it; with two, the page asks which one is of the company, and then for the others in it | signs of several countries (`$` agrees with `COP`, not with `EUR`), words, columns of a table, and the answers of the person |
+| 17 sales of zero are guessed | the sales stay in zero and there is nothing to run until there is a figure | the same when it is an answer |
+| 19 a total of purchases plus the typical ones | a row that is everything bought («Purchases», «Wareneinsatz», «Costo de ventas»), or `Draft.purchases`, takes the place of the typical figure | «the others» also closes the list; purchases said as a share |
+| 18 durations in words pass the guard | «two» is a figure; an article, «another», «a few» and the ordinals are, when they measure time (`hiddenCounts`) | the six languages; «month-long», «einmonatig», «quincena» |
+| 33 a discount to who already pays in time; 34 the step of another plan | the letter names nobody and offers nothing when the customer already pays within those days; a first step that speaks of a discount is left out when the plan has none | customers and suppliers paid in advance, whose minus was lost |
+| 47 the accepted blow stops other sales than the judged one | the share is worked out once, for its target, and travels with the event | computers, premises and the key person had the same fault |
+| 51 to 56 the counts of the hosted function | all or nothing; a count that contradicts itself gives nothing back; what is not a number is «not sure»; the totals do not go out of date (`COUNT_ROUND` starts them again); what was spent beyond the estimate is added | a term that Redis did not confirm; an instant with twenty visitors |
+| 57 a name inside a figure | each fact has the shape of its name, and the function writes it again from its parts | the reasons of the second attempt also had room for a name |
+
+**The exam, scored again on the recorded answers, without one request:** the reader alone 596 of 644 right, 8 wrong, 25 not said, 15 of 15 contradictions, with no file different. With the step after it 595, 8 and 23, and the sixty files are the same as before these corrections: none of the new rules acted in
+its sixty cases, so the exam says nothing about them. `draft-to-company.ts` changed only for 19; the exam does not go through it.
+
+**Known:** a dash between a label and the cash («Cash - 500») is asked about unless other lines use the same dash. One end of a range («30 to 45 days») is still used, and the page says it and asks.

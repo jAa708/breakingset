@@ -38,7 +38,7 @@ const HOSTILE: [Lang, string][] = [
 for (const [lang, text] of HOSTILE) test(`refuses a figure of its own (${lang}): ${text}`, () => assert.equal(rule(text, lang), false));
 
 const PLAIN: [Lang, string][] = [
-  ['en', 'First call the bank, then a second supplier. Do it once and do it well; the one you trust can help you two.'], ['en', 'The last quarter was hard and the third party did not answer.'.replace('the third party', 'the other side')], ['en', 'Someone has often done this before; it is worth attention.'],
+  ['en', 'First call the bank, then a second supplier. Do it once and do it well; the one you trust can help you both.'], ['en', 'The last quarter was hard and the third party did not answer.'.replace('the third party', 'the other side')], ['en', 'Someone has often done this before; it is worth attention.'],
   ['es', 'Lo primero es hablar con el banco y con un segundo proveedor. Es una buena idea, y lo mío es ayudarte.'], ['pt', 'Fale primeiro com o banco. Um segundo fornecedor ajuda, e uma reserva também.'], ['fr', "Parlez d'abord à votre banque. Un second fournisseur aide, et une réserve aussi."],
   ['de', 'Sprechen Sie zuerst mit der Bank. Das ist ein guter Anfang, und eine Reserve hilft auch, bis es besser wird.'], ['hi', 'पहले बैंक से बात करें। एक दूसरा सप्लायर मदद कर सकता है।'],
 ];
@@ -119,7 +119,7 @@ test('the days of today and the days asked for do not change places', () => {
 test('letters written by hand in five languages, with the reserve of the plan in the summary', () => {
   assert.deepEqual([...LETTER_LANGS].sort(), ['de', 'en', 'es', 'fr', 'pt']);
   const seen = new Set(LETTER_LANGS.map((l) => byHand('landlord_terms', [], l).text)); assert.equal(seen.size, 5, 'none falls back on another language');
-  assert.match(byHand('summary', [{ id: 'APART', text: '', value: '400 NZD' }, { id: 'APART_WEEKS', text: '', value: '20' }], 'en').text, /keeps 400 NZD apart every week as a reserve, until it is full in 20 weeks/);
+  assert.match(byHand('summary', [{ id: 'APART', text: '', value: '400 NZD' }, { id: 'APART_MONTHS', text: '', value: '20' }], 'en').text, /keeps 400 NZD apart every month as a reserve, until it is full in 20 months/);
 });
 test('when the hosted function refuses the text, it is asked again with its reasons and nothing else', async () => {
   const jobs: any[] = [];
@@ -158,7 +158,7 @@ test('M14: two facts side by side, and a letter or a digit glued to one, make an
 });
 test('M14: one and two are figures when they measure', () => {
   for (const [lang, t] of [['en', 'We agreed to pay two dollars'], ['en', 'We would pay within a month'], ['en', 'It takes two weeks'], ['es', 'En dos meses estaría listo'], ['es', 'Dentro de un mes'], ['pt', 'Em um mês'], ['fr', 'Dans une semaine'], ['de', 'In einem Monat'], ['hi', 'दो महीने में'], ['en', 'one percent more']] as [Lang, string][]) assert.equal(rule(t, lang), false, t);
-  for (const [lang, t] of [['en', 'One good customer and two suppliers are a start, and a month passes quickly.'], ['pt', 'A renda do mês e uma reserva ajudam.'], ['es', 'Una reserva y dos proveedores ayudan en un año normal.'], ['de', 'Eine Reserve hilft.']] as [Lang, string][]) assert.deepEqual(numberRule(t, FACTS, lang).breaches, [], t);
+  for (const [lang, t] of [['en', 'One good customer and another supplier are a start, and a month passes quickly.'], ['pt', 'A renda do mês e uma reserva ajudam.'], ['es', 'Una reserva y otro proveedor ayudan en un año normal.'], ['de', 'Eine Reserve hilft.']] as [Lang, string][]) assert.deepEqual(numberRule(t, FACTS, lang).breaches, [], t);
 });
 test('M14: in a letter a model writes one paragraph; the request, the figures and the offers are always by hand', async () => {
   for (const task of LETTER_IDS) {
