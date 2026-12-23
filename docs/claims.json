@@ -143,7 +143,7 @@
 ["«more than three blows»", "CODE2: claim that more than three are needed"],
 ["[Tt]he five (?:reports|reviews)|None of the five|07:01|08:20|10:38|10:35", "PART counted in evidence/reviews, or time of a commit or of a picture"],
 ["the five languages other than English", "PART six languages less English"],
-["cannot be used for 45 days|buys 70% less for 2 months|forty-five days(?:, seventy per cent)?|seventy per cent less|27 September|twenty-seventh of September", "RUN: idea of the AI: The premises cannot be used for 45 days and, at the same time, the supermarket buys 70 % less for 2 months\\. · alone gets through · with Truck workshop fails cash runs out on 27 September"],
+["cannot be used for 45 days|buys 70% less for 2 months|forty-five days(?:, seventy per cent)?|seventy per cent less|27 October|twenty-seventh of October|€28,000 short for 15 days", "RUN: idea of the AI: The premises cannot be used for 45 days and, at the same time, the supermarket buys 70 % less for 2 months\\. · alone gets through · with Truck workshop fails cash runs out on 27 October"],
 ["on version 2\\b", "PART version"],
 ["(?:For|for) the six examples", "EXAMPLES: The six examples"],
 ["on 23 December\\b(?! 2026)", "RECORDED: \"on\": \"23 December\""],

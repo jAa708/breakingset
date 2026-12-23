@@ -67,7 +67,7 @@ The engine gives every result. The AI works with words, and the page works witho
 | Adversary | Proposes blows for your business that the list does not have | Set how often they come, pass the range of the list, or count unless you accept |
 | Adviser | Writes the summary and a paragraph of each letter | Put in a figure of its own, an offer or a promise |
 
-For the haulier it proposed this: «The premises cannot be used for 45 days and, at the same time, the supermarket buys 70% less for 2 months.» The reason: a structural defect in the refrigerated loading bay. The engine ran it. Alone, the company gets through. If the truck workshop fails too, cash runs out on 27 September.
+For the haulier it proposed this: «The premises cannot be used for 45 days and, at the same time, the supermarket buys 70% less for 2 months.» The reason: a structural defect in the refrigerated loading bay. The engine ran it. Alone, the company gets through. If the truck workshop fails too, cash runs out on 27 October: €28,000 short for 15 days, and then it recovers.
 
 The public page has no model connected. For the examples it shows recorded answers of a large open model, says so, and the engine judges them live.
 
