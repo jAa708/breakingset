@@ -1,12 +1,18 @@
 // The evidence page, made from the files of evidence/ and data/ when the site is built. Here the words are those of the trade.
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import type { Figures } from './figures.ts'
 
 const safe = (s: unknown) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-/** A link of one of our reports to another file: to its copy beside the page, or only its name. */
-const own = (words: string, file: string) => { const to = FILES_OF_EVIDENCE.find(([from]) => from.endsWith('/' + file)); return to ? `<a href="evidence/${to[1]}">${words}</a>` : words }
-const inline = (s: string) => safe(s).replaceAll(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replaceAll(/`(.+?)`/g, '<code>$1</code>').replaceAll(/\[(.+?)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>').replaceAll(/\[([^\]]+)\]\(([\w./-]+\.(?:md|json))\)/g, (_, words, file) => own(words, file.split('/').at(-1)))
+/** The file of ours that is being told: its links are of its own folder. */
+let here = ''
+/** A link of one of our reports to another file: to its page beside this one, with a name that says what it is, or only its words. */
+const own = (words: string, file: string) => {
+  const to = FILES_OF_EVIDENCE.find(([from]) => from === posix.normalize(posix.join(posix.dirname(here), file))), name = /\.(?:md|json|txt|ts|py|csv)$/.test(words.replaceAll('`', '')) ? to?.[2] ?? words : words
+  return to ? `<a href="${inside}${to[1]}">${name}</a>` : name
+}
+let inside = 'evidence/'
+const inline = (s: string) => safe(s).replaceAll(/(\d) %/g, '$1%').replaceAll(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replaceAll(/(^|[\s(«])\*([^*\s][^*]*?)\*(?=[\s).,;:»]|$)/g, '$1<em>$2</em>').replaceAll(/`(.+?)`/g, '<code>$1</code>').replaceAll(/\[(.+?)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>').replaceAll(/\[([^\]]+)\]\(([\w./-]+\.(?:md|json|txt|ts|py|csv))\)/g, (_, words, file) => own(words, file))
 
 /** Figures stay in one line; a sentence in a table is read whole, in as many as it needs. */
 const cell = (c: string) => `<td${c.replaceAll(/\]\([^)]*\)/g, '').length > 44 ? ' class="long"' : ''}>${inline(c)}</td>`
@@ -28,17 +34,20 @@ function markdown(text: string): string {
     }
     if (/^(-|\d+\.) /.test(line)) {
       const tag = line.startsWith('-') ? 'ul' : 'ol', items: string[] = []
-      while (/^(-|\d+\.) /.test(lines[i] ?? '')) { items.push(inline(lines[i].replace(/^(-|\d+\.) /, ''))); i++ }
+      while (/^(-|\d+\.) /.test(lines[i] ?? '')) { let item = lines[i].replace(/^(-|\d+\.) /, ''); while (/^ {2,}\S/.test(lines[i + 1] ?? '')) item += ' ' + lines[++i].trim(); items.push(inline(item)); i++ }
       i--
       out.push(`<${tag}>${items.map(t => `<li>${t}</li>`).join('')}</${tag}>`)
       continue
     }
-    out.push(`<p>${inline(line)}</p>`)
+    // a sentence that goes on in the next line of the file is one sentence
+    let whole = line.trim()
+    while (lines[i + 1]?.trim() && !/^(?:#+ |\||- |\d+\. |```)/.test(lines[i + 1])) whole += ' ' + lines[++i].trim()
+    out.push(`<p>${inline(whole)}</p>`)
   }
   return out.join('\n')
 }
 
-const KIND: Record<string, string> = { measured: 'measured', survey: 'from surveys', assumption: 'assumption' }
+const KIND: Record<string, string> = { measured: 'measured', survey: 'from surveys', assumption: 'assumption', chosen: 'chosen among its sources' }
 const chance = (p: number, per?: string) => `${(p * 100).toFixed(p < .1 ? 1 : 0)} of 100 years${per ? ', ' + safe(per) : ''}`   // «9.9 of 100 years, each customer»
 
 function blows(root: string): string {
@@ -51,33 +60,53 @@ function blows(root: string): string {
 ${b.assumptions?.length ? `<p>Assumptions: ${b.assumptions.map(safe).join(' ')}</p>` : ''}
 <ul>${b.sources.map((s: any) => `<li><a href="${safe(s.url)}">${safe(s.publisher)}, ${safe(s.year)}</a> (${safe(s.geography)}). ${safe(s.says)}</li>`).join('')}</ul></details>`).join('\n') + '</section>'
 }
+/** «10, 20 or 30»: a sentence with a gap is told with every level that can fill it. */
+const orList = (v: unknown[]) => { const all = [...new Set(v.filter(x => x !== undefined).map(String))]; return all.length > 1 ? `${all.slice(0, -1).join(', ')} or ${all.at(-1)}` : all[0] ?? 'some' }
 function protections(root: string): string {
   const file = join(root, 'data/protections.json')
   if (!existsSync(file)) return ''
   const all = JSON.parse(readFileSync(file, 'utf8')).protections as any[]
   return `<section id="protections"><h2>The ${all.length} protections</h2><p>How each one works in the calculation and how its price is made.</p>` + all.map(p => `<details><summary><strong>${safe(p.name)}</strong> <span>confidence: ${safe(p.confidence)}</span></summary>
-<p>${safe(p.plain)}</p><p>${safe(p.how)}</p>${p.proxy ? `<p>${safe(p.proxy)}</p>` : ''}${p.assumptions?.length ? `<p>Assumptions: ${p.assumptions.map(safe).join(' ')}</p>` : ''}${p.limits?.length ? `<p>Limits: ${p.limits.map(safe).join(' ')}</p>` : ''}
+<p>${safe(p.plain)}</p><p>${safe(p.how).replaceAll(/\{(\w+)\}/g, (_, k) => orList((p.levels ?? []).map((l: any) => l[k])))}</p>${p.proxy ? `<p>${safe(p.proxy)}</p>` : ''}${p.assumptions?.length ? `<p>Assumptions: ${p.assumptions.map(safe).join(' ')}</p>` : ''}${p.limits?.length ? `<p>Limits: ${p.limits.map(safe).join(' ')}</p>` : ''}
 <ul>${(p.sources ?? []).map((s: any) => `<li><a href="${safe(s.url)}">${safe(s.publisher)}${s.year ? ', ' + safe(s.year) : ''}</a>${s.geography ? ` (${safe(s.geography)})` : ''}. ${safe(s.says ?? s.title ?? '')}</li>`).join('')}</ul></details>`).join('\n') + '</section>'
 }
 
 /** Published beside the page, so that every figure can be followed to its notes. */
 export const FILES_OF_EVIDENCE = [
-  ['evidence/real-engine/REGISTRO.md', 'real-engine-plan.md'], ['evidence/real-engine/SECOND_RUN.md', 'real-engine-second-plan.md'], ['evidence/real-engine/RESULTS_FIRST_RUN.md', 'real-engine-first-run.md'], ['evidence/real-engine/CHECKS.md', 'real-engine-checks.md'], ['evidence/real-engine/for_page.json', 'real-engine-figures.json'],
-  ['evidence/failures/notas.md', 'failures-notes.md'], ['evidence/failures/casos.json', 'failures-cases.json'], ['evidence/sales/resultados.md', 'sales-results.md'], ['evidence/sales/notas.md', 'sales-notes.md'], ['evidence/reader-exam/RESULTS.md', 'reader-exam.md']
+  ['evidence/real-engine/REGISTRO.md', 'real-engine-plan.html', 'the plan of the first run'], ['evidence/real-engine/SECOND_RUN.md', 'real-engine-second-plan.html', 'the plan of the second run'], ['evidence/real-engine/RESULTS_FIRST_RUN.md', 'real-engine-first-run.html', 'the results of the first run'], ['evidence/real-engine/CHECKS.md', 'real-engine-checks.html', 'the checks before scoring'], ['evidence/real-engine/for_page.json', 'real-engine-figures.json', 'the figures of this page'],
+  ['evidence/real-engine/THIRD_RUN.md', 'real-engine-third-plan.html', 'the plan of the third run'], ['evidence/real-engine/RESULTS_SECOND_RUN.md', 'real-engine-second-run.html', 'the results of the second run'], ['evidence/private-companies/PLAN.md', 'small-companies-plan.html', 'the plan of the test on small companies'], ['evidence/private-companies/CHECKS.md', 'small-companies-checks.html', 'its checks before scoring'], ['evidence/private-companies/for_page.json', 'small-companies-figures.json', 'the figures of this page'],
+  ['evidence/failures/resultados.md', 'first-program-results.html', 'the results of the first program'], ['evidence/failures/notas.md', 'first-program-notes.html', 'its working notes'], ['evidence/failures/casos.json', 'closed-cases.json', 'eight closed cases, day by day'], ['evidence/sales/resultados.md', 'sales-results.html', 'the study of sales'], ['evidence/sales/notas.md', 'sales-notes.html', 'its working notes'], ['evidence/reader-exam/RESULTS.md', 'reader-exam.html', 'the exam of the reader']
 ] as const
-const part = (root: string, id: string, file: string, notes: string) => (existsSync(join(root, file)) ? `<section id="${id}">${markdown(readFileSync(join(root, file), 'utf8').replaceAll(/^(#+) /gm, '$1# ').replace(/^## /, '# '))}${notes}</section>` : '')
+/** One of those files as a page of its own, with the style of this one. */
+export function evidenceFile(root: string, from: string, title: string): string {
+  here = from; inside = ''
+  const body = markdown(readFileSync(join(root, from), 'utf8')); inside = 'evidence/'
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>%NAME%: ${safe(title)}</title><link rel="icon" href="../icon.svg"><link rel="stylesheet" href="../styles/evidence.css"></head>\n<body><header><a href="../evidence.html"><b>%NAME%</b> Back to the evidence</a></header><main>${body}</main></body></html>`
+}
+/** A long report shows its title and its answer; the rest is one click away. */
+function folded(html: string): string {
+  const cuts = [...html.matchAll(/<h[34]|<div class="wide-table"/g)].map(m => m.index), title = html.indexOf('</h2>') + 5, cut = cuts.find(i => html.slice(title, i).replace(/<[^>]+>/g, '').trim().length > 200)
+  return cut === undefined ? html : `${html.slice(0, cut)}<details><summary><strong>The whole report</strong></summary>${html.slice(cut)}</details>`
+}
+const part = (root: string, id: string, file: string, notes: string) => (existsSync(join(root, file)) ? `<section id="${id}">${folded(told(file, readFileSync(join(root, file), 'utf8').replaceAll(/^(#+) /gm, '$1# ').replace(/^## /, '# ')))}${notes}</section>` : '')
 
+const WORDS: Record<number, string> = { 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten' }
 /** Who tried to break it: the table of evidence/reviews/README.md, row by row. The reports are in the repository, so there are links only when it has an address. */
 function reviews(root: string): string {
-  const file = 'evidence/reviews/README.md', text = readFileSync(join(root, file), 'utf8'), rows = text.split(/\r?\n/).map(l => /^\| \[([\w-]+\.md)\]\([^)]*\) \|(.*)\|\s*$/.exec(l)).filter(m => m !== null).map(m => ({ report: m![1], cells: m![2].split('|').map(c => c.trim()) }))
-  const of = (code: boolean) => rows.filter(r => r.report.startsWith('code') === code), found = (r: { cells: string[] }) => Number(r.cells[2])
-  if (of(false).length !== 3 || of(true).length !== 2 || rows.some(r => !(found(r) > 0))) throw new Error(`${file}: the page tells of three readers and two reviews of the code, and the table has another shape`)
-  const link = (r: { report: string }, words: string) => `<!--if CODE_URL--><a href="%CODE_URL%/blob/HEAD/evidence/reviews/${r.report}">${words}</a><!--end--><!--unless CODE_URL-->${words}<!--end-->`, name: Record<string, string> = { 'stranger.md': 'The stranger', 'finance-director.md': 'The finance director', 'auditor.md': 'The auditor', 'code.md': 'The code, first time', 'code-2.md': 'The code, second time' }
-  return `<section id="reviews"><h2>Who tried to break it</h2><p>Five reviews, all made by AI on 23 December 2026. <strong>No person has reviewed it yet.</strong> Three readers who knew nothing of the project left ${of(false).reduce((a, r) => a + found(r), 0)} findings on the first version. An AI of another family of models read the whole code twice, blind: it left ${found(of(true)[0])} findings on the first version and, when those had been answered, ${found(of(true)[1])} on the second.</p>
-<div class="wide-table"><table><thead><tr><th>Review</th><th>Who</th><th>What it saw</th><th>Findings</th></tr></thead><tbody>${rows.map(r => `<tr><td>${link(r, name[r.report] ?? r.report)}</td>${cell(r.cells[0])}${cell(r.cells[1])}<td>${found(r)}</td></tr>`).join('')}</tbody></table></div>
-<p>The worst of the last one: the program decided a cut of wages knowing the rest of the year, hidden sheets of a spreadsheet reached the AI, and «it takes more than three blows» was said of dates that had not been tried. Its author left a script for each of the 50 gravest findings: all failed on the version that was read, and all pass on this one. They were errors of the program, so the test against real bankruptcies was run again: that is why it has two runs.</p>
-<!--if CODE_URL--><p><a href="%CODE_URL%/tree/HEAD/evidence/reviews">The five reports whole, with where each finding was answered, and the 50 scripts</a></p><!--end--></section>`
+  const file = 'evidence/reviews/README.md', text = readFileSync(join(root, file), 'utf8'), rows = text.split(/\r?\n/).map(l => /^\| \[([\w-]+\.md)\]\([^)]*\)(?:, (\w))? \|(.*)\|\s*$/.exec(l)).filter(m => m !== null).map(m => ({ report: m![1], id: m![2] ? `${m![1]} ${m![2]}` : m![1], cells: m![3].split('|').map(c => c.trim()) }))
+  const found = (r: { cells: string[] }) => Number(r.cells[2]), first = rows.filter(r => ['stranger.md', 'finance-director.md', 'auditor.md'].includes(r.report)), code = rows.filter(r => r.report.startsWith('code')), later = rows.filter(r => !first.includes(r) && !code.includes(r)), sum = (list: typeof rows) => list.reduce((a, r) => a + found(r), 0)
+  if (first.length !== 3 || code.length !== 2 || rows.some(r => !(found(r) > 0))) throw new Error(`${file}: the page tells of three readers and two reviews of the code, and the table has another shape`)
+  // «N of 50 pass on this version; M tested code that is no longer there»: said there, by whoever ran them. Without that line nothing is said of today
+  const ran = /(\d+) of (\d+) pass on this version(?:; (\d+) tested code that is no longer there)?/.exec(text), left = { of: ran?.[2] ?? '50', now: !ran ? '' : ran[1] === ran[2] ? 'All pass on this one.' : `${ran[1]} pass on this one${ran[3] ? `, and ${ran[3]} tested code that is no longer there` : ''}.` }
+  if (!ran) console.warn(`${file}: it does not say how many of the scripts pass on this version, so the page does not say it either.`)
+  const link = (r: { report: string }, words: string) => `<!--if CODE_URL--><a href="%CODE_URL%/blob/HEAD/evidence/reviews/${r.report}">${words}</a><!--end--><!--unless CODE_URL-->${words}<!--end-->`, name: Record<string, string> = { 'stranger.md': 'The stranger', 'finance-director.md': 'The finance director', 'auditor.md': 'The auditor', 'code.md': 'The code, first time', 'code-2.md': 'The code, second time', 'judge-in-a-hurry.md': 'A judge in a hurry', 'technical-judge.md': 'A technical judge', 'visitors.md J': 'A visitor, as a judge', 'visitors.md O': 'The owner of a workshop', 'visitors.md A': 'An accountant' }
+  return `<section id="reviews"><h2>Who tried to break it</h2><p>${WORDS[rows.length] ?? rows.length} reviews, all made by AI on 23 December 2026. <strong>No person has reviewed it yet.</strong> Three readers who knew nothing of the project left ${sum(first)} findings on the first version. An AI of another family of models read the whole code twice, blind: it left ${found(code[0])} findings on the first version and, when those had been answered, ${found(code[1])} on the second.${later.length ? ` Then ${(WORDS[later.length] ?? String(later.length)).toLowerCase()} more who knew nothing judged and used the version before this one: ${sum(later)} findings, each with its answer.` : ''}</p>
+<div class="wide-table"><table><thead><tr><th>Review</th><th>Who</th><th>What it saw</th><th>Findings</th></tr></thead><tbody>${rows.map(r => `<tr><td>${link(r, name[r.id] ?? r.report)}</td>${cell(r.cells[0])}${cell(r.cells[1])}<td>${found(r)}</td></tr>`).join('')}</tbody></table></div>
+<p>The worst of the second reading of the code: the program decided a cut of wages knowing the rest of the year, hidden sheets of a spreadsheet reached the AI, and «it takes more than three blows» was said of dates that had not been tried. Its author left a script for each of the ${left.of} gravest findings: all failed on the version that was read. ${left.now} They were errors of the program, so the test against real bankruptcies was run again on the corrected program, with its plan written before: all its runs are above.</p>
+<!--if CODE_URL--><p><a href="%CODE_URL%/tree/HEAD/evidence/reviews">The reports whole, with where each finding was answered, and the scripts</a></p><!--end--></section>`
 }
+
+const told = (file: string, text: string) => { here = file; return markdown(text) }
 
 export function evidencePage(root: string, F: Figures): string {
   return `<!doctype html>
@@ -85,17 +114,30 @@ export function evidencePage(root: string, F: Figures): string {
 <title>%NAME%: evidence and sources</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles/evidence.css"></head>
 <body><header><a href="index.html"><b>%NAME%</b> %LINE%</a></header>
 <main><h1>Evidence and sources</h1>
-<p class="lead">What was checked, how, and what came out, good and bad. A stress test of this kind is not a new idea: bank regulators ask for the «reverse stress test», and safety engineers search for the «minimal cut set». Here the same question is asked for an ordinary company.</p>
-<nav><a href="#engine-test">Against real bankruptcies</a> <a href="#sales">How real sales move</a> <a href="#reader">The reader of words</a> <a href="#engine">The engine</a> <a href="#reviews">Who tried to break it</a> <a href="#blows">The blows</a> <a href="#protections">The protections</a> <a href="#first">The first program</a></nav>
+<section id="short"><p class="lead">Half a page first. The rest is for whoever wants to check it.</p>
+<ul class="short">
+<li><b>What it is good for.</b> Seeing what would hurt a company, on what date and by how much, and what a measure changes. One average year tells you if you are weak. The 10,000 tell you when, why, and what a measure changes.</li>
+<li><b>What it is not for.</b> Telling whether a company will go bankrupt. A formula trained on past bankruptcies does that better: ${F.tried.small.ways.formula} times in 100 against ${F.tried.small.ways.us} on small companies, ${F.tried.listed.ways.formula} against ${F.tried.listed.ways.us} on listed ones. Tossing a coin gets 50.</li>
+<li><b>Tried on small and medium companies.</b> ${safe(F.tried.small.sample)} ${safe(F.tried.small.says)}</li>
+<li><b>Tried on listed companies.</b> ${safe(F.tried.listed.sample)} ${safe(F.tried.listed.says)}</li>
+<li><b>Its sales and its sums.</b> Against ${F.sales.businesses} businesses never seen, ${F.sales.ours}% of the simulated years go down more than 30%, and ${F.sales.real}% of the real ones. Two programs, written apart, give the same cash every day in ${F.said.programs} random companies.</li>
+<li><b>What was not tried.</b> What the page is about: large customers, key suppliers and credit lines. Neither set has them. And no owner has used it yet, so nobody knows whether it helps to decide better.</li>
+<li><b>What it leaves out.</b> The quarterly payment of VAT and wage taxes, small customers who never pay, extra pays, and the conditions that a bank writes in a loan. Most prices of the measures are of the United States or the United Kingdom.</li>
+<li><b>Who has reviewed it.</b> AI reviewers, several times, and each finding has its answer. <strong>No person yet.</strong></li>
+</ul>
+<p class="lead">A stress test of this kind is not a new idea: bank regulators ask for the «reverse stress test», and safety engineers search for the «minimal cut set». Here the same question is asked for an ordinary company.</p></section>
+<nav aria-label="The rest"><a href="#private-test">On small companies</a> <a href="#engine-test">On listed companies</a> <a href="#sales">How real sales move</a> <a href="#reader">The reader of words</a> <a href="#engine">The engine</a> <a href="#reviews">Who tried to break it</a> <a href="#technical">Your own model</a> <a href="#blows">The blows</a> <a href="#protections">The protections</a> <a href="#first">The first program</a></nav>
+${part(root, 'private-test', 'evidence/private-companies/RESULTS.md', '')}
 ${part(root, 'engine-test', 'evidence/real-engine/RESULTS.md', '')}
-${part(root, 'sales', 'evidence/sales/resultados.md', '<p><a href="evidence/sales-notes.md">Working notes</a></p>')}
+${part(root, 'sales', 'evidence/sales/resultados.md', '<p><a href="evidence/sales-notes.html">Working notes</a></p>')}
 ${part(root, 'reader', 'evidence/reader-exam/RESULTS.md', '<!--unless READER_FILES--><p class="lead">The small reader of the third row is not connected in this copy of the page: its 309 MB have no public address yet. The form and the files work without any model.</p><!--end-->')}
 <section id="engine"><h2>The engine</h2><p>Two programs, one in TypeScript (this page) and one in Python, were written from the same specification by authors who did not see each other's code. On ${F.said.programs} random companies they give the same cash every day; the largest relative difference is ${F.said.apart}. The searches (${F.said.searches}) were compared on ${F.said.searched} companies. «Runs out of cash» means that the company cannot pay its bills for ten days in a row.</p>
-<p>Each simulated year takes its sales from one of ${F.said.stretches} stretches that real businesses lived: seven of every ten, the drinks sold by bars and restaurants of Texas; the rest, listed firms of Taiwan, car services of New York and liquor stores of Oregon. On ${F.sales.businesses} businesses never seen, ${F.sales.ours} % of the simulated years go down more than 30 %, against ${F.sales.real} % in reality: a little kinder than reality. A formula with 12 numbers says ${F.sales.formula} %; supposing that next year repeats this one says ${F.sales.repeat} %. It is not a forecast.</p></section>
+<p>Each simulated year takes its sales from one of ${F.said.stretches} stretches that real businesses lived: seven of every ten, the drinks sold by bars and restaurants of Texas; the rest, listed firms of Taiwan, car services of New York and liquor stores of Oregon. On ${F.sales.businesses} businesses never seen, ${F.sales.ours}% of the simulated years go down more than 30%, against ${F.sales.real}% in reality: a little kinder than reality. A month never sells more than 1.5 times the normal month: an assumption of ours. ${F.sales.limit.over}% of the real months of that exam do, and with a higher limit, or none, its error is ${F.sales.limit.worse} smaller. A formula with 12 numbers says ${F.sales.formula}%; supposing that next year repeats this one says ${F.sales.repeat}%. It is not a forecast.</p></section>
 ${reviews(root)}
+<section id="technical"><h2>For technical people: your own model</h2><p>The page works without any key. Whoever wants to try the reader, the search of blows and the suggested paragraphs with a model of their own opens <a href="index.html?model=own">the page with that door</a>: any service that speaks the common chat format, or a model on the same computer. The address, the name of the model and the key stay in the memory of the page and are gone when it is closed. Before each use it says what is sent, letter by letter.</p></section>
 ${blows(root)}
 ${protections(root)}
 <section id="first"><h2>History: the first program that was tested</h2><p>Before the engine of this page, an earlier and simpler program was tried on the same bankruptcies: it worked month by month, had seven blows and called a company out of cash when a month ended with none. The page showed its result until the page's own engine was run. Both put the companies in nearly the same order. This is what was written then.</p></section>
-${part(root, 'failures', 'evidence/failures/resultados.md', '<p><a href="evidence/failures-notes.md">Working notes, written while it was done</a> · <a href="evidence/failures-cases.json">Eight closed cases, day by day</a></p>')}
+${part(root, 'failures', 'evidence/failures/resultados.md', '<p><a href="evidence/first-program-notes.html">Working notes, written while it was done</a> · <a href="evidence/closed-cases.json">Eight closed cases, day by day</a></p>')}
 </main><footer>A simulation, not a forecast and not financial advice.<!--if CODE_URL--> <a href="%CODE_URL%">The code</a><!--end--></footer></body></html>`
 }

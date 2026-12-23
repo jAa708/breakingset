@@ -6,6 +6,9 @@ import { count, el } from './format.js'
 
 /** Without an address for its files there is no door. */
 export const offered = Boolean(READER_FILES)
+let there = null
+/** Are its files really at that address? One question without a body, the first time that somebody opens the door. */
+export const reachable = () => (there ??= offered ? fetch(new URL('config.json.gz', new URL(READER_FILES, location.href)), { method: 'HEAD', cache: 'no-store' }).then(r => r.ok, () => false) : Promise.resolve(false))
 const MB = n => `${count(n / 1e6)} MB`, SLOW = 40
 const state = { phase: 'new', kept: { bytes: 0, total: 0, complete: false }, code: '', loaded: 0, total: 0, stays: true, since: 0, wants: false }
 let texts = null, listening = false, box = null, on = null, clock = 0, move = null      // `move`: puts the bar where the download is
@@ -29,11 +32,12 @@ async function open() {
   draw()
 }
 function hear(m) {
-  if (m.type === 'check') { state.kept = m.kept; if (!m.ok) Object.assign(state, { phase: 'no', code: m.code }); else if (state.phase === 'new') state.phase = 'offer' }
+  if (m.type === 'check') { state.kept = m.kept; if (!m.ok) { Object.assign(state, { phase: 'no', code: m.code }); on?.cannot?.((texts?.WHY[m.code] ?? texts?.WHY.failed)) } else if (state.phase === 'new') state.phase = 'offer' }
   if (m.type === 'progress') {
     if (state.phase !== 'downloading') return                 // two files come at once: one can still speak after the pause
     const going = move
-    Object.assign(state, { phase: 'downloading', loaded: m.loaded, total: m.total })
+    // after a pause the first message does not count yet the halves of files that are here: the bar does not go back for a moment
+    Object.assign(state, { phase: 'downloading', loaded: Math.max(m.loaded, state.kept.bytes), total: m.total })
     if (going) { move(); return }                            // only the bar moves: a button that is drawn again ten times a second cannot be pressed
   }
   if (m.type === 'preparing') state.phase = 'preparing'
@@ -59,12 +63,12 @@ async function read() {
 function draw() {
   clearInterval(clock); move = null
   if (!box || !texts) return
-  const { SAY, WHY } = texts, { phase, kept, code } = state, words = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), size = MB(kept.total), small = (...x) => el('p', { class: 'small' }, ...x), button = (id, text, act, kind = 'plain') => el('button', { class: kind, id, onclick: act }, text)
-  const out = [el('h3', {}, 'Your words, read on this computer', el('em', {}, 'a helper'))]
+  const { SAY, WHY, OWNER } = texts, { phase, kept, code } = state, words = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), size = MB(kept.total), small = (...x) => el('p', { class: 'small' }, ...x), button = (id, text, act, kind = 'plain') => el('button', { class: kind, id, onclick: act }, text)
+  const out = [el('h3', {}, 'The AI reads your words on this computer')]
   if (phase === 'new') out.push(small('Looking at the graphics card…'))
   else if (phase === 'no') out.push(small(WHY[code] ?? WHY.failed))
   else {
-    out.push(small(el('strong', {}, 'Nothing leaves this computer. '), kept.complete ? 'The small model is already here.' : words(SAY.offerSize, { size })), small(SAY.exam), small(SAY.examMore))
+    out.push(small(el('strong', {}, 'Nothing leaves this computer. '), kept.complete ? 'The small model is already here.' : words(SAY.offerSize, { size })), small(OWNER.en[0], ' ', OWNER.en[1]))
     if (phase === 'offer') out.push(el('div', { class: 'act' }, button('readerGo', kept.complete ? 'Read them here' : kept.bytes ? words(SAY.goOn, { left: MB(kept.total - kept.bytes) }) : `Download it: ${size}`, read)))
     if (phase === 'downloading') {
       const bar = el('i'), line = el('div', { class: 'loading', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Download of the small model' }, bar), told = small('')

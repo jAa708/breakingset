@@ -20,23 +20,24 @@ export function show(...readings) {
   $('dials').hidden = false
   $('dials').replaceChildren(...readings.filter(Boolean).map(dial))
 }
-export function hide(company) { shown = ''; $('ask').hidden = false; $('dials').hidden = true; $('who').textContent = company ?? '' }
+/** Before there is a result: a question, and in one sentence how it is answered. */
+export function ask(kicker, question, how) { shown = ''; $('ask').hidden = false; $('dials').hidden = true; $('askFor').textContent = kicker; $('askQ').textContent = question; $('askHow').textContent = how }
 
 /** Of 100: never 100 when one ended, never 0 when one got through. The same rule as the core. */
 export const ofHundred = (got, of) => (got >= of ? 100 : got <= 0 ? 0 : Math.max(1, Math.min(99, Math.round(100 * got / of))))
 
-/** `range`: the same count with rarer and with more frequent blows. */
-export const yearsDial = (n, tone = '', before = ['Gets', 'through'], range = null) => ({ before, n, after: ['of 100', 'simulated years'], note: range && range.of_100[0] < range.of_100[1] ? `between ${range.of_100[0]} and ${range.of_100[1]}` : '', tone, digits: 2, second: true })
+/** `range`: the same count with rarer and with more frequent blows. The first reading, and the largest: it is the answer. */
+export const yearsDial = (n, tone = '', before = ['Gets', 'through'], range = null) => ({ before, n, after: ['of 100', 'simulated years'], note: range && range.of_100[0] < range.of_100[1] ? `${range.of_100[0]} to ${range.of_100[1]} with more or fewer blows` : '', tone, digits: 2 })
 
-const LEAVE = n => [n === 1 ? 'blow to leave' : 'blows to leave', 'it without cash']
-const NORMAL = 'in a year of normal sales'
-/** «It takes two blows to leave it without cash»: the largest reading, because it is the idea to remember. Its condition goes under it, always. */
-export function blowsDial(needed, { tone = 'bad', now = false, done = 0, note = '' } = {}) {
-  const takes = now ? ['With the plan', 'it takes'] : ['It', 'takes']
-  if (needed === null) return { before: takes, n: null, after: LEAVE(2), note: NORMAL, done }
+const STEADY = ['With steady', 'sales, it takes']
+/** «With steady sales, no single blow is enough: it takes two». It is another question than the years, and it says so: here the sales do not move, unless the fall is the blow. */
+export function blowsDial(needed, { tone = 'bad', now = false, done = 0, note = '', fall = '' } = {}) {
+  const small = note || fall || '', second = true
+  if (needed === null) return { before: now ? ['With the plan,', 'it takes'] : STEADY, n: null, after: ['blows to leave', 'it without cash'], note: small, done, second }
   // nothing that was tried leaves it without cash: that is what was found on some dates, and not a promise for all of them
-  if (needed === 4) return { before: now ? ['With the plan,', 'none with up to'] : ['None was found', 'with up to'], n: 3, after: ['blows, on the', 'dates tried'], tone: now ? tone : '', note: note || NORMAL }
-  return { before: takes, n: needed, after: LEAVE(needed), tone, note: note || NORMAL }
+  if (needed === 4) return { before: now ? ['With the plan,', 'none with up to'] : ['With steady sales,', 'none with up to'], n: 3, after: ['blows, on the', 'dates tried'], tone: now ? tone : '', note: small, second }
+  if (needed === 1) return { before: now ? ['With the plan,', 'still'] : ['With steady', 'sales,'], n: 1, after: ['blow is enough', 'to leave it without cash'], tone, note: small, second }
+  return { before: now ? ['With the plan,', 'it takes'] : STEADY, n: needed, after: ['blows to leave', 'it without cash'], tone, note: small, second }
 }
 /** Step 3: the hole of the set on the screen, how deep and whether it ends. `now` = the same set on the same days, with the plan of
  *  step 4; `bridge` = the money that closes it for those days. Red is for the ones that do not recover. */
@@ -44,5 +45,5 @@ export function setDial(now, set, bridge = null) {
   if (now !== set && now.ran_out === null) return { before: ['That same year,', 'with the plan, it'], n: 'gets through', tone: 'good' }
   if (bridge) return { before: ['That same year,', 'with a bridge of'], n: about(bridge.amount), after: ['it does not run', 'out of cash'], tone: 'good hole' }
   const { hole } = now, many = ['', 'One blow', 'Two blows', 'Three blows'][set.blows.length]
-  return { before: [now === set ? many : 'Even with the plan,', now !== set ? 'it is short of' : set.blows.length === 1 ? 'leaves it short of' : 'leave it short of'], n: about(hole.deepest), after: hole.recovers === null ? ['and it does not', 'recover this year'] : [`for ${lasts(hole)},`, 'then it recovers'], tone: hole.recovers === null ? 'bad hole' : 'passing hole' }
+  return { before: [now === set ? many : 'Even with the plan,', now !== set ? 'it is' : set.blows.length === 1 ? 'leaves it' : 'leave it'], n: about(hole.deepest), after: hole.recovers === null ? ['short, and it does', 'not recover this year'] : [`short, for ${lasts(hole)}.`, 'Then it recovers'], tone: hole.recovers === null ? 'bad hole' : 'passing hole' }
 }

@@ -1,5 +1,6 @@
 // The page asks the AI side here. The worker starts the first time somebody needs it.
-import { HOSTED_AI } from '../config.js'
+import { HOSTED_AI, READER_FILES } from '../config.js'
+import { READING } from './reading.js'
 
 let worker = null, next = 1
 const waiting = new Map()
@@ -20,7 +21,7 @@ export function askAI(op, message = {}, tell) {
   return new Promise((yes, no) => { waiting.set(id, { yes, no, tell }); worker.postMessage({ ...message, id, op }) })
 }
 
-/** What the large model answered for this example and was kept, when no model is connected: { on, model, blows, letters }, else null. */
+/** What the large model answered for this example and was kept, when no model is connected: { on, model, blows, paragraphs }, else null. */
 export const recordedFor = async app => (hasAI() || !app.example ? null : askAI('whatWasRecorded', { example: app.example }).catch(() => null))
 /** «recorded on 23 December with Qwen4 35B» */
 export const recordedWords = kept => `recorded on ${kept.on} with ${kept.model}`
@@ -29,6 +30,10 @@ export const recordedWords = kept => `recorded on ${kept.on} with ${kept.model}`
 
 export const door = { kind: HOSTED_AI ? 'hosted' : 'none', address: HOSTED_AI, model: '', key: '' }
 export const hasAI = () => door.kind !== 'none'
+/** Address, model and key are for technical people, who find the way in the evidence page: nobody else is shown them. */
+export const technical = typeof location !== 'undefined' && new URLSearchParams(location.search).get('model') === 'own'
+/** Is there somebody here who can read words, or at least a reading that was kept? Without either that door is not shown. */
+export const canRead = () => hasAI() || Boolean(READER_FILES) || Boolean(READING) || technical
 /** Where it goes and what exactly goes: `what` names it whole. */
 export function whereItGoes(what) {
   if (door.kind === 'hosted') return `Sent to a hosted model: ${what}.`

@@ -16,7 +16,7 @@ URL = os.environ.get('PAGE', 'http://127.0.0.1:8131/somefolder/')
 # only the readings and the chart, larger, with the name of what it is
 LOOK = """
 :root { --head: 214px !important; --side: 40px !important; }
-.panel, .tools, .steps, footer, .do, .note, .again { display: none !important; }
+.side, .panel, .whose, .tools, .steps, footer, .do, .note, .again { display: none !important; } .dial.second small { left: auto !important; right: -40px; }
 body { grid-template-rows: 62px minmax(0, 1fr) !important; }
 .bar { grid-template-columns: 1fr !important; border: 0 !important; } .bar h1 { font-size: 24px !important; line-height: 74px !important; padding-left: 40px !important; } .bar h1 span { display: inline !important; margin-left: 10px !important; }
 main { grid-template-columns: 1fr !important; } .readout { grid-column: 1 !important; padding: 0 40px !important; justify-content: space-between; } .scope { grid-column: 1 !important; margin: 0 40px 34px !important; }

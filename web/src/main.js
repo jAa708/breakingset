@@ -4,25 +4,26 @@ import { Core } from './core-port.js'
 import { Scope } from './scope.js'
 import { drawCompany, originWords, refreshCompany } from './company.js'
 import { drawResult, yearAsSet } from './result.js'
-import { aloneAsPlayed, averageAsPlayed, drawBlows, keysOf, lightStory, setAsPlayed, tellSet } from './blows.js'
+import { aloneAsPlayed, averageAsPlayed, drawBlows, inPlan, keysOf, progress, lightStory, setAsPlayed, tellSet } from './blows.js'
 import { drawAdversary } from './adversary.js'
+import { canRead } from './ai-port.js'
 import { drawProtect, goTo, planFor, refreshProtect } from './protect.js'
 import { PROOF_DIAL, PROOF_NOTE, drawProof, drawProofChart } from './proof.js'
 import * as dials from './dials.js'
 import { shareOf } from './limits.js'
-import { LinkProblem, companyFromLink, linkOf } from './link.js'
+import { LinkProblem, companyFromLink, isExample, linkOf } from './link.js'
 
 const SWEEP = 4600                                           // milliseconds that the year takes to be lived on the chart
 const PLAY = 3600
 
-const nothing = () => ({ bridged: false, result: {}, set: null, alone: null, proposedSet: null, proposedIn: null, single: null, plan: null, marked: false, touched: false, budget: 0, now: null, rough: null, plansDone: 0 })
+const nothing = () => ({ leftBefore: null, handPath: null, bridged: false, result: {}, set: null, alone: null, proposedSet: null, proposedIn: null, single: null, plan: null, marked: false, touched: false, budget: 0, now: null, rough: null, plansDone: 0, looking: { pairs: 0, plans: 0 }, withPlan: false })
 const app = {
   core: new Core(), scope: null,
   example: null, about: null, company: null, context: {}, origins: null, history: undefined, own: null,
   options: {},                                               // edits: blows changed by hand · extra_blows, accepted: those of the AI · crisis, regain: switches
   run: null, average: null,                                  // the company as it is simulated, with what the core filled in, and its normal year
   checks: [],                                                // contradictions in what was given; a blocking one stops everything until it is settled
-  state: 'idle', step: 1, changed: false, notice: '', ...nothing()
+  state: 'idle', step: 1, changed: false, notice: '', typing: false, invented: null, ...nothing()
 }
 window.app = app                                             // for the tests
 
@@ -41,12 +42,13 @@ app.choose = async source => {
   app.core.stop()                                            // whatever was being computed is of no use
   Object.assign(app, nothing(), {
     example: source.own ? null : source.id, company: structuredClone(source.company), context: structuredClone(source.context ?? {}), origins: source.origins ? { ...source.origins } : null,
-    history: source.history ? structuredClone(source.history) : undefined, about: source.about ?? null, options: source.options ? structuredClone(source.options) : {}, checks: source.checks ?? [], run: null, average: null, state: 'idle', changed: false, notice: ''
+    history: source.history ? structuredClone(source.history) : undefined, about: source.about ?? null, options: source.options ? structuredClone(source.options) : {}, checks: source.checks ?? [], run: null, average: null, state: 'idle', changed: false, notice: '', typing: false, invented: source.invented ?? null
   })
+  app.scope.empty = false; app.form = null; $('marked').hidden = true
   // shares as the engine uses them: parts of what all of them buy
   for (const [k, part] of app.company.customers.map(k => [k, shareOf(app.company, k)])) k.share = part
-  setUnits(app.company)
-  $('invented').hidden = !app.example
+  setUnits(app.company, app.context)
+  $('invented').hidden = !(app.example || app.invented)
   app.scope.begin(); app.scope.set = null; app.scope.average = null; app.scope.play = 1
   $('slider')?.remove()
   // drawn once, with its normal year, which takes some hundredths of a second: nothing is written twice, and the result of one company is never beside the name of another
@@ -56,12 +58,24 @@ app.choose = async source => {
   clearTimeout(late); late = setTimeout(() => { if (app.state === 'idle') show(); else app.redrawCompany() }, 250)
   await normalYear(true, show)
 }
+/** Somebody is going to write a company: from here on nothing of the one before is on the screen, and the large button runs what is written. */
+app.blank = () => {
+  if (app.typing) return
+  app.from = app.example ? app.core.examples.find(x => x.id === app.example) : app.own
+  clearTimeout(late); yearTurn++; app.turn = (app.turn ?? 0) + 1; app.core.stop(); stop()
+  Object.assign(app, nothing(), { run: null, average: null, notice: '', typing: true })
+  app.scope.begin(); Object.assign(app.scope, { set: null, average: null, hover: null, empty: true })
+  $('invented').hidden = true
+  setState('idle'); go(1)
+}
+/** Out of the form without using it. */
+app.leave = () => app.choose(app.from ?? app.core.examples[0])
 app.redrawCompany = () => { drawCompany(app); if (!app.example) import('./own.js').then(own => own.drawQuestion(app)) }
 app.tellOrigin = (name, value, origin, problem) => {
   const line = $('origin')
   if (!line) return
   line.classList.toggle('problem', Boolean(problem))
-  if (!name) line.replaceChildren('Drag any number, or click it and type yours.', app.example ? '' : ' Dots under a number: nobody gave it, it is our guess. Please correct it.')
+  if (!name) line.replaceChildren(narrow() ? 'Tap any number and write yours.' : 'Click any number and write yours, or drag it.', app.example ? '' : ' Dots under a number: nobody gave it, it is our guess. Please correct it.')
   else line.replaceChildren(el('strong', {}, `${name}: ${value}. `), problem ?? originWords(origin, Boolean(app.example)))
 }
 
@@ -141,6 +155,7 @@ app.start = () => fresh(true)
 
 /** Everything again. `sweep`: the year is lived in front of the person; without it the new result takes the place of the old. */
 async function fresh(sweep) {
+  if (app.typing) return
   if (app.blocked().length) { if (app.state !== 'idle') setState('idle'); go(1); words(); return }
   const { scope } = app, t0 = performance.now(), turn = (app.turn = (app.turn ?? 0) + 1), mine = () => turn === app.turn, time = k => { app.ms[k] = Math.round(performance.now() - t0) }
   forget()
@@ -186,12 +201,27 @@ async function fresh(sweep) {
           if (sweep) { if (swept) settle() } else settle()
           break
         case 'range': result.range = p.range; time('range'); panels(2); words(); break
-        case 'blows': result.blows = p.blows; time('blows'); app.set = p.blows.main; app.alone = app.set === null ? weakest(p.blows) : null; panels(3); words(); break
+        // it comes twice: soon, with its years and without its counts; and after every pair was tried on every date. What the person was looking at stays
+        case 'blows': {
+          const was = result.blows?.sets[app.set], key = was && was !== result.blows.sets[result.blows.main] ? keysOf(result.library, was) : null, same = key ? p.blows.sets.findIndex(s => keysOf(result.library, s) === key) : -1
+          result.blows = p.blows; time(p.blows.final ? 'blows' : 'blows_soon'); app.looking.pairs = p.blows.final ? 1 : 0
+          app.set = same >= 0 ? same : p.blows.main; app.alone = app.set === null ? weakest(p.blows) : null
+          if (app.step === 3 && !app.proposedSet && app.state === 'done') { stop(); app.now = null; app.scope.set = null }
+          panels(3); panels(2); words(); break
+        }
+        case 'looking': app.looking[p.what] = p.done / p.total; for (const node of document.querySelectorAll(`[data-looking=${p.what}] i`)) node.style.width = `${Math.round(100 * p.done / p.total)}%`; break
         case 'counts': result.counts = p.counts; panels(3); break
         case 'remedy': result.remedy = p.for_main; break
         case 'first-step': result.first = p.first_step; panels(4); break
         case 'plans-working': app.plansDone = p.done / p.total; if ($('plansBar')) $('plansBar').style.flexBasis = app.plansDone * 100 + '%'; break
-        case 'plans': result.plans = p.plans; time('plans'); panels(4); words(); prepare(turn); break
+        case 'plans': {
+          // the second round brings the counts of the same plans: they stay the same objects, with their light and their place on the slider
+          const of = plan => plan.items.map(x => x.protection + x.level).join(), old = new Map((result.plans?.plans ?? []).map(x => [of(x), x])), soon = !result.plans
+          p.plans.plans = p.plans.plans.map(x => (old.has(of(x)) ? Object.assign(old.get(of(x)), x) : x))
+          result.plans = p.plans; time(p.plans.final ? 'plans' : 'plans_soon'); app.looking.plans = p.plans.final ? 1 : 0
+          if (p.plans.final && $('bought')) $('bought').plan = null
+          panels(4); words(); if (soon) prepare(turn); else firstLook(); break
+        }
         case 'why': result.why = p.why; time('why'); panels(2); break
       }
       $('print').disabled = !ready()
@@ -202,13 +232,9 @@ async function fresh(sweep) {
 /** When no set breaks it: the blow that leaves least, if one leaves less than the others. */
 const weakest = blows => (blows.needed === 0 ? null : blows.alone.filter(a => a.money.length && !a.breaks).sort((a, b) => a.lowest - b.lowest)[0] ?? null)
 /** Everything that the report speaks of is there. */
-const ready = () => app.state === 'done' && ['average', 'years', 'blows', 'plans', 'why'].every(k => app.result[k])
-function worstMonth(falls) {
-  const months = new Array(12).fill(0)
-  falls.forEach((n, day) => { months[monthOfDay(day)] += n })
-  const most = Math.max(...months)
-  return most ? months.indexOf(most) : null
-}
+const ready = () => app.state === 'done' && ['average', 'years', 'blows', 'plans', 'why'].every(k => app.result[k]) && app.result.blows.final !== false && app.result.plans.final !== false
+/** The month of the day on which most years run out: the day that the chart writes. */
+function worstMonth(falls) { const most = Math.max(...falls); return most ? monthOfDay(falls.indexOf(most)) : null }
 
 function fail(error) {
   console.warn(error)
@@ -290,13 +316,15 @@ async function playSet() {
     return
   }
   const from = Math.max(0, set.events[0].day / 365 - .07)
-  if (!app.plan?.items.length || app.proposedSet) { play(setAsPlayed(app, set), from); return }
+  if (!inPlan(app) || app.proposedSet) { play(setAsPlayed(app, set), from); return }
   // with a plan, this very set on these very days is simulated again: the table of pairs may hold other days
   const mine = ++playing, now = await app.core.oneSet(app.question(), set.events, app.plan).catch(() => null)
   if (!now || mine !== playing || app.step !== 3) return
   app.now = now
   drawBlows(app); words(); play(setAsPlayed(app, now), from)
 }
+/** Step 3 as the company is today, or with the plan of step 4: the person says which. */
+app.lookWith = on => { app.withPlan = on; app.now = null; if (app.step !== 3) { go(3); return } drawBlows(app); words(); playSet() }
 app.lookAt = k => {
   app.single = k
   drawResult(app); words()
@@ -322,6 +350,18 @@ app.spend = budget => {
   app.budget = budget; app.marked = false; app.touched = true
   use(plans[planFor(app.result.plans, budget)])
   app.ms.slider = Math.max(app.ms.slider ?? 0, performance.now() - t0)
+}
+/** A plan that the person puts together, one tick after another. The last tick is the one that counts. */
+let picking = 0
+app.pick = async items => {
+  const mine = ++picking, turn = app.turn
+  if (!items.length) { app.spend(0); refreshProtect(app); return }
+  $('p4').classList.add('trying')
+  const plan = await app.core.planOf(app.question(), items).catch(e => { console.warn(e); return null })
+  if (mine !== picking || turn !== app.turn) return
+  $('p4').classList.remove('trying')
+  if (!plan) { tell('That plan could not be tried. The one before is still here.'); refreshProtect(app); return }
+  app.touched = true; app.usePlan(plan)
 }
 /** A plan chosen for another reason than the years: it is shown apart, and the slider stays where it was. */
 app.usePlan = plan => { app.marked = true; use(plan) }
@@ -371,7 +411,8 @@ function setState(state) {
   app.state = state
   document.body.dataset.state = state
   $('print').disabled = !ready()
-  for (const k of [2, 3, 4]) { const off = state === 'idle' || (state === 'run' && k > 2); $('t' + k).disabled = off; $('t' + k).title = off ? 'It opens after the run' : '' }
+  // before the run they lead to it: a grey word that does nothing when it is pressed explains nothing
+  for (const k of [2, 3, 4]) { const t = $('t' + k); t.disabled = state === 'run' && k > 2; t.title = state === 'idle' ? 'It runs the years first' : '' }
 }
 /** Draws again the panel on screen (or the one that has news, if it is on screen). */
 function panels(only) {
@@ -383,7 +424,7 @@ function panels(only) {
 function go(step, quiet) {
   const before = app.step
   app.step = step
-  document.body.dataset.step = step
+  document.body.dataset.step = step; document.body.dataset.form = app.typing && step === 1 ? '1' : ''
   for (let k = 1; k <= 5; k++) {
     $('p' + k).hidden = k !== step
     const tab = $('t' + k)
@@ -394,6 +435,7 @@ function go(step, quiet) {
   stop(); app.scope.set = null; app.single = null
   app.scope.mode = ['', 'company', 'result', 'blows', 'protect', 'proof'][step]
   $('proof').hidden = step !== 5
+  if (step !== 1) $('marked').hidden = true
   if (step === 5) { drawProof(app); drawProofChart() }
   if (quiet) return
   if (narrow() && before !== step) scrollTo(0, 0)
@@ -406,39 +448,62 @@ function pointer() {
   bar.style.width = tab.offsetWidth - parseFloat(getComputedStyle(tab).paddingRight) + 'px'
   bar.style.transform = `translateX(${tab.offsetLeft}px)`
 }
-document.querySelector('.steps').addEventListener('click', e => { const tab = e.target.closest('[role=tab]'); if (tab && !tab.disabled) go(+tab.id[1]) })
+document.querySelector('.steps').addEventListener('click', e => { const tab = e.target.closest('[role=tab]'); if (tab && !tab.disabled) toStep(+tab.id[1]) })
 document.querySelector('.steps').addEventListener('keydown', e => {
   const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
   if (!way) return
   let k = app.step
   do k = (k - 1 + way + 5) % 5 + 1; while ($('t' + k).disabled)
-  go(k); $('t' + k).focus()
+  toStep(k); $('t' + app.step).focus()
 })
+/** By hand: the steps that need the years run them. */
+function toStep(k) { if (app.state === 'idle' && k > 1 && k < 5) next(); else go(k) }
 
 // ---- the large reading, the words beside it and the one button -----------------------------------------------------------------
 
-const NEXT = { 1: 'See the result', 2: 'See the blows', 3: 'What would help', 4: 'How right is it?', 5: 'Use my company' }
-$('go').onclick = () => {
-  if (app.state === 'idle' && app.step !== 5) app.start()
-  else if (app.step === 5) { if (app.state === 'idle') go(1); else app.openOwn() }
-  else if (app.step === 3 && app.plan?.items.length) go(4)
+const NEXT = { 1: 'See the result', 2: 'See the blows', 3: 'What would help', 4: 'Can I trust it?' }
+/** What the large button says and does now. The same one waits at the end of the panel on a phone. */
+const nextWords = () => (app.typing && app.step === 1 ? (app.form ? 'Run this company' : 'Run my company') : app.state === 'idle' && app.step !== 5 ? 'Run 10,000 years' : app.step === 5 ? (app.typing ? 'Back to my company' : app.state === 'idle' ? 'Back to the company' : app.example ? 'Use your company' : 'Back to my result') : app.step === 3 && app.withPlan ? 'Back to the plan' : NEXT[app.step])
+function next() {
+  if (app.typing && app.step !== 5) { if (app.step !== 1) go(1); app.submit?.(true) }
+  else if (app.state === 'idle' && app.step !== 5) app.start()
+  else if (app.step === 5) { if (app.typing || app.state === 'idle') go(1); else if (app.example) app.openOwn(); else go(2) }
+  else if (app.step === 3 && app.withPlan) go(4)
   else go(app.step + 1)
+}
+$('go').onclick = next
+$('mine').onclick = () => app.openOwn()
+$('tellAI').onclick = () => app.openOwn('words')
+/** Whose this is, in every step; and the buttons of the step, under the panel and out of its fade. */
+function around() {
+  const name = app.typing ? '' : app.company?.name ?? '', kind = app.example ? (app.changed ? 'an invented example, changed' : 'an invented example') : app.invented === 'print-shop' ? 'an invented example' : app.invented ? 'an invented example, changed' : ''
+  for (const node of document.querySelectorAll('.whose')) { node.hidden = !name || app.step === 1; node.replaceChildren(el('b', {}, name), kind ? `, ${kind}` : '') }
+  const first = app.step === 1 && app.state === 'idle' && !app.typing && Boolean(app.example)
+  $('mine').hidden = !first; $('tellAI').hidden = !first || !canRead()
+  const plan = app.step === 4 && app.state === 'done' && app.result.plans, out = [], button = (cls, id, words, act) => el('button', { class: cls, id, onclick: act }, words)
+  if (app.typing && app.step === 1) out.push(button('go', 'runMine', app.form ? 'Run this company' : 'Run my company', next), button('plain', 'buildForm', 'See it first', () => app.submit?.(false)))
+  else if (plan && app.plan?.items.length) out.push(button('go', 'letters', 'Get the letters', () => app.letters()))
+  if (!app.typing && app.example && app.state === 'done' && app.step < 5) out.push(button('plain own', 'mineToo', 'Use your company', () => app.openOwn()))
+  if (!app.typing && app.state !== 'run') out.push(button('go again_', 'next', nextWords(), next))
+  const key = out.map(b => b.id + b.textContent).join('|')
+  if ($('foot').key !== key) { $('foot').key = key; $('foot').replaceChildren(...out) }
 }
 
 function words() {
-  const { average, years, blows, range } = app.result, note = $('note'), takes = blows ? blows.needed : null, blocked = app.blocked().length
+  const { average, years, range } = app.result, blows = app.result.blows?.final === false ? undefined : app.result.blows, note = $('note'), takes = blows ? blows.needed : null, blocked = app.blocked().length
   let lines = [], small = ''
   const shortDay = text => text.replace(/^(\d+) (\w{3})\w*$/, '$1 $2')
   if (app.step === 5) { dials.show(PROOF_DIAL); lines = PROOF_NOTE() }
   else if (app.state === 'idle') {
-    if (average?.ran_out != null && !blocked) { dials.show({ before: ['If nothing changes,', 'cash runs out on'], n: shortDay(average.ran_out_date), tone: 'bad' }); small = 'How many of 10,000 simulated years would it get through?' }
-    else { dials.hide(app.company?.name); small = 'In a few seconds: how many it gets through, what leaves it without cash, and what to ask about first. All on this device.' }
+    if (average?.ran_out != null && !blocked) { dials.show({ before: ['If nothing changes,', 'cash runs out on'], n: shortDay(average.ran_out_date), tone: 'bad' }); small = 'And with other sales, or with a blow?' }
+    else if (app.typing) dials.ask('', app.form?.q ?? 'Your company', app.form?.how ?? 'Write what you know. What you leave empty takes the usual figure of your trade, with dots under it, and you can correct it.')
+    else dials.ask('For the owner of a small company and its accountant', app.example ? 'Would your company get through a bad year?' : 'Would it get through a bad year?', 'We play the next twelve months 10,000 times, with other sales and with blows: bad events, like a customer who leaves or a fire.')
     if (blocked) small = app.blocked().every(c => c.id === 'no-currency') ? 'First say in which currency: it is asked beside your company.' : 'First settle what does not add up in what you gave: it is marked beside your company.'
     if (app.notice) small = app.notice
   } else if (app.state === 'run') {
     const day = Math.floor(app.scope.head * 364), lived = app.scope.lived ?? 0, gone = app.scope.gone(day)
     // «100» has one digit more than what follows and would push the words aside: the number waits for the first year that ends, or for a third of the calendar
-    dials.show(dials.yearsDial(lived && (gone || app.scope.head > .3) ? dials.ofHundred(lived - gone, lived) : null, '', ['Still', 'paying']), dials.blowsDial(app.scope.head > .3 ? takes : null))
+    dials.show(dials.yearsDial(lived && (gone || app.scope.head > .3) ? dials.ofHundred(lived - gone, lived) : null, '', ['Still', 'paying']), dials.blowsDial(app.scope.head > .3 ? takes : null, { fall: blows?.fall_note, done: app.looking.pairs }))
     lines = !lived ? [] : [el('p', {}, el('strong', {}, date(day))), el('p', {}, `${count(gone)} of ${count(lived)} simulated years have run out of cash.`)]
   } else if (app.step === 3 && app.shown().set) {
     const { set } = app.shown(), now = app.now ?? set
@@ -448,7 +513,7 @@ function words() {
     const { scope } = app, n = scope.wipe < 1 && app.step === 4 ? dials.ofHundred(scope.standing(), scope.lived) : plan ? plan.of_100 : years?.of_100 ?? app.rough ?? null
     const first = dials.yearsDial(n, plan ? 'good' : '', undefined, !plan && app.step !== 4 ? range : null)
     if (takes === 0 && !plan && average?.ran_out != null) dials.show({ before: ['If nothing', 'changes, by'], n: shortDay(average.ran_out_date), after: ['cash', 'runs out'], tone: 'bad' }, first)
-    else dials.show(first, plan ? dials.blowsDial(plan.needed, { now: true, note: fewer(plan), tone: plan.needed > takes ? 'good' : plan.needed === 4 ? '' : 'bad' }) : dials.blowsDial(takes))
+    else dials.show(first, plan ? dials.blowsDial(app.result.plans.final === false ? null : plan.needed, { now: true, note: fewer(plan), tone: plan.needed > takes ? 'good' : plan.needed === 4 ? '' : 'bad' }) : dials.blowsDial(takes, { fall: blows?.fall_note, done: app.looking.pairs }))
     if (app.step === 4) lines = plan ? planLines(plan, years) : []
     else if (app.step === 3 && app.alone) lines = [el('p', {}, rich(`The one that leaves least: **${lower(app.result.library[app.alone.blow].name)}**. It gets through, with ${about(app.alone.lowest)} left on its worst day.`))]
     else if (years) lines = beside(years, blows)
@@ -457,7 +522,8 @@ function words() {
   $('under').textContent = small
   $('under').classList.toggle('problem', Boolean(app.notice || (blocked && app.state === 'idle')) && app.step !== 5)
   const button = $('go'), idle = app.state === 'idle'
-  button.textContent = idle && app.step !== 5 ? 'Run 10,000 years' : app.step === 5 && idle ? 'Run the test' : app.step === 3 && app.plan?.items.length ? 'Back to the plan' : NEXT[app.step]
+  button.textContent = nextWords()
+  around()
   button.disabled = idle && app.step !== 5 && blocked > 0
   note.replaceChildren(...lines)
   if (note.clientWidth < 150 && !narrow()) note.replaceChildren()      // no room beside two wide readings
@@ -470,44 +536,59 @@ function words() {
 function fewer(plan) {
   const was = app.result.plans.plans[0]
   if (plan.needed !== was.needed) return ''
+  if (app.result.plans.final === false || plan.pairs_left === undefined) return ''
   const [now, before, one, more] = was.needed === 1 ? [plan.singles_left.length, was.singles_left.length, 'blow', 'blows'] : [plan.pairs_left.length, was.pairs_left.length, 'pair', 'pairs']
   return was.needed > 0 && was.needed < 3 && now < before ? `${count(now)} ${now === 1 ? one : more}, where there were ${count(before)}` : ''
 }
 function planLines(plan, years) {
-  const out = [el('p', {}, rich(`It was ${years.of_100}. **${money(plan.price)}** the first year${plan.price_next ? `, then ${money(plan.price_next)} a year` : ''}${plan.kept_apart ? `, and **${about(plan.kept_apart.month)}** a month kept apart` : ''}.`))]
-  if (plan.back_with_debt > 0) out.push(el('p', {}, `${count(plan.back_with_debt)} of the ${count(plan.back)} years that come back end owing about ${about(plan.owes_after)}.`))
+  const c = plan.credit, out = [el('p', {}, rich(`It was ${years.of_100}. **${money(plan.price)}** the first year${plan.price_next && plan.price_next !== plan.price ? `, then ${money(plan.price_next)} a year` : ''}${plan.kept_apart ? `, and **${about(plan.kept_apart.month)}** a month kept apart` : ''}.`))]
+  if (c?.owed > 0) out.push(el('p', {}, rich(`In the years it saves you usually end owing **${about(c.owed)}**.`)))
   return out
 }
-/** One thing that the figures do not say by themselves: how many blows, or which one. */
+
+/** One thing that the figures do not say by themselves: which ones, or how many pairs. */
 function beside(years, blows) {
   if (years.got_through === years.n) return [el('p', {}, 'Not one of the 10,000 simulated years runs out of cash.')]
-  const { library } = app.result, of = n => blows?.sets.filter(s => s.blows.length === n) ?? []
-  if (blows?.needed === 1) { const all = of(1); return [el('p', {}, rich(all.length === 1 ? `One is enough: **${lower(library[all[0].blows[0]].name)}**.` : `**${count(all.length)} blows** are enough, each on its own.`))] }
-  if (blows?.needed === 2) return [el('p', {}, rich(`With normal sales no blow of our list was found that does it alone. **${count(of(2).length)}\u00a0${of(2).length === 1 ? 'pair\u00a0does' : 'pairs\u00a0do'}.**`))]
-  if (blows?.needed === 3) return [el('p', {}, rich('No pair of blows was found that does it. **Three at once do.**'))]
+  if (!blows) return [el('p', {}, 'Trying every pair of blows, on every date.'), progress('pairs', app.looking.pairs)]
+  if (blows.needed === 1 && blows.enough_text) return [el('p', {}, tidy(blows.enough_text))]
+  if (blows.needed === 2) { const n = blows.count?.all ?? blows.pairs_out.length; return [el('p', {}, rich(`No failure was found with one blow of our list. **At least ${count(n)}\u00a0${n === 1 ? 'pair\u00a0does' : 'pairs\u00a0do'}\u00a0it.**`))] }
+  if (blows.needed === 3) return [el('p', {}, rich('No pair was found that does it. **Three at once do.**'))]
   return []
 }
 
 // ---- tools -----------------------------------------------------------------------------------------------------------------------
 
-const say = (button, text, back) => { button.textContent = text; clearTimeout(button.back); button.back = setTimeout(() => { button.textContent = back }, 4200) }
+/** One line under the bar, where nothing else is written. It goes by itself, unless it asks something. */
+let telling = 0
+function tell(nodes, stays = false) { const box = $('told'); clearTimeout(telling); box.replaceChildren(...[nodes].flat()); box.hidden = false; if (!stays) telling = setTimeout(() => { box.hidden = true }, 5200) }
 $('copy').onclick = async () => {
-  const button = $('copy')
-  if (app.blocked().length) { say(button, 'First settle what does not add up', 'Copy link'); return }
+  if (app.typing) { tell('First run your company, or see it told back. Then there is something to copy.'); return }
+  if (app.blocked().length) { tell('First settle what does not add up.'); return }
   let address
-  try { address = await linkOf(app) } catch (error) { say(button, error instanceof LinkProblem ? error.message : 'It could not be put in a link', 'Copy link'); return }
-  try { await navigator.clipboard.writeText(address); say(button, 'Copied. Whoever has it sees these figures', 'Copy link') }
-  catch { history.replaceState(null, '', address); say(button, 'The link is in the address bar', 'Copy link') }
+  try { address = await linkOf(app) } catch (error) { tell(error instanceof LinkProblem ? error.message : 'It could not be put in a link.'); return }
+  const send = async () => {
+    try { await navigator.clipboard.writeText(address); tell(isExample(app) ? 'Copied. It opens this example with its result.' : 'Copied. Whoever has it can read the figures and names of this company.') }
+    catch { history.replaceState(null, '', address); tell('The link is in the address bar.') }
+  }
+  if (isExample(app)) { send(); return }
+  // it is said before, not after: what is in a link cannot be called back
+  tell([el('span', {}, 'The link holds every figure and name of this company. Whoever has it can read them. They do not go to any server.'), el('button', { class: 'plain', id: 'copyIt', onclick: send }, 'Copy it'), el('button', { class: 'quiet', onclick: () => { $('told').hidden = true } }, 'Not now')], true)
 }
 $('print').onclick = async () => {
   const button = $('print')
-  if (!ready()) { say(button, 'Wait for the whole result', 'Report'); return }
+  if (!ready()) { tell('The report opens when the whole result is here.'); return }
   const ok = await (await import('./report.js')).print(app).catch(error => { console.warn(error); return false })
-  if (!ok) say(button, 'It did not load. Try again', 'Report')
+  if (!ok) tell('The report did not load. Try again.')
 }
 app.letters = async about => (await import('./letters.js')).open(app, about)
 app.drawAdversary = () => drawAdversary(app)
 app.openOwn = async way => (await import('./own.js')).open(app, way)
+app.giveMonths = () => { const box = $('question')?.querySelector('details.all') ?? null; if (box) { box.open = true; box.scrollIntoView({ block: 'center' }); box.querySelector('textarea')?.focus() } }
+/** What is opened is seen: its first lines come into the panel. */
+$('panel').addEventListener('click', e => {
+  const head = e.target.closest('summary')
+  if (head) requestAnimationFrame(() => { const all = head.parentElement, room = narrow() ? { bottom: innerHeight } : $('panel').getBoundingClientRect(), own = all.getBoundingClientRect(); if (all.open && own.bottom > room.bottom - 30) head.scrollIntoView({ block: own.height > 260 ? 'start' : 'center', behavior: calm.matches ? 'auto' : 'smooth' }) })
+})
 app.panels = panels; app.words = words; app.keysOf = keysOf
 
 $('scope').addEventListener('pointermove', e => { app.scope.hover = app.state === 'run' || app.step === 5 ? null : app.scope.dayAt(e.clientX); app.scope.drawInk() })
@@ -537,11 +618,16 @@ addEventListener('resize', () => {
 const starting = app.core.start()
 await Promise.all([document.fonts.load('400 12px B612'), document.fonts.load('700 12px B612'), document.fonts.load('700 30px Dial')]).catch(() => 0)
 app.scope = new Scope($('scope'), $('cloud'), $('ink'))
+// the height of the chart depends on the step, on the form and on the screen: it is measured again whenever its box changes, whatever the reason
+new ResizeObserver(() => { fit(); clearTimeout(settling); settling = setTimeout(() => { if (app.step === 5) { drawProof(); drawProofChart() }; fillYears() }, 60) }).observe($('scope'))
 await starting
 let given = null, broken = ''
 try { given = await companyFromLink() } catch (error) { broken = error instanceof LinkProblem ? error.message : 'The link is broken or incomplete.' }
-if (given) app.own = given
-await app.choose(given ?? app.core.examples[0])
+const shared = given?.example ? app.core.examples.find(x => x.id === given.example) : given
+if (given && !shared) broken = 'The link asks for an example that this page does not have.'
+if (given && !given.example) app.own = given
+await app.choose(shared ?? app.core.examples[0])
+if (shared && !broken && !app.blocked().length) app.start()                                     // what was shared is a result: it opens with it
 if (broken) { app.notice = `${tidy(broken).replace(/\.?$/, '.')} This is an example company, not the one of the link.`; words() }
 app.ready = true
 // what makes the page work without a network waits: on a slow line the sales go first

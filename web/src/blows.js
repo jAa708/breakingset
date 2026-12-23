@@ -1,5 +1,5 @@
 // Step 3: what leaves it without cash. The triangle of pairs, the year of the chosen set day by day, and where each figure comes from.
-import { $, about, count, days, el, list, lower, money, narrow, plural, rich, tidy, upper, word, lasts } from './format.js'
+import { $, about, count, days, el, list, lower, money, narrow, rich, tidy, upper, word, lasts } from './format.js'
 import { month } from './company.js'
 import { PARTS } from './limits.js'
 import { isPercent, otherCurrency, readNumber } from './numbers.js'
@@ -11,7 +11,8 @@ export const keysOf = (library, set) => set.blows.map(b => library[b].key).sort(
 
 // ---- the plan of step 4, looked at from here ----------------------------------------------------------------------------
 
-const inPlan = app => (app.plan?.items.length ? app.plan : null)
+/** Only when the person asks for it: this step opens as the company is today, and says so. */
+export const inPlan = app => (app.withPlan && app.plan?.items.length ? app.plan : null)
 const holds = (pairs, [a, b]) => pairs.some(p => p.includes(a) && p.includes(b))
 /** With the plan on the slider, does this set still leave it without cash? The core says which singles and pairs are left. */
 export function heldBy(app, set) {
@@ -29,46 +30,48 @@ const openedAlone = app => { const plan = inPlan(app); return plan ? plan.single
 export function drawBlows(app) {
   const { blows, average } = app.result, panel = $('p3')
   if (!blows) { panel.replaceChildren(el('h2', { class: 'pending' }, 'Trying every blow, alone and in pairs')); return }
-  const of = n => blows.sets.filter(s => s.blows.length === n), singles = of(1), pairs = of(2), triples = of(3), plan = inPlan(app), { set, library } = app.shown()
-  const out = [el('h2', {}, plan ? withPlan(app, plan, singles, pairs) : title(blows.needed, singles, pairs, triples)), el('p', { class: 'lead' }, lead(blows.needed, pairs))]
-  if (blows.needed === 0) out.push(...repair(average), month(app))
-  if (singles.length) out.push(el('h3', {}, 'Enough on its own', el('em', {}, 'days until the cash ends')), setList(app, singles.slice(0, 5)), singles.length > 5 ? el('details', { class: 'all' }, el('summary', {}, plural(singles.length - 5, 'more', 'more')), setList(app, singles.slice(5))) : null)
-  if (openedAlone(app).length) out.push(el('p', { class: 'small' }, `With the price of this plan, ${list(openedAlone(app).map(b => lower(app.result.library[b].name)))} would now be enough on its own.`))
-  if (pairs.length) out.push(singles.length ? el('h3', {}, 'Got through one by one, but not together') : null, triangle(app, pairs))
+  const of = n => blows.sets.filter(s => s.blows.length === n), singles = of(1), pairs = of(2), triples = of(3), plan = inPlan(app), final = blows.final !== false, { set, library } = app.shown()
+  // while every pair is tried on every date the places are already there: the title, the triangle and its key. Only the counts wait, and nothing moves when they come
+  const out = [el('h2', { class: final ? 'counted' : 'counted pending' }, final ? (plan ? withPlan(app, plan, singles) : title(app, blows, singles, pairs, triples)) : 'With steady sales, trying every pair of blows, on every date')]
+  if (app.plan?.items.length) out.push(el('div', { class: 'view', role: 'group', 'aria-label': 'Which company' }, [[false, 'Today'], [true, `With the plan of ${money(app.plan.price)}`]].map(([on, words]) => el('button', { 'aria-pressed': String(Boolean(app.withPlan) === on), onclick: () => app.lookWith(on) }, words))))
+  if (average?.repair || blows.needed === 0) out.push(...repair(average))
+  if (blows.needed === 0) out.push(month(app))
+  if (singles.length) out.push(el('h3', {}, 'Enough on its own', el('em', {}, 'days until the cash ends')), setList(app, singles.slice(0, 5)), singles.length > 5 ? el('details', { class: 'all', id: 'moreSingles' }, el('summary', {}, `${upper(word(singles.length - 5))} more`), setList(app, singles.slice(5))) : null)
+  if (final && openedAlone(app).length) out.push(el('p', { class: 'small' }, `With this plan, ${list(openedAlone(app).map(b => lower(app.result.library[b].name)))} would now be enough on its own.`))
+  if (pairs.length) out.push(el('h3', {}, singles.length ? 'Not alone, but two together' : 'Two together', el('em', {}, 'days until the cash ends')), final ? null : el('div', { class: 'over' }, progress('pairs', app.looking.pairs)), ...(innerWidth <= 600 ? inWords(app, pairs, final) : [el('div', { class: final ? '' : 'waiting' }, triangle(app, pairs))]))
+  else if (!final) out.push(progress('pairs', app.looking.pairs))
   if (triples.length && !pairs.length) out.push(el('h3', {}, 'Three at once', el('em', {}, 'days until the cash ends')), setList(app, triples.slice(0, 6)))
-  if (blows.needed >= 3) out.push(...oneByOne(app))
+  if (final && blows.needed >= 3) out.push(...oneByOne(app))
   if (set) out.push(story(app, app.now ?? set, set))
-  const mine = set ? set.blows : []
-  if (set) out.push(el('h3', {}, 'Where these figures come from'), ...mine.map(b => source(app, library[b])))
-  const rest = app.result.library.filter(b => !mine.some(i => library[i].key === b.key))
-  out.push(el('details', { class: 'all', id: 'catalogue' }, el('summary', {}, set ? `The other ${count(rest.length)} blows of the list, with their sources` : `The ${count(rest.length)} blows of the list, with their sources`), rest.map(b => source(app, b))), leftOut(app))
-  if (blows.how) out.push(el('p', { class: 'aside', style: { marginTop: '8px' } }, tidy(blows.how), app.result.settings?.costs_note ? ` ${tidy(app.result.settings.costs_note)}` : ''))
   out.push(el('div', { id: 'adversary' }))
-  const open = panel.querySelector('#catalogue')?.open
+  const mine = set ? set.blows : [], rest = app.result.library.filter(b => !mine.some(i => library[i].key === b.key))
+  if (set) out.push(el('h3', {}, 'How often, and from where'), ...mine.map(b => source(app, library[b])))
+  out.push(el('div', { class: 'more' }, el('details', { class: 'all', id: 'catalogue' }, el('summary', {}, set ? `The other ${count(rest.length)} blows of the list` : `The ${count(rest.length)} blows of the list`), rest.map(b => source(app, b))), leftOut(app), final && pairs.length ? quiet(app, pairs) : null,
+    blows.how ? el('details', { class: 'all', id: 'how' }, el('summary', {}, 'How this was searched'), el('div', { class: 'in' }, [blows.how, app.result.settings?.dates_note, app.result.settings?.costs_note].filter(Boolean).map(t => el('p', {}, tidy(t))))) : null))
+  const open = [...panel.querySelectorAll('.more > details[open], #moreSingles[open], #morePairs[open]')].map(d => d.id)
   panel.replaceChildren(...out.filter(Boolean))
-  if (open) panel.querySelector('#catalogue').open = true
+  for (const id of open) if (id && $(id)) $(id).open = true
   if (app.scope.set) lightStory(app.scope.play * 364)       // drawn again in the middle of a year or after it: the days that have passed stay lit
   app.drawAdversary?.()
 }
+/** Every pair on every date takes some seconds more: how far it is, in one line that main.js moves. */
+export const progress = (what, done = 0) => el('div', { class: 'loading', 'data-looking': what, role: 'progressbar', 'aria-label': 'Trying dates' }, el('i', { style: { width: `${Math.round(done * 100)}%` } }))
 
-function title(needed, singles, pairs, triples) {
-  if (needed === 0) return 'It runs out of cash with no blow at all'
-  if (needed === 1) return singles.length === 1 ? 'With normal sales, one blow is enough' : `With normal sales, ${word(singles.length)} blows are enough on their own`
-  if (needed === 2) return `With normal sales it gets through every blow of the list alone. ${upper(word(pairs.length))} ${pairs.length === 1 ? 'pair leaves' : 'pairs leave'} it without cash`
-  if (needed === 3) return `With normal sales, no pair was found that leaves it without cash. ${upper(word(triples.length))} ${triples.length === 1 ? 'set of three leaves' : 'sets of three leave'} it without cash`
-  return 'With normal sales, no set of up to three blows was found that leaves it without cash'
+function title(app, blows, singles, pairs, triples) {
+  const n = blows.count?.all ?? blows.pairs_out?.length ?? pairs.length
+  if (blows.needed === 0) return 'It runs out of cash with no blow at all'
+  if (blows.needed === 1) return singles.length === 1 ? 'With steady sales, one blow is enough' : `With steady sales, any of these ${word(singles.length)} blows is enough on its own`
+  if (blows.needed === 2) return `With steady sales, no single blow is enough. At least ${word(n)} ${n === 1 ? 'pair is' : 'pairs are'}`
+  if (blows.needed === 3) return `With steady sales, no pair was found that leaves it without cash. ${upper(word(triples.length))} ${triples.length === 1 ? 'set of three does' : 'sets of three do'}`
+  return 'With steady sales, no failure was found with up to three blows'
 }
-/** The same question once a plan is on the slider of step 4. */
-function withPlan(app, plan, singles, pairs) {
-  const price = `With the plan of ${money(plan.price)}`, left = plan.pairs_left.length, alone = plan.singles_left.length, was = app.result.blows.pairs_out.length      // one count of pairs, the one of the core
-  if (plan.needed === 0) return `${price}, it still runs out of cash with no blow at all`
-  if (alone) return `${price}, ${word(alone)} ${alone === 1 ? 'blow is' : 'blows are'} still enough on ${alone === 1 ? 'its' : 'their'} own${singles.length > alone ? `. It was ${word(singles.length)}` : ''}`
-  if (!was && !left) return `${price}, no blow of the list is enough on its own`
-  return left ? `${price}, ${word(left)} ${left === 1 ? 'pair still leaves' : 'pairs still leave'} it without cash. ${left === was || !was ? '' : `It was ${word(was)}`}`.replace(/\. $/, '') : `${price}, no pair was found that leaves it without cash`
-}
-function lead(needed, pairs) {
-  if (needed === 0) return 'Before asking which blow it can take, its normal year has to end with cash.'
-  return `Each blow comes strong, on the worst of the dates that were tried.${pairs.length ? ' Choose a square and watch that year.' : ' Nine of every ten are weaker.'}`
+/** The same question once a plan is on the slider of step 4: what is still there, and what only the plan brings. */
+function withPlan(app, plan, singles) {
+  const left = plan.pairs_left.length, alone = plan.singles_left.length, kept = plan.pairs_kept?.length ?? left - (plan.pairs_new?.length ?? 0), fresh = plan.pairs_new?.length ?? 0
+  if (plan.needed === 0) return 'With the plan it still runs out of cash with no blow at all'
+  if (alone) return `With the plan, ${word(alone)} ${alone === 1 ? 'blow is' : 'blows are'} still enough on ${alone === 1 ? 'its' : 'their'} own${singles.length > alone ? `. Today, ${word(singles.length)}` : ''}`
+  if (!left) return 'With the plan, no pair was found that leaves it without cash'
+  return fresh ? `With the plan, ${word(kept)} of today’s pairs still leave it without cash, and ${word(fresh)} new ones` : `With the plan, ${word(left)} ${left === 1 ? 'pair still leaves' : 'pairs still leave'} it without cash`
 }
 /** No protection mends a company that loses money every month: these do. */
 function repair(average) {
@@ -93,8 +96,23 @@ function setList(app, sets) {
   const { library } = app.result
   return el('div', { class: 'sets' }, sets.map(s => {
     const held = heldBy(app, s)
-    return el('button', { class: `${held ? 'saved' : ends(s) ? '' : 'passes'} ${chosen(app) === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, el('span', {}, list(s.blows.map((b, i) => (i ? lower(library[b].name) : library[b].name))), s.proposed_by_ai ? el('span', { class: 'kind', style: { marginLeft: '8px' } }, 'proposed by the AI') : null, el('small', {}, held ? '' : waits(s))), el('b', {}, held ? 'gets through' : count(s.lasts)))
+    return el('button', { class: `${held ? 'saved' : ends(s) ? '' : 'passes'} ${chosen(app) === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, el('span', {}, list(s.blows.map((b, i) => (i ? lower(library[b].name) : library[b].name))), s.proposed_by_ai ? el('span', { class: 'kind', style: { marginLeft: '8px' } }, 'proposed by the AI') : null, el('small', {}, held ? '' : [waits(s), oftenOf(app, s)].filter(Boolean).join(' · '))), el('b', {}, held ? 'gets through' : days(s.lasts)))
   }))
+}
+
+/** How many of the simulated years brought both. */
+const cameOf = (app, s) => { const { counts, library } = app.result; return counts && s.blows.length === 2 && !app.proposedSet ? counts.pair_came[s.blows[0] * library.length + s.blows[1]] : null }
+const oftenOf = (app, s) => { const n = cameOf(app, s); return n === null ? '' : n ? `both came in ${count(n)} of 10,000 years` : 'both never came in 10,000 years' }
+/** On a phone the pairs are sentences: first the ones that leave it without cash most often. */
+function inWords(app, pairs, final = true) {
+  const { counts, library } = app.result, out = s => (counts ? counts.pair_ran_out[s.blows[0] * library.length + s.blows[1]] : 0), here = chosen(app)
+  const all = [...pairs].sort((a, b) => (b === here) - (a === here) || out(b) - out(a) || a.lasts - b.lasts)
+  return [setList(app, all.slice(0, 5)), !final ? el('p', { class: 'small pending', style: { minHeight: '44px' } }, 'Looking for more') : all.length > 5 ? el('details', { class: 'all', id: 'morePairs' }, el('summary', {}, `${upper(word(all.length - 5))} more ${all.length === 6 ? 'pair' : 'pairs'}`), setList(app, all.slice(5))) : null]
+}
+/** The blows that are in no pair: true, and nobody needs it to decide. */
+function quiet(app, pairs) {
+  const { library, blows } = app.result, used = new Set(pairs.flatMap(s => s.blows)), out = library.filter((b, i) => !used.has(i) && !blows.alone[i]?.breaks)
+  return out.length ? el('details', { class: 'all', id: 'quiet' }, el('summary', {}, 'Blows that are in no pair'), el('div', { class: 'in' }, el('p', {}, `No failure was found with ${list(out.map(b => lower(b.name)))}, together with any other one, on the dates tried.`))) : null
 }
 
 function triangle(app, pairs) {
@@ -128,18 +146,18 @@ function triangle(app, pairs) {
     const pair = [rows[j], rows[i]], s = pairs.find(p => pair.every(b => p.blows.includes(b))), held = s && heldBy(app, s), opens = !s && holds(extra, pair), never = !s && cellOf(...pair)?.state === 'impossible'
     if (s) shown++
     const what = `${library[rows[j]].name} and ${lower(library[rows[i]].name)}`
-    const says = s ? (held ? 'left it without cash, now it gets through' : `cash ends after ${days(s.lasts)}; ${waits(s)}`) : opens ? 'gets through both today, not with this plan: its price is missing' : never ? 'these two cannot happen together' : 'it gets through both'
+    const came = s ? cameOf(app, s) : null, says = s ? (held ? 'leaves it without cash today, not with the plan' : `cash ends after ${days(s.lasts)}; ${waits(s)}${came === null ? '' : `. ${upper(oftenOf(app, s))}`}`) : opens ? 'gets through both today, and not with this plan' : never ? 'these two cannot happen together' : 'no failure was found on the dates tried'
     const b = el('button', {
       class: s ? (held ? 'saved' : ends(s) ? 'lit' : 'passes') : opens ? 'lit opens' : never ? 'never' : 'ok', disabled: !s, 'data-i': i, 'data-j': j, 'aria-label': `${what}: ${says}`,
-      style: { left: j * cell + 'px', top: i * tall + 'px', width: cell + 'px', height: tall + 'px' },
+      style: { left: j * cell + 'px', top: i * tall + 'px', width: cell + 'px', height: tall + 'px', '--often': `${came ? Math.min(100, Math.max(8, 25 * Math.log10(came * 3))) : 0}%` },
       onclick: s ? () => app.openSet(s, true) : null
-    }, s && !held ? count(s.lasts) : opens ? '!' : '')
+    }, s && !held ? count(s.lasts) : opens ? 'new' : '')
     b.told = [what, says]
     if (s && s === here) { b.classList.add('sel'); names[i].classList.add('on'); names[j].classList.add('on'); box.now = b }
     box.append(b)
   }
   const cells = [...box.querySelectorAll('button')]
-  const tell = b => reading.replaceChildren(...(b ? [el('b', {}, b.told[0], ': '), `${b.told[1]}.`] : [`${upper(word(pairs.length))} ${pairs.length === 1 ? 'pair' : 'pairs'}. The number is the days until the cash ends.`]))
+  const tell = b => reading.replaceChildren(...(b ? [el('b', {}, b.told[0], ': '), `${b.told[1]}.`] : ['Choose a square and watch that year.']))
   const point = b => {
     const i = b ? +b.dataset.i : -1, j = b ? +b.dataset.j : -1
     names.forEach((node, k) => node.classList.toggle('on', b ? k === i || k === j : false))
@@ -150,28 +168,25 @@ function triangle(app, pairs) {
   box.addEventListener('pointerleave', () => point(box.now ?? null))
   box.addEventListener('focusin', e => point(e.target.closest('button')))
   point(box.now ?? null)
-  const left = pairs.length - shown, quiet = library.filter((b, i) => !uses.has(i) && !blows.alone[i]?.breaks)
-  const often = here?.blows.length === 2 && counts ? together(app, here) : null
+  const left = pairs.length - shown
   const lit = pairs.filter(s => !heldBy(app, s))
-  return el('div', {}, reading, box, el('div', { class: 'key' }, lit.some(ends) ? el('span', {}, el('i', { class: 'lit' }), 'does not recover this year') : null, lit.some(s => !ends(s)) ? el('span', {}, el('i', { class: 'passes' }), 'short for a time, then recovers') : null, plan ? el('span', {}, el('i', { class: 'saved' }), 'now gets through') : null, el('span', {}, el('i', { class: 'ok' }), 'gets through both'), blows.pairs.some(p => p.state === 'impossible' && uses.has(p.a) && uses.has(p.b)) ? el('span', {}, el('i', { class: 'never' }), 'cannot happen together') : null),
-    often, left ? el('details', { class: 'all' }, el('summary', {}, `${upper(word(left))} more ${left === 1 ? 'pair' : 'pairs'}`), setList(app, pairs.filter(s => !s.blows.every(b => rows.includes(b))))) : null,
-    quiet.length ? el('p', { class: 'aside', style: { marginTop: '7px' } }, `In no pair that leaves it without cash: ${list(quiet.map(b => lower(b.name)))}.`) : null)
-}
-/** How often both came in the simulated years, of any size and on any day: never the chance of this very story. */
-function together(app, set) {
-  const { counts, library } = app.result, [a, b] = set.blows, at = a * library.length + b, came = counts.pair_came[at], out = counts.pair_ran_out[at]
-  return el('p', { class: 'small', style: { marginTop: '8px' } }, came ? `Both came, of any size, in ${count(came)} of the ${count(counts.n)} simulated years. ${count(out)} of those ran out of cash.` : `Both together did not come in any of the ${count(counts.n)} simulated years.`)
+  return el('div', {}, reading, box, el('div', { class: 'key' }, lit.some(ends) ? el('span', {}, el('i', { class: 'lit' }), 'does not recover this year') : null, lit.some(s => !ends(s)) ? el('span', {}, el('i', { class: 'passes' }), 'short for a time, then recovers') : null, plan ? el('span', {}, el('i', { class: 'saved' }), 'gets through with the plan') : null, el('span', {}, el('i', { class: 'ok' }), 'no failure found'), counts && lit.length ? el('span', {}, el('i', { class: 'line_' }), 'how often the two come together') : null, blows.pairs.some(p => p.state === 'impossible' && uses.has(p.a) && uses.has(p.b)) ? el('span', {}, el('i', { class: 'never' }), 'cannot happen together') : null),
+    left ? el('details', { class: 'all', id: 'morePairs' }, el('summary', {}, `${upper(word(left))} more ${left === 1 ? 'pair' : 'pairs'}`), setList(app, pairs.filter(s => !s.blows.every(b => rows.includes(b))))) : null)
 }
 
 // ---- the chosen year ------------------------------------------------------------------------------------------------------
 
 /** Day by day. The lines light up as the chart reaches them. */
 function story(app, now, set) {
-  const facts = now.story.filter(f => f.kind !== 'start' && f.kind !== 'payday' && f.kind !== 'short').slice(0, 11), { counts } = app.result, one = set.blows.length === 1 && counts && !app.proposedSet
-  const why = app.proposedSet || set !== app.result.blows.sets[app.result.blows.main] ? '' : app.question().options.focus ? 'the one that this example shows' : 'the likeliest we found'
-  return el('div', {}, el('h3', {}, now !== set ? 'That year with the plan, day by day' : 'That year, day by day', why ? el('em', {}, why) : null),
+  const facts = now.story.filter(f => f.kind !== 'start' && f.kind !== 'payday').slice(0, 11), { counts } = app.result, one = set.blows.length === 1 && counts && !app.proposedSet
+  const why = app.proposedSet || set !== app.result.blows.sets[app.result.blows.main] ? '' : app.question().options.focus ? 'the one that this example shows' : 'the most frequent we found', { waits: price } = now.hole ?? {}
+  return el('div', {}, el('h3', {}, now !== set ? 'That year with the plan' : 'That year, day by day', why ? el('em', {}, why) : null),
     one ? el('p', { class: 'small' }, `It came, of any size, in ${count(counts.came[set.blows[0]])} of the ${count(counts.n)} simulated years. ${count(counts.ran_out[set.blows[0]])} of those ran out of cash.`) : null,
-    el('ul', { class: 'days', id: 'story' }, facts.map(f => el('li', { class: { blow: 'blow', 'ran-out': 'end', deepest: 'end', recovers: 'safe', lowest: 'safe' }[f.kind] ?? '', 'data-day': f.day }, el('b', {}, shortOf(f.date)), el('span', {}, tidy(f.text))))),
+    el('ul', { class: 'days', id: 'story' }, facts.map(f => el('li', { class: { blow: 'blow', 'ran-out': 'end', short: 'end', deepest: 'end', recovers: 'safe', lowest: 'safe' }[f.kind] ?? '', 'data-day': f.day }, el('b', {}, shortOf(f.date)), el('span', {}, tidy(f.text).replace('the other bills of the month come', 'the other bills of the month, with the loan, the owner and taxes, come'))))),
+    // what was still not paid when the year ended is told with the year, not left out of it
+    // what was not paid is told once: here, or in the line of the day on which there is money again
+    price ? el('div', { class: 'waits' }, now.story.some(f => f.text.includes(price.text)) ? null : el('p', {}, tidy(price.text)), price.tax_note || price.dismissals_note ? el('p', { class: 'small' }, tidy([price.tax_note, price.dismissals_note && `${price.dismissals_note} How much of the wages can be cut is one of the numbers of step 1.`].filter(Boolean).join(' '))) : null) : null,
+    now.ran_out !== null && now.ran_out !== undefined ? el('p', { class: 'small duty' }, 'If it were real: speak to your accountant before the first payday you cannot pay. Who directs a company in that place has duties, and dates to meet.') : null,
     now === set && set.bridge ? el('p', { class: 'bridge' }, tidy(set.bridge.text)) : null)
 }
 const shortOf = text => text.replace(/^(\d+) (\w{3})\w*$/, '$1 $2')
@@ -182,7 +197,7 @@ function leftOut(app) {
   const out = (app.result.left_out ?? []).filter(b => b.what === 'blow')
   return out.length ? el('details', { class: 'all' }, el('summary', {}, `Left out for this company, with the reason: ${out.length}`), el('div', { class: 'in' }, out.map(b => el('p', {}, el('strong', {}, b.name + '. '), tidy(b.reason))))) : null
 }
-const KIND = { measured: 'measured', survey: 'from surveys', assumption: 'assumption' }
+const KIND = { measured: 'measured', survey: 'from surveys', assumption: 'assumption', chosen: 'chosen for it' }
 const UNIT = { 'days late': ['days late', 1], 'price rise': ['% dearer', 100], 'cost rise': ['% more', 100], 'days of sales': ['days of sales', 1], 'points of interest': ['points of interest', 100], 'part of the line': ['% of the line', 100] }
 
 /** A chance is of one customer, of one supplier, of one platform or of the whole company. */
@@ -204,9 +219,9 @@ function source(app, b) {
   // how often the sales fall is counted in the sales of real businesses, where the years come from: it is told, and there is nothing to set
   const often = `How often, in 100 years, ${whose(b)}`, counted = b.per_year_from === 'sales'
   return el('details', { class: 'blow' },
-    el('summary', {}, b.name, el('em', {}, b.edited ? `${b.once_in}, changed` : b.once_in)),
+    el('summary', {}, b.name, el('em', {}, b.edited ? `${b.once_in}, changed` : b.often?.strong_text ? tidy(b.often.strong_text) : b.once_in)),
     el('div', { class: 'in' },
-      el('p', { class: 'case' }, `${tidy(b.sentence)} The strong case, one in ten: ${tidy(b.bad_case)}.`),
+      el('p', { class: 'case' }, `${tidy(b.sentence)} Here, a strong one: ${tidy(b.bad_case)}.`), b.often ? el('p', {}, tidy(b.often.text), b.often.changed ? ` ${tidy(b.often.changed)}` : '') : null,
       b.proposed_by_ai ? null : el('div', { class: 'set' }, el('span', {}, often), counted ? el('b', { class: 'fixed' }, String(Math.round(b.per_year * 100))) : box(b.per_year, often, 'per_year', 100, 1), el('span', { class: `kind ${b.confidence.per_year}` }, counted ? 'counted in the sales' : KIND[b.confidence.per_year]),
         ...(unit ? [el('span', {}, `Strong case, ${unit}`), box(b.bad_value, `Strong case, ${unit}`, 'size_bad', scale, part ? 1 : scale === 1 ? 3650 : b.bad_unit === 'points of interest' ? 1 : 20), el('span', { class: `kind ${b.confidence.size}` }, KIND[b.confidence.size])] : []),
         el('span', {}, 'Strong case, days it goes on'), box(b.days.bad, 'Strong case, days it goes on', 'days_bad', 1, 3650), el('span', { class: `kind ${b.confidence.duration}` }, KIND[b.confidence.duration])),
@@ -221,7 +236,7 @@ function source(app, b) {
 // ---- the words beside the large figure, and the shape the chart plays --------------------------------------------------
 
 /** «Short of £49,100 at worst, for 53 days. Then it recovers.» */
-const holeWords = hole => hole.recovers === null ? `up to ${about(hole.deepest)} is missing, and it does not recover within the year` : `short of ${about(hole.deepest)} at worst, for ${lasts(hole)}. Then it recovers`
+const holeWords = hole => hole.recovers === null ? `up to ${about(hole.deepest)} is missing, and it does not recover within the year` : `${about(hole.deepest)} short at worst, for ${lasts(hole)}. Then it recovers`
 
 export function tellSet(app, set, now, bridge) {
   const { library } = app.shown(), names = list(set.blows.map((b, i) => (i ? lower(library[b].name) : library[b].name))), first = el('p', {}, el('strong', {}, upper(names)), '.')
@@ -229,7 +244,11 @@ export function tellSet(app, set, now, bridge) {
   // on a large screen their names are already on the chart and in the panel
   const names_ = narrow() ? [first] : []
   if (bridge) return [...names_, el('p', {}, rich(`From ${bridge.from_date} to ${bridge.to_date}. **Agree it before.**`))]
-  return [...names_, el('p', {}, rich(`**Cash runs out on ${set.ran_out_date}.**${set.hole.recovers === null ? '' : ` There is money again from ${set.hole.recovers_date}.`}`))]
+  const { first_short: first_, ten_days: ten } = set.hole.dates ?? {}
+  if (!first_) return [...names_, el('p', {}, rich(`**Cash runs out on ${set.ran_out_date}.**${set.hole.recovers === null ? '' : ` There is money again from ${set.hole.recovers_date}.`}`))]
+  // the first one is the date that matters to who pays the wages; the second is the rule that the page counts with
+  const same = !ten || ten.day === first_.day
+  return [...names_, el('p', {}, rich(`**${first_.date}:** ${first_.payday ? 'first payday it cannot pay in full' : 'the money runs out for the first time'}, ${about(first_.missing)} missing.${same ? '' : ` **${ten.date}:** ten days in a row without money.`}`))]
 }
 
 /** Two short lines for the end of a line of the chart. */
@@ -240,16 +259,16 @@ function twoLines(name) {
   return [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean)
 }
 /** What else happens on the way down, in few words. */
-const MARKS = { cuts: 'Costs are cut', 'wages-stop': 'Its wages stop too', 'credit-used': 'Starts to use the credit line', 'credit-full': 'Credit used up', 'credit-due': 'The bank wants it back' }
+const MARKS = { cuts: 'Costs are cut', 'wages-stop': 'Its wages stop too', 'credit-used': 'Starts to use the credit line', 'credit-full': 'Credit line used up', 'credit-due': 'The bank wants it back' }
 function marksOf(set) {
-  const out = set.story.filter(f => MARKS[f.kind]).map(f => ({ day: f.day, text: MARKS[f.kind] })), dry = set.money.findIndex((v, day) => v <= 0 && day >= set.events[0].day)
-  if (dry < 0 || dry >= (set.ran_out ?? 0) - 8) return out
-  return [...out.filter(m => Math.abs(m.day - dry) > 25), { day: dry, text: 'Not enough for the next payday' }]
+  const out = set.story.filter(f => MARKS[f.kind]).map(f => ({ day: f.day, text: tidy(MARKS[f.kind]) })), first = set.hole?.dates?.first_short, dry = first ? first.day : set.money.findIndex((v, day) => v <= 0 && day >= set.events[0].day)
+  if (dry < 0 || dry >= (set.ran_out ?? 0) - 2) return out
+  return [...out.filter(m => Math.abs(m.day - dry) > 25), { day: dry, text: `${first?.payday === false ? 'No money for the first time' : 'First payday it cannot pay'}${first ? `: ${first.date}` : ''}`, first: true }]
 }
 export function setAsPlayed(app, set) {
   const { library } = app.shown(), first = set.events[0].day, low = Math.min(...set.money.slice(first))
   return {
-    plan: Boolean(app.now), blows: set.events.flatMap(e => [{ day: e.day, label: library[e.blow].name }, ...(e.also && e.also.day !== e.day ? [{ day: e.also.day, label: `Its second event, ${days(e.also.day - e.day)} later` }] : [])]).sort((a, b) => a.day - b.day), ran_out: set.ran_out ?? null, hole: set.ran_out === null ? null : { ...set.hole, bridge: app.bridged ? set.bridge : null }, money: set.money, text: tidy(set.text), note: set.ran_out === null ? `Lowest point: ${about(low)}` : '', marks: marksOf(set), names: ['Both', 'together'], lowest_day: set.money.indexOf(low),
+    plan: Boolean(app.now), blows: set.events.flatMap(e => [{ day: e.day, label: library[e.blow].name }, ...(e.also && e.also.day !== e.day ? [{ day: e.also.day, label: `Its second event, ${days(e.also.day - e.day)} later` }] : [])]).sort((a, b) => a.day - b.day), ran_out: set.ran_out ?? null, hole: set.ran_out === null ? null : { ...set.hole, bridge: app.bridged ? set.bridge : null }, money: set.money, text: tidy(set.text), note: set.ran_out === null ? `Lowest point: ${about(low)}` : '', marks: marksOf(set), rule: Boolean(set.hole?.dates?.first_short && set.hole.dates.first_short.day < set.ran_out - 2), names: ['Both', 'together'], lowest_day: set.money.indexOf(low),
     only: set.only.length > 1 ? set.only.map(o => ({ money: o.money, names: ['Only:', ...(library[o.blow].proposed_by_ai && library[o.blow].name.length > 24 ? ['The blow', 'of the AI'] : twoLines(library[o.blow].name))] })) : []
   }
 }

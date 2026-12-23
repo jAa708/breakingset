@@ -2,7 +2,7 @@
 // everything with an edge: scales, months, single years, names. It only draws; what it shows is decided in main.js.
 
 import { Cloud, paint } from './raster.js'
-import { MONTHS, about, calm, count, date, lower, monthBands, money, narrow, plural, short, unitNote, lasts } from './format.js'
+import { MONTHS, about, calm, count, date, lower, monthBands, money, narrow, plural, days, short, unitNote, credit } from './format.js'
 import { ofHundred } from './dials.js'
 
 export const COLOURS = { well: [10, 36, 40], ink: [244, 236, 218], danger: [255, 98, 66], back: [63, 216, 207] }
@@ -30,6 +30,7 @@ export class Scope {
     this.shown = null            // the light on screen: the company as it is, or with a plan
     this.before = null
     this.mix = 1
+    this.empty = false           // a company is being written: no line, no figure of another one
     this.wipe = 1                // how far a new plan has been lived again across the chart, 0..1
     this.head = 1                // how far the year has been lived, 0..1
     this.falls = new Int32Array(365)
@@ -49,7 +50,7 @@ export class Scope {
 
   layout() {
     const box = this.host.getBoundingClientRect(), w = Math.round(box.width), h = Math.round(box.height)
-    if (!w || !h) return false
+    if (w < 200 || h < 150) return false                     // hidden, or on its way to its size: nothing can be drawn there
     const small = narrow() && w < 600, low = h < 300, dpr = Math.min(2, devicePixelRatio || 1)
     const old = this.g
     const g = this.g = {
@@ -307,7 +308,8 @@ export class Scope {
         this.line(x, this.g.y0 - 6, x, this.g.zero + this.g.under, css(ink, .85), 1.2)
       }
     } else if (this.average) this.drawAverage()
-    if (!this.set) this.drawGauge()
+    if (!this.set && !this.empty) this.drawGauge()
+    if (this.empty) { const { x0, x1, y0, zero, small } = this.g; this.text('Your twelve months will be drawn here', (x0 + x1) / 2, (y0 + zero) / 2, { align: 'center', size: small ? 13 : 15.5, colour: css(ink, .62) }) }
     if (!this.set && this.shown && this.head >= 1) this.drawLegend()
     if (this.hover !== null) this.drawHover()
     if (this.waiting != null) {
@@ -320,13 +322,13 @@ export class Scope {
 
   drawScales() {
     const { x0, x1, y0, zero, under, small } = this.g
-    this.text((small ? 'Cash and credit left, less the bills building up' : 'Money left: cash and unused credit, less the bills of the month as they build up') + unitNote(), small ? 10 : x0, small ? 15 : 24, { size: small ? 11 : 12.5 })
+    this.text((small ? `Cash and unused ${credit()}, less the bills waiting` : `Money it can still use: cash and unused ${credit()}, less the bills waiting to be paid`) + (this.empty ? '' : unitNote()), small ? 10 : x0, small ? 15 : 24, { size: small ? 11 : 12.5 })
     const lead = this.scale / 10 ** Math.floor(Math.log10(this.scale)), parts = lead === 1 || lead === 5 ? 5 : lead === 1.5 || lead === 3 || lead === 6 ? 3 : 4
     for (let k = 0; k <= parts * 4; k++) {
       const v = this.scale * k / parts / 4, y = Math.round(this.y(v)) + .5, big = k % 4 === 0
       this.line(x0 - (big ? 9 : 5), y, x0 - 1, y, css(ink, big ? .7 : .35))
       if (big && k) this.line(x0, y, x1, y, css(ink, .13))
-      if (big) this.text(k ? short(v) : short(0), x0 - (small ? 10 : 14), y + 4, { align: 'right', size: small ? 10.5 : 12 })
+      if (big && !this.empty) this.text(k ? short(v) : short(0), x0 - (small ? 10 : 14), y + 4, { align: 'right', size: small ? 10.5 : 12 })
     }
     const bar = zero + under + (small ? 4 : 10), thick = small ? 4 : 6
     monthBands().forEach(({ month, from, to }, i) => {
@@ -438,11 +440,11 @@ export class Scope {
       this.line(x, row ? y - 6 : y0 - 4, x, zero, css(ink, .7))
       free = Math.max(free, this.label(b.label, x, y, { size, align }).right)
     }
-    const x = this.x(end), y = !safe && day >= s.ran_out ? zero : this.y(s.money[end])
+    const x = this.x(end), y = !safe && day >= s.ran_out ? zero : Math.max(y0, this.y(s.money[end]))      // a year that goes over the scale keeps its dot at its edge
     if (!small) this.drawMarks(s, day)
     this.dot(x, y, colour)
     if (!safe && day >= s.ran_out && !s.hole?.bridge) {
-      const words = (small ? 'Out of cash: ' : 'Runs out of cash, ') + date(s.ran_out), size_ = small ? 11 : 14
+      const words = (s.rule ? (small ? 'Ten days: ' : 'Ten days in a row without money: ') : small ? 'Out of cash: ' : 'Runs out of cash, ') + date(s.ran_out), size_ = small ? 11 : s.rule ? 12.5 : 14
       this.ix.font = `700 ${size_}px B612, sans-serif`
       const fits = x + this.ix.measureText(words).width + 14 < x1
       // written towards the left, it starts where the line has come down no lower than the words: they do not cover its last stretch
@@ -473,7 +475,7 @@ export class Scope {
     c.fillStyle = css(colour); for (const r of runs) c.fillRect(this.x(r.from), zero, Math.max(1.5, this.x(r.to + 1) - this.x(r.from)), small ? 3 : 5)
     c.restore()
     if (end < hole.deepest_day) return
-    const x = this.x(hole.deepest_day), words = hole.bridge ? `${about(hole.bridge.amount)}, ${small ? '' : 'from '}${hole.bridge.from_date} to ${hole.bridge.to_date}` : small ? `${about(hole.deepest)} missing` : over ? `${about(hole.deepest)} missing, and it does not recover` : `${about(hole.deepest)} missing at worst: ${lasts(hole)} short, then it recovers`
+    const x = this.x(hole.deepest_day), words = hole.bridge ? `${about(hole.bridge.amount)}, ${small ? '' : 'from '}${hole.bridge.from_date} to ${hole.bridge.to_date}` : small ? `${about(hole.deepest)} missing` : over ? `${about(hole.deepest)} missing, and it does not recover` : `${about(hole.deepest)} missing at worst. From ${hole.from_date} to ${hole.recovers_date}, ${days(hole.days)} under zero`
     c.font = `700 ${small ? 11 : 13}px B612, sans-serif`
     const wide = c.measureText(words).width, right = x + wide + 24 > x1
     if (this.shallow(hole) && this.x(hole.from) + wide + 10 < x1) { this.text(words, this.x(hole.from) + 10, zero + (small ? 35 : 48), { size: small ? 11 : 13, bold: true }); return }
@@ -531,14 +533,14 @@ export class Scope {
   /** With a hole the place to the left of it, under the zero line, is always free: there go the names, one under the other, each one at the foot of its own thread. */
   drawMarksBelow(s, day) {
     const { x0, zero, under } = this.g, c = this.ix, rows = Math.floor((under - 6) / 20)
-    c.font = '400 12.5px B612, sans-serif'
     const marks = (s.marks ?? []).filter(m => day >= m.day && m.day < s.ran_out && this.x(m.day) < this.x(s.hole.from) + 2).sort((a, b) => a.day - b.day).slice(-rows)
     marks.forEach((m, i) => {
+      c.font = m.first ? '700 13.5px B612, sans-serif' : '400 12.5px B612, sans-serif'
       const x = this.x(m.day), y = zero + 21 + i * 20, w = c.measureText(m.text).width, left = Math.max(x0 + 6, x - w - 7)
       this.line(x, this.y(s.money[m.day]), x, y - 4, css(ink, .55)); this.dot(x, this.y(s.money[m.day]), css(ink), 3.5)
       c.fillStyle = css(well, .9); c.fillRect(left - 3, y - 12, w + 6, 17)
       if (left + w < x) this.line(left + w + 3, y - 4, x, y - 4, css(ink, .55))
-      this.text(m.text, left, y, { size: 12.5 })
+      this.text(m.text, left, y, { size: m.first ? 13.5 : 12.5, bold: m.first, colour: m.first ? css(danger) : undefined })
     })
   }
   /** At the end of each line, what it is. The names push each other apart and never leave the chart. */

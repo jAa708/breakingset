@@ -210,3 +210,92 @@ found, and the test that now watches it:
 | the verdict of an idea appeared under the edge of the panel | the panel goes to it | |
 | «all that were recorded», when the checks had put some ideas aside | how many did not pass is said | `recorded` |
 | the button of «A blow nobody listed» opened the door to connect a model for as long as the kept ideas took to arrive: nothing on a fast line, seconds on a slow one | until they are here it says so, and there is no button | `recorded`, with those ideas 1.5 seconds late |
+
+## Five readers of version 3
+
+Five AI readers who knew nothing: a judge in a hurry (P), a technical judge who ran everything (T), a judge who used the page (J), the owner of a workshop on a phone (O) and an accountant (A). No person has read it yet. What was decided is in `../CHANGES_V4.md` (E1 to E18).
+Here is what was the page's; the answers of the calculation are in `../core/REVIEW.md`, those of the letters and the ideas in `../ai/REVIEW.md`. «Test» is the name of the one of `tests/test_page.py` that watches it, unless it says another file.
+
+### Faults
+| Id | What happened | What was done | Test |
+|---|---|---|---|
+| O1 | the example first and then «Use my company» on a phone: the chart was drawn with the size of before. Reproduced: a box of 340 pixels, drawn for 236 | the chart watches its own box and measures itself again whenever it changes, and draws nothing while the box has no size. It fails without the watcher | an owner, phone |
+| A1, J15, O5, O27 | with the form open the example went on around it, and the large button ran the example | the form leaves nothing of the example: an empty chart, no figures, and one large button that runs what is written. On a phone the chart does not stay over the form | an owner, phone; an owner, 1440 |
+| J9 | the link to the evidence lost the company | it opens in another tab, and so does the code | links |
+| T1 | without `model/` the page could not be built | guarded import. Built from a copy without `model/`, and from one with it | tests/build.test.ts |
+| T11, J32 | a shared example came back as somebody's own company, with another result, and at step 1 | an example travels by its name; a company, with its label and with which figures were guesses. A link opens at its result | links, switches |
+| T15 | the repair button promised remedies that the section did not have | they are counted from the list, and shown whenever there are | plans |
+| O8, O32 | it asked again what had been written by hand; a result changed without a word | what is given in any way is not asked. Each answer says what it changed, and after a correction the account says what was left before it | an owner, 1440 |
+| J23, J24 | sales of zero kept the old sentence; 95 % became 86 % in silence | sales start at 1 and the account is made again with each figure; a share that does not fit says why | numbers |
+| J14 | «Go on without AI» left the visitor where it was; the error of an address did not fit | an owner never sees that sheet. For whoever opens it, «Go on without AI» goes to the form, and the error says the two addresses that serve | with AI |
+| J30, A33 | the red month was not the one of the day that was written; the dot of a year above the scale went over the title | the month of that day; the dot stays at the edge | route |
+| A34 | each source showed the sign of something open | «+» closed, «−» open | access |
+
+### What was seen and not understood
+| Id | What was done | Test |
+|---|---|---|
+| A4, T10, A27 (E1) | two dates everywhere: the first payday that cannot be paid in full, with what is missing, and ten days in a row. In the line, the note, the list, the report and the summary | route, report |
+| J4, O11, A10, P14, O34, J27 (E2) | first one sentence: how many years it gets through, and what is behind the others. Then «With steady sales, it takes 2 blows», smaller, with «a lasting fall in sales counts as one». The range says of what: «with more or fewer blows» | route, words |
+| J5, O3, A7, A11, P10 (E3) | beside the price, of the same size, what is usually still owed; under them the credit that has to be asked for and its interest as a figure. Each price says its country | route |
+| J21, O17, A12, T2, J17, P6 (E4) | «228 saved, 47 lost: 181 more» and why; the pairs that stay, and the new ones. One count of pairs in the title, the triangle, the plan and the report: the test adds them up in every plan of the six examples | plans |
+| J8, A21, T9 (E5) | «counted as if it were agreed today; it takes about 45 days to have it», beside the plan | route |
+| A2 (E6) | what the sales of a year did is said first; «nothing unusual» is gone | |
+| A5, A16, A26, J16, O21 (E7) | «days until the cash ends» over the numbers of the triangle; a bar in each square, how often the two come together; each strong blow with both chances: of any size, and of that one. On a phone the pairs are sentences | route, words apart |
+| T3, P5 (E17) | «no failure found on the dates tried»; never «safe» nor «the best» | words |
+| A6, A15 (E8) | what is not paid is told with the hole: the owner, the machines, the tax that is still owed. Whenever it cannot pay: speak to your accountant before that payday, who directs has duties | route |
+| O13, A13 | the year of step 3 says why it is that one: «the most frequent we found», or the one that the example shows. The lesson of the example is the core's | |
+| O12 | «leaves it €81,200 short», never «short of» | route |
+| O22 | step 3 opens as the company is today; «With the plan» is a switch | route, boxes |
+| O25, O28, A32 | the day by day says both rises, before and after passing part of it on, and why a bridge is larger than what is missing | |
+| J28, J25, O16 | a tick says beside it how many years run out, before and after; what somebody offers and what the plan costs are two lines; what is set aside is «your savings» and not a price | switches |
+
+### Less text, and what an owner needs
+| Id | What was done | Test |
+|---|---|---|
+| J1, J2, J3, O2, O26, A25, P3, T7 (E11) | the AI is offered on the first screen in one line. Its door is the small reader of the browser; where its files are not, or the computer cannot run it, a recorded reading, said, with its miss in sight. Never an address, a model or a key: that is a note for technical people in the evidence. The exam of step 5 begins with the reader that the visitor uses | words of an owner, small reader, words |
+| T17, P11 | right, wrong and never said together, in one sentence; before anything is used, the trade, the sales and each loan are confirmed, and every other figure shows its words or that it is a guess | small reader, words of an owner |
+| J6, J7, A8, A9, A31, O23, O24, J35 (E12) | an account of six lines that adds up, with the 12 % that was hidden; the year is the month times twelve; the bank, from one day to the other. The chart says what it draws: «money it can still use» | numbers |
+| O4 to O7, O9, O10, J22, J29, O30, O31, A19, A23, T18 (E13, E18) | the first screen asks a question and has two buttons. The form asks in three groups, with «needed», «usual» and «none»; the overdraft and the days of everybody are in it; sales without VAT. The season is twelve bars, and says whose it is. A guess says where it comes from in one line. Names in two lines, plural verbs | an owner, own company |
+| J13, J20, O14, O18, A14, T13 (E9) | the boxes work: a tick lives the years again with that measure. Plain titles; «Do not cancel cover that the law, a contract or your bank requires»; and for the largest fears, what there is and why it was not chosen | boxes |
+| A20 | the bridge first, and «the years below do not count the bridge» | bridge |
+| J10, J11, J12, O15, O35, A3, A7, A22, A29, A30, T5 (E10) | the letters are those of `ai/`: only what is true, English and Spanish. Above each one, «check that everything is true»; before one to a customer, a warning. A paragraph of the AI stays apart until somebody adds it. The summary for the owner is on the result | bridge, with AI, recorded |
+| J18, A17, A18, T12 (E14) | three pages: the plan of the screen, or that there is none; every figure, given or guessed; the account; the bridge. The report of a real company carries no link | report |
+| J19, J33, O19, O20, A24, A28, P9, T18 (E15) | step 5 begins with what it is good for and what it is not. The two tests are told as «times in 100 that each way finds the one that went bankrupt», beside tossing a coin and the usual score of accountants; the rest is folded for the accountant. The evidence begins with half a page; each long report shows its answer and opens with a click; its files are pages with English names | words, evidence |
+| J31, J34, O29, O33, O36, O37, A35, A36, A37, T21 (E16) | buttons out of the fade; messages on a line of their own; tabs that say what they answer; a sample file; overdraft for the UK and Ireland, `MX$` beside the large figure; «bridge (a short loan)»; a thin bar where there is more | links, route |
+| P7 | the tag of the page stays: it says what it is for. Whose sales they are is beside the result | words |
+| T14 | the line of a bridge says «an estimate of the money and of the days» | bridge |
+
+### Named by nobody in the plan of version 4, and answered one by one
+| Id | Answer |
+|---|---|
+| J13 | corrected: a tick puts the measure in the plan and the 10,000 years are lived again |
+| J14 | corrected, above |
+| J25 | corrected: «You could spend» is the slider, «the first year» is the price of the plan, and when there is money left it says how much the plan uses and that nothing on the list does better with the rest |
+| J26 | corrected in what is said: the list shows the most frequent ones, how many more there are, and that the fall of sales goes inside the sales of each year. The rows of step 3 are only the blows that are in some pair |
+| J27 | corrected: «87 to 96 with more or fewer blows», under the figure |
+| J28 | corrected: beside the box, how many years run out, before and after |
+| J29 | corrected: names take two lines; «your suppliers take» |
+| J34 | corrected in part: beside the price it says of which country it is, «ask yours». We have no source of our own for a small overdraft in the United Kingdom, so the source is the same and it is said |
+| J35, O24 | corrected: «Money it can still use: cash and unused overdraft, less the bills waiting to be paid». What is in the bank is told apart, from the first day to the last |
+| O10 | corrected: «Our guess: the usual in your trade. Put yours. From», and the source with its year. The formula is in the evidence |
+| O12 | corrected: «One blow leaves it £39,100 short, for 83 days» |
+| O13 | corrected: the summary says which blow its figures are of, and the year of step 3 why it is that one. It opens with the set that is seen most often among those that are enough with steady sales; the list of step 2 counts all the years that ran out, also those of weak sales. They are two questions and each one says which |
+| O16 | corrected: a measure that is paid with the owner's savings says «your savings» and not a price |
+| O21 | corrected: on a phone the five most frequent pairs are sentences, with their days. The small print went to «How this was searched», folded |
+| O25 | corrected: «Wages, rent and the other bills of the month, with the loan, the owner and taxes». Beside the people that are let go: that it is our guess, and that it is one of the numbers of step 1 |
+| A13 | corrected by the core: the lesson of each example is written from its result |
+| A20 | one line, not three figures: «The years below do not count the bridge». The core plays a bridge in the year that it is for, not in the 10,000; the three figures would need another search |
+| A27 | corrected on the chart: «From 30 April to 6 October, 149 days under zero» |
+
+### Said and not done
+- **P8, an idea of the AI with two events counts as one blow.** What the engine played of each one is told under it, and what can be done about it.
+- **P1, T6, small companies and owners.** The engine was tried on 5,818 companies of Poland, most of them small or medium: step 5 begins with them, with the sentence that its plan had written before for that result, whole, and the listed ones beside them, of the same size. What is not tried is in the headline: large customers, suppliers and credit lines. No owner has used it yet, and it is said.
+- **T4, T8, T16, T19, T20, P2, P4, P12, P13, P15, P16** are of the calculation, the evidence, the texts and the film.
+
+### While it was done
+| Found | What was done | Test |
+|---|---|---|
+| the search of every pair on every date takes some seconds more | the first round is shown at once and says what is being done, in the place where the count will be; nothing moves when it arrives. It moved 19 and 13 pixels before the test | nothing jumps, two rounds |
+| the boxes asked the core for a level that does not exist | levels are counted from one | boxes |
+| the test of the bridge had its figures written by hand, and they were of another version | it reads them from the result and looks for them in the sentences, the letter and the chart | bridge |
+| a text of the protections showed `{days}` | it is told with its three levels | evidence |

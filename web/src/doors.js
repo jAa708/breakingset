@@ -12,7 +12,7 @@ export function chooseDoor() {
     const use = () => {
       const address = document.getElementById('doorAddress').value.trim(), model = document.getElementById('doorModel').value.trim(), key = document.getElementById('doorKey').value
       let url
-      try { url = new URL(address) } catch { problem.textContent = 'Write the whole address, starting with https://'; return }
+      try { url = new URL(address) } catch { problem.textContent = 'Write the whole address, starting with https:// (or http://127.0.0.1 for a model on this computer).'; return }
       if (url.protocol !== 'https:' && !['127.0.0.1', 'localhost'].includes(url.hostname)) { problem.textContent = 'The address has to start with https://, so that nobody on the way can read it.'; return }
       Object.assign(door, { kind: 'own', address, model, key }); closeSheet()
     }
@@ -23,7 +23,7 @@ export function chooseDoor() {
         el('p', { class: 'small' }, 'Any service that speaks the common chat format, or a model on this computer (http://127.0.0.1). The key stays in the memory of this page and is gone when you close it.'),
         field('Address', 'doorAddress', { placeholder: 'https://…/v1', value: door.kind === 'own' ? door.address : '', inputmode: 'url' }), field('Model', 'doorModel', { value: door.model }), field('Key', 'doorKey', { type: 'password', value: door.key }), problem,
         el('button', { class: 'plain', onclick: use }, 'Use this one')),
-      el('div', { class: 'choice' }, el('h3', {}, 'No AI'), el('p', { class: 'small' }, 'Nothing is sent anywhere.'), el('button', { class: 'plain', onclick: () => { Object.assign(door, { kind: 'none', key: '' }); closeSheet() } }, 'Go on without AI')))
+      el('div', { class: 'choice' }, el('h3', {}, 'No AI'), el('p', { class: 'small' }, 'Nothing is sent anywhere.'), el('button', { class: 'plain', onclick: () => { Object.assign(door, { kind: 'none', key: '' }); closeSheet(); document.querySelector('[data-way=form]')?.click() } }, 'Go on without AI')))
     sheet.addEventListener('close', () => done(door), { once: true })
   })
 }

@@ -1,7 +1,7 @@
 // A model proposes blows that only this company could suffer, and the engine judges each one in front of the person. What leaves it without
 // cash is shown apart: it changes neither the figures nor the triangle until the person counts it in.
-import { $, about, calm, count, date, el, list, lower, rich, tidy, upper } from './format.js'
-import { askAI, door, hasAI, recordedFor, recordedWords, whereItGoes } from './ai-port.js'
+import { $, about, calm, count, days, date, el, list, lower, rich, tidy, upper } from './format.js'
+import { askAI, door, hasAI, recordedFor, recordedWords, technical, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 
 const fresh = () => ({ state: 'closed', tried: [], judged: 0, refused: 0, reached: true, round: 0, problem: '', goes: '', kept: null })
@@ -18,11 +18,12 @@ export function drawAdversary(app) {
     recordedFor(app).catch(() => null).then(kept => { mine.bringing = false; if (now === mine && now.state === 'closed') { if (kept?.blows) now.kept = kept; drawAdversary(app) } })
   }
   if (now.kept && hasAI() && now.state === 'closed') now.kept = null
-  const out = [el('h3', {}, 'A blow nobody listed', now.kept ? el('em', {}, recordedWords(now.kept)) : now.state === 'running' ? el('em', {}, `round ${Math.max(1, now.round)} of 4`) : null)], another = text => el('button', { class: 'quiet', onclick: async () => { await chooseDoor(); if (hasAI()) { now = fresh(); drawAdversary(app) } } }, text)
+  const out = [el('h3', {}, 'A blow nobody listed', now.kept ? el('em', {}, recordedWords(now.kept)) : now.state === 'running' ? el('em', {}, `round ${Math.max(1, now.round)} of 4`) : null)], another = text => !technical ? '' : el('button', { class: 'quiet', onclick: async () => { await chooseDoor(); if (hasAI()) { now = fresh(); drawAdversary(app) } } }, text)
+  if (!hasAI() && !now.kept && !now.bringing && !technical && now.state === 'closed') { box.replaceChildren(); return }
   if (now.bringing && now.state === 'closed') out.push(el('p', { class: 'small pending', id: 'bringing' }, 'Bringing the ideas that were kept for this example'))
   else if (now.state === 'closed' || now.state === 'failed') {
-    out.push(el('button', { class: 'plain', id: 'seek', onclick: async () => { if (!hasAI() && !now.kept) { await chooseDoor(); drawAdversary(app); return } run(app) } }, now.kept ? 'Judge its ideas now' : hasAI() ? 'Look for it' : 'Look for a blow nobody listed'),
-      el('p', { class: 'small', style: { marginTop: '6px' } }, hasAI() ? whereItGoes('the kind of business and its country, how many people work in it, its sales of a month and its cash, what it buys, what kind of customers and suppliers it has with their shares and days, and how much it depends on its premises and its machines. No name travels') : now.kept ? [`No model is connected to this page. ${now.kept.model} gave these ideas for this example on ${now.kept.on}, and they were kept; the engine judges them now, on this device. `, another('Connect a model')] : 'A model that knows this kind of business proposes; the engine judges.'),
+    out.push(el('button', { class: 'plain', id: 'seek', onclick: async () => { if (!hasAI() && !now.kept) { await chooseDoor(); drawAdversary(app); return } run(app) } }, now.kept ? 'Judge its ideas now' : hasAI() ? 'Look for it' : 'Connect a model to look for one'),
+      el('p', { class: 'small', style: { marginTop: '6px' } }, hasAI() ? whereItGoes('the kind of business and its country, how many people work in it, its sales of a month and its cash, what it buys, what kind of customers and suppliers it has with their shares and days, and how much it depends on its premises and its machines. No name travels') : now.kept ? [`An AI, ${now.kept.model}, was asked for blows that only this business could suffer. Its answers were kept on ${now.kept.on}; the engine judges them now, on this device. `, another('Connect a model')] : 'A model that knows this kind of business proposes; the engine judges.'),
       hasAI() ? el('details', { class: 'all', ontoggle: async e => { if (!e.target.open || now.goes) return; const mine = now; mine.goes = await askAI('whatGoes', { company: app.company, context: app.context, options: app.question().options }).catch(() => 'It could not be shown.'); if (now === mine) $('goes').textContent = mine.goes } }, el('summary', {}, 'See exactly what is sent'), el('pre', { id: 'goes' }, now.goes)) : null)
     if (now.problem) out.push(el('p', { class: 'problem' }, now.problem))
   }
@@ -39,7 +40,10 @@ export function drawAdversary(app) {
 function years(app) {
   const p = app.result.proposed
   if (!p?.sets.length) return []
-  return [el('div', { class: 'sets' }, p.sets.slice(0, 5).map(s => el('button', { class: `${s.hole.recovers === null ? '' : 'passes'} ${app.proposedSet === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, ...told(s.blows.map(b => p.library[b])), el('b', {}, count(s.lasts)))))]
+  // the pair that each idea tells of goes first: whoever has just read it finds it
+  const has = (s, id) => s.blows.some(b => p.library[b].id === id || p.library[b].key === id), told_ = new Set(now.tried.filter(t => t.found.lethal && t.blows?.length).map(t => p.sets.find(s => s.blows.length === t.blows.length + t.found.lethal.with.length && t.blows.every(b => has(s, b.id)) && t.found.lethal.with.every(w => has(s, w.id)))).filter(Boolean))
+  const sets = [...told_, ...p.sets.filter(s => !told_.has(s))].slice(0, Math.max(5, told_.size))
+  return [el('div', { class: 'sets' }, sets.map(s => el('button', { class: `${s.hole.recovers === null ? '' : 'passes'} ${app.proposedSet === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, ...told(s.blows.map(b => p.library[b])), el('b', {}, days(s.lasts)))))]
 }
 
 /** The blow of the list first and the one of the AI under it, apart: together they would read as one long list. */
@@ -52,7 +56,8 @@ function attempt(app, { found, blows }) {
   const p = found.proposal, lethal = found.lethal, known = blows?.length > 0 && blows.every(b => app.options.extra_blows?.some(x => x.id === b.id)), added = known && blows.every(b => app.options.accepted?.includes(b.id)), once = text => tidy(text).replace(/([\p{Ll},] )The (?=\p{Ll})/gu, '$1the ').replace(/\.?$/, '.')
   const named = w => { const k = app.result.library?.find(b => b.key === w.id); return k ? lower(k.name) : w.name }, others = lethal?.with.map(named).join(' and ')
   const verdict = lethal ? rich(found.sooner ? `**It runs out of cash on ${date(lethal.broke)}**, ${count(found.sooner)} days sooner than with no blow.` : others ? `Alone it gets through. Together with «${others}», **it runs out of cash on ${date(lethal.broke)}**.` : `**Runs out of cash on ${date(lethal.broke)}**, on its own.`) : [`It gets through, with ${about(Math.max(0, found.alone.min_room))} left on its worst day.`]
-  return el('li', { class: lethal ? 'broke' : '' }, el('p', {}, once(p.fact.text)), el('p', { class: 'verdict' }, verdict), p.fact.text !== p.story.text ? el('p', { class: 'small why' }, el('em', {}, 'The AI’s reason: '), once(p.story.text)) : null,
+  return el('li', { class: lethal ? 'broke' : '' }, el('p', {}, once(p.fact.text)), el('p', { class: 'verdict' }, verdict), found.todo ? el('p', { class: 'small todo' }, el('strong', {}, 'What you can do: '), tidy(found.todo)) : null, p.fact.text !== p.story.text ? el('p', { class: 'small why' }, el('em', {}, 'The AI’s reason: '), once(p.story.text)) : null,
+    found.plays?.length ? el('details', { class: 'all', open: false }, el('summary', {}, found.plays.length > 1 ? 'What the engine played: one linked idea, two effects' : 'What the engine played'), el('div', { class: 'in' }, found.plays.map(t => el('p', {}, tidy(t))))) : null,
     lethal && known ? el('button', { class: 'quiet', onclick: () => app.acceptBlows(blows.map(b => b.id)) }, added ? 'Take it out of the 10,000 years' : 'Count it in the 10,000 years') : null)
 }
 

@@ -3,7 +3,7 @@
 
 import { LIMIT } from './limits.js'
 import { isPercent, otherCurrency, readNumber } from './numbers.js'
-import { $, count, currencyName, days, el, inside, list, money, percent, rounded, tidy, upper } from './format.js'
+import { $, MONTHS, about, count, currencyName, days, el, inside, list, money, percent, rounded, tidy, upper } from './format.js'
 
 export const MONTH = 30.4375
 const at = (object, path) => path.split('.').reduce((o, key) => o?.[key], object)
@@ -59,7 +59,7 @@ export function change(company, context, path, value) {
 
 /** The blow that says how much of the sales stops when nobody gave the figure. */
 const DEPENDS = { 'context.systems_share': 'cyberattack', 'context.key_person_share': 'key_person', 'context.premises_share': 'premises_stop' }
-const supposed = (app, path) => app.run?.library.find(b => b.id === DEPENDS[path])
+const supposed = (app, path) => app.run?.library?.find(b => b.id === DEPENDS[path])
 /** The value that is really simulated: the person's, else the one that the core filled in. `null` = not known yet. */
 export function valueOf(app, path) {
   const { company, context } = app
@@ -78,12 +78,14 @@ export function originOf(app, path) {
   if (path === 'purchases' && !app.origins?.purchases) { const guess = app.company.suppliers.map((_, i) => app.origins?.[`suppliers.${i}.cost_rate`]).find((o, i) => o?.from === 'typical' && app.company.suppliers[i].cost_rate > 0); if (guess) return { ...guess, note: 'only a part of it: the rest is what you said' } }
   const own = app.origins?.[path] ?? app.origins?.[ORIGIN_OF[path]]
   if (own) return own
-  const filled = app.run?.filled.find(f => f.field === path)
+  const filled = app.run?.filled?.find(f => f.field === path)
   if (filled) return { from: 'typical', source: filled.why, assumption: filled.assumption, publisher: filled.source ? `${filled.source.publisher}, ${filled.source.year}` : '' }
   const inContext = path.startsWith('context.'), given = inContext ? at(app.context, path.slice(8)) : at(app.company, path)
   if (DEPENDS[path] && (given === undefined || given === null)) { const b = supposed(app, path); return { from: 'typical', source: b?.assumptions[0] ?? 'the typical value of the library of blows', assumption: true } }
   return null
 }
+/** The source of a usual figure, without the formula it was worked out with: that is in the evidence. */
+const short_ = source => { const s = upper(tidy(source)), cut = /^(.{12,120}?, (?:19|20)\d\d[^:]{0,12}): /.exec(s); return (cut ? `From ${cut[1]}` : s).replace(/\.?$/, '.') }
 export function originWords(origin, example) {
   if (!origin) return example ? 'Invented, like the rest of this company.' : 'Worked out from your other numbers.'
   const note = origin.note ? ` (${origin.note})` : ''
@@ -93,7 +95,7 @@ export function originWords(origin, example) {
     case 'form': return 'You wrote it in the form.'
     case 'history': return `The average of the ${origin.months} months of sales you gave.`
     case 'edited': return `Changed by you.${note}`
-    case 'typical': return `${example ? 'Not given' : 'Not said: our guess, please correct it'}. ${upper(tidy(origin.source)).replace(/\.?$/, '.')}${origin.publisher ? ` ${origin.publisher}.` : ''}${origin.assumption ? ' An assumption.' : ''}${note}`
+    case 'typical': return `${example ? 'Not given' : 'Our guess: the usual in your trade. Put yours'}. ${short_(origin.source)}${origin.publisher ? ` ${origin.publisher}.` : ''}${origin.assumption ? ' An assumption.' : ''}${note}`
     default: return ''
   }
 }
@@ -108,14 +110,19 @@ export function number(app, path, kind, name) {
     node.textContent = K.show(v)
     node.setAttribute('aria-valuenow', Math.round(K.read(v) * 100) / 100); node.setAttribute('aria-valuemin', K.min); node.setAttribute('aria-valuemax', K.max); node.setAttribute('aria-valuetext', K.show(v))
   }
+  const least = path === 'sales_month' ? 1 : K.min
   const set = (shown, done) => {
     if (!Number.isFinite(shown)) { show(); return }
-    const v = K.write(Math.max(K.min, Math.min(K.max, shown)))
+    const v = K.write(Math.max(least, Math.min(K.max, shown)))
     if (Math.abs(v - value()) < 1e-9 && !done) return
     change(app.company, app.context, path, v)
     app.origins = { ...app.origins, [path]: { from: 'edited' } }
+    // what a correction changes is said beside the account: against what was left before this number was touched, also while it is dragged
+    if (app.handPath !== path) { app.handPath = path; app.leftBefore = app.average?.accounts?.lines?.at(-1)?.year ?? null }
     node.dataset.from = 'edited'
     show(); app.edited(done, path, v)
+    // a share can take only what the others leave: it is said, never stored in silence
+    if (done && Math.abs(value() - v) > 1e-6 && /share$/.test(path)) { quiet = performance.now() + 4000; const others = app.company.customers.filter((c, i) => !c.crowd && path !== `customers.${i}.share`); app.tellOrigin(name, K.show(value()), null, `The most it can be is ${K.show(value())}, because ${list(others.map(c => `${inside(c.name)} ${verb(c.name, 'buys', 'buy')} ${percent(c.share)}`))}.`) }
   }
   let quiet = 0                                              // what was just said about a wrong figure stays: the mouse is still on the number and the focus comes back to it
   const tell = () => performance.now() < quiet || app.tellOrigin(name, K.show(value()), originOf(app, path))
@@ -159,7 +166,7 @@ export function number(app, path, kind, name) {
       // never another number in the place of the one that was written, nor in another currency
       const odd = isPercent(written) && kind !== 'share' ? 'is a percentage, and this is not' : otherCurrency(written, kind === 'money' || kind === 'worked' ? app.company.currency : 'none') ? (kind === 'money' || kind === 'worked' ? `is not in ${app.company.currency}, like the rest` : 'is money, and this is not') : null
       if (odd) { quiet = performance.now() + 1500; app.tellOrigin(name, K.show(value()), null, `«${written}» ${odd}, so nothing changed.`); return }
-      if (Number.isNaN(typed) || typed < K.min || typed > K.max) { quiet = performance.now() + 1500; app.tellOrigin(name, K.show(value()), null, Number.isNaN(typed) ? `«${written}» cannot be read as a number, so nothing changed.` : `«${written}» is out of what this can be (from ${count(K.min)} to ${count(K.max)}), so nothing changed.`); return }
+      if (Number.isNaN(typed) || typed < least || typed > K.max) { quiet = performance.now() + 1500; app.tellOrigin(name, K.show(value()), null, Number.isNaN(typed) ? `«${written}» cannot be read as a number, so nothing changed.` : `«${written}» is out of what this can be (from ${count(least)} to ${count(K.max)}), so nothing changed.`); return }
       if (Math.abs(typed - now) > 1e-9) set(typed, true)
       tell()
     }
@@ -174,7 +181,7 @@ export function number(app, path, kind, name) {
 // ---- the paragraph -------------------------------------------------------------------------------------------------
 
 /** «The growers buy», «the hotel buys». */
-const many = name => /[^s]s$|people|men$/i.test(name.trim()) && /^(the|our|my|other|small|many|some|\d|one|two|three|four|five|six|seven|eight|nine|ten|[a-z]+ty) ?/i.test(name)      // «Marrow Books» is one company
+const many = name => /[^s]s$|people|men$/i.test(name.trim()) && /^(the|our|my|your|its|their|other|small|many|some|\d|one|two|three|four|five|six|seven|eight|nine|ten|[a-z]+ty) ?/i.test(name)      // «Marrow Books» is one company
 const verb = (name, one, more) => (many(name) ? more : one)
 /** The same sign is used by many countries. */
 const ambiguous = code => ['MXN', 'CAD', 'AUD', 'NZD', 'COP', 'CLP', 'ARS', 'SGD', 'HKD', 'CNY'].includes(code)
@@ -191,7 +198,10 @@ function tale(app) {
   else if (crowd.length === 1) out.push(' The rest pay ', n(`customers.${c.customers.indexOf(crowd[0])}.pays_in_days`, 'terms', 'When the others pay'), '.')
   else if (crowd.length) { const terms = Math.round(sum(crowd.map(k => ({ v: k.share * k.pays_in_days })), 'v') / sum(crowd, 'share')); out.push(terms > 3 ? ` The rest pay in about ${days(terms)}.` : terms < 0 ? ` The rest pay ${days(-terms)} before.` : ' The rest pay almost at once.') }
   const from = c.suppliers.map(s => inside(s.name))
-  if (from.length) out.push(` ${from.length > 3 ? 'Its suppliers' : upper(list(from))} ${from.length > 1 || many(from[0]) ? 'take' : 'takes'} `, n('purchases', 'share', 'Purchases as a share of sales'), ' of every sale.')
+  if (from.length) out.push(` ${from.length > 3 ? 'Its suppliers' : upper(list(from))} ${from.length > 1 || many(from[0]) ? 'take' : 'takes'} `, n('purchases', 'share', 'Purchases as a share of sales'), ' of every sale')
+  // a cost larger than the rent is not left in a closed list: with the figures of this paragraph the year has to add up
+  if (valueOf(app, 'other_variable_rate') > 0) out.push(from.length ? ', and other costs of each sale ' : ' Other costs take ', n('other_variable_rate', 'share', 'Other costs of each sale: cards, delivery, commissions, energy'), from.length ? '.' : ' of every sale.')
+  else if (from.length) out.push('.')
   out.push(' Each month go ', n('payroll_month', 'money', 'Wages in a month, with social security and taxes'), ' in wages, ', n('rent_month', 'money', 'Rent in a month'), ' in rent, ', n('other_fixed_month', 'money', 'Other bills in a month'), ' in other bills')
   if (c.loans.length) out.push(', ', n('loans.0.payment_month', 'money', 'Loan payment in a month'), c.loans.length > 1 ? ` for the first of ${count(c.loans.length)} loans` : ' for a loan')
   out.push(' and ', n('owner_month', 'money', 'What the owner takes in a month'), ' for the owner.')
@@ -228,23 +238,48 @@ function every(app) {
   const rows = [
     ...c.customers.flatMap((k, i) => (k.crowd ? [row(`${k.name}: when they pay`, `customers.${i}.pays_in_days`, 'terms')]
       : [...(i < 2 ? [] : [row(`${k.name}: share of sales`, `customers.${i}.share`, 'share'), row(`${k.name}: when it pays`, `customers.${i}.pays_in_days`, 'terms')]), row(`If ${inside(k.name)} ${verb(k.name, 'leaves', 'leave')}, wages that stop too`, `customers.${i}.payroll_share`, 'share')])),
-    ...c.suppliers.flatMap((s, i) => [row(`${s.name}: share of each sale`, `suppliers.${i}.cost_rate`, 'share'), row(`${s.name}: when it is paid`, `suppliers.${i}.paid_in_days`, 'terms'), row(`${s.name}: days of stock bought ahead`, `suppliers.${i}.stock_days`, 'days'), row(`${s.name}: sales that stop without it`, `suppliers.${i}.stops_share`, 'share'), row(`${s.name}: time to replace it`, `suppliers.${i}.replace_days`, 'days')]),
-    row('Other costs of each sale', 'other_variable_rate', 'share'), row('When sales rise, how much of the rise the wages and bills follow', 'grow_costs', 'share'),
+    ...c.suppliers.flatMap((s, i) => [row(`${s.name}: share of each sale`, `suppliers.${i}.cost_rate`, 'share'), row(`${s.name}: when you pay`, `suppliers.${i}.paid_in_days`, 'terms'), row(`${s.name}: days of stock bought ahead`, `suppliers.${i}.stock_days`, 'days'), row(`${s.name}: sales that stop without them`, `suppliers.${i}.stops_share`, 'share'), row(`${s.name}: days to replace them`, `suppliers.${i}.replace_days`, 'days')]),
+    valueOf(app, 'other_variable_rate') > 0 ? null : row('Other costs of each sale', 'other_variable_rate', 'share'), row('When sales rise, how much of the rise the wages and bills follow', 'grow_costs', 'share'),
     row('Taxes already collected and still owed today', 'context.taxes_owed', 'money'),
     row('Sales that need the premises', 'context.premises_share', 'share'), row('Sales that need the computers', 'context.systems_share', 'share'), row('Sales that need one key person', 'context.key_person_share', 'share'),
     ...c.loans.flatMap((l, i) => [i ? row(`Loan ${i + 1}: payment in a month`, `loans.${i}.payment_month`, 'money') : null, row(c.loans.length > 1 ? `Loan ${i + 1}: months left` : 'Loan: months left', `loans.${i}.months_left`, 'months')]),
     c.line.limit > 0 ? null : row('Limit of a credit line', 'line.limit', 'money'), row('Yearly interest of the credit line', 'line.rate_year', 'share'),
     row('Wages that can be cut in a bad year', 'can_cut.payroll', 'share'), row('Other bills that can be cut', 'can_cut.other', 'share'), row('Time to decide it and do it', 'can_cut.lag_days', 'days')
   ].filter(Boolean)
-  return el('details', { class: 'all' }, el('summary', {}, 'All its other numbers'), el('p', { class: 'small' }, 'Dots under a number: nobody gave it, it is our guess. Correct it.'), el('div', { class: 'every' }, rows))
+  return el('details', { class: 'all', id: 'others' }, el('summary', {}, 'All its other numbers'), el('p', { class: 'small' }, 'Dots under a number: nobody gave it, it is our guess. Correct it.'), el('div', { class: 'every' }, rows))
 }
 
-/** «This says that you earn €61,000: does it match?» The first thing that a person who knows the company can check. */
-function accounts(app) {
-  const said = app.result.average?.accounts?.text ?? app.average?.accounts?.text
-  if (!said) return el('p', { class: 'match', id: 'match' })
-  const text = tidy(said)
-  return el('p', { class: 'match', id: 'match' }, app.example ? text.replace(/^This says that you sell/, 'That is a company that sells').replace(/ and earn /, ' and earns ').replace(/ and lose /, ' and loses ').replace(/ Does it match.*$/, '') : text)
+/** Every figure that goes in, in words, and whether somebody gave it. */
+export function figuresOf(app) {
+  const c = app.company, out = [], add = (name, path, kind) => { const v = valueOf(app, path); if (v !== null && !(v === 0 && /stock_days|stops_share/.test(path))) out.push({ name, value: KINDS[kind].show(v), guess: originOf(app, path)?.from === 'typical' }) }
+  add('Sales in a month', 'sales_month', 'worked')
+  c.customers.forEach((k, i) => { add(`${k.name}: share of sales`, `customers.${i}.share`, 'share'); add(`${k.name}: when ${many(k.name) ? 'they pay' : 'it pays'}`, `customers.${i}.pays_in_days`, 'terms') })
+  c.suppliers.forEach((s, i) => { add(`${s.name}: share of each sale`, `suppliers.${i}.cost_rate`, 'share'); add(`${s.name}: when you pay`, `suppliers.${i}.paid_in_days`, 'terms'); add(`${s.name}: stock, in days`, `suppliers.${i}.stock_days`, 'days'); add(`${s.name}: sales that stop without them`, `suppliers.${i}.stops_share`, 'share'); add(`${s.name}: days to replace them`, `suppliers.${i}.replace_days`, 'days') })
+  for (const [name, path, kind] of [['Other costs of each sale', 'other_variable_rate', 'share'], ['Wages in a month', 'payroll_month', 'money'], ['Rent in a month', 'rent_month', 'money'], ['Other bills in a month', 'other_fixed_month', 'money'], ['For the owners, in a month', 'owner_month', 'money'], ['Tax on profits in a month', 'tax_month', 'money'], ['Machines and works in a year', 'context.equipment_year', 'money'], ['Cash today', 'cash', 'money'], ['Credit line: limit', 'line.limit', 'money'], ['Credit line: used', 'line.drawn', 'money'], ['Its interest in a year', 'line.rate_year', 'share']]) add(tidy(name), path, kind)
+  c.loans.forEach((l, i) => { add(c.loans.length > 1 ? `Loan ${i + 1}: payment in a month` : 'Loan: payment in a month', `loans.${i}.payment_month`, 'money'); add(c.loans.length > 1 ? `Loan ${i + 1}: months left` : 'Loan: months left', `loans.${i}.months_left`, 'months') })
+  for (const [name, path, kind] of [['Taxes collected, still owed', 'context.taxes_owed', 'money'], ['Sales that need the premises', 'context.premises_share', 'share'], ['Sales that need the computers', 'context.systems_share', 'share'], ['Sales that need one key person', 'context.key_person_share', 'share'], ['Wages that can be cut', 'can_cut.payroll', 'share'], ['Other bills that can be cut', 'can_cut.other', 'share'], ['Days to decide it and do it', 'can_cut.lag_days', 'days']]) add(name, path, kind)
+  return out
+}
+
+/** The account of a normal year, in lines that add up, down to what is in the bank at its end. */
+function account(app) {
+  const now = app.result.average ?? app.average, a = now?.accounts, box = (...x) => el('div', { class: 'account', id: 'match' }, ...x)
+  if (!a) return box()
+  const rows = a.lines?.map(l => ({ name: l.label, value: l.year })) ?? [['Sales', a.sales], ['Goods and materials', -a.purchases], ['Wages', -a.wages], ['Rent, bills, other costs', -a.other_costs], ['Loans and their interest', -(a.sales - a.purchases - a.wages - a.other_costs - a.tax - a.equipment - a.owner - a.left)], ['Machines and works', -a.equipment], ['Tax on profits', -a.tax], ['For the owner', -a.owner], ['Left at the end', a.left]].filter(([, v], i) => !i || Math.abs(v) >= 1).map(([name, value]) => ({ name, value }))
+  const last = rows.at(-1), said = !app.example && !app.invented ? tidy(a.text ?? '').replace(/^.*?\. (?=Does it)/, '') : '', bank = now.bank
+  return box(el('h3', {}, app.example ? 'What a normal year leaves' : 'Your normal year, if this is right'),
+    el('div', { class: 'sums' }, rows.map((r, i) => el('p', { class: r === last ? 'total' : '' }, el('span', {}, r.name), el('b', {}, i && r.value > 0 && r !== last ? `+${money(r.value)}` : money(r.value))))),
+    app.leftBefore !== null && app.leftBefore !== undefined && Math.abs(app.leftBefore - last.value) >= 1 ? el('p', { class: 'small', id: 'leftBefore' }, `Before your last change, ${money(app.leftBefore)} was left.`) : null,
+    bank ? el('p', { class: 'small' }, `In the bank: ${money(bank.start)} today, ${money(bank.end)} a year later.${Math.abs(bank.end - bank.start - last.value) > 1 ? ' It differs a little from the sum because some invoices and bills are paid in another month.' : ''}`) : null, said ? el('p', { class: 'small' }, `${said} If not, correct the number that is wrong.`) : null)
+}
+/** The twelve months as they are simulated: whose they are is always said. */
+function season(app) {
+  const all = app.run?.company?.season ?? app.company.season, own = app.history ? 'yours' : app.example || app.invented ? '' : 'our guess'
+  if (!all?.length) return el('div', { id: 'season' })
+  const mean = all.reduce((x, v) => x + v, 0) / 12, top = Math.max(...all), flat = Math.max(...all.map(v => Math.abs(v - mean))) < mean * .03, best = MONTHS[all.indexOf(top)], worst = MONTHS[all.indexOf(Math.min(...all))]
+  return el('div', { id: 'season' }, el('h3', {}, 'Its season', own ? el('em', { class: own === 'yours' ? '' : 'guess' }, own) : null),
+    el('div', { class: 'months', role: 'img', 'aria-label': flat ? 'The same sales every month' : `Best month, ${best}. Weakest, ${worst}.` }, all.map((v, m) => el('span', { title: `${MONTHS[m]}: ${percent(v / mean)} of a normal month` }, el('i', { style: { height: `${Math.max(3, Math.round(v / top * 34))}px` } }), MONTHS[m][0]))),
+    own === 'our guess' ? el('p', { class: 'small' }, flat ? 'We took the same sales every month. ' : `We took ${best} as the best month and ${worst} as the weakest. `, el('button', { class: 'quiet', id: 'giveMonths', onclick: () => app.giveMonths?.() }, 'Give your twelve months')) : null)
 }
 
 /** What an ordinary month leaves: the first thing to look at when it runs out of cash with no blow. */
@@ -256,22 +291,30 @@ export function month(app) {
   return el('div', { class: 'month' }, el('h3', {}, 'An ordinary month'), rows.map(([name, v]) => el('p', {}, el('span', {}, name), el('b', {}, money(v)))), el('p', { class: left < 0 ? 'left bad' : 'left' }, el('span', {}, left < 0 ? 'Missing every month' : 'Left every month'), el('b', {}, money(left))))
 }
 
+const shapeOf = app => [app.company.customers.filter(c => c.share > .005).length, app.company.line.limit > 0, app.company.loans.length, valueOf(app, 'tax_month') === null, valueOf(app, 'other_variable_rate') > 0].join()
 export function drawCompany(app) {
-  const panel = $('p1'), open = panel.querySelector('details.all')?.open
+  const panel = $('p1'), open = [...panel.querySelectorAll('details[open]')].map(d => d.id)
   const pick = el('div', { class: 'which', role: 'group', 'aria-label': 'Company' },
     app.core.examples.map(x => el('button', { 'aria-pressed': String(app.example === x.id), onclick: () => app.choose(x) }, x.tab ?? x.company.name)),
     app.own ? el('button', { 'aria-pressed': String(!app.example), onclick: () => app.choose(app.own) }, 'My company') : null,
-    el('button', { class: 'mine', onclick: () => app.openOwn() }, app.own ? 'Change it' : 'Use my company'))
-  const place = app.about ? `An invented example: ${app.about.line}. ${app.about.place}.${ambiguous(app.company.currency) ? ` In ${currencyName()}.` : ''}` : `In ${currencyName()}.`
-  panel.replaceChildren(pick, el('h2', {}, app.company.name), el('p', { class: 'where' }, place), tale(app), el('p', { class: 'origin', id: 'origin' }), ...(app.example ? [] : [el('div', { id: 'question' })]), accounts(app), split(app.company), ...(depends(app) ?? []), every(app))
-  if (open) panel.querySelector('details.all').open = true
+    app.example ? null : el('button', { class: 'mine', onclick: () => app.openOwn() }, app.own ? 'Change it' : 'Use your company'))
+  const place = app.about ? `${app.about.line}. ${app.about.place}.${ambiguous(app.company.currency) ? ` In ${currencyName()}.` : ''}` : `${app.invented === 'print-shop' ? 'An invented example. ' : app.invented ? 'An invented example that somebody changed. ' : ''}In ${currencyName()}.`
+  const more = [split(app.company), ...(depends(app) ?? [])]
+  panel.replaceChildren(pick, el('h2', {}, app.example ? el('small', {}, 'Example: ') : '', app.company.name), el('p', { class: 'where' }, place), tale(app), el('p', { class: app.example ? 'origin one' : 'origin', id: 'origin' }), ...(app.example ? [] : [el('div', { id: 'question' })]), account(app), season(app),
+    el('details', { class: 'all', id: 'buyers' }, el('summary', {}, 'Who buys, and what it depends on'), more), every(app))
+  panel.shape = shapeOf(app)
+  for (const id of open) if (id && $(id)) $(id).open = true
   app.tellOrigin()
 }
 /** After a change only the parts that draw it are made again; the paragraph stays, so that the hand does not lose the number. */
 export function refreshCompany(app) {
   const panel = $('p1')
+  if (app.typing) return
+  // a customer that takes everything leaves nobody else, and a credit line that appears needs its own words: then the paragraph is told again
+  if (panel.shape !== undefined && panel.shape !== shapeOf(app) && !panel.querySelector('.num.on, .num input')) { app.redrawCompany(); return }
   panel.querySelector('.split')?.replaceWith(split(app.company))
-  $('match')?.replaceWith(accounts(app))
+  $('match')?.replaceWith(account(app))
+  $('season')?.replaceWith(season(app))
   for (const node of panel.querySelectorAll('.num')) {
     if (node.classList.contains('on') || node.firstElementChild || node === document.activeElement) continue
     node.textContent = KINDS[node.dataset.kind].show(valueOf(app, node.dataset.path) ?? 0)

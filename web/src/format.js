@@ -5,18 +5,19 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', '
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 const STARTS = LENGTHS.reduce((all, n) => [...all, all.at(-1) + n], [0])
 
-let currency = '', symbol = '', startDay = 0
+let currency = '', symbol = '', startDay = 0, british = false
 
 /** The company decides the currency and the day of the year on which day 0 falls. With no currency, no sign: never one that nobody gave. */
-export function setUnits(company) {
+export function setUnits(company, context = {}) {
+  british = ['GB', 'IE'].includes(context.country) || (!context.country && company.currency === 'GBP')
   currency = /^[A-Z]{3}$/.test(company.currency ?? '') ? company.currency : ''
   startDay = company.start_day ?? 0
   if (!currency) { symbol = ''; return }
   try {
-    symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
+    symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'symbol' })
       .formatToParts(1).find(p => p.type === 'currency').value
   } catch { symbol = currency }
-  if (!/^[$€£¥]$/.test(symbol)) symbol = currency + ' '      // signs that the type does not have: the code reads better than a borrowed letter
+  if (!/^(?:[A-Z]{0,2}\$|[€£¥])$/.test(symbol)) symbol = currency + ' '      // signs that the type does not have: the code reads better than a borrowed letter. «MX$» is not «$»
 }
 
 /** «Mexican pesos», or the code when the browser does not know its name. */
@@ -113,7 +114,9 @@ export function el(tag, props = {}, ...children) {
   return node
 }
 /** Sentences of the core: the same percent sign as the rest of the page. */
-export const tidy = text => String(text ?? '').replace(/(\d) %/g, '$1%')
+/** An owner in the United Kingdom or Ireland has an overdraft, not a credit line. */
+export const credit = () => (british ? 'overdraft' : 'credit line')
+export const tidy = text => { const s = String(text ?? '').replace(/(\d) %/g, '$1%'); return british ? s.replace(/\b([Cc])redit line(s?)\b/g, (_, c, many) => (c === 'C' ? 'Overdraft' : 'overdraft') + many).replace(/\ba overdraft/g, 'an overdraft').replace(/\bA overdraft/g, 'An overdraft') : s }
 /** `Together, **on 31 March** it cannot pay` -> text with <strong>. */
 export function rich(text) {
   return text.split('**').map((piece, i) => (i % 2 ? el('strong', {}, piece) : piece)).filter(p => p !== '')

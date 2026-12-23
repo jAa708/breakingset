@@ -68,7 +68,7 @@ export function applyReview(read, said) {
 }
 
 /** The lines on the page. `ask(text)` reads a figure of a month as the rest of the page does: { ok, answer } or { ok: false, say }. */
-export function reviewPanel({ read, sectors, currencies, exam, say, ask, accept, back }) {
+export function reviewPanel({ read, sectors, currencies, exam, say, ask, accept, back, unused = 'It did not know where to put {figure}: «{context}».', backWords = 'Back to my words' }) {
   const { draft } = read, said = { lines: {} }, line = id => (said.lines[id] ??= {}), problem = el('p', { class: 'problem', role: 'alert' })
   const pick = (id, name, options, value, act) => { const s = el('select', { id, 'aria-label': name, onchange: e => { s.classList.remove('unsure'); act(e.target.value) } }, options.map(([v, n]) => el('option', { value: v }, n))); s.value = value; return s }
   const quote = l => el('small', {}, [l.value, ...l.quotes.map(q => `«${q}»`)].filter(Boolean).join(' · '))
@@ -100,7 +100,8 @@ export function reviewPanel({ read, sectors, currencies, exam, say, ask, accept,
     loans.length ? el('h3', {}, 'Is this a loan?', el('em', {}, 'a rent, a fee or a customer can land here')) : null, ...loans.map(rowOf),
     parties.length ? el('h3', {}, 'Who buys and who sells', el('em', {}, 'the names can be corrected')) : null, ...parties.map(rowOf),
     single.length ? el('h3', {}, 'The rest', el('em', {}, 'with your words beside each one')) : null, ...single.map(rowOf),
+    ...(read.unused ?? []).slice(0, 4).map(u => el('p', { class: 'small unused' }, unused.replace('{figure}', u.figure ?? u.number ?? u.text ?? '').replace('{context}', u.context ?? u.quote ?? ''))),
     lines.length ? null : el('p', { class: 'small' }, 'It found nothing else in your words. The rest can be typical, or go back to the form.'),
-    problem, el('div', { class: 'act' }, el('button', { class: 'go', id: 'r_use', onclick: use }, 'Use what is left'), el('button', { class: 'quiet', onclick: back }, 'Back to my words'))
+    problem, el('div', { class: 'act' }, el('button', { class: 'go', id: 'r_use', onclick: use }, 'Use what is left'), el('button', { class: 'quiet', onclick: back }, backWords))
   ].filter(Boolean)
 }

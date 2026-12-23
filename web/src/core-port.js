@@ -74,8 +74,8 @@ export class Core {
     const part = (line, parts, own) => this.lines[line].ask({ op: 'run', ...ask(question, { parts }) }, p => { if (mine() && own.includes(p.kind)) tell(p) }).catch(quietly)
     await Promise.all([
       part('years', ['average', 'years', 'range'], ['start', 'average', 'years-chunk', 'years', 'range']),
-      part('blows', ['blows', 'why'], ['blows', 'counts', 'why']),
-      part('plans', ['plans'], ['remedy', 'first-step', 'plans-working', 'plans'])
+      part('blows', ['blows', 'why'], ['blows', 'counts', 'why', 'looking']),
+      part('plans', ['plans'], ['remedy', 'first-step', 'plans-working', 'plans', 'looking'])
     ])
   }
 
@@ -91,6 +91,12 @@ export class Core {
   oneSet(question, events, plan) {
     return this.lines.blows.ask({ op: 'set', ...ask(question), events: events.map(({ blow, day }) => ({ blow, day })), plan: plan?.items.map(({ protection, level }) => ({ protection, level })) })
       .then(set => ({ ...set, ran_out: set.ran_out >= 0 ? set.ran_out : null }))
+  }
+
+  /** Any plan, also one that a person puts together: its years, its price and its pairs, on every date. */
+  planOf(question, items, tell) {
+    const turn = this.turn
+    return this.lines.plans.ask({ op: 'plan', ...ask(question), plan: items }, p => { if (turn === this.turn) tell?.(p) }).then(r => (turn === this.turn ? r?.plan ?? r : null), e => { if (!e.cancelled) throw e; return null })
   }
 
   /** The ten thousand years living with a plan, slice by slice. Only the last plan asked for goes on. */

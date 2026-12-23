@@ -30,7 +30,7 @@ class Node_ {
   set textContent(t: string) { this._text = t; this.children = [] }
 }
 const all = (n: any, is: (x: any) => boolean): any[] => (n instanceof Node_ ? [...(is(n) ? [n] : []), ...n.children.flatMap(c => all(c, is))] : [])
-nodes.p1 = new Node_(); nodes.sheet = new Node_(); nodes.report = new Node_()
+for (const id of ['p1', 'sheet', 'report', 'marked', 'panel']) nodes[id] = new Node_()
 g.document = { getElementById: (id: string) => nodes[id] ?? null, createElement: (t: string) => new Node_(t), createElementNS: (_: string, t: string) => new Node_(t), querySelector: () => ({ sheet: { cssRules: [1] } }) }
 g.matchMedia = () => ({ matches: true }); g.location = { href: 'https://example.invalid/page', hash: '' }; g.innerWidth = 1440; g.requestAnimationFrame = (f: any) => f()
 
@@ -55,7 +55,7 @@ g.Worker = class {
     queueMicrotask(() => this.onmessage({ data: { id: m.id, result } }))
   }
 }
-const app: any = g.window = { step: 1, own: null, choose: async () => {}, go() {}, words() {}, keep() {}, redrawCompany() {} }; g.window.app = app
+const app: any = g.window = { step: 1, own: null, typing: false, choose: async () => { app.typing = false }, go() {}, words() {}, keep() {}, redrawCompany() {}, blank() { app.typing = true }, leave() { app.typing = false }, blocked: () => [], start() {} }; g.window.app = app
 const own = await load('own.js'), files = await load('files.js'), link = await load('link.js'), numbers = await load('numbers.js'), { door } = await load('ai-port.js')
 const limits = await load('limits.js').catch(() => ({}))
 const settle = () => new Promise(r => setTimeout(r, 5))
@@ -69,7 +69,7 @@ async function use(text: string | File, { currency = 'USD', set = {} as Record<s
   if (currency) nodes.fileCurrency.value = currency
   for (const [id, v] of Object.entries(set)) nodes[id].value = v
   const before = app.own, page = nodes.fileAfter.textContent
-  await nodes.useFile.on.click(); await settle()
+  await app.submit(false); await settle()
   return app.own === before ? { company: null, why: problem(), page } : { ...app.own, page, why: '' }
 }
 async function form(data: Record<string, any>) {
@@ -77,7 +77,7 @@ async function form(data: Record<string, any>) {
   for (const [k, n] of Object.entries(nodes)) if (k.startsWith('f_')) (n.on.input ?? n.on.change)?.({ target: { value: '' } })
   for (const [k, v] of Object.entries(data)) (nodes['f_' + k].on.input ?? nodes['f_' + k].on.change)({ target: { value: String(v) } })
   const before = app.own
-  await nodes.buildForm.on.click(); await settle()
+  await app.submit(false); await settle()
   return app.own === before ? { company: null, why: problem() } : { ...app.own, why: '' }
 }
 const tick = (label: string) => all(nodes.fileAfter, n => n.tag === 'input' && n['aria-label'] === `Use ${label}`)[0]
@@ -209,7 +209,7 @@ test('23 months follow one another, with their years', () => {
 // ---- 24, 43, 66 and 71: what is typed ----------------------------------------------------------------------------------------
 
 test('24 the form accepts what the engine accepts, and says the limits', async () => {
-  const far = await form({ currency: 'USD', sales: 60000, pays: -240, share: 30 }); assert.equal(far.company, null); assert.match(far.why, /from -180/)
+  const far = await form({ currency: 'USD', sales: 60000, pays: -240, share: 30 }); assert.equal(far.company, null); assert.match(far.why, /From -180/)
   for (const f of [{ pays: -180, share: 30 }, { pays: '30.5', share: 30 }, { stock_days: 10.4 }, { pays: 365, share: 100 }, { share: 0 }]) { const r = await form({ currency: 'USD', sales: 60000, ...f }); assert.ok(r.company, JSON.stringify(f) + r.why); assert.doesNotThrow(() => validateCompany(r.company), JSON.stringify(f)) }
   assert.equal((await form({ currency: 'USD', sales: '1e13' })).company, null, 'enormous'); assert.equal((await form({ currency: 'USD', sales: -5 })).company, null, 'negative')
 })
@@ -225,7 +225,7 @@ test('43 a figure that says another currency is not taken as if it were in the c
   assert.ok(Number.isNaN(numbers.readNumber('USD 5 EUR'))); assert.ok(Number.isNaN(numbers.readNumber('€5%')))
 })
 test('66 what depends on the largest customer asks for its part of the sales', async () => {
-  const r = await form({ currency: 'USD', sales: 100000, pays: 90 }); assert.equal(r.company, null); assert.match(r.why, /how much it buys/); assert.equal((await form({ currency: 'USD', sales: 100000, payroll_with_customer: 20 })).company, null)
+  const r = await form({ currency: 'USD', sales: 100000, pays: 90 }); assert.equal(r.company, null); assert.match(r.why, /How much does it buy/); assert.equal((await form({ currency: 'USD', sales: 100000, payroll_with_customer: 20 })).company, null)
 })
 test('71 full-width signs go with full-width digits', () => {
   assert.equal(numbers.readNumber('１２３４．５６'), 1234.56); assert.equal(numbers.readNumber('１，２３４．５６'), 1234.56); assert.equal(numbers.readNumber('（４，０００）'), -4000); assert.equal(numbers.readNumber('－５００'), -500); assert.ok(Number.isNaN(numbers.readNumber('１２．３４．５'))); assert.equal(numbers.readNumber('١٬٢٣٤٫٥'), 1234.5)
@@ -244,7 +244,7 @@ test('25 a company that cannot be run is refused at both ends of a link, with wo
   assert.ok(await link.companyFromLink(await packed({ company: tiny(), options: { extra_blows: [blow], accepted: ['ai_x'] } })))
 })
 test('45 and 44 the report has the shares that the engine uses, and says in words that there are no bills', async () => {
-  const hook = registerHooks({ resolve: (spec, ctx, next) => (spec === './proof.js' ? { shortCircuit: true, url: 'data:text/javascript,export const RANKS=""' } : next(spec, ctx)) }), { print } = await load('report.js'); hook.deregister()
+  const hook = registerHooks({ resolve: (spec, ctx, next) => (spec === './proof.js' ? { shortCircuit: true, url: 'data:text/javascript,export const TRIED=""' } : next(spec, ctx)) }), { print } = await load('report.js'); hook.deregister()
   g.window.print = () => {}
   const text = async (c: any) => { const result: any = runNow(c, { equipment_year: 0, taxes_owed: 0 }, { years: 100, parts: ['average', 'years', 'blows'] }); result.plans = { plans: [{ items: [] }], slider: [0], text: 'No plan' }; await print({ result, company: c, context: {}, run: { company: c }, scope: { top: 5e5 } }); return nodes.report.textContent.replace(/\s+/g, ' ') }
   const free = { suppliers: [], loans: [], line: { limit: 0, drawn: 0, rate_year: 0 }, rent_month: 0, payroll_month: 0, other_variable_rate: 0, other_fixed_month: 0, owner_month: 0, tax_month: 0 }
@@ -265,7 +265,7 @@ test('50 the last file that was chosen is the one that counts', async () => {
   let go = () => {}; const wait = new Promise<void>(r => { go = r }), slow = new File(['Name,Monthly\nSales,35000'], 'first.csv'), quick = new File(['Name,Monthly\nSales,65000'], 'second.csv')
   slow.arrayBuffer = async () => { await wait; return Blob.prototype.arrayBuffer.call(slow) }
   await own.open(app, 'file'); const first = nodes.file.on.change({ target: { files: [slow] } }); await nodes.file.on.change({ target: { files: [quick] } }); go(); await first; await settle()
-  assert.match(nodes.fileAfter.textContent, /second\.csv/); nodes.fileCurrency.value = 'USD'; await nodes.useFile.on.click(); assert.equal(Math.round(app.own.company.revenue_per_day * 30.4375), 65000)
+  assert.match(nodes.fileAfter.textContent, /second\.csv/); nodes.fileCurrency.value = 'USD'; await app.submit(false); assert.equal(Math.round(app.own.company.revenue_per_day * 30.4375), 65000)
   const broken = new File(['x'], 'broken.xlsx'); broken.arrayBuffer = async () => { await wait; return new Uint8Array([0x50, 0x4b, 3, 4]).buffer }
   await own.open(app, 'file'); const old = nodes.file.on.change({ target: { files: [broken] } }); await nodes.file.on.change({ target: { files: [quick] } }); await old; await settle(); assert.equal(problem(), '', 'the failure of an older one is not told either')
 })
@@ -288,7 +288,7 @@ test('67 the separator is the one that splits the rows, not the one inside quote
 })
 test('68 what does not fit is counted and said, and has to be accepted', async () => {
   const long = 'Name,Monthly\n' + 'Rent,2\n'.repeat(3000) + 'Sales,20000', f = await files.readFile(new File([long], 'long.csv')); assert.equal(f.cut.rows, 2)
-  const r = await use('Name,Monthly\nSales,20000\n' + 'x,1\n'.repeat(3000)); assert.equal(r.company, null); assert.match(r.page, /2 rows at the end were left out|2 rows/); assert.match(r.why, /left out/); nodes.cutKnown.checked = true; await nodes.useFile.on.click(); assert.equal(Math.round(app.own.company.revenue_per_day * 30.4375), 20000)
+  const r = await use('Name,Monthly\nSales,20000\n' + 'x,1\n'.repeat(3000)); assert.equal(r.company, null); assert.match(r.page, /2 rows at the end were left out|2 rows/); assert.match(r.why, /left out/); nodes.cutKnown.checked = true; await app.submit(false); assert.equal(Math.round(app.own.company.revenue_per_day * 30.4375), 20000)
   const words = await files.readFile(new File(['We sell flowers. '.repeat(1300)], 'words.txt')); assert.equal(words.text.length, 17 * 1300, 'a text is not cut')
   const wide = await files.readFile(new File([Array.from({ length: 70 }, (_, i) => i).join(',') + '\n' + '1,'.repeat(69) + '1'], 'wide.csv')); assert.equal(wide.cut.columns, 10)
   const nine = await files.readFile(workbook(Array.from({ length: 10 }, (_, i) => ({ name: 'S' + i, rows: row(1, ['Sales', 5]) })))); assert.equal(nine.cut.sheets, 2)

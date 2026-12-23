@@ -7,8 +7,7 @@ Format: what was asked, what the page does, why.
    every plan.
 2. **The hole under the zero line** is one shape, on the same scale as the money above it: the worst day of each month, joined. The money that comes in between two paydays made a saw that nobody could read; the days without cash, one by one, are the
    thick strip along the zero line. The zero line goes up until the whole depth fits. The names of what happens on the way down go under the line, to the left of the hole, each at the foot of its own thread.
-3. **C6, stock, taxes and wages in the first questions.** The interviewer asks them when they move the result by two years of 100 or more. The form keeps them folded under «More, if you know it», because a form of twenty-one boxes is closed by the person
-   who has ninety seconds.
+3. **C6, stock and taxes in the first questions.** The questions ask for them when they move the result by two years of 100 or more. The form keeps them folded under «More, if you know it». Since the fourth round, wages, the days of everybody, the overdraft and the loan are in the open part: the owners who tried it knew them.
 4. **H12, a slider that goes by «money of the first year».** The price and what is kept apart are added up for the scale, as the core orders the plans, and told apart under it.
 5. **H20, «Out of 100 possible years».** The question has the words of `CHANGES_V2.md` (C2).
 6. **S9, more room at the foot.** The list fades out where it goes on. A fixed bar would take a line from every screen for one that is cut.
@@ -44,3 +43,13 @@ Format: what was asked, what the page does, why.
 25. **Nothing moves when a number arrives.** The number that is on its way keeps its exact place, and while the years run «100» waits for the first one that ends, because it has one digit more. A company is drawn once, with its normal year. While a plan is lived again, the count only goes towards where
     it will end.
 26. **The scale of the slider ends at the dearest plan.** Before, it went a little further: more money that bought nothing.
+
+## Fourth round
+27. **Three doors for an owner, and the words are the first.** The form is still what opens: it always works. The words need the small reader (309 MB, with a yes) or show a recorded reading.
+28. **A model of one's own** has no button on the page. It is behind an address, `?model=own`, that only the evidence page gives. Whoever knows what a key is finds it; nobody else is asked for one.
+29. **The step of the checks** puts the two tests side by side, of the same size, on the same scale from 0 to 100, and in the order that came out: the formula and the Altman score go under this page when they do better. The ruler that began at a coin is gone: from there, a few points looked like a lot. The build stops if a
+    figure of the chart is not in the sentence of its own test.
+30. **The pairs on a phone** are the five that come most often, in sentences, and the rest in a fold. The triangle stays from 601 pixels up.
+31. **The slider and the boxes.** A tick leaves the slider and becomes «your own choice»; the slider is one click away and stays where it was. A choice by hand is not put between the plans of the slider, which only goes through the ones of the core.
+32. **What the recorded reading missed is shown first**, marked in the owner's words. It could have been recorded again until it came out whole. Then it would not be a reading: it would be an advertisement.
+33. **The waiting of the second round** has no figure of how much is left in seconds: it depends on the computer. It has a line that fills up.

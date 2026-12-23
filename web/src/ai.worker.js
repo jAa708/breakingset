@@ -47,18 +47,22 @@ const jobs = {
     const result = await ai.read(made, door?.kind === 'browser' ? ai.browserModel(await smallReader(), { timeoutMs: 180_000 }) : provider(door, allowed))
     return { ...result, lang: ai.detectLang(sources.map(s => s.text).join(' ').slice(0, 4000)), failed: result.by === 'none' }
   },
+  /** A reading of the small model that was kept. Its answers are played again, so the checks are the ones of today. */
+  async recordedReading() { const r = await fetch(new URL('../data/reading.json', import.meta.url)).then(x => x.json()); return { words: r.words, on: r.on, seconds: r.seconds, read: { ...await ai.read([ai.wordsSource(r.words, 'words')], replay(r.answers)), lang: 'en' } } },
   /** null = nothing left worth asking; { limit } = there would be more, and we stop here. */
   async question({ draft, options, asked, lang }) {
     if (asked.length >= ai.MAX_QUESTIONS) return { limit: ai.MAX_QUESTIONS }
     const all = { ...options, sectors: await sectors }, now = ai.buildCompany(draft, all)
-    return ai.nextQuestion(draft, all, await refereeOf(now.company, now.context), { asked }, ai.noAI(), lang ?? 'en')
+    return ai.nextQuestion(draft, all, await refereeOf(now.company, now.context), { asked, lang: lang ?? 'en' })
   },
+  /** How much each figure that nobody gave can move the result, largest first: { key, points }. */
+  async matters({ draft, options }) { const all = { ...options, sectors: await sectors }, now = ai.buildCompany(draft, all); return (await ai.effects(draft, all, await refereeOf(now.company, now.context))).map(({ key, points }) => ({ key, points })) },
   async answer({ text, unit, salesPerDay, lang, currency }) { return ai.readAnswer(text, unit, salesPerDay, lang, currency) },
   /** Exactly what a model would get: the page shows it before anything leaves. */
   async whatGoes({ company, context, options, lang }) { const known = whole(context); return ai.whatAdversarySends(company, known, await refereeOf(company, known, options), lang ?? 'en') },
   /** Each attempt is told as soon as the engine has judged it. */
-  /** What was recorded for an example: { on, model, blows, letters: [tasks] }, or null. */
-  async whatWasRecorded({ example }) { const r = await recorded(), own = r?.examples[example]; return own ? { on: r.on, model: r.model, blows: own.adversary?.length > 0, letters: Object.keys(own.letters ?? {}) } : null },
+  /** What was recorded for an example: { on, model, blows, paragraphs: ['task lang'] }, or null. */
+  async whatWasRecorded({ example }) { const r = await recorded(), own = r?.examples[example]; return own ? { on: r.on, model: r.model, blows: own.adversary?.length > 0, paragraphs: (r.paragraphs ?? []).filter(p => p.examples.includes(example)).map(p => `${p.task} ${p.lang}`) } : null },
   readerHear(_, tell) { hears = tell; return new Promise(() => {}) },
   async readerDo({ type }) { (await smallReader()).postMessage({ type }); return true },
   async adversary({ company, context, options, door, lang, example }, tell) {
@@ -72,10 +76,12 @@ const jobs = {
     }
     return { found: out.found, rounds: out.rounds, judged: out.judged.length, refused: out.refused.length, reached: out.reached, blows: Object.fromEntries(out.found.map(f => [f.proposal.id, [blowOf(f.proposal)]])) }
   },
-  async advise({ task, facts, door, allowed, lang, sector, example }) { return ai.advise(task, facts, example ? replay((await recorded()).examples[example].letters[task]) : provider(door, allowed ?? []), lang ?? 'en', undefined, sector) },
-  /** Who can be asked for the bridge of a hole, each with its facts: the bank always, a supplier or the customer that owes when they can cover it. */
-  async bridgeLetters(hole) { return ai.bridgeLetters(hole) },
-  async whatLetterSends({ task, facts }) { return ai.whatIsSent(task, facts) }
+  /** One paragraph, without figures, that the page shows apart. null when none passed the checks. */
+  async suggest({ task, door, allowed, lang = 'en', sector, example }) {
+    // one that was kept passes the checks of today again, as if the model had just written it
+    const kept_ = example ? (await recorded()).paragraphs.find(p => p.task === task && p.lang === lang && p.examples.includes(example)) : null
+    return ai.suggest(task, kept_ ? replay([kept_.paragraph]) : provider(door, allowed ?? []), lang, undefined, kept_?.sector ?? sector)
+  }
 }
 /** The name of a blow comes from what it is, so that a second search never takes the place, or the acceptance, of another one. */
 function named(blow) {

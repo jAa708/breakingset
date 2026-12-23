@@ -6,9 +6,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as own from './config.js'
-import { evidencePage, FILES_OF_EVIDENCE } from './evidence.ts'
+import { evidenceFile, evidencePage, FILES_OF_EVIDENCE } from './evidence.ts'
 import { checkReader, figures } from './figures.ts'
-import { SAY } from '../model/src/texts.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 /** The addresses can also come from outside, for a trial: HOSTED_AI=http://127.0.0.1:8141/ OUT=<folder> node web/build.ts */
@@ -64,28 +63,35 @@ rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 for (const name of ['engine', 'core', 'ai']) if (existsSync(at(name, 'src'))) modules(join(name, 'src'), name)
 data('data')
+// the small reader is optional: without its folder the page is complete, and the door is left out in the open, never in silence
+const reader = existsSync(at('model/src/texts.js')) ? await import('../model/src/texts.js') as { SAY: Record<string, string>, OWNER: Record<string, string[]>, RECORDED: any } : null, reading = reader && existsSync(at('model/recorded/print-shop.json')) ? JSON.parse(readFileSync(at('model/recorded/print-shop.json'), 'utf8')) : null
+if (config.READER_FILES && !reader) { console.warn('READER_FILES has an address, but there is no model/src in this folder: the page is made without the small reader.'); config.READER_FILES = '' }
 cpSync(at('web/src'), join(out, 'app'), { recursive: true })
 // the page opens with its examples: one file instead of a list and then each one
 const list = JSON.parse(readFileSync(at('data/examples/index.json'), 'utf8'))
 writeFileSync(join(out, 'data/examples/all.json'), JSON.stringify({ examples: list.examples.map((entry: { file: string }) => ({ entry, example: JSON.parse(readFileSync(at('data/examples', entry.file), 'utf8')) })) }))
 // what the large model answered for the examples, for a page without a model: made by tests/record.ts
-if (existsSync(at('web/recorded.json'))) cpSync(at('web/recorded.json'), join(out, 'data/recorded.json'))
+// and the paragraphs that it suggested for their letters, kept by ai/
+if (existsSync(at('web/recorded.json'))) writeFileSync(join(out, 'data/recorded.json'), JSON.stringify({ ...JSON.parse(readFileSync(at('web/recorded.json'), 'utf8')), paragraphs: existsSync(at('ai/recorded-paragraphs.json')) ? JSON.parse(readFileSync(at('ai/recorded-paragraphs.json'), 'utf8')).paragraphs.filter((p: any) => p.paragraph) : [] }))
 const F = figures(root)
 writeFileSync(join(out, 'app/figures.js'), `// made by web/figures.ts from evidence/\nexport default ${JSON.stringify(F, null, 1)}\n`)
 cpSync(at('web/styles'), join(out, 'styles'), { recursive: true })
 cpSync(at('web/fonts'), join(out, 'fonts'), { recursive: true })
+// a reading of the small reader that was kept, for whoever cannot run it, with the sentences of its author
+if (reading) writeFileSync(join(out, 'data/reading.json'), JSON.stringify({ on: reading.on, seconds: reading.seconds, words: reading.words, answers: reading.answers }))
+writeFileSync(join(out, 'app/reading.js'), `// made by web/build.ts from model/\nexport const READING = ${JSON.stringify(reading && reader ? { on: reading.on, said: reader.RECORDED.en, unused: reader.RECORDED.unused.en, exam: reader.OWNER.en } : null)}\n`)
 writeFileSync(join(out, 'config.js'), Object.entries(config).map(([k, v]) => `export const ${k} = ${JSON.stringify(v)}\n`).join(''))
 for (const file of ['icon.svg', 'favicon.ico', 'icon-180.png', 'share.png']) cpSync(at('web', file), join(out, file))
 // the small reader: its code goes beside the page only when its files have an address, and nothing of it is asked for on arrival
 if (config.READER_FILES) cpSync(at('model/src'), join(out, 'reader'), { recursive: true })
-checkReader(F, SAY)
+if (reader) checkReader(F, reader.SAY)
 writeFileSync(join(out, '404.html'), fill(readFileSync(at('web/404.html'), 'utf8')))
 writeFileSync(join(out, 'app/sizes.js'), `// made by web/build.ts\nexport const SALES = ${statSync(join(out, 'data/sales/library.json')).size}\n`)
 writeFileSync(join(out, 'index.html'), fill(readFileSync(at('web/index.html'), 'utf8').replace('%MODULES%', needed('app/main.js').map(f => `<link rel="modulepreload" href="${f}">`).join('\n'))))
 writeFileSync(join(out, 'evidence.html'), fill(evidencePage(root, F)))
 // the working notes and the cases behind the evidence page, as they are
 mkdirSync(join(out, 'evidence'), { recursive: true })
-for (const [from, to] of FILES_OF_EVIDENCE) if (existsSync(at(from))) cpSync(at(from), join(out, 'evidence', to))
+for (const [from, to, title] of FILES_OF_EVIDENCE) if (existsSync(at(from))) { if (to.endsWith('.html')) writeFileSync(join(out, 'evidence', to), fill(evidenceFile(root, from, title))); else cpSync(at(from), join(out, 'evidence', to)) }
 writeFileSync(join(out, '.nojekyll'), '')
 
 /** Every module that the first screen needs, asked for at once instead of one after the other. */
@@ -107,12 +113,13 @@ function keeper(): string {
   // the store carries the name of the page and its address: other pages of the same host keep theirs
   return `const MINE = ${JSON.stringify(config.NAME.toLowerCase() + ' ')} + new URL(registration.scope).pathname + ' ', CACHE = MINE + '${hash.digest('hex').slice(0, 12)}'
 const FILES = ${JSON.stringify(['./', ...files.filter(f => !f.endsWith('.nojekyll') && !f.endsWith('.txt') && !f.startsWith('./evidence/') && !f.startsWith('./reader/') && !['./share.png', './icon-180.png', './favicon.ico', './404.html'].includes(f))])}
+const READER = ${JSON.stringify(config.READER_FILES)} && new URL(${JSON.stringify(config.READER_FILES)}, registration.scope).href
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))) })
 addEventListener('activate', e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k.startsWith(MINE) && k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim())))
 addEventListener('fetch', e => {
   const to = new URL(e.request.url)
   // the small reader keeps its own files: 309 MB do not pass through here
-  if (e.request.method !== 'GET' || to.origin !== location.origin || to.pathname.startsWith(new URL('reader/', registration.scope).pathname)) return
+  if (e.request.method !== 'GET' || to.origin !== location.origin || to.pathname.startsWith(new URL('reader/', registration.scope).pathname) || (READER && to.href.startsWith(READER))) return
   e.respondWith(fetch(e.request).catch(async () => (await (await caches.open(CACHE)).match(e.request, { ignoreSearch: true })) ?? Response.error()))
 })
 `

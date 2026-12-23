@@ -1,5 +1,5 @@
 // Step 2: what the ten thousand years say, and one of them at a time.
-import { $, about, cashPays, count, date, days, el, lower, narrow, tidy } from './format.js'
+import { $, about, cashPays, count, credit, date, el, lower, narrow, tidy, word } from './format.js'
 import { pastedMonths } from './files.js'
 
 const NEEDED = ['no blow', 'one blow', 'two blows', 'three or more']
@@ -16,45 +16,56 @@ const of100 = share => (share > 0 && share < .005 ? '<1' : String(Math.round(sha
 export function drawResult(app) {
   const living = app.state === 'run', { average, library } = app.result, panel = $('p2'), out = []
   const { years, why, range } = living ? {} : app.result       // while the year is being lived its end is not told
-  out.push(average ? el('h2', {}, tidy(average.text).replace(/\.$/, '')) : el('h2', { class: 'pending' }, 'Living a normal year'))
-  if (living) { panel.replaceChildren(...out, ...meeting(library)); return }
+  if (living) { panel.replaceChildren(average ? el('h2', {}, tidy(average.text).replace(/\.$/, '')) : el('h2', { class: 'pending' }, 'Living a normal year'), ...meeting(library)); return }
   const open = [...panel.querySelectorAll('details[open]')].map(d => d.id), out_of = years ? years.n - years.got_through : null
-  out.push(el('h3', { class: 'large' }, years && !out_of ? 'No year ran out of cash' : `Why ${years ? count(out_of) : ''} years ran out of cash`, el('em', {}, years && out_of ? `of ${count(years.n)}` : '')))
-  if (why && why.ran_out) {
+  // first the answer in one sentence, then what is behind it, then the normal year. The rest is one click away
+  out.push(why?.headline ? el('h2', { class: 'answer' }, tidy(why.headline)) : years && !out_of ? el('h2', { class: 'answer' }, 'Not one of the 10,000 simulated years runs out of cash') : el('h2', { class: 'pending' }, 'Looking for what was behind each one'))
+  if (why?.ran_out) {
+    const rows = why.behind.map(({ name, share }) => el('div', { class: 'measure' }, el('span', {}, name), el('i', { style: { '--w': share * 100 + '%' } }), el('b', {}, of100(share))))
+    out.push(el('h3', { class: 'large' }, 'What was behind them', el('em', {}, 'of every 100 that ran out')), el('div', { class: 'behind' }, rows.slice(0, 5)))
     const parts = ofHundred(why.need)
-    out.push(el('p', { class: 'small' }, 'How many blows it took, of every 100. A blow is one bad event, like a customer who pays late or a machine that stops. ' + (why.own ? 'This company runs short in a normal year, so none is needed.' : 'Weak sales can be enough.')),
-      el('div', { class: 'stack', 'aria-hidden': 'true' }, parts.map(p => el('i', { style: { flex: `${p} 0 0` }, hidden: !p }))),
-      el('div', { class: 'stackNames' }, parts.map((p, i) => (p ? el('span', {}, el('b', {}, String(p)), NEEDED[i]) : null))))
-    out.push(el('h3', { class: 'large' }, 'What was behind them', el('em', {}, 'of every 100; some years had two')),
-      el('div', { class: 'behind' }, why.behind.slice(0, narrow() ? 6 : 8).map(({ name, share }) => el('div', { class: 'measure' }, el('span', { title: name }, name), el('i', { style: { '--w': share * 100 + '%' } }), el('b', {}, of100(share))))))
-  } else if (!years || out_of) out.push(el('p', { class: 'pending', style: { minHeight: '64px' } }, 'Looking for what was behind each one'))
-
+    out.push(el('details', { class: 'all', id: 'howMany' }, el('summary', {}, 'The rest, and how many blows each one took'), el('div', { class: 'in' }, el('div', { class: 'behind' }, rows.slice(5)),
+      el('p', { style: { marginTop: '8px' } }, why.own ? 'This company runs short in a normal year, so none is needed.' : 'Of every 100, how many blows it took. Weak sales can be enough.'),
+      el('div', { class: 'stack', 'aria-hidden': 'true' }, parts.map(p => el('i', { style: { flex: `${p} 0 0` }, hidden: !p }))), el('div', { class: 'stackNames' }, parts.map((p, i) => (p ? el('span', {}, el('b', {}, String(p)), NEEDED[i]) : null))))))
+  }
+  if (average) out.push(el('h3', { class: 'large' }, 'A normal year'), el('p', {}, tidy(average.text)), average.waits ? el('p', { class: 'small waits' }, tidy(average.waits.text)) : null)
   if (years) {
     const taken = app.question().options.extra_blows?.length ?? 0
     if (taken) out.push(el('p', { class: 'small', style: { marginTop: '10px' } }, `These years count ${taken === 1 ? 'one blow' : `${count(taken)} blows`} proposed by the AI, because you added ${taken === 1 ? 'it' : 'them'} in step 3.`))
-    out.push(el('div', { class: 'more' }, normal(average, years, range), sales(app), switches(app), years.examples?.length ? oneYear(app, years.examples, library) : null,
-      app.about?.lesson && !app.changed ? el('details', { class: 'all', id: 'lesson' }, el('summary', {}, 'What this example shows'), el('div', { class: 'in' }, el('p', {}, tidy(app.about.lesson)))) : null))
+    out.push(el('div', { id: 'summary' }), el('p', { class: 'small whoseSales' }, app.result.settings.sales_from === 'history' ? 'Its sales go up and down as they did in your own months. ' : 'Its sales go up and down as those of real firms did: how much they move, not what they sell. ', el('button', { class: 'quiet', onclick: () => { $('ownSales').open = true; $('ownSales').scrollIntoView({ block: 'center' }) } }, 'Whose?')),
+      el('div', { class: 'more' }, sure(app, average, years, range), sales(app), switches(app), years.examples?.length ? oneYear(app, years.examples, library) : null,
+        app.about?.lesson && !app.changed ? el('details', { class: 'all', id: 'lesson' }, el('summary', {}, 'What this example shows'), el('div', { class: 'in' }, el('p', {}, tidy(app.about.lesson)))) : null))
   }
   panel.replaceChildren(...out.filter(Boolean))
   for (const id of open) if (id && $(id)) $(id).open = true
+  if (years && why) tellSummary(app)
 }
-/** The normal year, the range and how many recover: true and secondary. */
-function normal(average, years, range) {
-  const out_of = years.n - years.got_through
-  return el('details', { class: 'all', id: 'normal' }, el('summary', {}, 'The normal year, and how sure the figure is'), el('div', { class: 'in' },
+let telling = 0
+/** The result as somebody would tell it, with its dates and its money. */
+async function tellSummary(app) {
+  const mine = ++telling, said = await import('./letters.js').then(m => m.summaryOf(app, false)).catch(e => { console.warn(e); return null }), box = $('summary')
+  if (mine !== telling || !box || !said) return
+  // the headline and the bars above already say how many years, and what was behind the others
+  const parts = tidy(said.text).split(/\n+/).filter(t => t && !/^(As it is today, your company gets through|What is most often behind)/.test(t) && !(app.example && /^Look first at the figures that we guessed/.test(t)))
+  if (parts.length) box.replaceChildren(el('h3', { class: 'large' }, 'In plain words'), ...parts.map(t => el('p', {}, t)))
+}
+/** How far the figure can be trusted: the range, how many recover, and what the normal year has on its worst day. */
+function sure(app, average, years, range) {
+  const out_of = years.n - years.got_through, line = app.company.line.limit - app.company.line.drawn
+  return el('details', { class: 'all', id: 'normal' }, el('summary', {}, 'How sure is this figure'), el('div', { class: 'in' },
+    range ? el('p', {}, range.of_100[0] < range.of_100[1] ? `${range.of_100[0]} of 100 if blows were more frequent, as far as the sources allow, and ${range.of_100[1]} if they were rarer.` : `The same ${range.of_100[0]} of 100 with more or fewer blows.`) : null,
+    out_of ? el('p', {}, years.passing ? `${count(years.passing)} of the ${count(out_of)} years that ran out had money again before they ended.` : 'None of the years that ran out had money again before it ended.') : null,
     average ? el('p', {}, average.ran_out === null
-      ? [`On its lowest day, ${date(average.lowest_day)}, a normal year still has ${about(average.lowest)} left.`, average.later ? ` Going on like this, cash would run out in about ${Math.round(average.later / 30.4)} months.` : '']
-      : 'It runs out before any blow: only its sales, its bills and its payment terms.', Number.isFinite(average.accounts.cash_days) ? ` Its cash today pays ${cashPays(average.accounts.cash_days, 'all its bills, suppliers included')}.` : ' It has no bills to pay.') : null,
-    out_of ? el('p', {}, years.passing ? `${count(years.passing)} of the ${count(out_of)} years had money again before they ended.` : 'None of those years had money again before it ended.') : null,
-    range ? el('p', {}, `If blows were rarer or more frequent, as the sources allow, it would get through ${range.of_100[0] < range.of_100[1] ? `${range.of_100[0]} to ${range.of_100[1]}` : `the same ${range.of_100[0]}`} of 100.`) : null))
+      ? [`On its lowest day, ${date(average.lowest_day)}, a normal year still has ${about(average.lowest)} to pay with${line > 0 ? `, counting the ${about(line)} of ${credit()} that is not used` : ''}.`, average.later ? ` Going on like this, cash would run out in about ${Math.round(average.later / 30.4)} months.` : '']
+      : 'A normal year runs out before any blow: only its sales, its bills and its payment terms.', Number.isFinite(average.accounts.cash_days) ? ` Its cash today pays ${cashPays(average.accounts.cash_days, 'all its bills, suppliers included')}.` : ' It has no bills to pay.') : null))
 }
 
 // ---- whose sales these are: the figure that a person can improve most --------------------------------------------------
 
 function sales(app) {
   const { settings } = app.result, own = settings.sales_from === 'history'
-  const head = own ? `Its own ${app.history.values.length} months of sales` : settings.sales_from === 'formula' ? 'Sales made with a formula' : 'Sales borrowed from other companies'
-  return el('details', { class: 'all', id: 'ownSales', open: !own && !app.example }, el('summary', {}, head), el('div', { class: 'in' }, el('p', {}, tidy(settings.sales_note)),
+  const head = own ? `Its own ${app.history.values.length} months of sales` : settings.sales_from === 'formula' ? 'Sales made with a formula' : 'Whose sales these are'
+  return el('details', { class: 'all', id: 'ownSales' }, el('summary', {}, own ? head : app.example ? head : 'Whose sales these are, and how to use yours'), el('div', { class: 'in' }, own ? null : el('p', {}, 'We use how much the sales of real firms go up and down, not what they sell.'), el('p', {}, tidy(settings.sales_note)), settings.sales_cap_note ? el('p', {}, tidy(settings.sales_cap_note)) : null,
     own ? el('button', { class: 'quiet', onclick: () => app.useHistory(undefined) }, 'Take them out') : app.example ? null : [el('p', {}, el('strong', {}, 'Paste your last twelve months:'), ' it improves the answer more than anything else.'), pasteBox(app)]))
 }
 /** Twelve figures or more, oldest first. Nothing is used until it has been read whole and shown back. */
@@ -76,8 +87,10 @@ export function pasteBox(app, done = history => app.useHistory(history)) {
 
 /** The same company under two other assumptions. */
 function switches(app) {
-  const { crisis, regain } = app.options, { settings } = app.result
-  const one = (id, on, name, note, change) => el('label', { class: 'switch', for: id }, el('input', { type: 'checkbox', id, checked: on, onchange: e => app.change(change(e.target.checked)) }), el('span', {}, el('b', {}, name), note))
+  const { crisis, regain } = app.options, { settings, years } = app.result, out = years.n - years.got_through
+  // what it changed is said beside the box: the large figure of 100 may not move
+  const moved = id => (app.was?.id === id ? ` Years that run out: ${count(app.was.out)} → ${count(out)}.` : '')
+  const one = (id, on, name, note, change) => el('label', { class: 'switch', for: id }, el('input', { type: 'checkbox', id, checked: on, onchange: e => { app.was = { id, out }; app.change(change(e.target.checked)) } }), el('span', {}, el('b', {}, name), note, el('strong', {}, moved(id))))
   return el('details', { class: 'all', id: 'whatIf', open: Boolean(crisis || regain) }, el('summary', {}, 'What if there is another 2020, or a lost customer is replaced?'), el('div', { class: 'in' },
     one('crisis', Boolean(crisis), 'There can be a year like 2020', crisis ? tidy(settings.crisis_note) : 'Off: such years are not among the 10,000.', on => ({ crisis: on ? {} : undefined })),
     one('regain', Boolean(regain), 'A customer that leaves is half replaced', regain ? 'Half of its sales come back after three months.' : 'Off: nobody takes its place in twelve months.', on => ({ regain: on ? { part: .5, days: 90 } : undefined }))))
@@ -85,20 +98,21 @@ function switches(app) {
 
 /** While the years are being lived: what each one can meet, with how often it happens. */
 function meeting(library = []) {
-  const often = library.filter(b => b.in_years && b.per_year > 0).sort((a, b) => b.per_year - a.per_year).slice(0, narrow() ? 5 : 14)
+  const can = library.filter(b => b.per_year > 0).sort((a, b) => b.per_year - a.per_year), often = can.slice(0, narrow() ? 5 : 14), rest = can.length - often.length
   return [el('h3', {}, 'What each year can meet'), el('p', { class: 'small', style: { marginBottom: '6px' } }, 'Every line is one possible year. Its sales follow a stretch that a real business lived, and on top of it fall these blows, by luck.'),
-    el('div', { class: 'meet' }, often.map(b => el('p', {}, el('span', {}, b.name), el('span', {}, b.once_in))))]
+    el('div', { class: 'meet' }, often.map(b => el('p', {}, el('span', {}, b.name), el('span', {}, b.once_in)))), rest > 0 ? el('p', { class: 'small', style: { marginTop: '8px' } }, `And ${word(rest)} more, less often. Sales fall too, inside each year’s own sales.`) : null].filter(Boolean)
 }
 
 /** Any of the first sixty years, with what happened in it. */
 function oneYear(app, examples, library) {
   const k = app.single, year = k === null ? null : examples[k]
   const turn = way => app.lookAt(k === null ? 0 : (k + way + examples.length) % examples.length)
+  // the list ends where the cash ends; and a year whose sales move a lot is not «nothing unusual»
+  const met = year?.events.filter(e => year.ran_out === null || e.day <= year.ran_out).map(e => `${e.date}: ${lower(library[e.blow].name)}`)
   const text = year === null
     ? ['Each line on the chart is one possible year. ', el('button', { class: 'quiet', onclick: () => app.lookAt(0) }, 'Follow one of them')]
-    : [year.events.length ? year.events.map(e => `${e.date}: ${lower(library[e.blow].name)}`).join('. ') + '. ' : 'Nothing unusual, only sales that go up and down. ',
-      year.ran_out === null ? `It gets through, with ${about(year.money[364])} left at the end.` : `Cash runs out on ${date(year.ran_out)}.`]
-  return el('details', { class: 'all', id: 'oneYear', open: year !== null }, el('summary', {}, year === null ? 'One year at a time' : `Year ${count(year.year + 1)} of ${count(app.result.years.n)}`), el('div', { class: 'in' },
+    : [`${tidy(year.sales_text ?? '')} `, met.length ? met.join('. ') + '. ' : 'No blow. ', year.ran_out === null ? `It gets through, with ${about(year.money[364])} left at the end.` : `Cash runs out on ${date(year.ran_out)}.`]
+  return el('details', { class: 'all', id: 'oneYear', open: year !== null }, el('summary', {}, year === null ? 'One year at a time' : `Year ${count(k + 1)} of the ${count(examples.length)} that can be followed`), el('div', { class: 'in' },
     el('span', { class: 'pager' }, year === null ? null : el('button', { class: 'quiet', style: { width: 'auto', fontSize: '12px', padding: '0 8px' }, onclick: () => app.lookAt(null) }, 'All the years'), el('button', { 'aria-label': 'The year before', onclick: () => turn(-1) }, '←'), el('button', { 'aria-label': 'The next year', onclick: () => turn(1) }, '→')),
     el('p', {}, text)))
 }

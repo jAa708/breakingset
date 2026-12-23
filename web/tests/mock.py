@@ -51,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
         if Handler.mode == 'down': self._head(500); return
         system, user = body['messages'][0]['content'], body['messages'][-1]['content']
         if is_adversary(system): text = json.dumps(self.blows(system))
-        elif 'letter' in user or 'summary' in user: text = Handler.letter
+        elif 'letter' in user or 'paragraph' in system: text = Handler.letter
         else: text = json.dumps(Handler.draft)
         self._head(200)
         self.wfile.write(json.dumps({'choices': [{'message': {'content': text}}]}).encode())

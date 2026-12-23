@@ -5,7 +5,7 @@
 
 import { LIMIT, TYPES, blowProblem, companyProblem } from './limits.js'
 
-const KEY = 'c=', VERSION = 2
+const KEY = 'c=', EXAMPLE = 'e=', VERSION = 2
 const MOST = { packed: 60_000, open: 400_000, list: 300, text: 120 }
 export class LinkProblem extends Error {}
 
@@ -75,11 +75,15 @@ const through = (bytes, stream) => new Blob([bytes]).stream().pipeThrough(stream
 const toText = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 4096) s += String.fromCharCode(...bytes.subarray(i, i + 4096)); return btoa(s).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '') }
 const toBytes = text => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0))
 
+/** An example as it came: its name is enough, and it opens with its story, its label and the same years. */
+export const isExample = ({ example, changed, history, options = {} }) => Boolean(example) && !changed && !history && !Object.entries(options).some(([k, v]) => k !== 'extra_blows' && v !== undefined && Object.keys(v).length)      // ideas of the AI that nobody counted change nothing
 const filled = o => (o && Object.keys(o).length ? o : undefined)
 /** Throws a LinkProblem when the company does not fit: half a company would give another result. */
-export async function linkOf({ company, context, history, options = {} }) {
+export async function linkOf(app) {
+  if (isExample(app)) return location.href.split('#')[0] + '#' + EXAMPLE + app.example
+  const { company, context, history, options = {}, origins } = app, guessed = Object.entries(origins ?? {}).filter(([, o]) => o.from === 'typical').map(([path]) => path).slice(0, MOST.list), from = app.example ?? app.invented ?? undefined
   const { edits, extra_blows, accepted, crisis, regain, frequency } = options
-  const said = { v: VERSION, company, context, history, options: filled(Object.fromEntries(Object.entries({ edits: filled(edits), extra_blows: extra_blows?.length ? extra_blows : undefined, accepted: accepted?.length ? accepted : undefined, crisis, regain, frequency }).filter(([, v]) => v !== undefined))) }
+  const said = { v: VERSION, from, guessed: guessed.length ? guessed : undefined, company, context, history, options: filled(Object.fromEntries(Object.entries({ edits: filled(edits), extra_blows: extra_blows?.length ? extra_blows : undefined, accepted: accepted?.length ? accepted : undefined, crisis, regain, frequency }).filter(([, v]) => v !== undefined))) }
   check(said)
   const plain = new TextEncoder().encode(JSON.stringify(said))
   if (plain.length > MOST.open) throw new LinkProblem('This company is too long for a link.')
@@ -106,13 +110,14 @@ function shaped({ company, context, history, options }) {
 
 /** null = the address carries no company. A LinkProblem = it carries one that cannot be opened: the page says so. */
 export async function companyFromLink(hash = location.hash) {
-  const packed = new URLSearchParams(hash.replace(/^#/, '')).get('c')
-  if (packed === null) return null
+  const asked = new URLSearchParams(hash.replace(/^#/, '')), packed = asked.get('c')
+  if (packed === null) return /^[a-z][a-z0-9_]{1,30}$/.test(asked.get('e') ?? '') ? { example: asked.get('e') } : null
   if (packed.length > MOST.packed) throw new LinkProblem('The link is too long.')
   let said
   try { said = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await pour(through(toBytes(packed), new DecompressionStream('deflate-raw')), MOST.open))) }
   catch (error) { throw error instanceof LinkProblem ? error : new LinkProblem('The link is broken or incomplete.') }
   if (!isObject(said) || said.v !== VERSION) throw new LinkProblem('The link is of another version of this page.')
   const { company, context, history, options } = check(said)
-  return { own: true, id: 'link', company, context, origins: null, history, options }
+  const from = said.from === undefined ? null : id(said.from, 'from'), guessed = said.guessed === undefined ? [] : list(text(80))(said.guessed, 'guessed')
+  return { own: true, id: 'link', company, context, origins: Object.fromEntries(guessed.map(path => [path, { from: 'typical', source: 'a guess of the page where this link was made' }])), invented: from, history, options }
 }
