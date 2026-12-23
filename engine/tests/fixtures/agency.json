@@ -1,0 +1,75 @@
+{
+  "name": "Example · Software agency",
+  "sector": "Software",
+  "currency": "USD",
+  "start_day": 337,
+  "revenue_per_day": 1550,
+  "season": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "cash": 21000,
+  "customers": [
+    {
+      "id": "A0",
+      "name": "Example client 1",
+      "share": 0.4,
+      "pays_in_days": 60,
+      "crowd": false
+    },
+    {
+      "id": "A1",
+      "name": "Example client 2",
+      "share": 0.25,
+      "pays_in_days": 30,
+      "crowd": false
+    },
+    {
+      "id": "A2",
+      "name": "Example client 3",
+      "share": 0.2,
+      "pays_in_days": 45,
+      "crowd": false
+    },
+    {
+      "id": "A3",
+      "name": "Example client 4",
+      "share": 0.15,
+      "pays_in_days": 15,
+      "crowd": false
+    }
+  ],
+  "suppliers": [],
+  "other_variable_rate": 0.08,
+  "payroll_month": 29500,
+  "rent_month": 2200,
+  "other_fixed_month": 4800,
+  "owner_month": 2900,
+  "loans": [],
+  "line": {
+    "limit": 11000,
+    "drawn": 2500,
+    "rate_year": 0.15
+  },
+  "can_cut": {
+    "payroll": 0.12,
+    "other": 0.35,
+    "lag_days": 24
+  },
+  "insurance": {
+    "credit_cover": 0,
+    "interruption_cover": 0,
+    "interruption_wait_days": 5,
+    "cyber_cover": 0
+  }
+}

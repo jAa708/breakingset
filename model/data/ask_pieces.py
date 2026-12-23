@@ -13,11 +13,17 @@ def parse(t):
         try: return json.JSONDecoder().raw_decode(t[i:])[0]
         except Exception: return None
 
+LOCAL = '--local' in sys.argv                                                    # the small local writer instead of the shared server
+def ask_local(messages, max_tokens, temperature, seed):
+    import urllib.request
+    b = json.dumps({'messages': messages, 'max_tokens': max_tokens, 'temperature': temperature, 'top_p': .95, 'seed': seed, 'chat_template_kwargs': {'enable_thinking': False}}).encode()
+    c = json.load(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:18931/v1/chat/completions', b, {'Content-Type': 'application/json'}), timeout=900))['choices'][0]; return c['message']['content'], c.get('finish_reason')
+
 def get(name, prompt, max_tokens=2600, seed=1):
-    f = OUT / f'{name}.json'
+    f = OUT / f'{name}{"_g" if LOCAL else ""}.json'
     if f.exists(): return
     for k in range(2):
-        t, fin = ask([{'role': 'user', 'content': prompt}], max_tokens, 0.9, seed + 10 * k)
+        t, fin = (ask_local if LOCAL else ask)([{'role': 'user', 'content': prompt}], max_tokens, 0.9, seed + 10 * k)
         d = parse(t or '')
         if d: f.write_text(json.dumps(d, ensure_ascii=False, indent=0), encoding='utf8'); print(count(), name, fin, len(t), flush=True); return
     (OUT / f'{name}.bad.txt').write_text(t or '', encoding='utf8'); print(count(), name, 'BAD', flush=True)
@@ -62,7 +68,10 @@ Everything in {L} except the sector keys. Concrete, varied, different sizes of c
 Placeholders, written exactly like this with the braces: {ph}. The placeholder already contains the whole phrase, so do not repeat units or periods around it.
 Very different from one another: short and long, direct, clumsy, chatty, with the number at the start, in the middle or at the end, some as part of a longer sentence with an unrelated detail. No other figures. The grammar must work when the placeholder is replaced.
 Answer only a JSON list of {"objects as described" if "Return objects" in ph else "strings"}.''', 2600))
-    for name, prompt, mt in jobs:
-        if only and not re.match(only, name): continue
-        get(name, prompt, mt)
-if __name__ == '__main__': main(sys.argv[1] if len(sys.argv) > 1 else None)
+    jobs = [j for j in jobs if not only or re.match(only, j[0])]
+    if LOCAL:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(6) as ex: list(ex.map(lambda j: get(*j), jobs))
+    else:
+        for j in jobs: get(*j)
+if __name__ == '__main__': main(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else None)

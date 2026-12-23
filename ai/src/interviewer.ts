@@ -5,7 +5,7 @@ import { draftToCompany, FIELD_KEYS, type Answer, type BuildOptions, type Built,
 import type { EnginePort } from './engine-port.ts';
 import { numberRule } from './number-rule.ts';
 import { PROMPTS } from './prompts.ts';
-import { decimalStyle, detectLang, fold, numbersIn, periodNear, periodsIn } from './quotes.ts';
+import { decimalStyle, detectLang, fold, numbersIn, periodNear, periodsIn, type Reading } from './quotes.ts';
 import type { Draft, Lang, Provider } from './types.ts';
 import { DAYS, MONTH } from './units.ts';
 
@@ -81,9 +81,13 @@ const NOTHING = /^(?:no+|none|nobody|nothing|zero|nil|not (?:any|one|at all)|no 
 
 /** Reads the figure of an answer in the unit of the field. No model takes part. */
 export function readAnswer(text: string, unit: FieldUnit, salesPerDay = NaN, lang?: Lang): AnswerResult {
-  const langs: Lang[] = [lang ?? detectLang(text)];
-  if (langs[0] !== 'en') langs.push('en');
-  const all = numbersIn(text, langs, decimalStyle(text, langs[0]));
+  // An answer is short: when the likely language gives no number, the other five are tried.
+  const likely = lang ?? detectLang(text);
+  let all: Reading[] = [];
+  for (const l of [likely, 'en', 'es', 'pt', 'fr', 'de', 'hi'] as Lang[]) {
+    all = numbersIn(text, l === 'en' ? ['en'] : [l, 'en'], decimalStyle(text, l));
+    if (all.some((r) => !r.weak)) break;
+  }
   const good = (v: number, assumedPeriod = false): AnswerResult =>
     (Number.isFinite(v) && v >= 0 ? { ok: true, answer: { v, quote: text.trim() }, assumedPeriod } : { ok: false, reason: 'out-of-range' });
   const real = all.filter((r) => !r.weak && !r.people);

@@ -1,0 +1,7 @@
+# Examples only
+
+Every name, amount, link, rate and duration in this folder is fictional. The bakery accepts `events.json` directly. Pass the array in `blows.json` as `options.library` to use it with any of the three companies. The engine uses the fallback sales model in ENGINE_SPEC.md §5.
+
+- A library row has `type, r, size:{median,bad,max}, duration:{median,bad}, share?, travels_with?`. The last two fields give a default fraction and a map from destination type to probability. Rows expand in library order, then in target order.
+- `protections.json` has groups with one or more mutually exclusive levels. A plan vector uses 0 to omit a group and 1 for its first level. Each level has annual `cost`, optional `one_off` and an array of `changes`. Each change uses `set`, `multiply` or `add` on a numeric field. Array indices start at zero. A path such as `blows.customer_lost.r` changes every library row of that type. Disable a risk by setting its rate to zero.
+- Direct callers may replace `changes` with `apply(state)` to edit a private copy of `{company,context,blows}` or return a replacement. Use `phase:'blows'` for callbacks that need the updated company and context. The default phase is `company`. Workers accept serializable changes. To replay a plan in `simulate`, pass its annual and initial charges as `opts.protection_yearly` and `opts.protection_one_off` after applying its effects.

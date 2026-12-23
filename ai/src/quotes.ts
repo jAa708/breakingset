@@ -227,7 +227,11 @@ export function numbersIn(text: string, langs?: Lang[], style?: Style): Reading[
   const out: Reading[] = [];
   for (let i = 0; i < toks.length;) {
     const r = phrase(f, toks, i, use);
-    if (!r) { i++; continue; }
+    if (!r) {
+      const h = spanAndHalf(f, text, toks[i]);
+      if (h) out.push(h);
+      i++; continue;
+    }
     const reading = finish(f, text, toks, r);
     out.push(reading);
     i = r.next;
@@ -235,6 +239,20 @@ export function numbersIn(text: string, langs?: Lang[], style?: Style): Reading[
     while (i < toks.length && f.at[toks[i].a] < seen) i++;
   }
   return mergeRatios(f, text, out);
+}
+
+/** «mes y medio», with no number before. */
+function spanAndHalf(f: Folded, text: string, t: Tok): Reading | null {
+  if (t.k !== 'word') return null;
+  for (const [re, unit, k] of SPAN) {
+    const m = re.exec(f.s.slice(t.a));
+    if (!m) continue;
+    const h = HALF_AFTER.exec(f.s.slice(t.a + m[0].length));
+    if (!h) return null;
+    const start = f.at[t.a], end = endOf(f, t.a + m[0].length + h[0].length);
+    return { v: 1.5, start, end, text: text.slice(start, end), how: 'words', percent: false, span: { v: 1.5 * k, unit, end } };
+  }
+  return null;
 }
 
 interface Phrase { a: number; b: number; next: number; v: number; alt?: number; how: Reading['how']; fraction: boolean; weak: boolean; article: boolean }
@@ -297,7 +315,7 @@ function phrase(f: Folded, toks: Tok[], i: number, use: Lang[]): Phrase | null {
     }
     if (e.t === 'article') { if (any || article) break; article = true; continue; }
     if (e.t === 'hindi') { if (any || hindi) break; hindi = e; words = true; if (!Number.isNaN(e.alone)) good = -1; continue; }
-    if (e.t === 'half') { if (any && !(weak && cur === 1)) break; half = true; cur = 0; any = false; weak = false; words = true; continue; }
+    if (e.t === 'half') { if (any && !(weak && cur === 1)) break; half = true; cur = 0; any = false; weak = false; good = -1; words = true; continue; }
     if (e.t === 'unit') {
       if (half) break;
       if (french && e.v === 20 && cur % 100 === 4 && !digits) { cur = cur - 4 + 80; good = j; continue; }
@@ -355,6 +373,7 @@ function phrase(f: Folded, toks: Tok[], i: number, use: Lang[]): Phrase | null {
     cur = 0.5; good = j - 1; any = true; words = true;
   }
   if (article && good < 0) {                                    // «a month»: one month, if nothing better is around
+    if (!SPAN.some(([re]) => re.test(f.s.slice(first.b)))) return null;
     return { a: first.a, b: first.b, next: i + 1, v: 1, how: 'words', fraction: false, weak: true, article: true };
   }
   if (good < 0) return null;

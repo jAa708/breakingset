@@ -1,0 +1,71 @@
+{
+  "name": "Example · Bakery",
+  "sector": "Bakery",
+  "currency": "USD",
+  "start_day": 0,
+  "revenue_per_day": 950,
+  "season": [
+    0.8,
+    0.8,
+    0.9,
+    1,
+    1,
+    1.15,
+    1.15,
+    1,
+    0.9,
+    1,
+    1.1,
+    1.2
+  ],
+  "cash": 6500,
+  "customers": [
+    {
+      "id": "hotel",
+      "name": "Example Hotel",
+      "share": 0.55,
+      "pays_in_days": 40,
+      "crowd": false
+    },
+    {
+      "id": "shop",
+      "name": "Walk-ins",
+      "share": 0.45,
+      "pays_in_days": 0,
+      "crowd": true
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "flour",
+      "name": "Example Mill",
+      "cost_rate": 0.28,
+      "paid_in_days": 10,
+      "stops_share": 0.85,
+      "buffer_days": 3,
+      "replace_days": 12
+    }
+  ],
+  "other_variable_rate": 0.14,
+  "payroll_month": 8200,
+  "rent_month": 3000,
+  "other_fixed_month": 2200,
+  "owner_month": 1600,
+  "loans": [],
+  "line": {
+    "limit": 4500,
+    "drawn": 0,
+    "rate_year": 0.12
+  },
+  "can_cut": {
+    "payroll": 0.15,
+    "other": 0.3,
+    "lag_days": 14
+  },
+  "insurance": {
+    "credit_cover": 0,
+    "interruption_cover": 0,
+    "interruption_wait_days": 5,
+    "cyber_cover": 0
+  }
+}

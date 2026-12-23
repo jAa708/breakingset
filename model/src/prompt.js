@@ -16,7 +16,7 @@ supplier | name
 - what | what is bought
 - amount | period or percent | quote
 - paid_in | days, weeks or months | quote
-- only_source | yes or no | quote
+- only_source | yes or no
 - replace_in | days, weeks or months | quote
 payroll | period | quote
 rent | period | quote

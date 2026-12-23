@@ -1,0 +1,11 @@
+```json
+{
+  "sector": "tourism",
+  "currency": "INR",
+  "sales": { "v": 1000000, "unit": "month", "quote": "दस लाख महीना" },
+  "worst_months": [7],
+  "payroll": { "v": 280000, "unit": "month", "quote": "2,80,000" },
+  "rent": { "v": 150000, "unit": "month", "quote": "सवा लाख हर महीने" },
+  "cash": { "v": 250000, "unit": "money", "quote": "ढाई लाख" }
+}
+```

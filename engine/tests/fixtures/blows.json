@@ -1,0 +1,16 @@
+[
+  {"type":"customer_lost","r":0.07,"size":{"median":0.4,"bad":0.95,"max":1},"duration":{"median":1,"bad":1},"share":0,"travels_with":{}},
+  {"type":"customer_late","r":0.32,"size":{"median":20,"bad":60,"max":120},"duration":{"median":30,"bad":75},"share":0,"travels_with":{"customer_lost":0.12}},
+  {"type":"demand_fall","r":0.38,"size":{"median":0.15,"bad":0.33,"max":0.75},"duration":{"median":60,"bad":140},"share":0,"travels_with":{"customer_late":0.12}},
+  {"type":"supplier_fails","r":0.1,"size":{"median":0,"bad":0,"max":0},"duration":{"median":14,"bad":50},"share":0,"travels_with":{"input_price":0.2}},
+  {"type":"input_price","r":0.3,"size":{"median":0.18,"bad":0.45,"max":0.9},"duration":{"median":45,"bad":140},"share":0,"travels_with":{}},
+  {"type":"cyberattack","r":0.14,"size":{"median":3,"bad":13,"max":40},"duration":{"median":6,"bad":25},"share":0.6,"travels_with":{"lawsuit":0.1}},
+  {"type":"key_person","r":0.09,"size":{"median":1,"bad":6,"max":20},"duration":{"median":25,"bad":90},"share":0.4,"travels_with":{}},
+  {"type":"credit_cut","r":0.06,"size":{"median":0,"bad":0,"max":0},"duration":{"median":1,"bad":1},"share":0,"travels_with":{}},
+  {"type":"rates_up","r":0.25,"size":{"median":0.03,"bad":0.08,"max":0.2},"duration":{"median":120,"bad":270},"share":0,"travels_with":{"credit_cut":0.06}},
+  {"type":"premises_stop","r":0.08,"size":{"median":5,"bad":18,"max":55},"duration":{"median":10,"bad":42},"share":0.9,"travels_with":{}},
+  {"type":"lawsuit","r":0.09,"size":{"median":9,"bad":35,"max":70},"duration":{"median":1,"bad":1},"share":0,"travels_with":{}},
+  {"type":"channel_closed","r":0.12,"size":{"median":0,"bad":0,"max":0},"duration":{"median":40,"bad":160},"share":0,"travels_with":{}},
+  {"type":"staff_cost","r":0.25,"size":{"median":0.08,"bad":0.21,"max":0.65},"duration":{"median":150,"bad":305},"share":0,"travels_with":{}},
+  {"type":"currency","r":0.29,"size":{"median":0.1,"bad":0.3,"max":0.6},"duration":{"median":60,"bad":180},"share":0,"travels_with":{"input_price":0.15}}
+]

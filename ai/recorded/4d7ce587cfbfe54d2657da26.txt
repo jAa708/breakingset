@@ -1,0 +1,36 @@
+```json
+{
+  "sector": "food",
+  "currency": "GHS",
+  "sales": { "v": 830000, "unit": "month", "quote": "Turnover,830000,month" },
+  "customers": [
+    {
+      "name": "Walk-up stalls",
+      "amount": { "v": 40, "unit": "percent", "quote": "Forty percent of all sales go through walk-up stalls" }
+    },
+    {
+      "name": "Oriole Mat Trays",
+      "amount": { "v": 16, "unit": "percent", "quote": "they account for 16% of total sales" },
+      "pays_in": { "v": 3, "unit": "weeks", "quote": "pay inside three weeks" }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "Akaro Sieve",
+      "what": "dal flour",
+      "amount": { "v": 22800, "unit": "month", "quote": "Dal flour,22800,month" },
+      "paid_in": { "v": 12, "unit": "days", "quote": "We pay them after twelve days" }
+    }
+  ],
+  "payroll": { "v": 198000, "unit": "month", "quote": "Wages,198000,month" },
+  "key_person": {
+    "role": "chief cook",
+    "share": { "v": 20, "unit": "percent", "quote": "Without the chief cook we lose twenty percent of our sales" },
+    "replace_in": { "v": 6, "unit": "weeks", "quote": "I'd need six weeks to fill that post" }
+  },
+  "channels": [
+    { "name": "Walk-up stalls", "share": { "v": 40, "unit": "percent", "quote": "Forty percent of all sales go through walk-up stalls" } },
+    { "name": "Oriole Mat Trays", "share": { "v": 16, "unit": "percent", "quote": "they account for 16% of total sales" } }
+  ]
+}
+```

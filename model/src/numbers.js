@@ -77,13 +77,14 @@ const NOW = /(?<!\p{L})(?:cash|on the spot|on delivery|upfront|up front|in advan
 
 // ---------- language of the whole text, by its small words ----------
 const STOP = { en: 'the and of we our is are to for with in it my they from that', es: 'el la los las de que y en con un una por nos es son para del al mi se', pt: 'o os as de que e em com um uma por nos é são para do da no na meu minha se não ao',
-  fr: 'le la les de que et en avec un une pour nous est sont du des au mon ma notre il ils je pas sur', de: 'der die das und ist wir uns mit ein eine für von im in den dem ich sind auf nicht es', hg: 'hai hain ka ki ke mein se ko hum mera humara aur har par bhi nahi nahin wala main ho raha' };
+  fr: 'le la les de que et en avec un une pour nous est sont du des au mon ma notre il ils je pas sur', de: 'der die das und ist wir uns mit ein eine für von im in den dem ich sind auf nicht es', hg: 'hai hain ka ki ke mein ko hum mera humara hamara aur bhi nahi nahin wala wale wali hoon toh yeh woh raha rahi karte unka unke iska kiraya mahine' };
 const STOPS = Object.fromEntries(Object.entries(STOP).map(([k, v]) => [k, new Set(v.split(' '))]));
 export function detectLanguage(text) {
   const dev = (text.match(/[\u0904-\u0939]/g) || []).length, lat = (text.match(/[a-zA-Z]/g) || []).length;
   if (dev > 12 && dev > lat * 0.25) return 'hi';
   const n = {}; for (const w of text.toLowerCase().match(/[\p{L}\p{M}]+/gu) || []) for (const k in STOPS) if (STOPS[k].has(w)) n[k] = (n[k] || 0) + 1;
-  if ((n.hg || 0) >= 3 && n.hg > (n.en || 0) * 0.6) return 'hg';
+  const most = Math.max(0, ...['en', 'es', 'pt', 'fr', 'de'].map(k => n[k] || 0));
+  if ((n.hg || 0) >= 3 && n.hg > most * 0.6) return 'hg';
   if (/[ãõ]|\bnão\b|ções\b/i.test(text)) n.pt = (n.pt || 0) * 1.4; if (/[ñ¿¡]|ción\b/i.test(text)) n.es = (n.es || 0) * 1.4; if (/[ßäöü]/i.test(text)) n.de = (n.de || 0) * 1.4;
   return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || 'en';
 }

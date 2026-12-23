@@ -81,7 +81,7 @@ export function ordersIn(text: string, wholeCell = false): { start: number; end:
     const m = ORDERS.exec(f.s.slice(from));
     if (!m) break;
     if (wholeCell) return [{ start: 0, end: text.length }];
-    const at = f.at[from + m.index + (/^[\s.!?]/.test(m[0]) ? 1 : 0)];
+    const at = f.at[from + m.index + Math.max(0, m[0].search(/[^\s.!?]/))];
     const start = sentenceAround(text, at, at + 1).start;
     const nl = text.slice(at).search(/\n/);
     const end = nl < 0 ? text.length : at + nl;

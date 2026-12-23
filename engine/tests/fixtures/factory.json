@@ -1,0 +1,87 @@
+{
+  "name": "Example · Small factory",
+  "sector": "Manufacturing",
+  "currency": "USD",
+  "start_day": 110,
+  "revenue_per_day": 2200,
+  "season": [
+    0.8,
+    0.8,
+    0.9,
+    1,
+    1,
+    1.15,
+    1.15,
+    1,
+    0.9,
+    1,
+    1.1,
+    1.2
+  ],
+  "cash": 18000,
+  "customers": [
+    {
+      "id": "retail",
+      "name": "Retailers",
+      "share": 0.7,
+      "pays_in_days": 15,
+      "crowd": true
+    },
+    {
+      "id": "wholesale",
+      "name": "Example Wholesale",
+      "share": 0.3,
+      "pays_in_days": 45,
+      "crowd": false
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "wood",
+      "name": "Example Timber",
+      "cost_rate": 0.28,
+      "paid_in_days": 20,
+      "stops_share": 0.9,
+      "buffer_days": 9,
+      "replace_days": 28
+    },
+    {
+      "id": "parts",
+      "name": "Example Parts",
+      "cost_rate": 0.17,
+      "paid_in_days": 35,
+      "stops_share": 0.45,
+      "buffer_days": 6,
+      "replace_days": 18
+    }
+  ],
+  "other_variable_rate": 0.07,
+  "payroll_month": 14100,
+  "rent_month": 4900,
+  "other_fixed_month": 3600,
+  "owner_month": 2900,
+  "loans": [
+    {
+      "id": "press",
+      "balance": 22200,
+      "payment_month": 2850,
+      "months_left": 8
+    }
+  ],
+  "line": {
+    "limit": 14000,
+    "drawn": 4200,
+    "rate_year": 0.12
+  },
+  "can_cut": {
+    "payroll": 0.15,
+    "other": 0.3,
+    "lag_days": 14
+  },
+  "insurance": {
+    "credit_cover": 0,
+    "interruption_cover": 0,
+    "interruption_wait_days": 5,
+    "cyber_cover": 0
+  }
+}

@@ -28,6 +28,9 @@ SYL = {'en': ['bram', 'hollow', 'wick', 'thorn', 'mar', 'low', 'fen', 'dale', 's
 def made_up(l, r):
     w = ''.join(r.sample(SYL[l], r.choice([2, 2, 3]))); return w[0].upper() + w[1:]
 
+RESERVED = False                                            # one name in five is only used in the examples kept aside
+import zlib
+aside = lambda n: zlib.crc32(n.encode()) % 5 == 0
 ALT_NAMES = {   # used when a list is short and to break the shape of the lists
  'en': ['{} Hotel', '{} Primary School', 'The {} Trust', '{} & Daughters', '{} Clinic', '{} Catering', '{} Mill', '{} Supplies', 'Cooperative of {}', '{} Housing', '{} Foods', 'Harbour {}'], 'es': ['Hotel {}', 'Colegio {}', 'Clínica {}', 'Almacenes {}', 'Cooperativa {}', 'Constructora {}', 'Panadería {}', 'Distribuidora {}', 'Taller {}', 'Hermanos {}', 'Fundación {}', 'Alcaldía de {}'],
  'pt': ['Hotel {}', 'Escola {}', 'Clínica {}', 'Armazém {}', 'Cooperativa {}', 'Construtora {}', 'Padaria {}', 'Distribuidora {}', 'Oficina {}', 'Câmara de {}', 'Irmãos {}', 'Mercado {}'], 'fr': ['Hôtel {}', 'École {}', 'Clinique {}', 'Entrepôt {}', 'Coopérative {}', 'Mairie de {}', 'Boulangerie {}', 'Établissements {}', 'Atelier {}', 'Maison {}', 'Frères {}', 'Cantine {}'],
@@ -36,7 +39,7 @@ def pick_name(l, r, kind, used):
     for _ in range(50):
         pool = names(l)[kind]
         n = r.choice(pool) if pool and r.random() < .62 else r.choice(ALT_NAMES[l]).format(made_up(l, r)) if r.random() < .8 else ' '.join(made_up(l, r) for _ in range(2))
-        if n.lower() not in used and not any(n.lower() in u or u in n.lower() for u in used): used.add(n.lower()); return n
+        if aside(n) == RESERVED and n.lower() not in used and not any(n.lower() in u or u in n.lower() for u in used): used.add(n.lower()); return n
     raise RuntimeError('no names')
 
 def rnd(x, r, digits=None):
@@ -273,7 +276,7 @@ def gold(f, words):
         L.append(f'supplier | {nm(s["name"])}')
         if 'what' in s: L.append(f'- what | {nm(s["what"])}')
         sub(s, ('amount', 'paid_in'))
-        if 'only_source' in s and s.get('only_quote'): L.append(f'- only_source | {"yes" if s["only_source"] else "no"} | {s["only_quote"]}')
+        if 'only_source' in s: L.append(f'- only_source | {"yes" if s["only_source"] else "no"}')
         sub(s, ('replace_in',))
     for k in ('payroll', 'rent', 'other_fixed', 'owner'): scalar(k)
     for q1 in sorted(f['loans'], key=lambda c: pos(c['name']) if 'name' in c else 0): L.append(f'loan | {nm(q1["name"]) if "name" in q1 else "-"}'); sub(q1, ('payment', 'months_left', 'balance'))
@@ -284,3 +287,44 @@ def gold(f, words):
     for c in sorted(f['channels'], key=lambda c: pos(c['name'])): L.append(f'channel | {nm(c["name"])}'); sub(c, ('share',))
     for p, t in f.get('protect_quotes', []): L.append(f'protection | {p} | {t}')
     return '\n'.join(L + ['end'])
+
+def key(f, words):
+    """The same facts as a Draft of AI_SPEC.md, in the format of the exam (used to check every example and to grade)."""
+    low = words.lower(); tab = f['table'] or ''
+    def N(s):
+        v, u = s.v, s.unit
+        if u == 'weeks': v, u = v * 7, 'days'
+        if u == 'years': v, u = v * 12, 'months'
+        t = s.text; i = low.find(t.lower()); return {'v': v, 'unit': u, 'quote': words[i:i + len(t)] if i >= 0 and not getattr(s, 'cell', False) else t}
+    def nm(n): i = low.find(n.lower()); return words[i:i + len(n)] if i >= 0 else n
+    grp = lambda o, ks: {k: N(o[k]) for k in ks if k in o}
+    d = {'sector': f['sector'], 'customers': [{'name': nm(c['name']), **grp(c, ('amount', 'pays_in'))} for c in f['customers']], 'loans': [{**({'name': nm(q['name'])} if 'name' in q else {}), **grp(q, ('payment', 'months_left', 'balance'))} for q in f['loans']],
+         'suppliers': [{'name': nm(s['name']), **({'what': nm(s['what'])} if 'what' in s else {}), **grp(s, ('amount', 'paid_in', 'replace_in')), **({'only_source': s['only_source']} if 'only_source' in s else {})} for s in f['suppliers']],
+         'channels': [{'name': nm(c['name']), 'share': N(c['share'])} for c in f['channels']], 'existing_protections': [{'id': p, 'quote': t} for p, t in f.get('protect_quotes', [])]}
+    if re.search(rf'(?<![A-Za-z]){f["cur"]}(?![A-Za-z])', words + ' ' + tab): d['currency'] = f['cur']
+    for k in ('sales', 'payroll', 'rent', 'other_fixed', 'owner', 'cash', 'systems_share', 'premises_share'):
+        if k in f and not (f['ask'] and f['ask'][0] == k): d[k] = N(f[k])
+    for k in ('best_months', 'worst_months'):
+        if k in f: d[k] = list(f[k].v)
+    if 'small_customers' in f: d['small_customers'] = grp(f['small_customers'], ('amount', 'pays_in'))
+    if 'line' in f: d['line'] = grp(f['line'], ('limit', 'drawn', 'rate'))
+    if 'key_person' in f: d['key_person'] = {'role': nm(f['key_person']['role']), **grp(f['key_person'], ('share', 'replace_in'))}
+    d['missing'] = [u for u in f['unknown'] if u != 'pays_in']; d['traps'] = []
+    if f['fix']: k, o = f['fix']; d['traps'].append({'field': k, 'expected': d[k], 'evidence': [o.text, d[k]['quote']]})
+    if f['ask']:
+        k, o = f['ask']; an = [a for a in ('sales', 'payroll', 'rent', 'cash', 'other_fixed', 'owner', 'systems_share') if a in d][:2]; d['missing'].append(k)
+        if an: d['traps'].append({'field': k, 'expected': 'ask', 'evidence': [f[k].text, o.text], 'anchors': an})
+    if f.get('over'): d['traps'].append({'field': 'customer_total', 'expected': 'ask', 'evidence': [c['amount'].text for c in f['customers'][:2]]})
+    return d
+
+def allowed(f):
+    """every text that carries a number on purpose, right or not, so that the check can find the ones nobody asked for"""
+    out = [n.text for n in f['noise']] + [x[1].text for x in (f['fix'], f['ask']) if x]
+    def walk(o):
+        if isinstance(o, Say): out.append(o.text)
+        elif isinstance(o, dict): [walk(v) for v in o.values()]
+        elif isinstance(o, (list, tuple)): [walk(v) for v in o]
+    walk({k: v for k, v in f.items() if k not in ('noise', 'fix', 'ask')}); return out + [t for _, t in f.get('protect_quotes', [])]
+
+def record(f, words, author, seed):
+    lines = gold(f, words); return {'id': f'{author}-{seed}', 'lang': f['lang'], 'kind': f['kind'], 'author': author, 'words': words, 'table': f['table'], 'lines': lines, 'key': key(f, words), 'allowed': allowed(f)}

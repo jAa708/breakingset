@@ -1,0 +1,112 @@
+[
+  {
+    "id": "reserve",
+    "name": "Example reserve",
+    "levels": [
+      {
+        "cost": 500,
+        "changes": [
+          {
+            "path": "company.cash",
+            "op": "add",
+            "value": 4000
+          }
+        ]
+      },
+      {
+        "cost": 1050,
+        "changes": [
+          {
+            "path": "company.cash",
+            "op": "add",
+            "value": 9000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "insurance",
+    "name": "Example credit policy",
+    "levels": [
+      {
+        "cost": 320,
+        "changes": [
+          {
+            "path": "company.insurance.credit_cover",
+            "op": "set",
+            "value": 0.5
+          }
+        ]
+      },
+      {
+        "cost": 610,
+        "changes": [
+          {
+            "path": "company.insurance.credit_cover",
+            "op": "set",
+            "value": 0.9
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "backups",
+    "name": "Example backup systems",
+    "levels": [
+      {
+        "cost": 200,
+        "changes": [
+          {
+            "path": "context.systems_share",
+            "op": "set",
+            "value": 0.25
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "screening",
+    "name": "Example credit checks",
+    "levels": [
+      {
+        "cost": 500,
+        "changes": [
+          {
+            "path": "blows.customer_lost.r",
+            "op": "multiply",
+            "value": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "line",
+    "name": "Example credit extension",
+    "levels": [
+      {
+        "cost": 350,
+        "changes": [
+          {
+            "path": "company.line.limit",
+            "op": "add",
+            "value": 3000
+          }
+        ]
+      },
+      {
+        "cost": 620,
+        "changes": [
+          {
+            "path": "company.line.limit",
+            "op": "add",
+            "value": 6500
+          }
+        ]
+      }
+    ]
+  }
+]

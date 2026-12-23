@@ -1,0 +1,29 @@
+```json
+{
+  "sector": "retail",
+  "currency": "UYU",
+  "sales": { "v": 9000000, "unit": "year", "quote": "nueve millones al año" },
+  "customers": [
+    {
+      "name": "Taller Peine Aguacero",
+      "amount": { "v": 20, "unit": "percent", "quote": "veinte por ciento de las ventas" },
+      "pays_in": { "v": 30, "unit": "days", "quote": "pago a los treinta días" }
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "Taller Peine Aguacero",
+      "what": "mechas",
+      "amount": { "v": 0, "unit": "money", "quote": "" },
+      "only_source": true
+    }
+  ],
+  "rent": { "v": 87000, "unit": "month", "quote": "87.000 por mes de alquiler" }
+}
+```
+
+**Notes on what I left out or couldn't extract:**
+
+- **Payroll (13 people):** mentioned but no amount given.
+- **Supplier "mechas":** the text says *"Ese taller compra casi siempre las mismas mechas"* — this is ambiguous (could mean the business buys the same mechás from that supplier, or the taller buys them). No dollar amount is stated, and "casi siempre" (almost always) falls short of a strict `only_source: true`, so I flagged it but left the amount at zero. You may want to confirm whether this is a supplier relationship and whether it's exclusive.
+- **The "dos primeras cifras" investment** in the premises is mentioned but no amount or timeframe is extractable as a structured fact.

@@ -1,0 +1,260 @@
+import { validateSimulation } from './types.js'
+
+// Keep invoices individually so a delay changes dates, never cash amounts.
+export function simulateReference(
+  company         , inputs                       , salesPath                   ,
+  H = 365, opts             = {},
+)             {
+  const events = validateSimulation(company, inputs, salesPath, H, opts)
+  const { customers, suppliers, insurance, can_cut, revenue_per_day: revenue } = company
+  const grace = opts.grace_days ?? 10
+  const totalShare = customers.reduce((sum, c) => sum + c.share, 0)
+  const seasonTotal = company.season.reduce((sum, value) => sum + value, 0)
+  const meanSeason = seasonTotal / 12
+  const season = (t        ) => {
+    const yearDay = ((company.start_day + t) % 365 + 365) % 365
+    const weight = company.season[Math.min(11, Math.floor(yearDay / 30.4375))]
+    return meanSeason ? weight / meanSeason : weight / seasonTotal * 12
+  }
+
+  const books = customers.map(c => {
+    const daily = revenue * (c.share / totalShare)
+    const opening = Math.min(H, c.pays_in_days)
+    const amounts = new Float64Array(opening + H + 1)
+    const dates = new Float64Array(amounts.length)
+    for (let k = 0; k < opening; k++) {
+      dates[k] = k
+      amounts[k] = daily * season(k - c.pays_in_days)
+    }
+
+    // Far invoices can still earn credit insurance. Whole years repeat.
+    const tail = c.pays_in_days - opening
+    dates[opening] = Infinity
+    for (let i = 1; i <= Math.min(tail, 365); i++) {
+      amounts[opening] += daily * season(-i) * (1 + Math.floor((tail - i) / 365))
+    }
+    return { daily, amounts, dates, count: opening + 1, lost: false, delay: 0 }
+  })
+  const payable = new Float64Array(H)
+  for (const s of suppliers) {
+    for (let k = 0; k < Math.min(H, s.paid_in_days); k++) {
+      payable[k] += revenue * s.cost_rate * season(k - s.paid_in_days)
+    }
+  }
+
+  const customerOf = events.map(e => customers.findIndex(c => c.id === e.target))
+  const supplierOf = events.map(e => suppliers.findIndex(s => s.id === e.target))
+  const costFactors = new Float64Array(suppliers.length)
+  const claims = new Float64Array(H)
+  const margin = Math.max(0, 1 - company.other_variable_rate - suppliers.reduce((sum, s) => sum + s.cost_rate, 0))
+  const fixedDay = (company.payroll_month + company.rent_month +
+    company.other_fixed_month + company.owner_month) / 30.4375
+  const cash = new Float64Array(H).fill(NaN)
+  const drawn = new Float64Array(H).fill(NaN)
+  let balance = company.cash
+  let debt = company.line.drawn
+  let limit = company.line.limit
+  const reactBelow = Math.min(30 * fixedDay, (balance + limit - debt) / 2)
+  let due = Infinity
+  let reactionDay = Infinity
+  let reacted                = null
+  let broke                = null
+  let short = 0
+  let min_cash = Infinity
+  let min_cash_day = 0
+  let min_room = Infinity
+  let min_room_day = 0
+  let sales_total = 0
+
+  for (let t = 0; t < H; t++) {
+    // 1. Today's invoices do not exist yet.
+    let once = t === 0 ? opts.protection_one_off ?? 0 : 0
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i]
+      if (e.day !== t) continue
+      switch (e.type) {
+        case 'customer_lost': {
+          const book = books[customerOf[i]]
+          book.lost = true
+          let erased = 0
+          for (let j = 0; j < book.count; j++) {
+            if (book.dates[j] < t) continue
+            erased += book.amounts[j] * Math.min(1, e.size)
+            book.amounts[j] *= Math.max(0, 1 - e.size)
+          }
+          if (t + 90 < H) claims[t + 90] += insurance.credit_cover * erased
+          break
+        }
+        case 'customer_late': {
+          const book = books[customerOf[i]]
+          for (let j = 0; j < book.count; j++) {
+            if (book.dates[j] >= t) book.dates[j] += Math.round(e.size)
+          }
+          break
+        }
+        case 'credit_cut':
+          limit = debt
+          due = Math.min(due, t + 60)
+          break
+        case 'cyberattack':
+        case 'key_person':
+        case 'premises_stop':
+        case 'lawsuit': {
+          const cost = e.size * revenue
+          once += cost
+          if (e.type === 'cyberattack' && t + 45 < H) claims[t + 45] += insurance.cyber_cover * cost
+          break
+        }
+      }
+    }
+    if (reactionDay === t) {
+      reacted = t
+      once += company.payroll_month * can_cut.payroll
+    }
+
+    // 2. Read the active effects from scratch, including overlapping waits.
+    let demandFactor = 1
+    let ops = 1
+    let uninsured = 1
+    let insured = 1
+    let staff = 1
+    let addedRate = 0
+    costFactors.fill(1)
+    for (let i = 0; i < books.length; i++) books[i].delay = 0
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i]
+      const age = t - e.day
+      if (age < 0) continue
+      if (e.type === 'supplier_fails') {
+        const index = supplierOf[i]
+        const s = suppliers[index]
+        if (age < Math.max(e.duration, s.replace_days)) {
+          costFactors[index] *= 1.15
+          if (age >= s.buffer_days) {
+            ops *= Math.max(0, 1 - s.stops_share)
+            uninsured *= Math.max(0, 1 - s.stops_share)
+          }
+        }
+        continue
+      }
+      if (age >= e.duration) continue
+      switch (e.type) {
+        case 'demand_fall':
+          demandFactor *= Math.max(0, 1 - e.size)
+          break
+        case 'customer_late':
+          books[customerOf[i]].delay += Math.round(e.size)
+          break
+        case 'key_person':
+        case 'channel_closed':
+        case 'premises_stop':
+        case 'cyberattack': {
+          const factor = Math.max(0, 1 - e.share)
+          ops *= factor
+          if ((e.type === 'premises_stop' || e.type === 'cyberattack') &&
+            age >= insurance.interruption_wait_days) insured *= factor
+          else uninsured *= factor
+          break
+        }
+        case 'input_price':
+        case 'currency':
+          for (let j = 0; j < suppliers.length; j++) {
+            if (e.type === 'currency' || e.target === null || e.target === suppliers[j].id) {
+              costFactors[j] *= 1 + e.size
+            }
+          }
+          break
+        case 'staff_cost':
+          staff *= 1 + e.size
+          break
+        case 'rates_up':
+          addedRate += e.size
+          break
+      }
+    }
+    const demand = salesPath[Math.floor(t / 30.4375)] * season(t) * demandFactor
+
+    // 3. A lost customer may still settle earlier invoices.
+    let sold = 0
+    let counterfactual = 0
+    let collected = 0
+    for (let i = 0; i < books.length; i++) {
+      const book = books[i]
+      if (!book.lost) {
+        counterfactual += book.daily * demand * uninsured
+        const sale = book.daily * demand * ops
+        sold += sale
+        book.dates[book.count] = t + customers[i].pays_in_days + book.delay
+        book.amounts[book.count++] = sale
+      }
+      for (let j = 0; j < book.count; j++) {
+        if (book.dates[j] === t) collected += book.amounts[j]
+      }
+    }
+    sales_total += sold
+    if (insured < 1 && insurance.interruption_cover && t + 45 < H) {
+      const lostSales = Math.max(0, counterfactual - sold)
+      claims[t + 45] += insurance.interruption_cover * lostSales * margin
+    }
+
+    // 4. Suppliers bill on actual sales.
+    for (let i = 0; i < suppliers.length; i++) {
+      const s = suppliers[i]
+      if (t + s.paid_in_days < H) payable[t + s.paid_in_days] += sold * s.cost_rate * costFactors[i]
+    }
+    const variable = sold * company.other_variable_rate
+
+    // 5. The payment calendar has fixed 30-day periods.
+    let monthly = 0
+    if ((t + 1) % 30 === 0) {
+      monthly += company.payroll_month * staff * (reacted === null ? 1 : 1 - can_cut.payroll)
+      monthly += company.rent_month + (opts.protection_yearly ?? 0) / 12
+      monthly += company.other_fixed_month * (reacted === null ? 1 : 1 - can_cut.other)
+      if (reacted === null) monthly += company.owner_month
+      for (let i = 0; i < company.loans.length; i++) {
+        const loan = company.loans[i]
+        if (Math.floor(t / 30) < loan.months_left) monthly += loan.payment_month
+      }
+      monthly += debt * (company.line.rate_year + addedRate) / 12
+    }
+
+    // 6–8. Settle cash, then credit maturities, then use the available line.
+    balance += collected - payable[t] - variable - monthly - once + claims[t]
+    if (due === t) {
+      balance -= debt
+      debt = 0
+      limit = 0
+    }
+    if (balance < 0) {
+      const advance = Math.max(0, Math.min(-balance, limit - debt))
+      balance += advance
+      debt += advance
+    } else if (debt > 0 && balance > company.cash) {
+      const repayment = Math.min(debt, balance - company.cash)
+      balance -= repayment
+      debt -= repayment
+    }
+    cash[t] = balance
+    drawn[t] = debt
+    if (balance < min_cash) {
+      min_cash = balance
+      min_cash_day = t
+    }
+
+    // 9–10. Decisions take effect later. The grace window stays observable.
+    const room = balance + limit - debt
+    if (room < min_room) {
+      min_room = room
+      min_room_day = t
+    }
+    if (reactionDay === Infinity && room < reactBelow) {
+      reactionDay = t + Math.max(1, can_cut.lag_days)
+    }
+    short = balance < -1e-9 ? short + 1 : 0
+    if (short === grace) {
+      broke = t - grace + 1
+      break
+    }
+  }
+  return { broke, min_cash, min_cash_day, min_room, min_room_day, cash, drawn, sales_total, reacted }
+}
