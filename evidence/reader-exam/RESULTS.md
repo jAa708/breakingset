@@ -9,6 +9,9 @@ The same open model (Qwen4 35B, running locally) was used in both rows. Graded b
 | **Our reader** (the model marks, code checks every quote and number) | **596 of 644 · 92.5 %** [89.1, 95.7] | 8 of 629 · 1.3 % [0.5, 2.2] | 25 of 629 · 4.0 % [1.6, 6.7] | 15 of 15 |
 | The same model asked directly for the same form | 519 of 644 · 80.6 % [75.8, 85.4] | 81 of 705 · 11.5 % [8.0, 15.0] | 105 of 705 · 14.9 % [11.1, 19.1] | 8 of 15 |
 
+The page adds one more step after the reader, which only takes out what it doubts and asks for it. Applied to the same saved answers, without calling the model again: 595 of 644 right (92.4 %), 8 wrong and 23 not
+said. It was written after the exam, so the row above stays as the result.
+
 By language, right: English 96.8 %, Spanish 95.9 %, German 88.2 %, Hindi and Hinglish 87.5 %, French 87.3 %, Portuguese 85.1 %. The weakest is Portuguese, which also has the most fields that the owner
 did not say (10 of 69). Each language other than English and Spanish has only six cases: read those figures as rough.
 
