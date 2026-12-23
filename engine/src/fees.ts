@@ -5,7 +5,9 @@ import type { OperatingTrace } from './simulate.ts'
 // disagree, the caller always uses the actual simulation, including its cuts.
 export function feeRange(c: Company, H: number, options: SimOptions, trace: OperatingTrace) {
   const grace = options.grace_days ?? 10
-  const tax = c.tax_month ?? 0
+  const tax = c.tax_month ?? 0, keeps = c.owner_keeps ?? []
+  // The cut depends on the year: nothing can be bounded beforehand.
+  if (options.payroll_cut_on) return () => false
   const trigger = Math.min(30 * ((c.payroll_month + c.rent_month + c.other_fixed_month + c.owner_month + tax) / 30.4375),
     (c.cash + c.line.limit - c.line.drawn) / 2)
   const lag = Math.max(1, c.can_cut.lag_days)
@@ -17,7 +19,7 @@ export function feeRange(c: Company, H: number, options: SimOptions, trace: Oper
     let monthly = c.payroll_month * trace.staff[day] * (cuts ? 1 - c.can_cut.payroll : 1)
     monthly += c.rent_month + price / 12
     monthly += c.other_fixed_month * (c.grow_costs ? trace.growth![day] : 1) * (cuts ? 1 - c.can_cut.other : 1)
-    if (!cuts) monthly += c.owner_month + tax
+    if (!cuts) monthly += Math.max(0, c.owner_month - (keeps[(day + 1) / 30 - 1] ?? 0)) + tax
     for (const loan of c.loans) if (day < 30 * loan.months_left) monthly += loan.payment_month
     return monthly + debt * (c.line.rate_year + trace.rates[day]) / 12
   }

@@ -1,4 +1,4 @@
-import { validateSimulation } from './types.ts'
+import { checkNumber, inOrder, validateSimulation } from './types.ts'
 import type { Company, EventInput, SimOptions, Simulation } from './types.ts'
 
 // Keep invoices individually so a delay changes dates, never cash amounts.
@@ -6,7 +6,8 @@ export function simulateReference(
   company: Company, inputs: readonly EventInput[], salesPath: ArrayLike<number>,
   H = 365, opts: SimOptions = {},
 ): Simulation {
-  const events = validateSimulation(company, inputs, salesPath, H, opts)
+  // Day, then place in the list of blows, then place in this list.
+  const events = inOrder(validateSimulation(company, inputs, salesPath, H, opts))
   const { customers, suppliers, insurance, can_cut, revenue_per_day: revenue } = company
   const grace = opts.grace_days ?? 10
   const creditWait = insurance.credit_wait_days ?? 90
@@ -70,6 +71,7 @@ export function simulateReference(
     company.other_fixed_month + company.owner_month + (company.tax_month ?? 0)) / 30.4375
   const cash = new Float64Array(H).fill(NaN)
   const drawn = new Float64Array(H).fill(NaN)
+  const limits = new Float64Array(H).fill(NaN)
   let balance = company.cash
   let debt = company.line.drawn
   let limit = company.line.limit
@@ -77,6 +79,7 @@ export function simulateReference(
   const dueLimit = new Float64Array(H).fill(Infinity)
   let reactionDay = Infinity
   let reacted: number | null = null
+  let payroll_cut: number | null = null
   let broke: number | null = null
   let short = 0
   let min_cash = Infinity
@@ -132,7 +135,9 @@ export function simulateReference(
     }
     if (reactionDay === t) {
       reacted = t
-      once += company.payroll_month * can_cut.payroll
+      payroll_cut = opts.payroll_cut_on ? opts.payroll_cut_on(t) : can_cut.payroll
+      checkNumber(payroll_cut, 'payroll_cut_on', 1)
+      once += company.payroll_month * payroll_cut
     }
 
     // 2. Read the active effects from scratch, including overlapping waits.
@@ -267,10 +272,13 @@ export function simulateReference(
     if ((t + 1) % 30 === 0) {
       const growth = 1 + (company.grow_costs ?? 0) * Math.max(0, g - 1.1)
       monthly += company.payroll_month * staff * (1 - releasedPayroll) * growth *
-        (reacted === null ? 1 : 1 - can_cut.payroll)
+        (payroll_cut === null ? 1 : 1 - payroll_cut)
       monthly += company.rent_month + (opts.protection_yearly ?? 0) / 12
       monthly += company.other_fixed_month * growth * (reacted === null ? 1 : 1 - can_cut.other)
-      if (reacted === null) monthly += company.owner_month + (company.tax_month ?? 0)
+      if (reacted === null) {
+        const kept = company.owner_keeps?.[(t + 1) / 30 - 1] ?? 0
+        monthly += Math.max(0, company.owner_month - kept) + (company.tax_month ?? 0)
+      }
       for (let i = 0; i < company.loans.length; i++) {
         const loan = company.loans[i]
         if (Math.floor(t / 30) < loan.months_left) monthly += loan.payment_month
@@ -298,6 +306,7 @@ export function simulateReference(
     }
     cash[t] = balance
     drawn[t] = debt
+    limits[t] = limit
     if (balance < min_cash) {
       min_cash = balance
       min_cash_day = t
@@ -318,7 +327,7 @@ export function simulateReference(
       if (!opts.keep_going) break
     }
   }
-  const result = { broke, min_cash, min_cash_day, min_room, min_room_day, cash, drawn, sales_total, reacted }
+  const result = { broke, min_cash, min_cash_day, min_room, min_room_day, cash, drawn, limit: limits, sales_total, reacted, payroll_cut }
   if (!opts.keep_going) return result
   let short_days = 0
   let lastNegative = -1

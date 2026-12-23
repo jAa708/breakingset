@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { crossCase } from '../cli.ts'
 import { simulate } from '../src/simulate.ts'
 import type { Company, Event, SimOptions } from '../src/types.ts'
 
@@ -22,9 +22,9 @@ test('1,500 pre-upgrade ledgers match bit for bit with implicit and explicit def
   let closes = 0, count = 0, cuts = 0
   for (const [seed, before, expected] of fingerprints) {
     const inputs = createHash('sha256'), outputs = createHash('sha256')
-    const file = new URL('./cross/ts_' + seed + '.json', import.meta.url)
-    const cases: LegacyCase[] = JSON.parse(readFileSync(file, 'utf8'))
-    assert.equal(cases.length, 500)
+    // The inputs come out of their seed. The first fingerprint proves that they
+    // are the ones of the saved files, and the second that so are the ledgers.
+    const cases: LegacyCase[] = Array.from({length: 500}, (_, p) => JSON.parse(JSON.stringify(crossCase(seed, p))))
     for (const {company, events, sales_path: salesPath, opts: {H, ...opts}} of cases) {
       inputs.update(JSON.stringify({company, events, salesPath, H, opts}) + '\n')
       const s = simulate(company, events, salesPath, H, opts)

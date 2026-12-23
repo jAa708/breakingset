@@ -1,4 +1,10 @@
-# Cash flow engine checks · v1.3.2
+# Cash flow engine checks · v1.4
+
+**153 of 153 tests passed** on 23-Dec-2026 (Node v26.15.1). The 1,500 ledgers of v1.1 and the 12 whole searches of v1.3.2 come out the same to the last bit, once what v1.4 adds (`limit`, `payroll_cut`) is taken off. Of the 41 MB compared, 1.2 MB travel in `tests/pinned/`. Speed: 10,000 years in 0.47 s with the defaults and 0.58 s with every field on.
+
+What follows is the record of the earlier rounds.
+
+## v1.3.2
 
 **145 of 145 tests passed** with no skips or cancellations. The [README](../README.md) gives the commands. The suite used `node --test --test-isolation=none engine/tests/*.test.ts` on Node v26.15.1, without packages or network access. The JavaScript worker ran on an isolated Node thread. The folder contained neither the Python engine nor an external sales model. The numerical comparisons below use the fast TypeScript engine and its separate invoice ledger unless indicated otherwise.
 

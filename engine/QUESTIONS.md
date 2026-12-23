@@ -1,6 +1,6 @@
-# Interpretation notes · v1.3.2
+# Interpretation notes · v1.4
 
-The decisions in ENGINE_SPEC.md §§8–12 take precedence over earlier rules. The examples below explain how the engine handles the remaining choices.
+The decisions in ENGINE_SPEC.md §§8–13 take precedence over earlier rules. The examples below explain how the engine handles the remaining choices.
 
 ## Insurance and credit
 
@@ -10,11 +10,13 @@ The decisions in ENGINE_SPEC.md §§8–12 take precedence over earlier rules. T
 
 **In what order do payments enter cash?** Other same-day events follow input order. The ledger books known refunds of cyber charges first, then adds credit and interruption claims as they arise. It adds receipts for each buyer before adding buyers in company order. Near zero, regrouping these payments can change the sign of a balance. See the two rounding examples in [Hand calculations](tests/hand.md).
 
-**What does a missing credit cut size mean?** An omitted event size means 1. For a library row without a size, all three quantiles are 1. An explicit event value of `null` means 0 under S3. A size above 1 leaves a target limit of zero because factors cannot be negative.
+**What does a missing credit cut size mean?** An omitted event size means 1. For a library row without a size, all three quantiles are 1. An explicit event value of `null` means 0 under S3. Since v1.4 a size above 1 is refused (§13.5).
 
 **How do overlapping credit cuts work?** Each uses the limit in force when it starts, including any temporary limit. The frozen limit is the larger of its target and opening debt that day. Ordinary repayments leave it unchanged. After 60 days the lower of the current limit and the maturing target applies. The company pays only the excess. Simultaneous maturities use the lowest target. Even a zero cut calls any debt already above the limit at maturity.
 
 **How do the old credit cuts compare?** The old generator wrote a random size that had no effect. Seeds 7, 8 and 9 now write 1 to reproduce a full closure. This was the only input adjustment. `tests/legacy.test.ts` compares all result bytes with fingerprints taken before the upgrade. The previous engine was labeled v1.1. The v1.2 search decisions do not affect those daily balances.
+
+**When does the index decide?** As soon as one event of a list brings a `blow_index`, the list is put in order of day, index and place before anything else (§13.4). An event without index takes its place in the list as index. A list without any index runs as it comes, as before v1.4. Two halves of one blow share the index and keep the order in which they come.
 
 ## Company, payments and recovery
 
@@ -25,6 +27,10 @@ The decisions in ENGINE_SPEC.md §§8–12 take precedence over earlier rules. T
 **What if sales return before notice expires?** Payroll stays whole until the deadline. After that, subtract `payroll_share × (1 − current fraction regained)`. Management severance still uses base payroll. Losing a customer adds no separate severance payment.
 
 **What does `keep_going` measure?** It keeps the first failure date and tracks minima, sales and management action to the end. Only this mode adds three fields. `short_days` counts cash below −10⁻⁹. `deepest` is the lower of zero and minimum cash. A negative final balance makes `recovered` null. Otherwise it is 0 if there were no short days, or the day after the last negative balance. The `stress` bands count zero from the failure date under §6. The examples retain actual balances.
+
+**What does `payroll_cut_on` see?** It is called with the day of the reaction and nothing else. The caller keeps the events and the sales of that year. The value it returns is used for the one-off cost of that day and for the wages of every later payday, and comes back as `payroll_cut`. `protect` cannot bound such a year in advance and always runs it.
+
+**What does `limit` hold?** The credit limit after the maturities and before the next day. In the 60 days after a cut it is the frozen limit. After a stop without `keep_going` it is NaN, like cash.
 
 ## Sales and identifiers
 

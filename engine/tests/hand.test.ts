@@ -81,11 +81,11 @@ test('customer_late moves existing receivables once, including those due today',
   assert.equal(r.sales_total, 700)
 })
 
-test('demand_fall compounds and clamps each factor at zero', () => {
+test('demand_fall compounds, and a whole fall leaves nothing', () => {
   const r = run(6, {}, [
     blow('demand_fall', { day: 1, size: .2, duration: 2 }),
     blow('demand_fall', { day: 2, size: .5, duration: 2 }),
-    blow('demand_fall', { day: 4, size: 1.2 })
+    blow('demand_fall', { day: 4, size: 1 })
   ])
   assert.deepEqual([...r.cash], [1100, 1180, 1220, 1270, 1270, 1370])
 })

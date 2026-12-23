@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import test from 'node:test'
 import { comparisonPlans, crossCase, daily, randomCase, stressCase } from '../cli.ts'
 import { buildBlows, drawPath, protect, reverse, simulate, simulateReference } from '../src/index.ts'
@@ -73,8 +74,23 @@ function readJSON(name: string) {
   return JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'))
 }
 
+// Cases copied, never recalculated, from the files that both programs agreed on
+// before v1.4. The whole files (41 MB) stay out of the repository: the last test
+// here reads them where they exist.
+const pinned = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL('./pinned/' + name, import.meta.url))).toString())
+const batches: Record<string, {p: number; item: any}[]> = pinned('batches.json.gz')
+const saved: Record<string, {p: number; item: any}[]> = pinned('stress.json.gz')
+
+/** What v1.4 adds to a result, taken off to compare it with an older one. */
+function older(value: any) {
+  const {limit, payroll_cut, ...result} = value.result
+  assert.equal(limit.length, value.opts.H)
+  assert.equal(payroll_cut, result.reacted === null ? null : value.company.can_cut.payroll)
+  return {...value, result}
+}
+
 test('§12 seed 22 case 0 uses the expanded blow order throughout the triple search', () => {
-  const [{company, context, library, opts}] = readJSON('./cross/ts_stress_22.json')
+  const {company, context, library, opts} = saved[22][0].item
   const sales = Array(12).fill(1)
   for (const search of [reverse, browser.reverse]) {
     const {triples, alone} = search(company, context, {...opts, library})
@@ -94,7 +110,7 @@ test('§12 seed 22 case 0 uses the expanded blow order throughout the triple sea
 })
 
 test('§12 seed 22 case 1 keeps the cheaper plan that saves 196 of 200 paths', () => {
-  const [, {company, context, library, protections, opts}] = readJSON('./cross/ts_stress_22.json')
+  const {company, context, library, protections, opts} = saved[22][1].item
   const cheaper = {levels: [1, 2, 0, 1, 0, 0], cost: 3666, survival: 196 / 200}
   for (const search of [protect, browser.protect]) {
     const result = search(company, context, protections, {...opts, library, target: .98})
@@ -109,22 +125,23 @@ test('§12 seed 22 case 1 keeps the cheaper plan that saves 196 of 200 paths', (
     {levels: [1, 1, 1], cost: 4348, survival: cheaper.survival})
 })
 
-test('six exported batches replay 500 cases each with the requested stop policy', t => {
+test('six exported batches replay 500 cases each with the requested stop policy, and the saved ones are the same', t => {
   for (const seed of [7, 8, 9, 11, 12, 13]) {
     const modern = seed >= 11
-    const data = readJSON('./cross/ts_' + seed + '.json')
-    assert.equal(data.length, 500)
+    const kept = new Map(batches[seed].map(({p, item}) => [p, item]))
+    assert.equal(kept.size, 20)
     const horizons = new Set<number>(), receivable = new Set<number>(), payable = new Set<number>()
     const types = new Set<string>()
     let over = false, sameDay = false, repeated = false, delays = false, insured = false
     let continued = 0, resumed = 0, partialCuts = 0, stock = 0, advances = 0, balances = 0
-    for (const [p, item] of data.entries()) {
+    for (let p = 0; p < 500; p++) {
       const expected = crossCase(seed, p)
-      assert.deepEqual(item, JSON.parse(JSON.stringify(expected)))
+      const item = older(JSON.parse(JSON.stringify(expected)))
+      if (kept.has(p)) assert.deepEqual(item, kept.get(p))
       assert.deepEqual(Object.keys(item).sort(), ['company', 'events', 'opts', 'result', 'sales_path'])
       const {company, events, opts} = expected
       const js = browser.simulate(company, events, expected.sales_path, opts.H, opts)
-      assert.deepEqual({...js, cash: [...js.cash], drawn: [...js.drawn]}, expected.result)
+      assert.deepEqual({...js, cash: [...js.cash], drawn: [...js.drawn], limit: [...js.limit]}, expected.result)
       assert.deepEqual(Object.keys(item.opts).sort(), modern ? ['H', 'grace_days', 'keep_going'] : ['H', 'grace_days'])
       const fields = ['broke', 'cash', 'drawn', 'min_cash', 'min_cash_day', 'min_room', 'min_room_day',
         'reacted', 'sales_total']
@@ -197,13 +214,11 @@ test('six exported batches replay 500 cases each with the requested stop policy'
   }
 })
 
-for (const seeds of [[7, 8, 9], [21, 22]]) test('stress replay for seeds ' + seeds.join(', '), t => {
+for (const seeds of [[7], [21, 22]]) test('stress replay for seeds ' + seeds.join(', '), t => {
   const library = readJSON('./fixtures/blows.json')
   let paths = 0, events = 0, failures = 0, maxError = 0, closes = 0
   for (const seed of seeds) {
-    const data = readJSON('./cross/ts_stress_' + seed + '.json')
-    assert.equal(data.length, 6)
-    for (const [p, item] of data.entries()) {
+    for (const {p, item} of saved[seed]) {
       const expected = stressCase(seed, p, library)
       assert.deepEqual(item, JSON.parse(JSON.stringify(expected,
         (_, x) => x instanceof Float64Array ? Array.from(x) : x)))
@@ -271,7 +286,7 @@ for (const seeds of [[7, 8, 9], [21, 22]]) test('stress replay for seeds ' + see
 test('§11 exported frontiers settle independently without fee bounds or pruning', t => {
   let count = 0, paths = 0
   for (const seed of [21, 22]) {
-    for (const item of readJSON('./cross/ts_stress_' + seed + '.json')) {
+    for (const {item} of saved[seed]) {
       const {opts, protections, protect: result} = item
       assert.deepEqual(result.best, result.frontier.at(-1))
       let previousCost = -1, previousSurvival = -1
@@ -351,4 +366,15 @@ test('invalid numbers, fields, lengths, targets and fractions fail before day ze
     assert.throws(() => run(company, [{...event, type: 'lawsuit', target: null, duration: 1.5}], salesPath))
     assert.throws(() => run({...company, insurance: {...company.insurance, credit_cover: 1.1}}, [], salesPath))
   }
+})
+
+test('the whole saved files, where they exist', t => {
+  const file = (name: string) => new URL('./cross/' + name, import.meta.url)
+  if (!existsSync(file('ts_7.json'))) return t.skip('only the pinned cases travel with the repository')
+  const library = readJSON('./fixtures/blows.json')
+  for (const seed of [7, 8, 9, 11, 12, 13]) for (const [p, item] of readJSON('./cross/ts_' + seed + '.json').entries())
+    assert.deepEqual(older(JSON.parse(JSON.stringify(crossCase(seed, p)))), item, seed + ' ' + p)
+  for (const seed of [7, 8, 9, 21, 22]) for (const [p, item] of readJSON('./cross/ts_stress_' + seed + '.json').entries())
+    assert.deepEqual(JSON.parse(JSON.stringify(stressCase(seed, p, library),
+      (_, x) => x instanceof Float64Array ? Array.from(x) : x)), item, seed + ' ' + p)
 })

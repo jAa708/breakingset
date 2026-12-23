@@ -135,7 +135,7 @@ export function crossCase(seed: number, p: number) {
   const {company, events, salesPath, H, opts} = input
   const output = simulate(company, events, salesPath, H, opts)
   return {company, events, sales_path: salesPath, opts: {H, ...opts},
-    result: {...output, cash: Array.from(output.cash), drawn: Array.from(output.drawn)}}
+    result: {...output, cash: Array.from(output.cash), drawn: Array.from(output.drawn), limit: Array.from(output.limit)}}
 }
 
 function legacyInputs(seed: number, p: number, company: Company, source: readonly BlowSpec[]) {

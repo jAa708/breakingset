@@ -1,4 +1,4 @@
-# Cash flow stress test · v1.3.2
+# Cash flow stress test · v1.4
 
 Run these commands in PowerShell from the directory containing `engine/`. Use Node 26. The engine needs no packages or network connection.
 
@@ -21,5 +21,9 @@ node engine/tests/progress.ts
 - `stress.ts` computes survival and cash bands. `why.ts` isolates causes. `reverse.ts` finds lethal scenarios and size limits. `protect.ts` searches for plans and offers `exact` up to 4,096 combinations. `fees.ts` checks when different prices give the same outcome.
 - `build.ts` rebuilds `browser/`. Import from `./engine/browser/index.js` and call `stress(company, context, {library, paths:10000, seed:1})` with the loaded library. Without it, only sales vary.
 - Load `browser/worker.js` as a module worker. Send `{id,op,company,context,options,protections}` or `{id,op:'cancel'}`. For all four operations, pass custom sales as `options.salesPath[p][month]`. The worker reports progress, results, cancellation or errors.
+
+- Version 1.4 (§13): `company.owner_keeps`, `opts.payroll_cut_on(t)`, the daily credit `limit` and the `payroll_cut` in every result, `blow_index` for every tie of the day, and stricter checks. With none of them a result is the one of v1.3.2 to the last bit.
+- Saved comparisons: `tests/pinned/` (1.2 MB) travels with the repository and holds 120 daily cases and four whole searches copied from the files of the earlier versions. The whole files (41 MB) are written by the two `--random` lines above into `tests/cross/`; their test is skipped where they are missing.
+- `tests/bad_inputs.json` and `tests/good_inputs.json`: whole inputs that both programs, this one and the one in Python, have to refuse and to accept.
 
 [Examples](tests/fixtures/README.md) · [Hand calculations](tests/hand.md) · [Test results](tests/results.md) · [Interpretation notes](QUESTIONS.md)

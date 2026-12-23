@@ -40,14 +40,17 @@ function adverse(b: Blow): Event {
   return event
 }
 
+// Whether two events of one day give another result in the other order.
+const stops = (e: Event) => e.type === 'cyberattack' || e.type === 'premises_stop'
+const buyer = (e: Event) => e.type === 'customer_lost' || e.type === 'customer_late'
+const ordered = (a: Event, b: Event) => (stops(a) && stops(b)) || (buyer(a) && buyer(b) && a.target === b.target) ||
+  (a.type === 'credit_cut' && b.type === 'credit_cut')
+
 function snapshotEvents(events: (Event & {blow_index: number})[]): Event[] {
   // Keep the usual wire format unless a replay needs the original tie-breaker.
-  let previous: Event | undefined
-  for (const e of events) {
-    if (e.type !== 'cyberattack' && e.type !== 'premises_stop') continue
-    if (previous?.day === e.day && previous.blow_index! > e.blow_index)
-      return events.map(event => ({...event}))
-    previous = e
+  for (let i = 1; i < events.length; i++) for (let j = 0; j < i; j++) {
+    const a = events[j], b = events[i]
+    if (a.day === b.day && a.blow_index > b.blow_index && ordered(a, b)) return events.map(event => ({...event}))
   }
   return events.map(({blow_index, ...event}) => event)
 }
