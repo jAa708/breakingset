@@ -1,4 +1,4 @@
-# Engine specification, v1.2
+# Engine specification, v1.3
 
 Two programs are written from this text by two different authors who do not see each other's code: `engine/` (TypeScript, runs in
 the browser) and `engine-check/` (Python). They must agree on every cash balance to 1e-6 relative. If a rule here is ambiguous, stop and
@@ -161,4 +161,31 @@ equals are returned. P4 order: company and context, then blows. P5 greedy by gai
   The list of blows is made once with the company as it is today: a customer that a protection takes under 5 % keeps its blow with the new share. An improvement is at least one more path that survives.
 - Unknown channel id in the context: error. Ties in the choice of the 12 blows: lowest index.
 - `data/sales_model.json`: `{ kind: 'ar1' | 'table', ... }`, defined in `data/README.md` when it exists; both programs read the same file.
+
+## 10. What v1.3 adds (after a finance director read v1.2)
+Every new field is optional and its default gives exactly the results of v1.2. They win over the text above.
+
+**10.1 Stock.** `suppliers[].stock_days` (integer 0..365, default 0): goods are bought that many days before they are sold. On day t the purchases of that supplier are
+`revenue_per_day * buying_t * cost_rate * multipliers`, with `buying_t = season_(t + stock_days) * salesPath * product(1 - demand falls) * ops * (sum of the shares that still buy that day)`, due on `t + paid_in_days`.
+With `stock_days = 0` it is the rule of step 4. Before day 0: `outflow[k] += revenue_per_day * cost_rate * season_(k - paid_in_days + stock_days)`. The season wraps around the year.
+
+**10.2 Customers that pay in advance.** `customers[].pays_in_days` may be negative, down to -180 (`a = -pays_in_days`). On day t the company collects `revenue_per_day * share * season_(t + a) * salesPath * demand falls * ops`
+(only while the customer buys), the same day. Nothing is owed by that customer and there are no books before day 0 for it. Sales of the day count as always. `customer_late` does nothing to it.
+
+**10.3 Wages that go with a customer.** `customers[].payroll_share` (0..1, default 0; the sum may not pass 1) and `can_cut.notice_days` (default 60). When a customer is lost on day d, from day `d + notice_days` the monthly
+payroll is multiplied by `1 - sum(payroll_share of the lost customers whose notice has passed)`. It multiplies with the cut of management. No severance.
+
+**10.4 A lost customer that is replaced.** The event `customer_lost` accepts `regain` (0..1, default 0) and `regain_days` (default 365): from `day + regain_days` that customer's place sells `regain` times its share, with the same
+terms, and the same part of its wages comes back.
+
+**10.5 Costs that grow with sales.** `grow_costs` (0..1, default 0): at each monthly payment, payroll and other fixed costs are multiplied by `1 + grow_costs * max(0, g - 1.1)`, with `g = salesPath` of the month of day t.
+
+**10.6 Taxes and known payments.** `tax_month` (default 0) is paid with each monthly payment, belongs to `fixed_day`, and stops from the day management reacts. `scheduled: { day, amount }[]` (default empty): paid on that day, like
+a one-off cost; several on one day add up; those with `day >= H` are ignored.
+
+**10.7 The hole.** `opts.keep_going` (default false): the simulation does not stop when it breaks. It returns the same `broke`, and besides `short_days` (days with `cash < -1e-9`), `deepest` (the lowest cash, 0 if never under) and
+`recovered` (first day from which cash stays at 0 or more until the end; null if it ends under 0; 0 if it was never short). `cash` has a value every day.
+
+**Tests besides those of section 7:** defaults give v1.2 to the last bit on the 1,500 cases; one hand calculation for each of 10.1 to 10.7; an importer that sells 60 % between September and December and pays its goods 100
+days before (checked against a calculation written apart); money is conserved with everything on.
 
