@@ -172,7 +172,7 @@ test('the dates are only those of the engine: alone, with another blow, and for 
 });
 
 test('a supplier stays away at least the days that this company needs to replace it, also when a part is enough', () => {
-  const slow = { ...company, suppliers: company.suppliers.map((x) => ({ ...x, replace_days: 45 })) }, LIB = [...LIBRARY, { id: 'supplier_fails', type: 'supplier_fails' as const, name: 'a supplier fails', rate: 0.05, size: { median: 0, bad: 0, max: 0 }, duration: { median: 20, bad: 90 } }], p = checkProposal({ story: 'A fire stops the mill, so S1 cannot deliver', month: null, later: 0, events: [{ type: 'supplier_fails', target: 'S1', size: null, days: 7 }], why: 'The flour comes from one mill.' }, slow, context, LIB, 'P1');
+  const slow = { ...company, suppliers: company.suppliers.map((x) => ({ ...x, replace_days: 45 })) }, LIB = [...LIBRARY, { id: 'supplier_fails', type: 'supplier_fails' as const, name: 'a supplier fails', rate: 0.05, size: { median: 0, bad: 0, max: 0 }, duration: { median: 20, bad: 90 } }], p = checkProposal({ story: 'A fire stops the mill, so S1 cannot deliver and C1 buys fewer loaves', month: null, later: 0, events: [{ type: 'supplier_fails', target: 'S1', size: null, days: 7 }, { type: 'demand_fall', target: 'C1', size: 0.2, days: 20 }], why: 'The flour comes from one mill.' }, slow, context, LIB, 'P1');
   assert.ok(!('reason' in p), JSON.stringify(p)); assert.equal(p.events[0].duration, 45); assert.match(p.fact.text, /cannot deliver for 45 days/); assert.equal(toExtraBlows(p, LIB)[0].duration.bad, 45);
 });
 // ---- the rounds ------------------------------------------------------------------------------------------------------------
