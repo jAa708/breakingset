@@ -178,7 +178,7 @@ export class Scope {
     this.wipe = 1; this.sweeping = null
     const next = this.lightOf(plan)
     this.before = this.shown; this.shown = next; this.plan = plan && plan.items.length ? plan : null
-    this.planFalls = null
+    this.planFalls = null; this.near = null
     if (this.plan) {
       this.planFalls = this.falls.slice()
       plan.changed.forEach((y, k) => {
@@ -207,6 +207,14 @@ export class Scope {
     if (this.wipe >= 1) return this.planFalls
     const edge = Math.floor(this.wipe * LAST)
     return this.falls.map((n, day) => (day <= edge ? this.planFalls[day] : n))
+  }
+  /** Of the years drawn, how many get through now that the plan has come up to here. A plan can move a year from one month to another, and the figure would waver: it only goes towards where it will end. */
+  standing() {
+    const out = all => all.reduce((a, n) => a + n, 0), ends = this.ends
+    if (this.wipe >= 1 || !this.planFalls || ends === this.falls) return this.lived - out(ends)
+    const from = out(this.falls), to = out(this.planFalls), now = Math.min(Math.max(from, to), Math.max(Math.min(from, to), out(ends)))
+    this.near = this.near == null ? now : to <= from ? Math.min(this.near, now) : Math.max(this.near, now)
+    return this.lived - this.near
   }
   fade() {
     cancelAnimationFrame(this.fading)
@@ -391,7 +399,7 @@ export class Scope {
     if (small && !this.shown) return                         // an empty tube says nothing on a phone
     const gx = x1 + (small ? 10 : 24), gw = small ? 8 : 12, y = v => zero - v / 100 * H
     const was = !this.shown ? null : this.stillGoing(this.head < 1 ? Math.floor(this.head * LAST) : LAST)
-    const now = was !== null && this.head >= 1 ? this.stillGoing(LAST, this.ends) : was, reading = now
+    const now = was !== null && this.head >= 1 ? 100 * this.standing() / Math.max(1, this.lived) : was, reading = now
     for (let i = 0; i <= 100; i += small ? 5 : 2) {
       const big = i % 20 === 0, at = Math.round(y(i)) + .5
       this.line(gx + gw + 3, at, gx + gw + (big ? 11 : 7), at, css(ink, big ? .75 : .35))
@@ -424,10 +432,11 @@ export class Scope {
     for (const b of s.blows) {
       if (day < b.day) continue
       const x = this.x(b.day)
-      if (x < free) row++; else row = 0
+      const align = x > x1 - 150 ? 'right' : 'left'; this.ix.font = `700 ${size}px B612, sans-serif`
+      if ((align === 'right' ? x - this.ix.measureText(b.label).width - 11 : x) < free) row++; else row = 0      // one that is written towards the left can also reach the one before
       const y = y0 + 9 + row * (small ? 19 : 23)
       this.line(x, row ? y - 6 : y0 - 4, x, zero, css(ink, .7))
-      free = Math.max(free, this.label(b.label, x, y, { size, align: x > x1 - 150 ? 'right' : 'left' }).right)
+      free = Math.max(free, this.label(b.label, x, y, { size, align }).right)
     }
     const x = this.x(end), y = !safe && day >= s.ran_out ? zero : this.y(s.money[end])
     if (!small) this.drawMarks(s, day)
@@ -436,7 +445,10 @@ export class Scope {
       const words = (small ? 'Out of cash: ' : 'Runs out of cash, ') + date(s.ran_out), size_ = small ? 11 : 14
       this.ix.font = `700 ${size_}px B612, sans-serif`
       const fits = x + this.ix.measureText(words).width + 14 < x1
-      this.label(words, x, s.hole && !(fits && this.shallow(s.hole)) ? zero - (small ? 8 : 12) : zero + (small ? 20 : 26), { colour, size: size_, align: s.hole ? (fits ? 'left' : 'right') : x > (this.g.x0 + x1) / 2 ? 'right' : 'left', gap: 10 })
+      // written towards the left, it starts where the line has come down no lower than the words: they do not cover its last stretch
+      let from = x
+      if (s.hole && !fits) { let d = end; const top = zero - (small ? 8 : 12) - size_ - 8; while (d > 0 && this.y(s.money[d]) > top) d--; if (x - this.x(d) < (small ? 40 : 120)) from = this.x(d) }
+      this.label(words, from, s.hole && !(fits && this.shallow(s.hole)) ? zero - (small ? 8 : 12) : zero + (small ? 20 : 26), { colour, size: size_, align: s.hole ? (fits ? 'left' : 'right') : x > (this.g.x0 + x1) / 2 ? 'right' : 'left', gap: 10 })
     }
     if (safe && done && s.note) this.label(s.note, this.x(s.lowest_day), this.y(s.money[s.lowest_day]) + (small ? 22 : 28), { colour, size, align: 'center' })
     if (done && s.only.length) this.drawNames(s, styles)
@@ -475,7 +487,16 @@ export class Scope {
       if (clear(before) && left - wide > (y - 14 > names ? x0 + 6 : this.x(hole.from) + 8)) { this.text(words, left, y, { align: 'right', size: 13, bold: true }); return }
       if (!over && clear(after) && this.x(after) + 12 + wide < x1) { this.text(words, this.x(after) + 12, y, { size: 13, bold: true }); return }
     }
-    this.label(words, x, Math.min(floor - 6, deep(hole.deepest) - (right ? 10 : -4)), { size: small ? 11 : 13, align: right ? 'right' : 'left', gap: 12 })
+    let low = Math.min(floor - 6, deep(hole.deepest) - (right ? 10 : -4))
+    if (small && this.shallow(hole)) low = Math.max(low, zero + 35)      // the day on which cash runs out is written just under the line
+    const start = right ? x - wide - 12 : x + 12, below = zero + 27 + Math.max(0, (this.set.marks?.length ?? 0) - 1) * 20, own = this.x(hole.from) + 10
+    // the names of the days end where the hole starts: there the words go inside the shape, shorter if they have to
+    if (!small && start < own && low - 14 < below) {
+      const less = `${about(hole.deepest)} missing`, room = x1 - own - 8, fit = wide < room ? words : c.measureText(less).width < room ? less : ''
+      if (fit) { this.label(fit, own, low, { size: 13, gap: 0 }); return }
+      this.label(words, x, Math.min(floor - 6, below + 16), { size: 13, align: 'right', gap: 12 }); return
+    }
+    this.label(words, x, low, { size: small ? 11 : 13, align: right ? 'right' : 'left', gap: 12 })
   }
   /** Three colours, three words. */
   drawLegend() {
@@ -525,7 +546,9 @@ export class Scope {
     const { x1, y0, zero, small, w } = this.g
     if (small) {                                             // on a phone the names lie on the lines, at their end
       const ends = s.only.map(o => ({ at: this.y(o.money[LAST]) - 6, name: 'only ' + lower(o.names.slice(1).join(' ')) })).sort((a, b) => a.at - b.at)
-      ends.forEach((e, i) => { e.at = Math.max(y0 + 60, i ? Math.max(e.at, ends[i - 1].at + 17) : e.at); this.label(e.name, x1, e.at, { size: 10.5, align: 'right' }) })
+      ends.forEach((e, i) => { e.at = Math.max(y0 + 60, i ? Math.max(e.at, ends[i - 1].at + 17) : e.at) })
+      let roof = s.ran_out === null ? Infinity : zero - 26       // the day on which cash runs out is written over the line
+      for (const e of ends.toReversed()) { e.at = Math.min(e.at, roof); roof = e.at - 17; this.label(e.name, x1, e.at, { size: 10.5, align: 'right' }) }
       return
     }
     const names = s.only.map((o, i) => ({ y: this.y(o.money[LAST]), lines: o.names, dash: styles[i], colour: css(ink) }))

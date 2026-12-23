@@ -13,13 +13,14 @@ import { SAY } from '../model/src/texts.js'
 const root = fileURLToPath(new URL('../', import.meta.url))
 /** The addresses can also come from outside, for a trial: HOSTED_AI=http://127.0.0.1:8141/ OUT=<folder> node web/build.ts */
 const config: Record<string, string> = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, process.env[k] ?? v]))
+config.CODE_URL = config.CODE_URL.replace(/\/+$/, '')                 // links are made from it
 const out = process.env.OUT ?? join(root, 'web/dist')
 const at = (...parts: string[]) => join(root, ...parts)
 
 /** The page as text: names and links come from config.js. */
 function fill(html: string): string {
   return html
-    .replaceAll(/<!--if (\w+)-->([\s\S]*?)<!--end-->/g, (_, key, inside) => (config[key] ? inside : ''))
+    .replaceAll(/<!--(if|unless) (\w+)-->([\s\S]*?)<!--end-->/g, (_, how, key, inside) => (Boolean(config[key]) === (how === 'if') ? inside : ''))
     .replaceAll(/%([A-Z_]+)%/g, (_, key) => config[key] ?? '')
 }
 

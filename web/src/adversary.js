@@ -1,10 +1,10 @@
 // A model proposes blows that only this company could suffer, and the engine judges each one in front of the person. What leaves it without
 // cash is shown apart: it changes neither the figures nor the triangle until the person counts it in.
-import { $, about, count, date, el, list, lower, rich, tidy, upper } from './format.js'
+import { $, about, calm, count, date, el, list, lower, rich, tidy, upper } from './format.js'
 import { askAI, door, hasAI, recordedFor, recordedWords, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 
-const fresh = () => ({ state: 'closed', tried: [], judged: 0, reached: true, round: 0, problem: '', goes: '', kept: null })
+const fresh = () => ({ state: 'closed', tried: [], judged: 0, refused: 0, reached: true, round: 0, problem: '', goes: '', kept: null })
 let now = fresh(), of = null
 
 export function drawAdversary(app) {
@@ -13,11 +13,14 @@ export function drawAdversary(app) {
   if (of !== app.company) {
     now = fresh(); of = app.company
     // without a model the examples still show this step, with ideas that were kept
-    const mine = now; recordedFor(app).then(kept => { if (kept?.blows && now === mine && now.state === 'closed') { now.kept = kept; drawAdversary(app) } })
+    // (until they are here there is no button: it would open the door to connect a model, which is not what this example offers)
+    const mine = now; mine.bringing = Boolean(app.example) && !hasAI()
+    recordedFor(app).catch(() => null).then(kept => { mine.bringing = false; if (now === mine && now.state === 'closed') { if (kept?.blows) now.kept = kept; drawAdversary(app) } })
   }
   if (now.kept && hasAI() && now.state === 'closed') now.kept = null
   const out = [el('h3', {}, 'A blow nobody listed', now.kept ? el('em', {}, recordedWords(now.kept)) : now.state === 'running' ? el('em', {}, `round ${Math.max(1, now.round)} of 4`) : null)], another = text => el('button', { class: 'quiet', onclick: async () => { await chooseDoor(); if (hasAI()) { now = fresh(); drawAdversary(app) } } }, text)
-  if (now.state === 'closed' || now.state === 'failed') {
+  if (now.bringing && now.state === 'closed') out.push(el('p', { class: 'small pending', id: 'bringing' }, 'Bringing the ideas that were kept for this example'))
+  else if (now.state === 'closed' || now.state === 'failed') {
     out.push(el('button', { class: 'plain', id: 'seek', onclick: async () => { if (!hasAI() && !now.kept) { await chooseDoor(); drawAdversary(app); return } run(app) } }, now.kept ? 'Judge its ideas now' : hasAI() ? 'Look for it' : 'Look for a blow nobody listed'),
       el('p', { class: 'small', style: { marginTop: '6px' } }, hasAI() ? whereItGoes('the kind of business and its country, how many people work in it, its sales of a month and its cash, what it buys, what kind of customers and suppliers it has with their shares and days, and how much it depends on its premises and its machines. No name travels') : now.kept ? [`No model is connected to this page. ${now.kept.model} gave these ideas for this example on ${now.kept.on}, and they were kept; the engine judges them now, on this device. `, another('Connect a model')] : 'A model that knows this kind of business proposes; the engine judges.'),
       hasAI() ? el('details', { class: 'all', ontoggle: async e => { if (!e.target.open || now.goes) return; const mine = now; mine.goes = await askAI('whatGoes', { company: app.company, context: app.context, options: app.question().options }).catch(() => 'It could not be shown.'); if (now === mine) $('goes').textContent = mine.goes } }, el('summary', {}, 'See exactly what is sent'), el('pre', { id: 'goes' }, now.goes)) : null)
@@ -26,8 +29,8 @@ export function drawAdversary(app) {
   if (now.tried.length) out.push(el('p', { class: 'small' }, 'Size and days proposed by the AI, inside the range of the library. Judged by the engine.'), el('ul', { class: 'tries' }, now.tried.map(t => attempt(app, t))))
   if (now.state === 'running') out.push(el('p', { class: 'small pending' }, 'Thinking of the next ones'))
   if (now.state === 'done') {
-    const more = now.judged - now.tried.length, broke = now.tried.filter(t => t.found.lethal).length
-    out.push(el('p', { class: 'small', style: { marginTop: '8px' } }, broke ? 'They are not counted in the 10,000 years, nor in the triangle, unless you add them.' : 'None of its proposals leaves it without cash. This is the one that came closest.', more > 0 ? ` The engine judged ${count(now.judged)}.` : '', ' ', now.kept ? another('Connect a model to look for others') : el('button', { class: 'quiet', onclick: () => run(app) }, 'Look again')))
+    const broke = now.tried.filter(t => t.found.lethal).length
+    out.push(el('p', { class: 'small', style: { marginTop: '8px' } }, broke ? 'They are not counted in the 10,000 years, nor in the triangle, unless you add them.' : 'None of its proposals leaves it without cash. This is the one that came closest.', ` The engine judged ${count(now.judged)} ${now.judged === 1 ? 'idea' : 'ideas'} in ${now.rounds} ${now.rounds === 1 ? 'round' : 'rounds'}${now.refused ? `, and ${count(now.refused)} more did not pass the checks` : ''}${now.kept ? `${now.refused ? ':' : ','} all that were recorded` : ''}.`, ' ', now.kept ? another('Connect a model to look for others') : el('button', { class: 'quiet', onclick: () => run(app) }, 'Look again')))
   }
   out.push(...years(app))
   box.replaceChildren(...out.filter(Boolean))
@@ -67,11 +70,12 @@ async function run(app) {
     })
     if (!still()) return
     // while it works every attempt is seen; at the end stay the ones worth keeping, the ones that leave it without cash on top
-    mine.tried = result.found.map(found => ({ found, blows: result.blows[found.proposal.id] ?? null })).sort((a, b) => Boolean(b.found.lethal) - Boolean(a.found.lethal)); mine.judged = result.judged; mine.reached = result.reached
+    mine.tried = result.found.map(found => ({ found, blows: result.blows[found.proposal.id] ?? null })).sort((a, b) => Boolean(b.found.lethal) - Boolean(a.found.lethal)); mine.judged = result.judged; mine.refused = result.refused; mine.reached = result.reached; mine.rounds = result.rounds
     mine.state = result.rounds ? 'done' : 'failed'
     if (!result.rounds) mine.problem = 'The model did not answer. Try again or choose another one.'
     const lethal = mine.tried.filter(t => t.found.lethal && t.blows).flatMap(t => t.blows)
     drawAdversary(app)
+    $('adversary')?.querySelector('.tries li')?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' })      // the verdict is what was asked for
     if (lethal.length) app.addFound(lethal)
   } catch (error) { console.warn(error); if (still()) { mine.state = 'failed'; mine.problem = 'It stopped before the end. Try again or choose another model.'; drawAdversary(app) } }
 }

@@ -7,7 +7,7 @@ export function dial({ before = [], n, after = [], note = '', tone = '', done = 
   const text = n === null ? null : String(n)
   return el('div', { class: `dial ${n === null ? 'wait' : tone}${second ? ' second' : ''}` },
     before.length ? el('span', { class: 'before' }, lines(before)) : null,
-    text === null ? el('i', { class: 'n none', style: { '--done': done * 100 + '%' } }, el('i')) : el('b', { class: 'n' + (/^\d+$/.test(text) ? '' : ' words'), style: { '--digits': String(digits) } }, text),
+    text === null ? el('i', { class: 'n none', 'data-hold': digits === 2 ? '00' : '2', style: { '--done': done * 100 + '%', '--digits': String(digits) } }, el('i')) : el('b', { class: 'n' + (/^\d+$/.test(text) ? '' : ' words'), style: { '--digits': String(digits) } }, text),
     after.length ? el('span', { class: 'after' }, lines(after), note ? el('small', {}, note) : null) : null)
 }
 

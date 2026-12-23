@@ -68,11 +68,13 @@ const jobs = {
     const blowOf = p => {
       const parts = ai.toExtraBlows(p, referee.library), one = core.oneBlow(parts, p.later, p.fact.text)
       // «Premises closed, then sales fall»: with «and» it would read as two blows
-      return named(parts[1] ? { ...one, name: `${parts[0].name}, ${p.later ? 'then' : 'with'} ${one.name.slice(parts[0].name.length + ' and '.length)}` } : one)
+      return named(parts[1] ? { ...one, name: `${parts[0].name}${p.later ? ', then' : ' while'} ${one.name.slice(parts[0].name.length + ' and '.length)}` } : one)
     }
-    return { found: out.found, rounds: out.rounds, judged: out.judged.length, reached: out.reached, blows: Object.fromEntries(out.found.map(f => [f.proposal.id, [blowOf(f.proposal)]])) }
+    return { found: out.found, rounds: out.rounds, judged: out.judged.length, refused: out.refused.length, reached: out.reached, blows: Object.fromEntries(out.found.map(f => [f.proposal.id, [blowOf(f.proposal)]])) }
   },
   async advise({ task, facts, door, allowed, lang, sector, example }) { return ai.advise(task, facts, example ? replay((await recorded()).examples[example].letters[task]) : provider(door, allowed ?? []), lang ?? 'en', undefined, sector) },
+  /** Who can be asked for the bridge of a hole, each with its facts: the bank always, a supplier or the customer that owes when they can cover it. */
+  async bridgeLetters(hole) { return ai.bridgeLetters(hole) },
   async whatLetterSends({ task, facts }) { return ai.whatIsSent(task, facts) }
 }
 /** The name of a blow comes from what it is, so that a second search never takes the place, or the acceptance, of another one. */

@@ -32,3 +32,15 @@ Format: what was asked, what the page does, why.
 18. **A file without a period** («Item, Amount») keeps «a month» chosen, marked, and one line above says it and changes them all at once. It is the case of most files, and an empty box in each row would be answered without looking. What can be two different things (a payment or a debt, which column) is not chosen.
 19. **Hidden content cannot be included with a button.** Who needs it shows it in Excel and saves the file again: a tick «include what is hidden» is pressed without knowing what is there.
 20. **One currency for each company.** Figures in two are refused with the figure that differs. Nothing is converted: there is no rate that we could give a source for.
+
+## The small reader and the answers that were kept
+21. **The reader of the browser is a helper**, because its sealed exam said so (79.7 % right): the form opens first, its two sentences are beside the button and again over what it filled in, and nothing of it is used until each loan has been confirmed and the trade and the sales have been written. The
+    sales that it read are offered under the empty box, with their words. It reads words, not files, and does no other job.
+22. **Its name can be moved, not only taken out:** who buys and who sells is a choice in each line, and a loan can be the rent, another bill or a customer.
+23. **Without a model, the six examples show answers that were kept** (`recorded.json`, made by `tests/record.ts` with the local Qwen4 35B on 23 December, 52 requests): four rounds of ideas for the haulier, the cleaning company and the laboratory, two for the other three, and one paragraph for each kind of
+    letter except the one to an invoice finance company, which did not pass the checks. Nothing was chosen: the page says how many ideas the engine judged, in how many rounds, and how many more did not pass the checks. It checks and judges them again, live, so a change of the program changes what is shown. The question of the interviewer is not among them: it is only asked about somebody's own company, and its
+    sentence was always written by hand.
+24. **The letters for the bridge** hang from the hole and not from the plan: step 4 offers them beside «First, the size of the hole», with the slider at zero too.
+25. **Nothing moves when a number arrives.** The number that is on its way keeps its exact place, and while the years run «100» waits for the first one that ends, because it has one digit more. A company is drawn once, with its normal year. While a plan is lived again, the count only goes towards where
+    it will end.
+26. **The scale of the slider ends at the dearest plan.** Before, it went a little further: more money that bought nothing.

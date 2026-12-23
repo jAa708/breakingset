@@ -4,6 +4,7 @@
     python -X utf8 web/tests/share.py
 """
 import io
+import os
 import pathlib
 
 from PIL import Image
@@ -11,7 +12,7 @@ from PIL import Image
 from browser import page
 
 WEB = pathlib.Path(__file__).resolve().parent.parent
-URL = 'http://127.0.0.1:8131/somefolder/'
+URL = os.environ.get('PAGE', 'http://127.0.0.1:8131/somefolder/')
 # only the readings and the chart, larger, with the name of what it is
 LOOK = """
 :root { --head: 214px !important; --side: 40px !important; }

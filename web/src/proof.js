@@ -44,7 +44,7 @@ export function drawProof() {
     el('p', { class: 'small', style: { marginTop: '4px' } }, `A little kinder than reality, on ${sales.businesses} businesses never seen. Every year follows one of ${said.stretches} stretches that real businesses lived: seven of every ten, the drinks of bars and restaurants of Texas; the rest, listed firms of Taiwan, car services of New York and liquor stores of Oregon.`),
     roomy() ? null : exam(),
     el('details', { class: 'all' }, el('summary', {}, 'Two programs that agree, and two real cases'), el('div', { class: 'in' },
-      el('p', {}, rich(`Two programs written separately from the same text agree on the cash of every day in **${said.programs}** random companies. The search for plans was compared on ${said.search}.`)),
+      el('p', {}, rich(`Two programs written separately from the same text agree on the cash of every day in **${said.programs}** random companies. The searches (${said.searches}) were compared on **${said.searched}** companies.`)),
       CODE_URL ? el('p', {}, el('a', { href: CODE_URL, target: '_blank', rel: 'noopener' }, 'The code of both')) : null,
       el('p', {}, rich(`**${caught.name}**, frozen food, was in the riskiest tenth: on course to run out with no blow at all, and bankrupt ${caught.days} days after its accounts were public.`)),
       el('p', {}, rich(`**${missed.name}**, medical implants, it missed: more than two blows, said the engine. Its decisive trial failed eight days after the accounts, and it was bankrupt within the year.`))))

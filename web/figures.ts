@@ -21,8 +21,10 @@ export function figures(root: string) {
   const compared = /agree on the cash of every day in ([\d,]+) of ([\d,]+) random companies/.exec(claims)
   if (!compared) throw new Error('CLAIMS.md no longer says in how many random companies the two programs agree')
   if (compared[1] !== compared[2]) throw new Error(`CLAIMS.md: the two programs agree in ${compared[1]} of ${compared[2]}, and the page says that they agree`)
-  const said = { stretches: '35,914', programs: `${compared[1]} of ${compared[2]}`, search: '12 random companies and six examples' }
-  for (const piece of Object.values(said)) if (!claims.includes(piece)) throw new Error(`CLAIMS.md no longer says «${piece}»`)
+  const apart = /The largest relative difference is ([\d.]+e-\d+)/.exec(claims), searched = /The searches \(([^)]+)\) were compared on ([\d,]+) companies/.exec(claims)
+  if (!apart || !searched) throw new Error('CLAIMS.md no longer says how far the two programs are, or on how many companies their searches were compared')
+  const said = { stretches: '35,914', programs: `${compared[1]} of ${compared[2]}`, apart: apart[1], searches: searched[1], searched: searched[2] }
+  for (const piece of [said.stretches]) if (!claims.includes(piece)) throw new Error(`CLAIMS.md no longer says «${piece}»`)
   const small = JSON.parse(read('evidence/reader-exam/browser.json'))
   const ruler = Object.fromEntries(engine.ruler.bars.map((b: any) => [b.id, { shown: b.shown as number, name: b.name as string }]))
   for (const id of ['months_of_cash', 'altman', 'a', 'b', 'regression']) if (!ruler[id]) throw new Error('real-engine: no bar ' + id)

@@ -31,13 +31,13 @@ def alone():
 
 
 @contextlib.contextmanager
-def page(size='1440', url=URL, scale=None, **more):
+def page(size='1440', url=URL, scale=None, flags=(), **more):
     width, height = SIZES[size]
     touch = size in ('phone', 'tablet')
     profile = tempfile.mkdtemp(prefix='stress_web_')
     with alone(), sync_playwright() as p:
         context = p.chromium.launch_persistent_context(
-            profile, executable_path=CHROME, headless=True, args=['--mute-audio'], viewport={'width': width, 'height': height},
+            profile, executable_path=CHROME, headless=True, args=['--mute-audio', *flags], viewport={'width': width, 'height': height},
             device_scale_factor=scale or (2 if size == 'phone' else 1), has_touch=touch, is_mobile=touch, **more)
         tab = context.pages[0] if context.pages else context.new_page()
         tab.problems = []

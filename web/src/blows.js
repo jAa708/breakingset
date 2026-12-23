@@ -168,7 +168,7 @@ function together(app, set) {
 /** Day by day. The lines light up as the chart reaches them. */
 function story(app, now, set) {
   const facts = now.story.filter(f => f.kind !== 'start' && f.kind !== 'payday' && f.kind !== 'short').slice(0, 11), { counts } = app.result, one = set.blows.length === 1 && counts && !app.proposedSet
-  const why = app.proposedSet || set !== app.result.blows.sets[app.result.blows.main] ? '' : app.question().options.focus ? 'the one that this example shows' : 'the likeliest of the smallest'
+  const why = app.proposedSet || set !== app.result.blows.sets[app.result.blows.main] ? '' : app.question().options.focus ? 'the one that this example shows' : 'the likeliest we found'
   return el('div', {}, el('h3', {}, now !== set ? 'That year with the plan, day by day' : 'That year, day by day', why ? el('em', {}, why) : null),
     one ? el('p', { class: 'small' }, `It came, of any size, in ${count(counts.came[set.blows[0]])} of the ${count(counts.n)} simulated years. ${count(counts.ran_out[set.blows[0]])} of those ran out of cash.`) : null,
     el('ul', { class: 'days', id: 'story' }, facts.map(f => el('li', { class: { blow: 'blow', 'ran-out': 'end', deepest: 'end', recovers: 'safe', lowest: 'safe' }[f.kind] ?? '', 'data-day': f.day }, el('b', {}, shortOf(f.date)), el('span', {}, tidy(f.text))))),
@@ -225,7 +225,7 @@ const holeWords = hole => hole.recovers === null ? `up to ${about(hole.deepest)}
 
 export function tellSet(app, set, now, bridge) {
   const { library } = app.shown(), names = list(set.blows.map((b, i) => (i ? lower(library[b].name) : library[b].name))), first = el('p', {}, el('strong', {}, upper(names)), '.')
-  if (now !== set) return [first, el('p', {}, now.ran_out === null ? (heldBy(app, set) ? `With the plan, on its worst day it has ${about(Math.min(...now.money))} left, in cash and unused credit.` : 'With the plan it gets through on these days, and not on others.') : `With the plan, cash still runs out on ${now.ran_out_date}: ${holeWords(now.hole)}.`)]
+  if (now !== set) return [first, el('p', {}, now.ran_out === null ? (heldBy(app, set) ? (Math.min(...now.money) < 1 ? 'It has nothing left on its worst day, but not for ten days in a row.' : `With the plan, on its worst day it has ${about(Math.min(...now.money))} left, in cash and unused credit.`) : 'With the plan it gets through on these days, and not on others.') : `With the plan, cash still runs out on ${now.ran_out_date}: ${holeWords(now.hole)}.`)]
   // on a large screen their names are already on the chart and in the panel
   const names_ = narrow() ? [first] : []
   if (bridge) return [...names_, el('p', {}, rich(`From ${bridge.from_date} to ${bridge.to_date}. **Agree it before.**`))]

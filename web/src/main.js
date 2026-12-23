@@ -36,6 +36,7 @@ app.blocked = () => app.checks.filter(c => c.blocking)
 
 // ---- which company ---------------------------------------------------------------------------------------------
 
+let late = 0
 app.choose = async source => {
   app.core.stop()                                            // whatever was being computed is of no use
   Object.assign(app, nothing(), {
@@ -48,8 +49,12 @@ app.choose = async source => {
   $('invented').hidden = !app.example
   app.scope.begin(); app.scope.set = null; app.scope.average = null; app.scope.play = 1
   $('slider')?.remove()
-  setState('idle'); go(1, true); app.redrawCompany()
-  await normalYear(true)
+  // drawn once, with its normal year, which takes some hundredths of a second: nothing is written twice, and the result of one company is never beside the name of another
+  // (who is quicker than that and already runs it sees the new company beside its run)
+  let drawn = false
+  const show = () => { if (drawn) return; drawn = true; clearTimeout(late); setState('idle'); go(1, true); app.redrawCompany(); app.scope.draw(); words() }
+  clearTimeout(late); late = setTimeout(() => { if (app.state === 'idle') show(); else app.redrawCompany() }, 250)
+  await normalYear(true, show)
 }
 app.redrawCompany = () => { drawCompany(app); if (!app.example) import('./own.js').then(own => own.drawQuestion(app)) }
 app.tellOrigin = (name, value, origin, problem) => {
@@ -61,14 +66,15 @@ app.tellOrigin = (name, value, origin, problem) => {
 }
 
 let yearTurn = 0
-async function normalYear(entrance) {
+async function normalYear(entrance, show = () => {}) {
   const turn = ++yearTurn, first = !app.run
-  if (app.blocked().length) { app.scope.play = 1; app.scope.draw(); words(); return }      // what does not add up is settled before anything is computed
+  if (app.blocked().length) { show(); app.scope.play = 1; app.scope.draw(); words(); return }      // what does not add up is settled before anything is computed
   const said = await app.core.average(app.question()).catch(error => ({ error }))
   if (turn !== yearTurn || app.state !== 'idle') return
-  if (said.error) { fail(said.error); return }
+  if (said.error) { show(); fail(said.error); return }
   app.run = said.start; app.average = said.average; app.result.average = said.average
   app.notice = ''
+  show()
   app.scope.setAverage(said.average)
   if (first) app.redrawCompany(); else refreshCompany(app)
   words()
@@ -431,14 +437,15 @@ function words() {
     if (app.notice) small = app.notice
   } else if (app.state === 'run') {
     const day = Math.floor(app.scope.head * 364), lived = app.scope.lived ?? 0, gone = app.scope.gone(day)
-    dials.show(dials.yearsDial(lived ? dials.ofHundred(lived - gone, lived) : null, '', ['Still', 'paying']), dials.blowsDial(app.scope.head > .3 ? takes : null))
+    // «100» has one digit more than what follows and would push the words aside: the number waits for the first year that ends, or for a third of the calendar
+    dials.show(dials.yearsDial(lived && (gone || app.scope.head > .3) ? dials.ofHundred(lived - gone, lived) : null, '', ['Still', 'paying']), dials.blowsDial(app.scope.head > .3 ? takes : null))
     lines = !lived ? [] : [el('p', {}, el('strong', {}, date(day))), el('p', {}, `${count(gone)} of ${count(lived)} simulated years have run out of cash.`)]
   } else if (app.step === 3 && app.shown().set) {
     const { set } = app.shown(), now = app.now ?? set
     const bridge = app.bridged ? set.bridge : null; dials.show(dials.setDial(now, set, bridge)); lines = tellSet(app, set, now, bridge)
   } else {
     const plan = app.step === 4 && app.plan?.items.length ? app.plan : null
-    const { scope } = app, n = scope.wipe < 1 && app.step === 4 ? dials.ofHundred(scope.lived - scope.ends.reduce((a, x) => a + x, 0), scope.lived) : plan ? plan.of_100 : years?.of_100 ?? app.rough ?? null
+    const { scope } = app, n = scope.wipe < 1 && app.step === 4 ? dials.ofHundred(scope.standing(), scope.lived) : plan ? plan.of_100 : years?.of_100 ?? app.rough ?? null
     const first = dials.yearsDial(n, plan ? 'good' : '', undefined, !plan && app.step !== 4 ? range : null)
     if (takes === 0 && !plan && average?.ran_out != null) dials.show({ before: ['If nothing', 'changes, by'], n: shortDay(average.ran_out_date), after: ['cash', 'runs out'], tone: 'bad' }, first)
     else dials.show(first, plan ? dials.blowsDial(plan.needed, { now: true, note: fewer(plan), tone: plan.needed > takes ? 'good' : plan.needed === 4 ? '' : 'bad' }) : dials.blowsDial(takes))
@@ -476,7 +483,7 @@ function beside(years, blows) {
   if (years.got_through === years.n) return [el('p', {}, 'Not one of the 10,000 simulated years runs out of cash.')]
   const { library } = app.result, of = n => blows?.sets.filter(s => s.blows.length === n) ?? []
   if (blows?.needed === 1) { const all = of(1); return [el('p', {}, rich(all.length === 1 ? `One is enough: **${lower(library[all[0].blows[0]].name)}**.` : `**${count(all.length)} blows** are enough, each on its own.`))] }
-  if (blows?.needed === 2) return [el('p', {}, rich(`With normal sales no blow of our list was found that does it alone. **${count(of(2).length)} ${of(2).length === 1 ? 'pair does' : 'pairs do'}.**`))]
+  if (blows?.needed === 2) return [el('p', {}, rich(`With normal sales no blow of our list was found that does it alone. **${count(of(2).length)}\u00a0${of(2).length === 1 ? 'pair\u00a0does' : 'pairs\u00a0do'}.**`))]
   if (blows?.needed === 3) return [el('p', {}, rich('No pair of blows was found that does it. **Three at once do.**'))]
   return []
 }
@@ -498,7 +505,7 @@ $('print').onclick = async () => {
   const ok = await (await import('./report.js')).print(app).catch(error => { console.warn(error); return false })
   if (!ok) say(button, 'It did not load. Try again', 'Report')
 }
-app.letters = async () => (await import('./letters.js')).open(app)
+app.letters = async about => (await import('./letters.js')).open(app, about)
 app.drawAdversary = () => drawAdversary(app)
 app.openOwn = async way => (await import('./own.js')).open(app, way)
 app.panels = panels; app.words = words; app.keysOf = keysOf

@@ -192,3 +192,21 @@ chosen one is asked again when it cannot be read by itself; a total of purchases
 
 Found with the core's new texts: **the second page of the report could lose its end on paper.** The test measured it on a screen of 1,440 pixels, and the paper has 673. The report now measures itself with the style of the printer and gets smaller by what is missing (between
 0.90 and 1 in the six examples), «How far to trust it» went to the first page, and the test looks for the last line of each page in the real PDF.
+
+## The last look: the path of the video, frame by frame
+
+The page was filmed on the path of the video, 60 frames a second, and a program looked for what changes and comes back. Another one wrote down every text of the chart, in every pair of blows of the six examples and of the ideas of the AI, and looked for two in the same place. What they
+found, and the test that now watches it:
+
+| Found | What was done | Test |
+|---|---|---|
+| an idea of the AI was said to end on 27 September, and its own row played a year that ended on 27 October | the core and the AI side have one judge now. The sentence, the row, the big figure and the year that is played are compared in the six examples | `recorded` |
+| for a moment, the result of one company beside the name of another, and its paragraph written twice | a company is drawn once, with its normal year | `one company at a time` |
+| the words beside the numbers moved 35 pixels when these arrived | the frame that waits takes the exact place of the number, and «100» waits for the first year that ends | `one company at a time` |
+| the count went back a year while a plan was lived again | it only goes towards where it will end | |
+| two texts in the same place, in four of the years (three of them on a phone) | each looks for its room | `words apart` |
+| the letter opened empty | it is written before the sheet opens | `bridge` |
+| the slider ended at €3,800, and its last plan costs €3,700 | the scale ends at the last plan | `slider` |
+| the verdict of an idea appeared under the edge of the panel | the panel goes to it | |
+| «all that were recorded», when the checks had put some ideas aside | how many did not pass is said | `recorded` |
+| the button of «A blow nobody listed» opened the door to connect a model for as long as the kept ideas took to arrive: nothing on a fast line, seconds on a slow one | until they are here it says so, and there is no button | `recorded`, with those ideas 1.5 seconds late |

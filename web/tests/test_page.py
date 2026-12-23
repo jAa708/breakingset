@@ -91,15 +91,21 @@ def bridge():
         example(t, 'cleaning'); t.click('#go'); finish(t); t.click('#t3'); t.mouse.move(3, 3); t.wait_for_timeout(4300); check('leave it short of £56,300 for 25 days in all, then it recovers' in said(t), said(t)); missing = t.evaluate('(()=>{const h=app.shown().set.hole;return [Math.max(...h.missing),h.deepest,[...h.missing].filter(v=>v>0).length,h.days]})()'); check(abs(missing[0] - missing[1]) < 1 and missing[2] == missing[3], f'drawn and told: {missing}')
         t.screenshot(path=str(SHOTS / 'other' / 'a_hole_that_passes.png')); t.click('#fill'); t.mouse.move(3, 3); t.wait_for_timeout(4200); check('with a bridge of £62,000 it does not run out of cash' in said(t) and t.is_hidden('#fill'), said(t)); t.screenshot(path=str(SHOTS / 'other' / 'the_hole_filled.png'))
         t.click('#go'); t.wait_for_timeout(2500); check('First, the size of the hole' in t.inner_text('#p4 h2 >> nth=0') and t.evaluate('app.plan') is None and t.evaluate("document.getElementById('slider').value") == '0', 'the bridge is the answer and the slider waits at zero'); t.screenshot(path=str(SHOTS / 'other' / 'the_bridge_first.png'))
+        t.click('#bridgeLetter'); t.wait_for_function("document.getElementById('letter')?.value.length>200", timeout=20000); t.wait_for_timeout(300); names = t.locator('.menu button').all_inner_texts(); check('To the bank, about a bridge' in names and 'To the customer that owes, about a bridge' in names, names); text = t.input_value('#letter'); check('£62,000' in text and 'customer_late' not in text and '{{' not in text, text[:500]); t.mouse.move(3, 3); t.wait_for_timeout(300); t.screenshot(path=str(SHOTS / 'other' / 'bridge_letter.png'))
+        t.click('.menu >> text=To the customer that owes'); t.wait_for_function("document.getElementById('letter').value.includes('Thank you for working with us')", timeout=20000); t.select_option('#letterLang', 'es'); t.wait_for_function("document.getElementById('letter').value.startsWith('Buenos')", timeout=20000); t.select_option('#letterLang', 'hi'); t.wait_for_function("/[\u0900-\u097f]{4}/.test(document.getElementById('letter').value)", timeout=20000); t.click('.menu >> text=Summary'); t.wait_for_timeout(600); check(t.input_value('#letterLang') == 'en', 'only these are written in Hindi'); t.keyboard.press('Escape')
         t.click('#seeBridge'); t.wait_for_timeout(4200); check(t.evaluate('app.step') == 3 and 'bridge of £62,000' in said(t), 'and it can be seen'); check(not t.problems, t.problems)
 
 
 def slider():
-    """Under 100 ms for every movement once it is ready, with nothing prepared in advance."""
+    """Under 100 ms for every movement once it is ready, with nothing prepared in advance. Its end is the dearest plan, to the last coin."""
     with page('1440', URL) as t:
         t.click('#go'); finish(t); t.click('#t4'); t.wait_for_timeout(300)
         slow = t.evaluate("""()=>{const o=[],s=document.getElementById('slider');for(let v=0;v<=1000;v+=20){app.scope.clouds.clear();s.value=v;const a=performance.now();s.dispatchEvent(new Event('input'));o.push(performance.now()-a)}return Math.max(...o)}""")
-        check(slow < 100, f'slowest movement: {slow:.0f} ms'); check(not t.problems, t.problems)
+        check(slow < 100, f'slowest movement: {slow:.0f} ms')
+        for name in ('transport', 'cleaning', 'restaurant', 'seller', 'bookshop'):
+            example(t, name); t.click('#go'); finish(t); t.click('#t4'); t.wait_for_timeout(900)
+            end = t.evaluate("""()=>{const s=document.getElementById('slider'),r=app.result.plans,last=r.plans[r.slider.at(-1)];s.value=1000;s.dispatchEvent(new Event('input'));return [app.budget,last.money,Math.max(...r.plans.map(p=>p.money)),app.plan===last,document.getElementById('budget').textContent]}"""); check(end[3] and end[0] == end[2], f'{name}: the end of the slider and its last plan: {end}')
+        check(not t.problems, t.problems)
         return f'slowest movement {slow:.0f} ms'
 
 
@@ -240,7 +246,7 @@ def with_ai():
             example(t, 'transport'); t.click('#go'); finish(t); years = t.evaluate('app.result.years.got_through'); needs = t.evaluate('app.result.blows.needed'); t.click('#t3'); t.wait_for_timeout(300); mock.Handler.seen.clear(); t.click('#adversary summary'); t.wait_for_function("document.getElementById('goes').textContent.length>50"); goes, notice = t.inner_text('#goes'), t.inner_text('#adversary'); check(all(x in goes for x in ('country: Ireland', 'people: 18', 'need its premises', 'machines and vehicles', 'supplier S2, workshop')), 'it shows exactly what goes'); check(all(x in notice for x in ('its country', 'how many people', 'what it buys', 'premises and its machines')), 'and the notice names it'); t.click('#seek'); again = "document.querySelector('#adversary').innerText.includes('Look again')"
             t.wait_for_function(again, timeout=60000); t.wait_for_timeout(1500); names = t.evaluate('[app.company.name,...app.company.customers.map(c=>c.name),...app.company.suppliers.map(s=>s.name)]'); check(not [n for n in names if n in everything()], 'no name travels')
             check(t.evaluate('app.result.blows.needed') == needs and t.evaluate('app.result.years.got_through') == years, 'the blows of the AI change nothing by themselves'); check(t.evaluate('app.result.library.every(b=>!b.proposed_by_ai)'), 'nor the list')
-            first = t.evaluate('app.options.extra_blows.map(b=>[b.id,b.sentence])'); check(first, 'some leave it without cash'); t.click('#adversary .sets button >> nth=0'); t.wait_for_timeout(700); check(t.evaluate('Boolean(app.proposedSet)'), 'its year can be seen'); t.click('.tries .broke .quiet >> nth=0'); t.wait_for_timeout(300); finish(t); check(t.evaluate('!app.proposedSet'), 'and the new run starts clean'); t.wait_for_function('app.scope.play>=1&&app.result.proposed', timeout=30000); t.wait_for_timeout(300); check(t.evaluate("[...document.querySelectorAll('#story li')].every(l=>l.classList.contains('past'))"), 'the days that have passed stay lit'); check('The AI’s blow' in t.inner_text('.tri') and t.locator('.tri .name').count() >= 9, f"it is in the triangle, with the others: {t.inner_text('.tri')[-300:]}"); taken = t.evaluate('app.options.accepted'); check(len(taken) == 1 and t.evaluate('app.result.years.got_through') < years, 'once accepted, it counts'); its = t.evaluate('app.result.library.filter(b=>b.proposed_by_ai).map(b=>b.made_of?.length??1)'); check(its == [2], f'two events that come together count as one blow: {its}'); check(t.evaluate('app.options.extra_blows.find(b=>b.id===app.options.accepted[0]).also.later') == 30, 'with its days between')
+            first = t.evaluate('app.options.extra_blows.map(b=>[b.id,b.sentence])'); check(first, 'some leave it without cash'); t.click('#adversary .sets button >> nth=0'); t.wait_for_timeout(700); check(t.evaluate('Boolean(app.proposedSet)'), 'its year can be seen'); t.click('.tries .broke .quiet >> nth=0'); t.wait_for_timeout(300); finish(t); check(t.evaluate('!app.proposedSet'), 'and the new run starts clean'); t.wait_for_function('app.scope.play>=1&&app.result.proposed', timeout=30000); t.wait_for_timeout(300); check(t.evaluate("[...document.querySelectorAll('#story li')].every(l=>l.classList.contains('past'))"), 'the days that have passed stay lit'); check('The AI’s blow' in t.inner_text('.tri') and t.locator('.tri .name').count() >= 9, f"it is in the triangle, with the others: {t.inner_text('.tri')[-300:]}"); taken = t.evaluate('app.options.accepted'); check(len(taken) == 1 and t.evaluate('app.result.years.got_through') < years, 'once accepted, it counts'); its = t.evaluate('app.result.library.filter(b=>b.proposed_by_ai).map(b=>b.made_of?.length??1)'); check(its == [2], f'two events that come together count as one blow: {its}'); later, its_words = t.evaluate('(b=>[b.also.later,b.sentence])(app.options.extra_blows.find(b=>b.id===app.options.accepted[0]))'); check(later in (30, 15, 10, 20) and f'{later} days later' in its_words, f'with its days between, the ones it says: {later}, {its_words}')
             t.click('#adversary .sets button >> nth=0') if t.locator('#adversary .sets button').count() else None; t.click('#adversary >> text=Look again'); t.wait_for_timeout(300); t.wait_for_function(again, timeout=60000); t.wait_for_timeout(1500); after = dict(t.evaluate('app.options.extra_blows.map(b=>[b.id,b.sentence])')); check(taken[0] in after and after[taken[0]] == dict(first)[taken[0]], 'a second search does not take the place of the accepted one'); check(t.evaluate('app.options.accepted') == taken, 'nor its acceptance')
 
             mock.Handler.letter = 'We would like to talk about 94 of 100 years, because we get through them.'; mock.Handler.seen.clear()
@@ -324,7 +330,7 @@ def words():
             t.evaluate('i=>app.choose(app.core.examples[i])', i); t.wait_for_timeout(300); t.click('#go'); finish(t)
             for k in range(1, 6):
                 t.click(f'#t{k}'); t.wait_for_timeout(120); t.evaluate("document.querySelectorAll('#panel details').forEach(d=>{d.open=true})"); said = never.findall(t.evaluate("[...document.body.querySelectorAll('*')].filter(e=>!e.closest('.blow .in')&&!e.children.length&&e.checkVisibility()).map(e=>e.textContent).join(' ')")); check(not said, f'example {i}, step {k}: {said}'); check('NaN' not in t.inner_text('body') and 'undefined' not in t.inner_text('body') and 'Infinity' not in t.inner_text('body'), f'example {i}, step {k}: a hole in the text')
-        t.click('#t5'); proof = t.inner_text('#p5'); figures = json.loads((SHOTS.parent.parent / 'evidence/real-engine/for_page.json').read_text(encoding='utf8')); bars = [f"{round(b['share'] * 100, 1):g}%" for b in figures['blows']['bars']]; check(all(x in proof for x in (*bars, '95.5%', '35,914', '6.2%', '5.8%', '5.1%', '0%', 'kinder than reality', 'does not predict bankruptcy')) and 'simpler version' not in proof, f'step 5 has the figures of the evidence, without opening anything: {bars}'); reader = t.inner_text('#proof .exam'); check(all(x in reader for x in ('92.5%', '80.6%', '1.3%', '11.5%', '15 of 15')), 'and the exam of the reader, beside the ruler: ' + reader); t.click('#p5 details summary'); check('3,000 of 3,000' in t.inner_text('#p5 details'), 'and how two programs agree, folded'); chart = t.get_attribute('#proof svg', 'aria-label'); check(all(f"{b['shown']:.2f}" in chart for b in figures['ruler']['bars'] if b['id'] in ('b', 'altman', 'months_of_cash', 'regression')), chart)
+        t.click('#t5'); proof = t.inner_text('#p5'); figures = json.loads((SHOTS.parent.parent / 'evidence/real-engine/for_page.json').read_text(encoding='utf8')); bars = [f"{round(b['share'] * 100, 1):g}%" for b in figures['blows']['bars']]; rest = f"{round((1 - figures['blows']['bars'][0]['share']) * 100, 1):g}%"; check(all(x in proof for x in (*bars, rest, '35,914', '6.2%', '5.8%', '5.1%', '0%', 'kinder than reality', 'does not predict bankruptcy')) and 'simpler version' not in proof, f'step 5 has the figures of the evidence, without opening anything: {bars}'); reader = t.inner_text('#proof .exam'); check(all(x in reader for x in ('92.5%', '80.6%', '1.3%', '11.5%', '15 of 15')), 'and the exam of the reader, beside the ruler: ' + reader); t.click('#p5 details summary'); claims = re.sub(r'\s+', ' ', (SHOTS.parent.parent / 'CLAIMS.md').read_text(encoding='utf8')); same = re.search(r'every day in ([\d,]+ of [\d,]+) random companies', claims)[1]; check(same in t.inner_text('#p5 details'), f'and how two programs agree, folded: {same}'); chart = t.get_attribute('#proof svg', 'aria-label'); check(all(f"{b['shown']:.2f}" in chart for b in figures['ruler']['bars'] if b['id'] in ('b', 'altman', 'months_of_cash', 'regression')), chart)
         check('not financial advice' in t.inner_text('footer'), 'the limits are always at the foot'); check(not t.problems, t.problems)
 
 
@@ -332,6 +338,119 @@ def without_sales():
     """If the library of sales does not arrive, a formula takes its place and nothing says that a real business lived those years."""
     with page('1440', None, service_workers='block') as t:
         t.route('**/library.json', lambda r: r.abort()); t.goto(URL); t.wait_for_function('window.app&&app.ready'); t.click('#go'); finish(t); check(t.evaluate('app.result.settings.sales_from') == 'formula', 'the formula'); said = t.inner_text('#p2'); check('made with a formula' in said and 'lived by real' not in said, said)
+
+
+def words_apart():
+    """No text of the chart over another, in every pair of blows of the six examples and of the ideas of the AI, on a computer and on a phone: 13 px of height, and the width that the canvas itself measures."""
+    LOOK = r"""()=>{const c=CanvasRenderingContext2D.prototype,real=c.fillText,{scope,result}=app,bad=[];let boxes=[];
+      c.fillText=function(s,x,y){const w=this.measureText(s).width,h=parseFloat(/([\d.]+)px/.exec(this.font)[1]),l=this.textAlign==='right'?x-w:this.textAlign==='center'?x-w/2:x;if(s.trim())boxes.push([l,y-h*.72,l+w,y+h*.1,s]);return real.apply(this,arguments)};
+      try{[...result.blows.sets,...(result.proposed?.sets??[])].forEach((set,k)=>{app.openSet(set);scope.play=1;boxes=[];scope.draw();for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j],w=Math.min(a[2],b[2])-Math.max(a[0],b[0]),h=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(w>2&&h>2)bad.push([k,a[4],b[4],Math.round(w)+'x'+Math.round(h)])}})}finally{c.fillText=real}
+      return [result.blows.sets.length,bad]}"""
+    seen, all_ = 0, []
+    for size in ('1440', 'phone'):
+        with page(size, URL) as t:
+            t.wait_for_function('window.app&&app.ready')
+            for name in ('transport', 'cleaning', 'restaurant', 'seller', 'bookshop', 'laboratory'):
+                example(t, name); t.click('#go'); finish(t); t.click('#t3'); t.click('#seek'); t.wait_for_function("document.getElementById('adversary').innerText.includes('all that were recorded')", timeout=60000); t.wait_for_timeout(300)
+                n, bad = t.evaluate(LOOK); seen += n; all_ += [[size, name, *b] for b in bad]
+            check(not t.problems, t.problems)
+    check(not all_, f'{len(all_)} in {seen} years: {all_[:12]}'); return f'{seen} years looked at'
+
+
+def one_company_at_a_time():
+    """Going from one company to another, frame by frame: never the result of one beside the name of the other, and nothing written twice. And with quick hands."""
+    with page('1440', URL) as t:
+        t.wait_for_function('window.app&&app.ready')
+        t.evaluate("""()=>{window.places=[];const see=()=>{const d=document.querySelectorAll('#dials .dial .after');if(app.state==='run'&&d.length===2)places.push([...d].map(x=>{const r=x.getBoundingClientRect();return Math.round(r.left*2)/2+','+Math.round(r.top*2)/2}).join(' '));window.placing=requestAnimationFrame(see)};see()}""")
+        t.click('#go'); finish(t); places = t.evaluate('cancelAnimationFrame(placing),places'); check(len(places) > 10 and len(set(places)) == 1, f'the words beside the two numbers move when these arrive: {sorted(set(places))}'); t.click('#t1'); t.wait_for_timeout(600)
+        t.evaluate("""()=>{window.seen=[];const see=()=>{seen.push([document.querySelector('#p1 h2')?.innerText,document.querySelector('#p1 .tale')?.innerText,document.getElementById('dials').getClientRects().length>0&&/of 100/.test(document.getElementById('dials').innerText)]);window.watching=requestAnimationFrame(see)};see()}""")
+        t.click('.which >> text=Office cleaning'); t.wait_for_timeout(1500); seen = t.evaluate('cancelAnimationFrame(watching),seen'); new = [s for s in seen if s[0] and 'Larkfield' in s[0]]; check(len(new) > 20 and len(new) < len(seen), f'{len(new)} of {len(seen)} frames'); check(len({s[1] for s in new}) == 1, {s[1] for s in new}); check(not any(s[2] for s in new), 'the result of the other company was still there')
+        check('Tax on profits takes' in new[0][1], new[0][1]); t.evaluate("()=>{app.choose(app.core.examples.find(e=>e.id==='restaurant'));app.start()}"); finish(t); name = t.evaluate('app.company.name'); t.click('#t1'); check(name in t.inner_text('#p1') and t.evaluate("app.company.name===app.run.company.name"), t.inner_text('#p1')[:200])
+        t.evaluate("()=>{for(const id of ['cleaning','seller','transport'])app.choose(app.core.examples.find(e=>e.id===id))}"); t.wait_for_timeout(1500); check('Ballintubber' in t.inner_text('#p1') and t.evaluate("app.run.company.name").startswith('Ballintubber') and t.evaluate("app.state==='idle'&&app.step===1"), 'the last one wins'); check(not t.problems, t.problems)
+
+
+def same_date(t, name):
+    """What the engine says of an idea of the AI, the row under it, the big figure and the year that is played tell of the same day and the same money."""
+    n = 0
+    names = t.evaluate("Object.fromEntries(app.result.proposed?.library.filter(b=>b.proposed_by_ai).map(b=>[b.sentence.replaceAll(' %','%'),b.name])??[])")
+    for text in t.locator('.tries .broke').all_inner_texts():
+        when = re.search(r'runs out of cash on (\d+ \w+)', text)[1]; partner = re.search(r'Together with «([^»]+)»', text); idea = names.get(text.split('\n')[0].strip()); check(idea, f'{name}: no year of its own for «{text[:90]}»: {list(names)}')
+        rows = t.locator('#adversary .sets button'); alone = f'with «{idea}»'
+        row = rows.filter(has_text=re.compile('^' + re.escape(partner[1]), re.I)).filter(has_text=re.compile(re.escape(alone), re.I)) if partner else rows.filter(has_text=re.compile('^' + re.escape(idea), re.I))
+        if not partner and not row.count(): continue          # alone it is enough: its year is the one that was judged
+        check(row.count() == 1, f'{name}: {row.count()} rows for «{idea}» with «{partner and partner[1]}»: {rows.all_inner_texts()}'); days = int(re.search(r'(\d+)\s*$', row.inner_text())[1]); row.click(); t.wait_for_timeout(4300)
+        got = t.evaluate('(()=>{const {set}=app.shown();return {out:set.ran_out_date,lasts:set.lasts,missing:set.hole.deepest}})()'); note, dial = t.inner_text('#note').replace('\n', ' '), t.inner_text('#dials'); figure = float(re.search(r'\d[\d,.]*', re.sub(r'(?i)^[^\n]*blows?[^\d]*', '', dial))[0].replace(',', '').rstrip('.'))
+        check((when in note or not t.is_visible('#note')) and got['out'] == when, f'{name}: the idea says {when}, the year that is played {got["out"]}, and beside it: {note}'); check(got['lasts'] == days, f'{name}: the row says {days} days and the year {got}'); check(abs(figure - got['missing']) <= .02 * got['missing'] + 1, f'{name}: {figure} against {got}'); n += 1
+    return n
+
+
+def recorded():
+    """Without a model, the six examples show ideas and paragraphs that were kept, and say so. The engine judges them live, and a company of one's own never gets them."""
+    kept = json.loads((SHOTS.parent / 'recorded.json').read_text(encoding='utf8')); told = f"recorded on {kept['on']} with {kept['model']}"; found = {}
+    pairs = 0
+    with page('1440', URL) as t:
+        out = []; t.on('request', lambda r: out.append(r.url))
+        for name in kept['examples']:
+            example(t, name); t.click('#go'); finish(t); years = t.evaluate('app.result.years.got_through'); t.click('#t3'); t.wait_for_function("document.getElementById('adversary')?.innerText.includes('recorded on')", timeout=20000); check(told in t.inner_text('#adversary') and 'No model is connected' in t.inner_text('#adversary'), t.inner_text('#adversary'))
+            t.click('#seek'); t.wait_for_function("document.getElementById('adversary').innerText.includes('all that were recorded')", timeout=60000); t.wait_for_timeout(1200); said_ = t.inner_text('#adversary'); check(told in said_ and re.search(r'The engine judged \d+ ideas in \d rounds(, and \d+ more did not pass the checks: |, )all that were recorded', said_), said_); check(t.evaluate('app.result.years.got_through') == years, 'they change nothing by themselves'); found[name] = said_
+            if t.locator('.tries .broke').count(): check('runs out of cash on' in said_, 'judged live')
+            pairs += same_date(t, name)
+            if name == 'transport': partner = re.search(r'Together with «([^»]+)»', said_)[1]; idea = t.evaluate("app.result.proposed.library.find(b=>b.proposed_by_ai&&b.sentence.replaceAll(' %','%')===document.querySelector('.tries .broke p,.tries .broke b,.tries .broke strong').innerText.trim())?.name??''"); t.locator('#adversary .sets button').filter(has_text=re.compile('^' + re.escape(partner), re.I)).filter(has_text=re.compile(re.escape(idea), re.I)).first.click(); t.wait_for_timeout(4600); t.mouse.move(3, 3); t.eval_on_selector('#adversary', 'e=>e.scrollIntoView()'); t.wait_for_timeout(300); t.screenshot(path=str(SHOTS / '12_a_blow_nobody_listed.png'))
+            if not t.locator('.tries .broke').count(): check('None of its proposals leaves it without cash' in said_, said_)
+        # while they are on their way there is no button, and none that opens something else
+        t.context.route('**/recorded.json', lambda r: (time.sleep(1.5), r.continue_())); t.goto('about:blank'); t.goto(URL); t.wait_for_function('window.app&&app.ready'); t.evaluate("navigator.serviceWorker.getRegistrations().then(a=>Promise.all(a.map(r=>r.unregister()))).then(()=>caches.keys()).then(k=>Promise.all(k.map(x=>caches.delete(x))))"); t.goto('about:blank'); t.goto(URL); t.wait_for_function('window.app&&app.ready'); t.click('#go'); finish(t); t.click('#t3')
+        early = t.evaluate("[!!document.getElementById('bringing'),!!document.getElementById('seek')]"); check(early == [True, False] or early == [False, True] and 'Judge its ideas now' in t.inner_text('#seek'), f'the button of another thing: {early}'); t.click('#seek'); t.wait_for_function("document.getElementById('adversary').innerText.includes('all that were recorded')", timeout=60000); check(not t.is_visible('#sheet'), 'nothing else opens'); t.context.unroute('**/recorded.json'); bringing_seen = early[0]
+        example(t, 'transport'); t.click('#go'); finish(t); t.click('#t4'); to_last(t); t.click('#letters'); t.wait_for_function("document.getElementById('letter')?.value.length>200"); t.wait_for_timeout(300); check(t.inner_text('#withModel') == 'Add the paragraph of a model', t.inner_text('#withModel')); before = t.input_value('#letter'); t.click('#withModel'); t.wait_for_function("!document.getElementById('byModel').hidden", timeout=20000)
+        check(told in t.inner_text('#by') and t.input_value('#letter') != before, t.inner_text('#by')); t.mouse.move(3, 3); t.wait_for_timeout(300); t.screenshot(path=str(SHOTS / '13_letters.png')); t.select_option('#letterLang', 'es'); t.wait_for_timeout(700); check(t.inner_text('#withModel') == 'Connect a model', 'it was kept only in English'); t.keyboard.press('Escape')
+        t.click('#t1'); t.click('.which .mine'); t.fill('#f_sales', '42000'); t.select_option('#f_currency', 'EUR'); t.click('#buildForm'); t.wait_for_selector('.tale'); t.click('#go'); finish(t); t.click('#t3'); t.wait_for_timeout(900); check('recorded' not in t.inner_text('#adversary'), 'a company of one\'s own has nothing recorded')
+        check(all(u.startswith(URL) or u.startswith(('blob:', 'data:')) for u in out), [u for u in out if not u.startswith(URL)][:3]); check(not t.problems, t.problems)
+    check(pairs >= 4, f'only {pairs} ideas with a partner were compared'); return {k: v for k, v in found.items() if os.environ.get('SAY')} or f'{pairs} ideas compared with their row and their year; ' + ('the wait was seen' if bringing_seen else 'the wait was NOT seen')
+
+
+def small_reader():
+    """The reader of the browser. With its door closed nothing of it exists. Open, with its real files: nothing is asked for on arrival, it is downloaded, paused, taken up again, it reads on the graphics card, and nothing is used before the person has seen it.
+    FILES=<folder with the 15 packed files>; without them, or without a graphics card, only the first part is tried."""
+    import shutil, subprocess, tempfile, urllib.request
+    root = SHOTS.parent.parent
+    with page('1440', None) as t:
+        out = []; t.on('request', lambda r: out.append(r.url)); t.goto(URL); t.wait_for_function('window.app&&app.ready'); t.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.active)'); t.wait_for_timeout(1500); t.click('.which .mine'); t.click('[data-way=words]'); t.wait_for_timeout(400)
+        check(not t.evaluate("(async()=>(await import(new URL('config.js',location.href))).READER_FILES)()"), 'this copy has its door open: build it without READER_FILES'); check(not t.locator('#reader').count() and 'needs a model' in t.inner_text('#where'), 'no door'); check(not [u for u in out if '/reader/' in u or '.gz' in u], out); check('reader/' not in t.evaluate(r"fetch('sw.js').then(r=>r.text()).then(s=>s.split('\n')[1])"), 'nor among what is kept')
+    files = pathlib.Path(os.environ.get('FILES', 'WORKSHOP/modelo/web/files'))
+    if not (files / 'ort.wasm.gz').exists(): return 'only with the door closed: the files of the model are not here'
+    copy = pathlib.Path(tempfile.mkdtemp(prefix='stress_reader_')); quiet = {'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}; seen = lambda: [x for x in json.load(urllib.request.urlopen('http://127.0.0.1:8944/seen')) if x[1].startswith('/files') and x[0] == 'GET']
+    subprocess.run(['node', 'web/build.ts'], cwd=root, env={**os.environ, 'OUT': str(copy), 'READER_FILES': 'http://127.0.0.1:8944/files/'}, check=True, **quiet)
+    servers = [subprocess.Popen(['node', 'web/serve.ts', '8143', 'page'], cwd=root, env={**os.environ, 'DIST': str(copy)}, **quiet), subprocess.Popen(['node', 'model/measure/site.mjs', '--files', str(files), '--port', '8944', '--cors', '--slow', '40000000'], cwd=root, **quiet)]
+    words = 'We are Tinder & Loaf, a small bakery in Orrindale, nine people with my cousin. We sell about 62,000 a month, all in CAD. The Marrow Street Hotel is a third of our sales and pays after 60 days. Flour from the mill costs 14,000 a month. Wages are 21,000 a month with everything, the rent is 4,200 a month and the van is 900 a month. We have 31,000 in the bank and we pay 1,150 a month for the oven, 26 months to go.'
+    try:
+        time.sleep(2)
+        with page('1440', None, flags=('--enable-unsafe-webgpu', '--force_high_performance_gpu')) as t:
+            out, bodies = [], []; t.on('request', lambda r: (out.append(r.url), bodies.append(r.post_data or ''))); home = 'http://127.0.0.1:8143/page/'; t.goto(home); t.wait_for_function('window.app&&app.ready'); t.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.active)'); t.wait_for_timeout(1500)
+            check(not seen() and not [u for u in out if '/page/reader/' in u], 'a first visit asks for nothing of the reader')
+            t.click('.which .mine'); t.wait_for_selector('[data-way=words]'); check(t.evaluate("[...document.querySelectorAll('[data-way]')].map(b=>b.dataset.way).join()") == 'form,file,words', 'the form goes first'); check(t.is_visible('#f_sales'), 'and is what opens'); t.click('[data-way=words]'); t.wait_for_function("document.getElementById('reader')?.innerText.length>90&&!document.getElementById('reader').innerText.includes('Looking at the graphics card')", timeout=20000); said_ = t.inner_text('#reader')
+            if not t.locator('#readerGo').count(): check('The form does the same job' in said_, said_); return 'no graphics card that it can use here: ' + said_[-160:]
+            for piece in ('Nothing leaves this computer', '309 MB', '80 right and 2 wrong of every 100', '11 of every 100 lines', 'Check every line before going on'): check(piece in said_, piece)
+            check(not seen(), 'nor when its door is opened'); t.click('#readerGo'); check('few sentences' in t.inner_text('#p1 .problem') and not seen(), 'first something to read'); t.fill('#words', words); t.screenshot(path=str(SHOTS / 'other' / 'small_reader.png')); t.click('#readerGo')
+            went_on = []
+            for wait in (1500, 900, 700, 500):                # until a pause falls in the middle of a file: it can also fall between two
+                t.wait_for_selector('#readerPause', timeout=20000); t.wait_for_timeout(wait); t.click('#readerPause')
+                t.wait_for_selector('#readerGo', timeout=20000); check('Go on with the download' in t.inner_text('#readerGo') and 'What arrived is kept' in t.inner_text('#reader'), t.inner_text('#reader')); n = len(seen()); t.wait_for_timeout(2500); check(len(seen()) == n and t.locator('#readerGo').count(), 'a pause stops it'); asked = [x[1] for x in seen()]; t.click('#readerGo'); t0 = time.time()
+                while len(seen()) == n and time.time() - t0 < 10: t.wait_for_timeout(50)
+                next_ = seen()[n]; check(next_[2] or next_[1] not in asked, f'a file that had started to arrive is asked for again from its beginning: {next_} after {asked[-3:]}'); went_on.append(next_[2])
+                if next_[2]: break
+            check(any(went_on), f'no pause fell in the middle of a file: {went_on}')
+            t.wait_for_function("document.getElementById('readerGo')?.innerText==='Read them here'", timeout=150000); t0 = time.time(); t.click('#readerGo'); t.wait_for_selector('#r_use', timeout=150000); took = time.time() - t0
+            check(t.input_value('#r_sector') == '' and t.input_value('#r_sales') == '', 'the trade and the sales are asked, with nothing chosen'); said_ = t.inner_text('#p1'); check('80 right and 2 wrong' in said_ and '11 of every 100 lines' in said_ and 'Wages are 21,000' in said_, 'the sentences of the exam, and each line with its words'); t.screenshot(path=str(SHOTS / 'other' / 'small_reader_review.png'))
+            def refused(piece): t.click('#r_use'); t.wait_for_timeout(250); check(piece in t.inner_text('#p1'), f'{piece}: ' + ' '.join(t.locator('#p1 .problem').all_inner_texts()))
+            company = t.evaluate('app.company.name'); refused('Choose what the business does'); t.select_option('#r_sector', index=1); refused('Write everything you sell'); t.fill('#r_sales', '62,000')
+            loans = t.locator('[data-line^="loans."] select'); check(loans.count() >= 1, 'this text has a loan')
+            refused('Say what'); [loans.nth(i).select_option('loan') for i in range(loans.count())]; check(t.evaluate('app.company.name') == company, 'nothing was used until now'); t.click('#r_use'); t.wait_for_selector('.tale', timeout=60000); t.wait_for_timeout(500)
+            got = t.evaluate('[Math.round(app.company.revenue_per_day*30.4375),Math.round(app.company.payroll_month),Math.round(app.company.rent_month),app.company.currency,app.company.loans.length]'); check(got[0] == 62000 and got[3] == 'CAD' and got[4] >= 1, got); check(not [b for b in bodies if b] and not [u for u in out if 'Tinder' in u or 'Marrow' in u], 'nothing was sent')
+            check(t.evaluate(r"caches.keys().then(async ks=>{for(const k of ks)if(!k.startsWith('reader-files'))for(const r of await (await caches.open(k)).keys())if(/reader\/|\.gz/.test(r.url.replace('/ai/reader','')))return r.url;return ''})") == '', 'the page does not keep them too')
+            n = len(seen()); t.goto('about:blank'); t.goto(home); t.wait_for_function('window.app&&app.ready'); t.click('.which .mine'); t.click('[data-way=words]'); t.wait_for_selector('#readerGo', timeout=20000); check('already here' in t.inner_text('#reader') and len(seen()) == n, 'the second time it is here'); t.click('#readerForget'); t.wait_for_function("document.getElementById('readerGo')?.innerText.startsWith('Download it')", timeout=20000); odd = [p for p in t.problems if not ('.gz' in p and 'ERR_ABORTED' in p)]; check(not odd, odd)      # the pause cuts a request: that is what it is for
+            return f'read in {took:.1f} s; {got}; it went on with {went_on}'
+    finally:
+        for s_ in servers: s_.terminate()
+        shutil.rmtree(copy, ignore_errors=True)
 
 
 def hidden_file():
@@ -374,11 +493,12 @@ def front_door():
 def evidence():
     with page('1440', None) as t:
         t.goto(URL + 'evidence.html'); check(t.locator('details').count() > 20, 'blows and protections with their sources'); whose = t.evaluate("[...document.querySelectorAll('#blows summary span')].map(s=>s.innerText)"); check(len(whose) == 15 and all(', each ' in w or ', the company' in w for w in whose), f'each chance says whose it is: {whose}'); check(not re.search(r'\]\(|%[A-Z_]+%', t.inner_text('body')), 'no link left as text'); check(t.evaluate("[...document.links].every(a=>a.getAttribute('href'))"), 'no empty link'); heads = t.evaluate("[...document.querySelectorAll('section')].map(s=>s.id)"); check(heads.index('engine-test') < heads.index('first'), 'the page\'s own engine first, the first program as history')
+        both = t.inner_text('#engine-test'); check('First run' in both and 'Second run' in both and '07:01' in both and '10:38' in both and 'blind review found errors' in both, 'the two runs, with their dates and why'); who = t.inner_text('#reviews'); check(all(x in who for x in ('No person has reviewed it yet', '133', '55', '71', 'stranger', 'auditor')), 'and who tried to break it: ' + who[:300])
         for link in set(t.evaluate("[...document.querySelectorAll('a[href^=\"evidence/\"]')].map(a=>a.href)")): check(t.request.get(link).ok, link)
         t.wait_for_timeout(300); t.screenshot(path=str(SHOTS / 'other' / 'evidence.png')); check(not t.problems, t.problems)
 
 
-TESTS = {**{f'route {s}': (lambda s=s: route(s)) for s in SIZES}, 'bridge': bridge, 'slider': slider, 'numbers': numbers, 'switches': switches, 'plans': plans, 'own company': own_company, 'without sales': without_sales, 'with AI': with_ai, 'broken blow': broken_blow, 'without network': without_network, 'report': report, 'access': access, 'words': words, 'evidence': evidence, 'hidden file': hidden_file, 'front door': front_door}
+TESTS = {**{f'route {s}': (lambda s=s: route(s)) for s in SIZES}, 'bridge': bridge, 'slider': slider, 'numbers': numbers, 'switches': switches, 'plans': plans, 'own company': own_company, 'without sales': without_sales, 'with AI': with_ai, 'broken blow': broken_blow, 'without network': without_network, 'report': report, 'access': access, 'words': words, 'evidence': evidence, 'words apart': words_apart, 'one company at a time': one_company_at_a_time, 'recorded': recorded, 'small reader': small_reader, 'hidden file': hidden_file, 'front door': front_door}
 if __name__ == '__main__':
     wanted, failed = ' '.join(sys.argv[1:]), 0
     for name, test in TESTS.items():

@@ -39,14 +39,12 @@ function hear(m) {
   if (m.type === 'preparing') state.phase = 'preparing'
   if (m.type === 'paused') { state.phase = 'paused'; tell('check') }
   if (m.type === 'ready') { Object.assign(state, { phase: 'ready', stays: m.stays, kept: { ...state.kept, complete: m.stays, bytes: state.kept.total } }); draw(); if (state.wants) { state.wants = false; read() } return }
-  if (m.type === 'freed') { if (state.phase !== 'no' && state.phase !== 'paused') state.phase = 'offer'; tell('check') }
+  if (m.type === 'freed') { if (state.phase !== 'no') state.phase = 'offer'; tell('check') }
   if (m.type === 'forgotten') { state.phase = 'offer'; tell('check') }
   if (m.type === 'restarted') state.again = true
   if (m.type === 'error') { console.warn(m.message); state.phase = 'error'; state.code = m.code ?? 'failed'; tell('check') }
   draw()
 }
-/** It ends the worker that downloads, which stops everything at once: the message «pause» of the reader can be missed while two files are being checked (web/REQUESTS.md). The files that were whole stay. */
-const pause = () => { state.phase = 'paused'; tell('free') }
 /** Loads it if it has to, and reads. `wants`: the reading goes on by itself when the files were already here. */
 async function read() {
   if (!on.enough()) return
@@ -62,7 +60,7 @@ function draw() {
   clearInterval(clock); move = null
   if (!box || !texts) return
   const { SAY, WHY } = texts, { phase, kept, code } = state, words = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), size = MB(kept.total), small = (...x) => el('p', { class: 'small' }, ...x), button = (id, text, act, kind = 'plain') => el('button', { class: kind, id, onclick: act }, text)
-  const out = [el('h3', {}, 'Your words, read on this computer', el('em', {}, 'a helper: the form goes first'))]
+  const out = [el('h3', {}, 'Your words, read on this computer', el('em', {}, 'a helper'))]
   if (phase === 'new') out.push(small('Looking at the graphics card…'))
   else if (phase === 'no') out.push(small(WHY[code] ?? WHY.failed))
   else {
@@ -71,7 +69,7 @@ function draw() {
     if (phase === 'downloading') {
       const bar = el('i'), line = el('div', { class: 'loading', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Download of the small model' }, bar), told = small('')
       move = () => { const part = state.loaded / (state.total || 1) * 100; bar.style.width = `${part}%`; line.setAttribute('aria-valuenow', String(Math.round(part))); told.textContent = words(SAY.downloading, { loaded: MB(state.loaded), size: MB(state.total) }) }
-      move(); out.push(line, el('div', { class: 'act' }, told, button('readerPause', 'Pause', pause, 'quiet')))
+      move(); out.push(line, el('div', { class: 'act' }, told, button('readerPause', 'Pause', e => { e.target.disabled = true; e.target.textContent = 'Pausing'; tell('pause') }, 'quiet')))
     }
     if (phase === 'paused') out.push(el('div', { class: 'act' }, button('readerGo', words(SAY.goOn, { left: MB(kept.total - kept.bytes) }), read), small(SAY.paused)))
     if (phase === 'preparing') out.push(el('p', { class: 'small pending' }, SAY.preparing))

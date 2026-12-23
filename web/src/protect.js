@@ -19,13 +19,12 @@ const markOf = ({ plans, no_pair }) => (no_pair > 0 ? plans[no_pair] : null)
 const POWER = 2.4
 const placeOf = (budget, top) => (budget / top) ** (1 / POWER)
 const budgetAt = (place, top) => { const b = top * place ** POWER, ten = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(10, b))) - 1); return Math.round(b / ten) * ten }
-const topOf = plans => {
-  const most = Math.max(...plans.map(p => p.money)), ten = 10 ** Math.max(1, Math.floor(Math.log10(Math.max(100, most))) - 1)
-  return Math.max(100, Math.ceil(most * 1.05 / ten) * ten)
-}
+/** The scale ends at the dearest plan there is: beyond it, more money buys nothing. */
+const topOf = plans => Math.max(100, ...plans.map(p => p.money))
 /** The hand stops by itself at the first step. */
 function atStop(app, place, top) {
   const first = firstStep(app.result.plans)
+  if (place > .994) return top                             // rounded down, the last plan could not be reached
   return first && Math.abs(placeOf(first.money, top) - place) < .014 ? first.money : budgetAt(place, top)
 }
 /** Goes to a plan: the thumb moves as a hand would move it, and the year is lived again across the chart. `alone` = nobody pressed anything. */
@@ -46,10 +45,12 @@ export function goTo(app, plan, alone = false) {
 function before(app) {
   const { average, blows, plans } = app.result, first = plans?.first_step ?? app.result.first, main = blows?.sets[blows.main], known = plans || app.result.first !== undefined
   if (average?.repair) return el('div', { class: 'gapFirst' }, el('p', {}, tidy(average.repair.text), ' No protection closes that. What does is in step 3.'), el('button', { class: 'quiet', onclick: () => app.go(3) }, 'See the four remedies'))
-  if (average?.hole && average.bridge) return el('div', { class: 'bridgeFirst' }, el('h2', {}, `First, the hole of a normal year: ${about(average.hole.deepest)} for ${lasts(average.hole)}`), el('p', {}, tidy(average.bridge.text)))
+  // the letters need the plans of the core: until then there is no button
+  const letter = plans ? el('button', { class: 'plain', id: 'bridgeLetter', onclick: () => app.letters('bridge') }, 'Get the letter') : null
+  if (average?.hole && average.bridge) return el('div', { class: 'bridgeFirst' }, el('h2', {}, `First, the hole of a normal year: ${about(average.hole.deepest)} for ${lasts(average.hole)}`), el('p', {}, tidy(average.bridge.text)), letter)
   // the core says which one goes first: a yearly plan that is dear for this company comes after a hole that closes by itself
   if (!known || !main?.bridge || first?.first === 'plan') return null
-  return el('div', { class: 'bridgeFirst' }, el('h2', {}, `First, the size of the hole: ${about(main.hole.deepest)} for ${lasts(main.hole)}`), el('p', {}, tidy(first?.bridge_text ?? main.bridge.text).replace(/^Where to start: (\w)/, (_, l) => l.toUpperCase())), el('button', { class: 'plain', id: 'seeBridge', onclick: () => { app.openSet(main); app.go(3); app.fill() } }, 'See it on the chart'))
+  return el('div', { class: 'bridgeFirst' }, el('h2', {}, `First, the size of the hole: ${about(main.hole.deepest)} for ${lasts(main.hole)}`), el('p', {}, tidy(first?.bridge_text ?? main.bridge.text).replace(/^Where to start: (\w)/, (_, l) => l.toUpperCase())), el('div', { class: 'act' }, letter, el('button', { class: letter ? 'quiet' : 'plain', id: 'seeBridge', onclick: () => { app.openSet(main); app.go(3); app.fill() } }, 'See it on the chart')))
 }
 
 export function drawProtect(app) {
@@ -154,7 +155,7 @@ function curve(app, all, plan, mark, first) {
     svg('text', { class: 'what', x: pad, y: 10 }, 'Years it gets through, of 100, for that much money'),
     svg('path', { d: `${got}V${h - base}H${x(0)}Z`, fill: 'var(--back)', opacity: .2 }), svg('path', { d: whole, fill: 'none', stroke: 'var(--ink2)', 'stroke-width': 1.5 }), svg('path', { d: got, fill: 'none', stroke: 'var(--back)', 'stroke-width': 2.5 }),
     ...all.slice(1).map(p => svg('path', { d: `M${x(p.money)} ${h - base + 3}v9`, stroke: 'var(--ink)', 'stroke-width': 1.4 })),
-    svg('text', { class: 'end', x: x(max), y: y(high) + ([first, mark].some(p => p && x(p.money) > w - 70) ? 16 : -5), 'text-anchor': 'end' }, String(high)), high !== all[0].of_100 ? svg('text', { class: 'end', x: x(0) + 2, y: y(all[0].of_100) - 5 }, String(all[0].of_100)) : null,
+    svg('text', { class: 'end', x: x(max) - 9, y: y(high) + ([first, mark].some(p => p && x(p.money) > w - 70) ? 16 : -3), 'text-anchor': 'end' }, String(high)), high !== all[0].of_100 ? svg('text', { class: 'end', x: x(0) + 2, y: y(all[0].of_100) - 5 }, String(all[0].of_100)) : null,
     ...figures(max, x, w).map(([v, anchor]) => svg('text', { x: x(v), y: h - 1, 'text-anchor': anchor }, short(v)))
   ].filter(Boolean)
   // two flags at most, and one word when they stand too close for two
