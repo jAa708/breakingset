@@ -4,7 +4,7 @@ For the author of `web/`. A working example of everything below: `model/demo/ind
 
 ## Where to offer it: after the form, as a helper
 The sealed exam decided it (`EXAM_PLAN.md`, second row): 80 right and 2 wrong of every 100 without the sector, and 11 of every 100 lines do not match what the owner said. So it is not the first way in and not «Read on this computer» in large letters: the form goes first, and this fills in part of it.
-Show `SAY.exam` and `SAY.examMore` beside the offer and again above what it filled in. What it fills in is not accepted until the person has seen it: each line with its quote, and one click to take it out.
+Show the three sentences of `OWNER` (English and Spanish, for somebody who is not technical) beside the offer and again above what it filled in; they carry the figures of the whole form. `SAY.exam` and `SAY.examMore` are the exact words of the plan: they fit the page of evidence, always together. What it fills in is not accepted until the person has seen it: each line with its quote, and one click to take it out.
 
 ## What to ask about what it filled in
 From the mistakes of the exam (`RESULTS.md`), in this order. The sentences are in `src/texts.js`.
@@ -27,17 +27,31 @@ From the mistakes of the exam (`RESULTS.md`), in this order. The sentences are i
 | the 15 packed files and the two licence texts (made by `model/train/pack.py`, not in the repository) | a folder of the site or a public repository of models | 309 MB, the largest 52 MB |
 
 The address of the packed files is one constant: `FILES_AT` in `src/where.js`, or `new Reader({ files: 'https://…/' })`, with a slash at the end. A host on another site has to allow it (CORS); a repository of models on Hugging Face does, with `…/resolve/COMMIT/`.
-**Better a repository of models than GitHub Pages.** Pages refuses files over 100 MB (none here), limits a site to 1 GB and has a soft limit of 100 GB a month, which is about 320 first downloads; and each new version would add another 300 MB to the history.
-Hugging Face answers other sites and partial downloads (both checked on 23-Dec-2026), so a cut download goes on there too. Use the address with the commit, never `main`: the hashes in `src/manifest.js` are of one version.
+**Decided (E11): a second repository of the same GitHub Pages site.** `READER_FILES = '/breakingset-reader/'` in `web/config.js`: both repositories share the site, so the address needs no user name. Pages allows files under 100 MB, sites under 1 GB and about 100 GB a month, some 320 first downloads.
+*Do not pass that address as a variable from Git Bash:* it turns `/breakingset-reader/` into a folder of the computer, and the page is published with a dead address. Write it in `config.js`.
+The requests go through the service worker of the page, because the site is the same. It works as it is (tried with the built page: nothing of the reader is kept twice), but let your `fetch` handler leave alone what starts with `READER_FILES`.
+For later, a public repository of models (Hugging Face) has no such limit; there the address carries the commit, never `main`: the hashes in `src/manifest.js` are of one version.
 
 ### Publishing the packed files
 1. `python model/train/pack.py …` writes the 15 files and `src/manifest.js`; `python model/train/card.py FILES` adds the card and the licences.
-2. Upload everything in that folder to a public repository of models, as loose files.
-3. The address is `https://huggingface.co/USER/REPOSITORY/resolve/COMMIT/`, with the whole commit and the slash at the end. With `main` instead of the commit, a later change of any file would make the page refuse it, because it checks each hash.
-4. `node model/measure/check_host.mjs ADDRESS` asks for every file as the page does, from another site. It has to end in GOOD; otherwise it says which file fails and why.
-5. Put the address in `FILES_AT` (`src/where.js`).
+2. `python model/train/site.py FILES FOLDER` makes the folder of the second repository, checks every hash and the limits of GitHub. It is pushed as it is; Pages: branch `main`, folder `/`. (For a repository of models, upload the folder of step 1 instead.)
+3. `node model/measure/check_host.mjs https://USER.github.io/breakingset-reader/` asks for every file as the page does. It has to end in GOOD; otherwise it says which file fails and why.
+4. A new version of the model changes the hashes: publish the files first and the page after.
 
 If the repository is ever withdrawn, the page goes on with the form; whoever had already downloaded the files keeps reading with them.
+
+## When it cannot run, or nobody wants the download: a recorded reading
+`recorded/print-shop.json` (English) and `recorded/print-shop.es.json` (Spanish): the invented print shop of the video, read by **this** model in the built page, on integrated graphics, in 9 seconds. Shape:
+
+| Field | What it is |
+|---|---|
+| `words` | the text of the owner |
+| `answers` | what the model wrote, one for each request: play them with your `replay(texts)` through `ai.read([ai.wordsSource(words, 'words')], …)`, so that the checks are live and the result has the shape that `reviewPanel` takes |
+| `read` | what came out when it was recorded, for a test: `measure/test_texts.mjs` plays both again and compares |
+| `lines` | the same answer as the model writes it, line by line, if you want to show it |
+| `on`, `model`, `version`, `card`, `seconds` | date and where it was read |
+
+Say that it is recorded (`RECORDED.en`, `RECORDED.es`). It is not retouched: it **missed one fact**, the 14,000 a month of the paper mill, and `read.unused` has it. Show it (`RECORDED.unused`): it is the best way to say what this reader is.
 
 ## Where it goes
 The library of `ai/` runs in `web/src/ai.worker.js`. A worker can start another, so the reader lives there:
@@ -76,7 +90,7 @@ All the sentences are in `src/texts.js` (`SAY` and `WHY`); change the words ther
 2. A bar with MB, and a way to pause. The person can go on using the page; closing it keeps every file that was complete.
 3. «Preparing the graphics card…», without a percentage.
 4. While it reads, the time that has passed. After about 40 s, `SAY.slow` with a way to stop and the form beside it.
-5. The result as any other reading of `ai.read()`: `conflicts` first (this model often gives both figures instead of choosing), then `mentioned`, then the form with each quote. **Say that it can be wrong**: `SAY.exam` and `SAY.examMore`.
+5. The result as any other reading of `ai.read()`: `conflicts` first (this model often gives both figures instead of choosing), then `mentioned`, then the form with each quote. **Say that it can be wrong**: `OWNER`. And show `unused`, the figures that it did not know where to put: a fact that it missed is usually there.
 6. Somewhere quiet, «Delete the files from this computer».
 
 `noAI` stays as it is: when the reader cannot run, the way out is the form, which needs no model.

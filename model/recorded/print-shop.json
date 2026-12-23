@@ -1,0 +1,184 @@
+{
+ "about": "Tidewater Print, an invented print shop",
+ "on": "2026-12-23",
+ "model": "the small reader of the browser",
+ "version": "66f02efa1ad2",
+ "card": {
+  "vendor": "intel",
+  "architecture": "gen-12lp",
+  "software": false
+ },
+ "seconds": 9.3,
+ "words": "We are Tidewater Print, a print shop in Bristol, nine people. We sell about £62,000 a month. Half of it goes to Harbour Press, who pays after 60 days. The paper mill takes 14,000 a month. Wages are 24,000 a month with everything and the rent is 4,200 a month. We have 31,000 in the bank today and we pay 1,150 a month for the press, 26 months to go. December is our best month.",
+ "answers": [
+  "{\"customers\":[{\"name\":\"Harbour Press\",\"amount\":{\"v\":50,\"unit\":\"percent\",\"quote\":\"Half\"},\"pays_in\":{\"v\":60,\"unit\":\"days\",\"quote\":\"60 days\"}}],\"suppliers\":[],\"loans\":[{\"payment\":{\"v\":1150,\"unit\":\"month\",\"quote\":\"1,150 a month\"},\"months_left\":{\"v\":26,\"unit\":\"months\",\"quote\":\"26 months\"}}],\"channels\":[],\"existing_protections\":[],\"sector\":\"manufacturing\",\"sales\":{\"v\":62000,\"unit\":\"month\",\"quote\":\"£62,000 a month\"},\"best_months\":[12],\"payroll\":{\"v\":24000,\"unit\":\"month\",\"quote\":\"24,000 a month\"},\"rent\":{\"v\":4200,\"unit\":\"month\",\"quote\":\"4,200 a month\"},\"cash\":{\"v\":31000,\"unit\":\"money\",\"quote\":\"31,000\"},\"conflicts\":[]}",
+  "{}"
+ ],
+ "lines": "sector | manufacturing\nsales | month | £62,000 a month\nbest_months | 12 | December\ncustomer | Harbour Press\n- amount | percent | Half\n- pays_in | days | 60 days\npayroll | month | 24,000 a month\nrent | month | 4,200 a month\nloan | -\n- payment | month | 1,150 a month\n- months_left | months | 26 months\ncash | money | 31,000\nend",
+ "read": {
+  "people": {
+   "v": 9,
+   "quote": "nine people"
+  },
+  "draft": {
+   "customers": [
+    {
+     "name": "Harbour Press",
+     "amount": {
+      "v": 50,
+      "unit": "percent",
+      "quote": "Half of it goes to Harbour Press"
+     },
+     "pays_in": {
+      "v": 60,
+      "unit": "days",
+      "quote": "who pays after 60 days"
+     }
+    }
+   ],
+   "suppliers": [],
+   "loans": [
+    {
+     "payment": {
+      "v": 1150,
+      "unit": "month",
+      "quote": "We have 31,000 in the bank today and we pay 1,150 a month for the press"
+     },
+     "months_left": {
+      "v": 26,
+      "unit": "months",
+      "quote": "26 months to go"
+     }
+    }
+   ],
+   "channels": [],
+   "existing_protections": [],
+   "sector": "manufacturing",
+   "currency": "GBP",
+   "best_months": [
+    12
+   ],
+   "payroll": {
+    "v": 24000,
+    "unit": "month",
+    "quote": "Wages are 24,000 a month with everything and the rent is 4,200 a month"
+   },
+   "rent": {
+    "v": 4200,
+    "unit": "month",
+    "quote": "Wages are 24,000 a month with everything and the rent is 4,200 a month"
+   },
+   "cash": {
+    "v": 31000,
+    "unit": "money",
+    "quote": "We have 31,000 in the bank today and we pay 1,150 a month for the press"
+   },
+   "sales": {
+    "v": 62000,
+    "unit": "month",
+    "quote": "We sell about £62,000 a month"
+   }
+  },
+  "evidence": {
+   "customers.0.amount": {
+    "source": "words",
+    "start": 93,
+    "end": 97,
+    "number": "Half",
+    "quote": "Half of it goes to Harbour Press",
+    "how": "fraction",
+    "period": "none"
+   },
+   "customers.0.pays_in": {
+    "source": "words",
+    "start": 142,
+    "end": 149,
+    "number": "60 days",
+    "quote": "who pays after 60 days",
+    "how": "digits",
+    "period": "said"
+   },
+   "loans.0.payment": {
+    "source": "words",
+    "start": 304,
+    "end": 309,
+    "number": "1,150",
+    "quote": "We have 31,000 in the bank today and we pay 1,150 a month for the press",
+    "how": "digits",
+    "period": "said"
+   },
+   "loans.0.months_left": {
+    "source": "words",
+    "start": 333,
+    "end": 342,
+    "number": "26 months",
+    "quote": "26 months to go",
+    "how": "digits",
+    "period": "said"
+   },
+   "payroll": {
+    "source": "words",
+    "start": 198,
+    "end": 204,
+    "number": "24,000",
+    "quote": "Wages are 24,000 a month with everything and the rent is 4,200 a month",
+    "how": "digits",
+    "period": "said"
+   },
+   "rent": {
+    "source": "words",
+    "start": 245,
+    "end": 250,
+    "number": "4,200",
+    "quote": "Wages are 24,000 a month with everything and the rent is 4,200 a month",
+    "how": "digits",
+    "period": "said"
+   },
+   "cash": {
+    "source": "words",
+    "start": 268,
+    "end": 274,
+    "number": "31,000",
+    "quote": "We have 31,000 in the bank today and we pay 1,150 a month for the press",
+    "how": "digits",
+    "period": "none"
+   },
+   "sales": {
+    "source": "words",
+    "start": 77,
+    "end": 83,
+    "number": "62,000",
+    "quote": "We sell about £62,000 a month",
+    "how": "digits",
+    "period": "said",
+    "currency": [
+     "GBP"
+    ]
+   },
+   "people": {
+    "source": "words",
+    "start": 0,
+    "end": 0,
+    "number": "9",
+    "quote": "nine people",
+    "how": "digits",
+    "period": "none",
+    "v": 9
+   }
+  },
+  "refused": [],
+  "conflicts": [],
+  "mentioned": [],
+  "orders": [],
+  "unused": [
+   {
+    "source": "words",
+    "text": "14,000",
+    "context": "The paper mill takes 14,000 a month"
+   }
+  ],
+  "calls": 2,
+  "by": "browser",
+  "doubts": []
+ }
+}

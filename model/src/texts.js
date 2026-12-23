@@ -16,3 +16,13 @@ export const WHY = {
   'small-gpu': 'The graphics card of this computer is too small for the model.' + FORM, 'small-device': 'Reading here needs about 2 GB of free memory, so it is not offered on phones or on computers with little memory.' + FORM,
   download: 'The download stopped. What arrived is kept, and it goes on from there when you try again.', memory: 'There was not enough memory. Close other tabs and try again, or use the form.', lost: 'The graphics card stopped answering, and starting it again did not help.' + FORM, failed: 'It could not run on this computer.' + FORM,
 };
+// How good it is, for an owner who is not technical: the figures of the sealed exam, whole form (evidence/reader-exam/browser.json; measure/test_texts.mjs checks them). They go together, beside the button and above what it filled in.
+export const OWNER = {
+  en: ['We tested it with 60 invented businesses that it had never seen. Of every 10 facts that their owners gave, it got 8 right.', 'About 1 in 7 of the lines it wrote did not match what the owner had said. So it shows your own words beside each line, and nothing is used until you say yes.', 'What it misses most is the total of your sales and your trade: those it asks you.'],
+  es: ['La probamos con 60 negocios inventados que nunca había visto. De cada 10 datos que dieron sus dueños, acertó 8.', 'Más o menos 1 de cada 7 líneas que escribió no era lo que el dueño había dicho. Por eso te muestra tus propias palabras al lado de cada línea, y nada se usa hasta que digas que sí.', 'Lo que más se le escapa es el total de tus ventas y a qué te dedicas: eso te lo pregunta.'],
+};
+// Beside a recorded reading (recorded/print-shop.json). {date} is the date of the recording
+export const RECORDED = {
+  en: 'Recorded on {date}: what the small model of this page read in the words of an invented print shop. Your computer is not reading anything now.', es: 'Grabado el {date}: lo que el modelo pequeño de esta página leyó en las palabras de una imprenta inventada. Tu computador no está leyendo nada ahora.',
+  unused: { en: 'It did not know where to put {figure}: «{context}».', es: 'No supo dónde poner {figure}: «{context}».' },
+};

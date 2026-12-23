@@ -14,7 +14,7 @@ The tables are written by `measure/report.py` from the answer files. The text be
 It is lower than everything measured before (89.6 % on the 12 development cases, 91.8 % on the 200 kept aside), as the plan said it would be: those texts helped to build the reader or came from our own generator. **Do not quote the figures below as how
 good the reader is.** By the plan, this result means that the page offers it after the form, as a helper. Beside the 35B model with the same checks (92.5 % right, 1.3 % wrong, 4.0 % not said): `../evidence/reader-exam/RESULTS.md`.
 
-**Changed after the exam (23-Dec-2026).** The download only: a pause could be missed, and one of the two files in course could go on alone and spoil the half file of the next attempt (`src/files.js`, and three lines of `src/reader-worker.js` that start it). The exam was
+**Changed after the exam (23-Dec-2026).** The download only: a pause could be missed, and one of the two files in course could go on alone and spoil the half file of the next attempt (`src/files.js`, and three lines of `src/reader-worker.js` that start it). Also one line of `src/reader.js`, so that the address of the files can be a folder of the same site. The exam was
 run with the version before, at tag `browser-reader-v1`. The model, its instructions, the copy rule and the reading of numbers are the same files; the 12 development cases, run again with the exam's `ai/`, give the same answers letter by letter (12 of 12).
 The sentences for the page (`src/texts.js`) were also written after it.
 
@@ -171,4 +171,4 @@ the reading once. `measure/test_lost.py` kills the graphics process of our own b
 ## How to repeat it
 `READER_WORK` is the folder with weights, examples and answers, and `READER_FILES` the one with the packed files. `node measure/site.mjs`, then `measure/browser.py` (answers inside Chrome), `measure/path.py` (the whole path), `measure/score.py`
 (score of one file), `measure/report.py` (the tables of this page). Tests: `node measure/test_numbers.mjs`, `node measure/test_copy.mjs SET`, `python data/test_say.py 4000`, `python measure/test_files.py --files FILES` (first visit, cuts, second visit),
-`node measure/test_pause.mjs` and `python measure/test_pause_live.py --files FILES` (a pause at the worst moments), `python measure/test_refuse.py` (where it cannot run), `python measure/test_lost.py` (the graphics card goes away).
+`node measure/test_pause.mjs` and `python measure/test_pause_live.py --files FILES` (a pause at the worst moments), `python measure/test_pages.py --page DIST --reader FOLDER` (the whole visit on a copy of GitHub Pages with both repositories), `node measure/test_texts.mjs` (the figures in the sentences, and the recordings played again), `python measure/test_refuse.py` (where it cannot run), `python measure/test_lost.py` (the graphics card goes away).

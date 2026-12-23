@@ -2,7 +2,8 @@
 // If the graphics card is lost (the computer slept, the driver restarted, another program took it), that worker cannot be used again. This starts a new one, loads the model
 // from the copy the browser keeps, and repeats the reading that was in course, once. The page sees a message { type: 'restarted' } and then the answer.
 export class Reader {
-  constructor({ files, worker = new URL('./reader-worker.js', import.meta.url) } = {}) { this.where = files ? { files } : {}; this.url = worker; this.heard = new Set(); this.open = new Map(); this.worker = null; this.waiting = null; this.loaded = false; }
+  constructor({ files, worker = new URL('./reader-worker.js', import.meta.url) } = {}) { this.where = files ? { files: new URL(files, self.location.href).href } : {};      // «/breakingset-reader/» is enough when it is another folder of the same site
+    this.url = worker; this.heard = new Set(); this.open = new Map(); this.worker = null; this.waiting = null; this.loaded = false; }
   start() {                                                            // only when it is needed: a page without network can still end a worker
     const w = this.worker = new Worker(this.url, { type: 'module' }); w.onmessage = e => { if (w === this.worker) this.hear(e.data); };
     w.onerror = () => { if (w === this.worker) { this.worker = null; this.hear({ type: 'error', code: 'failed', message: 'The reader could not start.' }); } }; return w;
