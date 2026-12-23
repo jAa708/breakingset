@@ -3,13 +3,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { StressResult } from '../src/types.ts'
-import { facts, oneSet, portFromCore, runNow, survival } from '../src/index.ts'
+import { facts, oneBlow, oneSet, portFromCore, runNow, survival } from '../src/index.ts'
 import { verb } from '../src/format.ts'
 import { open } from '../src/run.ts'
 import { prepare } from '../src/model.ts'
 import { search } from '../src/sets.ts'
 import { skipOver } from '../src/plans.ts'
-import { judge, weigh } from '../../ai/src/adversary.ts'
+import { judge, toExtraBlows, weigh } from '../../ai/src/adversary.ts'
 import { byHand } from '../../ai/src/adviser.ts'
 import { EXAMPLES, company, example, json, near, sales, sentences } from './helpers.ts'
 
@@ -55,9 +55,13 @@ test('3. the AI meets the same blows, sales and policies as the page', () => {
   assert.equal(t.with_each.filter((w) => !w.got_through).length, r.blows!.sets.filter((s) => s.blows.length === 2 && s.blows.includes(row('late_payment:hospital'))).length)
   for (const w of t.with_each.slice(0, 3)) { const s = oneSet(e.company, e.context, { sales, years: 2500 }, [{ blow: row('late_payment:hospital'), day: w.days[0] }, { blow: row(w.id), day: w.days[1] }]); assert.equal(s.ran_out === -1 ? null : s.ran_out, w.ran_out, w.id) }
   // the adversary's own referee runs on it, and says the same
-  const proposal: any = { id: 'P1', type: 'customer_late', target: 'hospital', target_name: 'The hospital group', size: late.size, duration: late.duration, cut: false, like: 'late_payment', chance: 0.1, story: { text: 'x' } }
-  const whole: any = { channels: [], in_place: [], ...e.context }, found = weigh(proposal, [], e.company, whole, p, judge(e.company, whole, p))
+  const event: any = { type: 'customer_late', target: 'hospital', target_name: 'The hospital group', size: late.size, said: late.size, duration: late.duration, cut: false, like: 'late_payment' }, about: any = { month: null, chance: 0.04, fact: { text: 'It pays late.' }, story: { text: 'x' }, why: null, lang: 'en', order: 0 }
+  const proposal: any = { ...event, ...about, id: 'P1', events: [event], later: 0 }, whole: any = { channels: [], in_place: [], ...e.context }, found = weigh(proposal, e.company, whole, p, judge(e.company, whole, p))
   assert.equal(found.alone.broke, null); assert.ok(found.lethal && t.with_each.some((w) => w.id === found.lethal!.with[0].id && !w.got_through))
+  // a proposal of two events, accepted: one blow for the core, that on the same day breaks it, or not, as the AI's referee said
+  const cut: any = { type: 'credit_cut', target: null, target_name: null, size: 1, said: 1, duration: 365, cut: false, like: 'credit_cut' }, both: any = { ...proposal, id: 'P2', events: [event, cut], later: 0, fact: { text: 'The hospital group pays late and the bank cancels the line.' } }
+  const blow = oneBlow(toExtraBlows(both, p.library), both.later, both.fact.text), with_ = { sales, years: 2500, extra_blows: [blow] }, page = runNow(e.company, e.context, { ...with_, parts: ['years', 'blows'] }), i = page.library.length - 1, said = judge(e.company, whole, p).worst(both)
+  assert.ok(blow.also && page.library[i].made_of!.length === 2 && page.library[i].sentence === both.fact.text); assert.equal(oneSet(e.company, e.context, with_, [{ blow: i, day: said.start }]).ran_out, said.broke ?? -1); assert.ok(said.broke !== null && page.blows!.alone[i].breaks && page.blows!.needed === 1)
   // M29. every blow of the library on day 0: the port and the page say the same day, also for a platform that keeps its money
   for (const [x_, r_] of all()) { const q = portFromCore(x_.company, x_.context, sales, { years: 2500 }); for (const b of q.blows(x_.company, x_.context as any)) { const i = r_.library.findIndex((v) => v.key === b.id); assert.equal(q.simulate(x_.company, [{ ...b.event, day: 0 }], x_.context as any).broke ?? -1, oneSet(x_.company, x_.context, { sales, years: 2500 }, [{ blow: i, day: 0 }]).ran_out, `${x_.file} ${b.id}`) } }
   assert.throws(() => p.tryBlow({ type: 'customer_lost', target: 'nobody', size: 0, duration: 1, share: 0 })); assert.throws(() => p.tryBlow({ type: 'demand_fall', target: null, size: NaN, duration: 1, share: 0 }))

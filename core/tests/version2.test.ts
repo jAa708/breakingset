@@ -1,8 +1,8 @@
 // Version 2: one test for each point of CHANGES_V2 (A1 to A16), and one for each finding of the blind review that is core's (REVIEW.md).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import type { Company, Context, Plan, Plans, Progress, StressResult } from '../src/types.ts'
-import { accountsOf, complete, facts, oneSet, planYears, runNow, runPlain, survival } from '../src/index.ts'
+import type { Company, Context, ExtraBlow, Plan, Plans, Progress, StressResult } from '../src/types.ts'
+import { accountsOf, complete, facts, oneBlow, oneSet, planYears, runNow, runPlain, survival } from '../src/index.ts'
 import { averageYear, countsOf, open, randomYears } from '../src/run.ts'
 import { createDraw, throwLuck, type Played, bad } from '../src/draw.ts'
 import { prepare } from '../src/model.ts'
@@ -306,4 +306,49 @@ test('the hole says what is missing each day, and the story what is lost at the 
 
 test('what to do on Monday belongs to the level that is bought', () => {
   const p = result('cleaning').plans!.plans.flatMap((q) => q.items).find((t) => t.protection === 'faster_collection' && t.level === 1)!; assert.doesNotMatch(p.monday + p.limit + p.talk_to, /finance company|recourse/); assert.match(p.monday, /2% off/); for (const [, r] of all()) for (const q of r.plans!.plans) for (const t of q.items) assert.ok(t.monday && t.talk_to && t.limit, t.protection)
+})
+
+// ------------------------------------------------------------------------------------------------ blows made of two events
+
+const TWO = [{ id: 'ai_p1', name: 'The truck workshop cannot deliver', sentence: 'The truck workshop cannot deliver for 4 months.', type: 'supplier_fails', target: 'workshop', per_year: 0.1, size: { median: 0, bad: 0, max: 0 }, duration: { median: 30, bad: 120 } },
+  { id: 'ai_p1_b', name: 'Sales fall', sentence: 'Sales fall 27% for 5 months.', type: 'demand_fall', target: null, per_year: 0.3, size: { median: 0.12, bad: 0.27, max: 0.27 }, duration: { median: 60, bad: 150 } }] as ExtraBlow[]
+
+test('a proposal of two events is one blow: one chance, one draw, one line, one count', () => {
+  const e = example('transport'), one = oneBlow(TWO, 30), o = { sales, years: YEARS, extra_blows: [one] }, r = runNow(e.company, e.context, o), m = r.library.length, i = m - 1, b = r.library[i], plain = result('transport')
+  assert.equal(m, plain.library.length + 1); assert.ok(b.proposed_by_ai && b.made_of!.length === 2 && b.made_of![1].later === 30); assert.match(b.bad_case, /^one blow made of two\. The truck workshop: no deliveries for 120 days\. 30 days later, 27% less sales for 150 days$/); assert.ok(b.assumptions.some((t) => /count as one blow/.test(t)))
+  assert.equal(b.per_year, Math.min(0.1, plain.library.find((v) => v.key === 'supplier_fails:workshop')!.per_year, plain.library.find((v) => v.id === 'sales_fall')!.per_year), 'as rare as the rarer of the two')
+  assert.equal(oneBlow([TWO[0]]).also, undefined); assert.ok(plain.library.every((v) => v.made_of === null))
+  // in the years: both events always, on their days, and it counts as one
+  const k = open(e.company, e.context, o), draw = createDraw(k.rows, throwLuck(k.rows, 1, YEARS)), path = new Float64Array(12), base = createDraw(k.rows.slice(0, -1), throwLuck(k.rows.slice(0, -1), 1, YEARS)); let came = 0
+  for (let y = 0; y < YEARS; y++) { k.paths.fill(y, path); const ev = draw(y, k.paths.slump(path), Infinity), mine = ev.filter((v) => v.row === i); assert.ok(mine.length <= 1); if (!mine.length) continue; came++; assert.ok(mine[0].also && mine[0].also.later === 30 && mine[0].also.type === 'demand_fall' && mine[0].also.size <= 0.27); if (y < 400) assert.ok(base(y, k.paths.slump(path), Infinity).length <= ev.length) }
+  assert.equal(r.counts!.came[i], came); assert.ok(Math.abs(came / YEARS - b.per_year) < 0.02, `${came / YEARS} ${b.per_year}`)
+  // on the triangle and in the stories: one line, one cell with each other blow, one place in a set
+  const live = r.blows!.alone.filter((a) => a.money.length).length; assert.equal(r.blows!.pairs.length, live * (live - 1) / 2); assert.ok(r.blows!.alone[i].breaks_at === null)
+  const set = r.blows!.sets.find((s) => s.blows.includes(i))!; assert.ok(set.blows.length <= 2 && set.events.length === set.blows.length && set.proposed_by_ai); assert.match(set.text, /[Tt]he truck workshop cannot deliver and sales fall/)
+  const told = set.story.filter((f) => f.kind === 'blow' && f.blow === i); assert.equal(told.length, 2); assert.match(told[0].text, /one blow made of two\. The truck workshop stops delivering/); assert.match(told[1].text, /the second part\. Sales fall 27%/); assert.equal(told[1].day - told[0].day, 30)
+  const played_ = set.events.find((v) => v.blow === i)!; assert.equal(played_.also!.day, played_.day + 30); assert.match(played_.also!.date, /^\d+ [A-Z]/)
+  for (const x of r.why!.causes) assert.equal(new Set(x.blows).size, x.blows.length); assert.ok(near(r.why!.need.reduce((a, c) => a + c, 0), 1))
+  assert.equal(r.blows!.pairs.find((c) => [c.a, c.b].includes(i) && [c.a, c.b].includes(r.library.findIndex((v) => v.key === 'supplier_fails:workshop')))!.state, 'impossible', 'the workshop cannot stop twice at once')
+})
+
+test('the books of a blow made of two are those of its two events, with and without a plan', () => {
+  const e = example('transport'), k = open(e.company, e.context, { sales, extra_blows: [oneBlow(TWO, 45)] }), b = k.rows.at(-1)!, r = prepare(k.state, { keep: true })
+  for (const day of [0, 100, 330]) {
+    const whole = bad(b, day), { also, ...first } = whole, second = { row: b.index, type: also!.type, target: also!.target, size: also!.size, duration: also!.duration, share: also!.share, day: day + 45 }, a = r.run([whole], flat), cash = a.cash.slice(), broke = a.broke, z = r.run(day + 45 < 365 ? [first, second] : [first], flat)
+    assert.equal(broke, z.broke); assert.deepEqual(cash, z.cash)
+  }
+  const cured = plan(e.company, e.context, [['second_supplier', 3]]), o = { sales, extra_blows: [oneBlow(TWO, 45)] }, k2 = open(e.company, e.context, o), of = offers(k2.company, k2.context, accountsOf(k2.company, k2.context)).offers, w = new Workshop(k2.state, of, { first: new Float64Array(0), count: 0, years: 0, seed: 1 }, k2.paths, {} as any), c = new Uint8Array(of.length); c[of.findIndex((v) => v.entry.id === 'second_supplier')] = 3
+  const s = w.build(c); assert.ok(s.rows.at(-1)!.duration.bad < b.duration.bad, 'a second supplier shortens its half'); assert.equal(s.rows.at(-1)!.also!.size.bad, b.also!.size.bad); assert.equal(k2.rows.at(-1)!.duration.bad, b.duration.bad, 'the company as it is, untouched'); void cured
+  assert.deepEqual([...w.idsOf([bad(b, 0)])].sort(), ['sales_fall', 'supplier_fails'])
+  // the whole run, with its plans, and its page through a message
+  const all_ = runNow(e.company, e.context, { ...o, years: 600 }); assert.ok(all_.plans!.plans.length > 1); structuredClone(all_); assert.ok(!sentences(all_).some(([, t]) => /undefined|NaN/.test(t)))
+})
+
+test('a rise of prices with no supplier is of all that it buys; an unknown target stops with a sentence', () => {
+  const e = example('transport'), x = { id: 'ai_all', name: 'Everything gets dearer', sentence: 'All it buys costs more.', type: 'input_price', target: null, per_year: 0.1, size: { median: 0.1, bad: 0.2, max: 0.2 }, duration: { median: 200, bad: 365 } } as ExtraBlow
+  const r = runNow(e.company, e.context, { sales, years: 300, extra_blows: [x] }), i = r.library.length - 1, size = r.library[i].size.bad, set = oneSet(e.company, e.context, { sales, extra_blows: [x] }, [{ blow: i, day: 0 }]), f = set.story.find((v) => v.kind === 'blow')!
+  assert.match(f.text, /All it buys gets \d+% dearer/); assert.ok(near(f.amount!, size * r.company.revenue_per_day * 30.4375 * r.company.suppliers.reduce((a, s) => a + s.cost_rate, 0)))
+  const k = open(e.company, e.context, { sales, extra_blows: [x] }), run = prepare(k.state), a = run.run([bad(k.rows[i], 0)], flat).cash[25], z = run.run([], flat).cash[25]; assert.ok(a < z, 'it costs money in the books too')
+  assert.ok(runNow(e.company, e.context, { sales, years: 200, extra_blows: [oneBlow([x, TWO[1]], 0)] }).library.at(-1)!.made_of)
+  for (const [type, target] of [['input_price', 'nobody'], ['supplier_fails', null], ['customer_lost', 'workshop'], ['channel_closed', null]] as const) assert.throws(() => open(e.company, e.context, { extra_blows: [{ ...x, type, target }] }), /Unknown target of the added blow/)
 })

@@ -42,10 +42,10 @@ export function portFromCore(company: Company, context: Context = {}, sales?: Sa
   }
   const aimed = (c: Company, x: Context): AimedBlow[] => {
     const { k } = at(c, x)
-    return k.rows.filter(active).map((b) => { const { row: _, ...event } = bad(b, 0); return { id: b.key, like: b.id, name: k.infos[b.index].name, event, yearly: k.infos[b.index].per_year } })
+    return k.rows.filter((b) => active(b) && !b.also).map((b) => { const { row: _, ...event } = bad(b, 0); return { id: b.key, like: b.id, name: k.infos[b.index].name, event, yearly: k.infos[b.index].per_year } })
   }
   const mine = at(home.company, home.context), library = new Map<string, LibraryBlow>()
-  for (const b of mine.k.rows.filter(active)) if (!library.has(b.id)) {
+  for (const b of mine.k.rows.filter((b) => active(b) && !b.also)) if (!library.has(b.id)) {
     const i = mine.k.infos[b.index]
     library.set(b.id, { id: b.id, type: b.type, name: first(LIBRARY.find((e) => e.id === b.id)?.name ?? i.name), rate: i.per_year, size: { ...b.size }, duration: { ...b.duration }, ...(i.share ? { share: i.share.typical } : {}) })
   }

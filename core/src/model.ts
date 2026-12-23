@@ -11,7 +11,7 @@
 import { createRunner } from '../../engine/src/simulate.ts'
 import type { Event, Simulation } from '../../engine/src/types.ts'
 import type { Company, Hole } from './types.ts'
-import type { Played } from './draw.ts'
+import { apartEvents, type Played } from './draw.ts'
 import type { Row } from './library.ts'
 import { dateOf, moneyIn } from './format.ts'
 
@@ -61,7 +61,7 @@ export function prepare(state: State, o: RunOptions = {}): Runner {
   const at_ = (level: number): Company => level === LEVELS ? c : { ...c, can_cut: { ...c.can_cut, payroll: c.can_cut.payroll * level / LEVELS } }
   const inner = (level: number) => runners[level] ??= createRunner(at_(level), days, { protection_yearly: state.yearly, protection_one_off: state.one_off, keep_going: keep }, fixedSales)
   const total = c.customers.reduce((s, a) => s + a.share, 0), weight = c.season.reduce((s, a) => s + a, 0) / 12
-  const holds = new Map(state.rows.filter((b) => b.holds).map((b) => [b.index, b.holds!])), waits = Math.max(0, ...state.rows.filter((b) => b.type === 'lawsuit').map((b) => b.wait))
+  const holds = new Map(state.rows.filter((b) => b.holds && b.type === 'channel_closed').map((b) => [b.target, b.holds!])), waits = Math.max(0, ...state.rows.filter((b) => b.type === 'lawsuit').map((b) => b.wait))
   const seasonOn = (t: number) => c.season[Math.min(11, Math.floor((((t + c.start_day) % 365 + 365) % 365) / 30.4375))] / weight
 
   // Work that is missing, month by month, from the first month with less work to the end of the year. What a lost customer takes in wages is counted
@@ -125,7 +125,7 @@ export function prepare(state: State, o: RunOptions = {}): Runner {
     const out: Event[] = []
     for (const e of events) {
       if (e.type === 'lawsuit') { if (e.day + waits < days) out.push({ ...e, day: e.day + waits }) }
-      else if (e.type === 'channel_closed' && holds.has(e.row)) out.push(e, { type: 'customer_late', target: holds.get(e.row)!, day: e.day, size: e.duration, duration: 0, share: 0 })
+      else if (e.type === 'channel_closed' && holds.has(e.target)) out.push(e, { type: 'customer_late', target: holds.get(e.target)!, day: e.day, size: e.duration, duration: 0, share: 0 })
       else out.push(e)
     }
     for (const e of events) if (e.type === 'customer_lost' && e.size > 0) {
@@ -205,10 +205,13 @@ export function prepare(state: State, o: RunOptions = {}): Runner {
     const unused = creditOf(events, sim), end = sim.broke ?? days
     for (let t = 0; t < out.length; t++) { const v = t >= end ? -Infinity : sim.cash[t] + unused(t); if (v < out[t]) out[t] = v }
   }
+  // A blow made of two is one for whoever counts and two for the accounts: it is taken apart here, at the door.
+  const each = (events: readonly Played[]) => apartEvents(events, days), cutOf = (events: readonly Played[], sales: ArrayLike<number>) => c.can_cut.payroll * levelOf(each(events), sales) / LEVELS
   return {
-    state, lower, money, settle, run: (events, sales) => inner(levelOf(events, sales))(translate(events, sales) as Event[], sales), cutOf: (events, sales) => c.can_cut.payroll * levelOf(events, sales) / LEVELS,
-    sent: (events, sales, back = null) => { const level = levelOf(events, sales); return { company: at_(level), events: back === null ? translate(events, sales) : [...translate(events, sales), ...again(events, sales, back)] } },
-    bills, owes: (id, day, events, sales) => owes(id, day, Math.max(0, c.customers.find((a) => a.id === id)!.pays_in_days), events, sales), savings,
+    state, cutOf, run: (events, sales) => { const all = each(events); return inner(levelOf(all, sales))(translate(all, sales) as Event[], sales) }, settle: (events, sales, sim) => settle(each(events), sales, sim),
+    money: (events, sales, sim, out, at, step, back) => money(each(events), sales, sim, out, at, step, back), lower: (events, sim, out) => lower(each(events), sim, out),
+    sent: (events, sales, back = null) => { const all = each(events), level = levelOf(all, sales); return { company: at_(level), events: back === null ? translate(all, sales) : [...translate(all, sales), ...again(all, sales, back)] } },
+    bills: (events, sales, sim, back) => bills(each(events), sales, sim, back), owes: (id, day, events, sales) => owes(id, day, Math.max(0, c.customers.find((a) => a.id === id)!.pays_in_days), each(events), sales), savings: (events, sales, day) => savings(each(events), sales, day),
   }
 }
 

@@ -9,7 +9,7 @@ import { u } from '../../engine/src/rng.ts'
 import { H, POINTS, STEP, holeOf, prepare, start, type Runner, type State } from './model.ts'
 import { buildPaths, seasonOf, type SalesPaths } from './sales.ts'
 import { CRISIS, aim, impossible, regionOf, sizeClass, type Row } from './library.ts'
-import { createDraw, throwLuck, type Luck, type Played } from './draw.ts'
+import { bad, createDraw, throwLuck, type Luck, type Played } from './draw.ts'
 import { active, pairKey, pairsOut, search, type Search } from './sets.ts'
 import { offers as offersFor, PROTECTIONS } from './protections.ts'
 import { Workshop, frontier, skipOver, tryYears, unbroken, type Base, type Choice } from './plans.ts'
@@ -51,8 +51,8 @@ export function open(company: Company, context: Context = {}, options: Options =
 
 const lowest = (m: Float32Array): [number, number] => { let k = 0; for (let t = 1; t < m.length; t++) if (m[t] < m[k]) k = t; return [m[k], k] }
 const daily = (r: Runner, events: readonly Played[], sales: ArrayLike<number>) => { const { sim, back } = r.settle(events, sales, r.run(events, sales)), m = new Float32Array(H); r.money(events, sales, sim, m, 0, 1, back); return { sim, money: m, back } }
-const shown = (c: Company, e: Played): PlayedBlow => ({ blow: e.row, day: e.day, date: dateOf(c.start_day, e.day), size: e.size, duration: e.duration, share: e.share })
-const played = (rows: readonly Row[], blow: number, day: number): Played => { const b = rows[blow]; if (!b) throw new RangeError('Unknown blow'); return { row: blow, type: b.type, target: b.target, day, size: b.size.bad, duration: Math.max(1, Math.round(b.duration.bad)), share: b.bad_share, ...(b.regain > 0 ? { regain: b.regain, regain_days: b.regain_days } : {}) } }
+const shown = (c: Company, e: Played): PlayedBlow => ({ blow: e.row, day: e.day, date: dateOf(c.start_day, e.day), size: e.size, duration: e.duration, share: e.share, ...(e.also ? { also: { type: e.also.type, target: e.also.target, day: e.day + e.also.later, date: dateOf(c.start_day, e.day + e.also.later), size: e.also.size, duration: e.also.duration, share: e.also.share } } : {}) })
+const played = (rows: readonly Row[], blow: number, day: number): Played => { const b = rows[blow]; if (!b) throw new RangeError('Unknown blow'); return bad(b, day) }
 
 // ------------------------------------------------------------------------------------------------- average
 
@@ -346,7 +346,7 @@ function firstStep(k: Case, w: Workshop, steps_: Choice[], shape: (c: Choice) =>
   let at = 0
   steps_.forEach((c, i) => { const less = left(steps_[at]) - left(c); if (i && less > 0 && (w.price(c) - w.price(steps_[at])) / less <= each) at = i })
   // Who sees the bank cancel the line in the story is not told to start by asking the bank.
-  const cancelled = main?.blows.some((b) => k.rows[b].type === 'credit_cut') ?? false, leans = (c: Choice) => c.some((v, i) => v > 0 && w.offers[i].levels[v - 1].bank)
+  const cancelled = main?.blows.some((b) => k.rows[b].type === 'credit_cut' || k.rows[b].also?.type === 'credit_cut') ?? false, leans = (c: Choice) => c.some((v, i) => v > 0 && w.offers[i].levels[v - 1].bank)
   if (main) { const next = steps_.findIndex((c, i) => i > 0 && i >= at && !(cancelled && leans(c)) && withPlan_(w, c, main).sim.broke === null); if (next > 0) at = next }
   // a step that closes little is not a place to start: the remedy of the story (for_main) is
   const now = shape(steps_[at])
@@ -370,7 +370,7 @@ function sayFirst(k: Case, p: Plan, zero: Triangle, main: BreakingSet | null, pr
 /** The cheapest plan of one or two protections with which the year of the set on the screen never goes without money, not one day. It does not count on the bank either. */
 function forMain(k: Case, w: Workshop, set: BreakingSet | null, say: Words): Plans['for_main'] {
   if (!set) return null
-  const zero = new Uint8Array(w.offers.length), ids = new Set(set.blows.map((b) => k.rows[b].id)), levels = w.offers.flatMap((o, i) => o.levels[0].bank || (o.answers && ![...o.answers].some((id) => ids.has(id))) ? [] : o.levels.map((_, j) => zero.with(i, j + 1)))
+  const zero = new Uint8Array(w.offers.length), ids = new Set(set.blows.flatMap((b) => k.rows[b].kinds)), levels = w.offers.flatMap((o, i) => o.levels[0].bank || (o.answers && ![...o.answers].some((id) => ids.has(id))) ? [] : o.levels.map((_, j) => zero.with(i, j + 1)))
   const low = (c: Choice): number | null => { const { sim, money: m } = withPlan_(w, c, set); return sim.broke === null && sim.min_room >= 0 ? Math.min(...m) : null }
   let best: { choice: Choice; money: number; low: number } | null = null
   const look = (c: Choice) => { const p = w.price(c); if (best && p >= best.money) return; const v = low(c); if (v !== null) best = { choice: c, money: p, low: v } }

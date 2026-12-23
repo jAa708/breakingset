@@ -6,7 +6,7 @@
 import type { State } from './model.ts'
 import { prepare } from './model.ts'
 import { copy, type Offer } from './protections.ts'
-import { createDraw, type Luck, type Played } from './draw.ts'
+import { bad, createDraw, type Luck, type Played } from './draw.ts'
 import type { SalesPaths } from './sales.ts'
 import { search } from './sets.ts'
 
@@ -39,7 +39,7 @@ export class Workshop {
     choice.forEach((k, i) => { const a = this.offers[i].answers; if (k && a && ![...a].some((id) => blows.has(id))) out = out.with(i, 0) })
     return out
   }
-  idsOf(events: readonly Played[] | null): Set<string> { return new Set((events ?? []).map((e) => this.base.rows[e.row].id)) }
+  idsOf(events: readonly Played[] | null): Set<string> { return new Set((events ?? []).flatMap((e) => this.base.rows[e.row].kinds)) }
   /** More cash or credit can make management react later, and lose months of cuts (ENGINE_SPEC, S14): years with cuts are run again. */
   later(s: State): boolean { const a = s.company, b = this.base.company; return a.cash + a.line.limit > b.cash + b.line.limit || a.owner_month < b.owner_month }
   /** Whether the blows of the year have to be drawn again: only when a chance, a size, a length or a share changed. */
@@ -78,7 +78,7 @@ export function* frontier(w: Workshop, sizes = { out: 400, near: 150 }, report?:
   for (let p = 0; p < n; p++) if (ran_out[p] < 0 && room[p] < little + fire[p]) near.push(p)
   const sample = (xs: number[], k: number) => xs.length <= k ? xs : Array.from({ length: k }, (_, i) => xs[Math.floor((i + 0.5) * xs.length / k)])
   const A = sample(out, sizes.out), B = sample(near, sizes.near), weightA = out.length / A.length, weightB = B.length ? near.length / B.length : 0
-  const holds = A.map((p) => new Set((w.years.events[p] ?? []).map((e) => w.base.rows[e.row].id)))
+  const holds = A.map((p) => new Set((w.years.events[p] ?? []).flatMap((e) => w.base.rows[e.row].kinds)))
   type Seen = Judged & { win: Uint8Array; sure: boolean }
   const seen = new Map<string, Seen>()
   let done = 0
@@ -173,7 +173,7 @@ export function* unbroken(w: Workshop, size: 1 | 2, known: Played[][], allowed: 
   }
   const settle = (choice: Choice, set: Played[]): number => {
     tried++
-    const r = runner(choice), s = r.run(set.map((e) => { const b = r.state.rows[e.row]; return { ...e, size: b.size.bad, duration: Math.max(1, Math.round(b.duration.bad)), share: b.bad_share } }), r.state.flat)
+    const r = runner(choice), s = r.run(set.map((e) => bad(r.state.rows[e.row], e.day)), r.state.flat)
     return s.broke === null ? 1e-9 + Math.max(0, s.min_room) : s.broke - 366 + 0.5 * s.min_room / (1 + Math.abs(s.min_room))
   }
   /** The first set that breaks it, moved to the front: the hard ones are tried first. */
@@ -237,16 +237,16 @@ export function* unbroken(w: Workshop, size: 1 | 2, known: Played[][], allowed: 
     const state = w.build(c), run = prepare(state, { fixedSales: true }), steps = search(run, state.rows, { first: true, skip: skipOver(state), stop: 8, pairs: size === 2 })
     let n = steps.next()
     while (!n.done) { yield tried; n = steps.next() }
-    const s = n.value, bad = [...(s.base.broke !== null ? [[]] : []), ...s.alone.filter((a) => a?.broke != null).map((a) => [a!.event]), ...s.pairs.map((p) => p.events)]
+    const s = n.value, broken = [...(s.base.broke !== null ? [[]] : []), ...s.alone.filter((a) => a?.broke != null).map((a) => [a!.event]), ...s.pairs.map((p) => p.events)]
     tried += s.tested.single + s.tested.pairs
-    if (!bad.length && size === 2) {                   // nothing found with the short cut: the same search, whole, before saying so
+    if (!broken.length && size === 2) {                   // nothing found with the short cut: the same search, whole, before saying so
       const whole = search(prepare(state, { fixedSales: true }), state.rows, { first: true, stop: 8 })
       let m = whole.next()
       while (!m.done) { yield tried; m = whole.next() }
-      bad.push(...m.value.pairs.map((p) => p.events)); tried += m.value.tested.pairs
+      broken.push(...m.value.pairs.map((p) => p.events)); tried += m.value.tested.pairs
     }
-    if (!bad.length) return { choice: c, price: w.price(c) }
-    lists.unshift(...bad)
+    if (!broken.length) return { choice: c, price: w.price(c) }
+    lists.unshift(...broken)
   }
   return null
 }

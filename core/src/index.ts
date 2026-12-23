@@ -1,5 +1,6 @@
 export type * from './types.ts'
 export { CancelledError } from './types.ts'
+export { oneBlow } from './library.ts'
 export { runPlain, type Plain } from './plain.ts'
 export { runStressTest, runNow, planYears, steps, open, oneSet, oneYear, survival, sensitivity } from './run.ts'
 export { loadSales } from './sales.ts'

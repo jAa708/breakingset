@@ -8,7 +8,9 @@ import type { EventType } from './types.ts'
 import type { Row } from './library.ts'
 import { CRISIS } from './library.ts'
 
-export interface Played { row: number; type: EventType; target: string | null; day: number; size: number; duration: number; share: number; regain?: number; regain_days?: number }
+export interface Played { row: number; type: EventType; target: string | null; day: number; size: number; duration: number; share: number; regain?: number; regain_days?: number; also?: Together }
+/** The second event of a blow made of two. It has no day of its own: it follows the first. */
+export interface Together { type: EventType; target: string | null; later: number; size: number; duration: number; share: number }
 
 /** The uniform numbers of a year are the same for every plan: they are kept once. */
 export interface Luck { first: Float64Array; count: number; years: number; seed: number }
@@ -43,11 +45,14 @@ export function createDraw(rows: readonly Row[], luck: Luck, H = 365) {
       if (a < 0) return out
       T[a] = -1
       const b = rows[a]
-      if (b.type === 'customer_lost' && out.some((e) => e.type === 'customer_lost' && e.target === b.target)) continue       // it cannot leave twice
+      const gone = [b, b.also].flatMap((q) => q?.type === 'customer_lost' ? [q.target] : [])
+      if (gone.length && out.some((e) => [e, e.also].some((q) => q?.type === 'customer_lost' && gone.includes(q.target)))) continue       // it cannot leave twice
+      const how = z(u(seed, p, 2, a)), long = z(u(seed, p, 3, a)), days = (d: Row['duration']) => Math.max(1, Math.round(quantile(d.median, d.bad, Number.MAX_SAFE_INTEGER, long)))
       out.push({
         ...back(b),
-        row: a, type: b.type, target: b.target, day, share: b.share, size: quantile(b.size.median, b.size.bad, b.size.max, z(u(seed, p, 2, a))),
-        duration: Math.max(1, Math.round(quantile(b.duration.median, b.duration.bad, Number.MAX_SAFE_INTEGER, z(u(seed, p, 3, a))))),
+        row: a, type: b.type, target: b.target, day, share: b.share, size: quantile(b.size.median, b.size.bad, b.size.max, how), duration: days(b.duration),
+        // the two events of one blow are mild or hard together
+        ...(b.also ? { also: { type: b.also.type, target: b.also.target, later: b.also.later, share: b.also.share, size: quantile(b.also.size.median, b.also.size.bad, b.also.size.max, how), duration: days(b.also.duration) } } : {}),
       })
       if (b.links.length) pull(b.links.filter((l) => l.in_years), a, day)
     }
@@ -56,4 +61,13 @@ export function createDraw(rows: readonly Row[], luck: Luck, H = 365) {
 
 /** A blow at its bad case on a given day. */
 const back = (b: Row) => b.regain > 0 ? { regain: b.regain, regain_days: b.regain_days } : {}
-export const bad = (b: Row, day: number): Played => ({ ...back(b), row: b.index, type: b.type, target: b.target, day, size: b.size.bad, duration: Math.max(1, Math.round(b.duration.bad)), share: b.bad_share })
+export const bad = (b: Row, day: number): Played => ({ ...back(b), row: b.index, type: b.type, target: b.target, day, size: b.size.bad, duration: Math.max(1, Math.round(b.duration.bad)), share: b.bad_share, ...(b.also ? { also: { type: b.also.type, target: b.also.target, later: b.also.later, share: b.also.bad_share, size: b.also.size.bad, duration: Math.max(1, Math.round(b.also.duration.bad)) } } : {}) })
+/** Events one by one and in order of day, as the engine wants them: a blow made of two gives two, with the same row. */
+export function apartEvents(events: readonly Played[], H = 365): readonly Played[] {
+  if (!events.some((e) => e.also)) return events
+  return events.flatMap((e): Played[] => {
+    if (!e.also) return [e]
+    const { also, ...one } = e, { later, ...two } = also
+    return e.day + later < H ? [one, { row: e.row, day: e.day + later, ...two }] : [one]
+  }).sort((a, b) => a.day - b.day)
+}

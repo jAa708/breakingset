@@ -30,9 +30,13 @@ const sum = <T>(xs: readonly T[], f: (x: T) => number) => xs.reduce((s, x) => s 
 export function copy(s: State): State {
   return {
     ...s, company: { ...s.company, customers: s.company.customers.map((a) => ({ ...a })), suppliers: s.company.suppliers.map((a) => ({ ...a })), loans: s.company.loans.slice(), line: { ...s.company.line }, insurance: { ...s.company.insurance } },
-    rows: s.rows.map((b) => ({ ...b, size: { ...b.size }, duration: { ...b.duration } })), finance: new Map(s.finance),
+    rows: s.rows.map((b) => ({ ...b, size: { ...b.size }, duration: { ...b.duration }, ...(b.also ? { also: { ...b.also, size: { ...b.also.size }, duration: { ...b.also.duration } } } : {}) })), finance: new Map(s.finance),
   }
 }
+
+/** The events of the blows: a blow made of two gives both. A protection changes the half that it answers. Its chance only falls for blows of one event: the
+ *  other half would come all the same. */
+const halves = (rows: Row[]) => rows.flatMap((b) => b.also ? [b, b.also] : [b])
 
 /** `a`: the accounts of a normal year. They say what a bank would look at, and what the owners take. */
 export function offers(c: Company, x: Context, a: Accounts, within = Infinity): { offers: Offer[]; cannot: { id: string; reason: string }[] } {
@@ -112,7 +116,7 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
         e.levels.forEach((l, i) => add(i, approve, n.premium * l.moved * spent, (s) => {
           const a = s.company.suppliers.find((k) => k.id === main.id)!
           a.stops_share *= 1 - l.moved; a.replace_days = Math.max(Math.min(a.replace_days, n.days_least), a.replace_days - n.days_saved)
-          for (const b of s.rows) if (b.type === 'supplier_fails' && b.target === main.id) b.duration = { median: Math.max(n.days_least, b.duration.median - n.days_saved), bad: Math.max(n.days_least, b.duration.bad - n.days_saved) }
+          for (const b of halves(s.rows)) if (b.type === 'supplier_fails' && b.target === main.id) b.duration = { median: Math.max(n.days_least, b.duration.median - n.days_saved), bad: Math.max(n.days_least, b.duration.bad - n.days_saved) }
         }, { what: `${l.what.replace('the purchases', `what you buy from ${inside(main.name)}`)}, approved and delivering` }))
         break
       }
@@ -144,7 +148,7 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
               if (l.kind !== 'discount') s.finance.set(a.id, { advance: n.advance, days: a.pays_in_days, recourse: l.kind === 'finance' })
               s.company.cash += a.share / t * c.revenue_per_day * (a.pays_in_days - then); a.pays_in_days = then
             }
-            for (const b of s.rows) if (b.type === 'customer_late' && ids.has(b.target!)) b.size = { median: b.size.median * (1 - part), bad: b.size.bad * (1 - part), max: b.size.max * (1 - part) }
+            for (const b of halves(s.rows)) if (b.type === 'customer_late' && ids.has(b.target!)) b.size = { median: b.size.median * (1 - part), bad: b.size.bad * (1 - part), max: b.size.max * (1 - part) }
           })
         })
         break
@@ -166,14 +170,14 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
       case 'cyber_cover':
         answers = ['cyberattack']
         e.levels.forEach((l, i) => add(i, 0, amount(n.computer) * people + (l.rate ? Math.max(amount(n.min), l.rate * year) : 0), (s) => {
-          for (const b of s.rows) if (b.type === 'cyberattack') { b.size = { median: b.size.median * n.cost_x, bad: b.size.bad * n.cost_x, max: b.size.max * n.cost_x }; b.duration = { median: b.duration.median * n.days_x, bad: b.duration.bad * n.days_x } }
+          for (const b of halves(s.rows)) if (b.type === 'cyberattack') { b.size = { median: b.size.median * n.cost_x, bad: b.size.bad * n.cost_x, max: b.size.max * n.cost_x }; b.duration = { median: b.duration.median * n.days_x, bad: b.duration.bad * n.days_x } }
           const t = s.company.insurance; t.cyber_cover = Math.max(t.cyber_cover, l.cover); t.cyber_interruption_cover = Math.max(t.cyber_interruption_cover ?? 0, l.income)
         }))
         break
       case 'price_contracts': {
         if (rate < 0.05) { reason = 'It buys too little for a fixed price to matter.'; break }
         answers = ['input_price', 'currency_move']
-        e.levels.forEach((l, i) => add(i, 0, n.premium * l.fixed * buys, (s) => { for (const b of s.rows) if (b.type === 'input_price' || b.type === 'currency') b.size = { median: b.size.median * (1 - l.fixed), bad: b.size.bad * (1 - l.fixed), max: b.size.max * (1 - l.fixed) } }))
+        e.levels.forEach((l, i) => add(i, 0, n.premium * l.fixed * buys, (s) => { for (const b of halves(s.rows)) if (b.type === 'input_price' || b.type === 'currency') b.size = { median: b.size.median * (1 - l.fixed), bad: b.size.bad * (1 - l.fixed), max: b.size.max * (1 - l.fixed) } }))
         break
       }
       case 'variable_costs': {
@@ -187,19 +191,19 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
       }
       case 'cross_training':
         answers = ['key_person']
-        e.levels.forEach((l, i) => add(i, l.once * pay + l.course * amount(n.course), l.yearly * pay, (s) => { for (const b of s.rows) if (b.type === 'key_person') { b.share *= 1 - l.less; b.bad_share *= 1 - l.less } }))
+        e.levels.forEach((l, i) => add(i, l.once * pay + l.course * amount(n.course), l.yearly * pay, (s) => { for (const b of halves(s.rows)) if (b.type === 'key_person') { b.share *= 1 - l.less; b.bad_share *= 1 - l.less } }))
         break
       case 'spare_equipment':
         if (!x.equipment_price) { reason = e.cannot; break }
         answers = ['premises_stop']
-        e.levels.forEach((l, i) => add(i, l.once * x.equipment_price!, l.yearly * x.equipment_price!, (s) => { for (const b of s.rows) if (b.type === 'premises_stop') b.r *= 1 - n.part * l.less }))
+        e.levels.forEach((l, i) => add(i, l.once * x.equipment_price!, l.yearly * x.equipment_price!, (s) => { for (const b of s.rows) if (!b.also && b.type === 'premises_stop') b.r *= 1 - n.part * l.less }))
         break
       case 'second_channel': {
         const main = [...(x.channels ?? [])].sort((a, b) => b.share - a.share)[0]
         if (!main || main.share < 0.1) { reason = e.cannot; break }
         answers = ['platform_closed']
         e.levels.forEach((l, i) => add(i, 0, Math.max(amount(n.min), n.commission * l.moved * main.share * year), (s) => {
-          for (const b of s.rows) if (b.type === 'channel_closed' && b.target === main.id) { b.share *= 1 - l.moved; b.bad_share *= 1 - l.moved }
+          for (const b of halves(s.rows)) if (b.type === 'channel_closed' && b.target === main.id) { b.share *= 1 - l.moved; b.bad_share *= 1 - l.moved }
           const a = s.company.customers.find((k) => k.id === main.paid_by)
           if (a) { const extra = a.share * l.moved; a.share -= extra; toMany(s.company, extra, a.pays_in_days, a.id) }
         }, { what: l.what.replace("the platform's", `${inside(main.name)}'s`).replace("s's", "s'") }))
@@ -207,7 +211,7 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
       }
       case 'liability_insurance':
         answers = ['lawsuit']
-        e.levels.forEach((l, i) => add(i, 0, amount(l.price) || 0.002 * year, (s) => { for (const b of s.rows) if (b.type === 'lawsuit') b.r *= 1 - l.answers }))
+        e.levels.forEach((l, i) => add(i, 0, amount(l.price) || 0.002 * year, (s) => { for (const b of s.rows) if (!b.also && b.type === 'lawsuit') b.r *= 1 - l.answers }))
         break
       default: throw new Error('Protection without arithmetic: ' + e.id)
     }

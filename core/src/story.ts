@@ -4,7 +4,7 @@ import type { Company, Hole, StoryFact, StoryKind, MoneyLeft } from './types.ts'
 import type { Simulation } from '../../engine/src/types.ts'
 import type { Runner, State } from './model.ts'
 import { H, INSURANCE_WAIT } from './model.ts'
-import type { Played } from './draw.ts'
+import { apartEvents, type Played } from './draw.ts'
 import { bare, dateOf, inside, moneyIn, percent, upper, verb } from './format.ts'
 
 const MONTH = 30.4375
@@ -20,7 +20,7 @@ export function phrase(s: State, x: { channels?: { id: string; name: string }[] 
     case 'customer_late': return `${who} ${does('pays')} ${Math.round(e.size)} days late`
     case 'demand_fall': return `sales fall ${p}`
     case 'supplier_fails': return `${who} ${does('stops')} delivering`
-    case 'input_price': return `${who} ${does('gets')} ${p} dearer`
+    case 'input_price': return name ? `${who} ${does('gets')} ${p} dearer` : `all it buys gets ${p} dearer`
     case 'cyberattack': return `a cyberattack stops the computers for ${e.duration} days`
     case 'key_person': return 'the key person leaves'
     case 'credit_cut': return e.size >= 0.995 ? 'the bank cancels the credit line' : `the bank cuts the credit line by ${p}`
@@ -33,7 +33,9 @@ export function phrase(s: State, x: { channels?: { id: string; name: string }[] 
   }
 }
 
-export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }, events: readonly Played[], sim: Simulation, left: MoneyLeft, names?: (string | undefined)[], hole?: Hole | null, back: number | null = null): StoryFact[] {
+export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }, given: readonly Played[], sim: Simulation, left: MoneyLeft, names?: (string | undefined)[], hole?: Hole | null, back: number | null = null): StoryFact[] {
+  // a blow made of two is told as two facts of the same blow
+  const events = apartEvents(given), half = (e: Played) => { const i = given.findIndex((o) => o.row === e.row), o = given[i]; return { i, two: o?.also !== undefined, first: o?.type === e.type && o.day === e.day } }
   const s = r.state, c = s.company, money = moneyIn(c.currency), facts: StoryFact[] = [], rev = c.revenue_per_day
   const at = (day: number, kind: StoryKind, text: string, amount: number | null = null, blow: number | null = null) => {
     if (day < 0 || day >= H) return
@@ -58,7 +60,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     const name = nameOf(c, x, e.target), who = upper(name), does = (v: string) => verb(name, v), d = e.day, until = Math.min(H, d + e.duration)
     const customer = c.customers.find((a) => a.id === e.target), supplier = c.suppliers.find((a) => a.id === e.target)
     const lasts = until >= H ? 'for the rest of the year' : `until ${dateOf(c.start_day, until)}`
-    const own = names?.[i] ? `${names[i]}. ` : ''
+    const part = half(e), called = names?.[part.i], own = !called ? '' : !part.two ? `${called}. ` : part.first ? `${called}: one blow made of two. ` : `${called}, the second part. `
     const blow = (text: string, amount: number | null) => at(d, 'blow', own + text, amount, e.row)
     switch (e.type) {
       case 'customer_lost': {
@@ -86,7 +88,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
         if (from < stop && from < (sim.broke ?? H)) at(from, 'sales', `Stock runs out: ${percent(supplier!.stops_share)} of sales stop until ${dateOf(c.start_day, stop)}, ${money(month * sold * supplier!.stops_share)} a month.`, month * sold * supplier!.stops_share, e.row)
         break
       }
-      case 'input_price': { const m = month * bought * supplier!.cost_rate * e.size; blow(dear(`${who} ${does('gets')}`, m), m); break }
+      case 'input_price': { const m = month * bought * (supplier ? supplier.cost_rate : c.suppliers.reduce((a, k) => a + k.cost_rate, 0)) * e.size; blow(dear(supplier ? `${who} ${does('gets')}` : 'All it buys gets', m), m); break }
       case 'currency': { const m = month * bought * c.suppliers.reduce((a, k) => a + k.cost_rate, 0) * e.size; blow(`The currency falls. ${passed > 0 ? `After putting ${percent(passed)} of the rise into its own prices, all it buys costs the company` : 'All it buys costs'} ${percent(e.size)} more ${lasts}: ${money(m)} a month${at_left}.`, m); break }
       case 'cyberattack': blow(`A cyberattack stops ${percent(e.share)} of sales ${lasts}. Recovery costs ${money(e.size * rev)}.`, e.size * rev); break
       case 'key_person': blow(`The key person leaves: ${percent(e.share)} of sales go too ${lasts}, ${money(month * sold * e.share)} a month. Replacing them costs ${money(e.size * rev)}.`, month * sold * e.share); break
@@ -104,7 +106,7 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
       case 'rates_up': blow(`Interest rates go up ${(e.size * 100).toFixed(1)} points ${lasts}.`, null); break
       case 'lawsuit': { const w = s.rows[e.row]?.wait ?? 300; blow(`A claim or a fine arrives: ${money(e.size * rev)}, to be paid in about ${w} days.`, e.size * rev); at(d + w, 'payday', `The claim is paid: ${money(e.size * rev)}.`, e.size * rev, e.row); break }
       case 'channel_closed': {
-        const held = s.rows[e.row]?.holds, o = held ? r.owes(held, d, events.filter((a) => a !== e), s.flat) : 0
+        const held = s.rows.find((b) => b.type === 'channel_closed' && b.target === e.target && b.holds)?.holds, o = held ? r.owes(held, d, events.filter((a) => a !== e), s.flat) : 0
         blow(`${who} ${does('closes')} the account ${lasts}: ${percent(e.share)} of sales stop, ${money(month * sold * e.share)} a month.${o > 0 ? ` It holds the ${money(o)} it owes.` : ''}`, month * e.share)
         break
       }

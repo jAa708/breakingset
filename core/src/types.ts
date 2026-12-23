@@ -50,6 +50,9 @@ export interface BlowEdit { per_year?: number; size_median?: number; size_bad?: 
 export interface ExtraBlow {
   id: string; name: string; sentence: string; type: EventType; target: string | null
   per_year: number; size: { median: number; bad: number; max: number }; duration: { median: number; bad: number }; share?: number
+  /** A second event that always comes with the first, `later` days after it. Both are ONE blow: one draw, one line, one count. Its chance is never over
+   *  that of the rarer of the two in the library. oneBlow() makes it from two. */
+  also?: { type: EventType; target: string | null; size: { median: number; bad: number; max: number }; duration: { median: number; bad: number }; share?: number; later: number }
 }
 
 export type Part = 'average' | 'years' | 'range' | 'blows' | 'plans' | 'why'
@@ -161,6 +164,7 @@ export interface BlowInfo {
   bad_value: number; bad_unit: SizeUnit
   confidence: { per_year: Confidence; size: Confidence; duration: Confidence }
   assumptions: string[]        // plain sentences; show them next to the sources
+  made_of: { type: EventType; target: string | null; target_name: string | null; bad_case: string; later: number }[] | null   // two events that come together and count as one blow. null: it is one event
   same_measure: string         // A5. Whether its chance and its size measure the same thing
   wait_days: number            // A6. A claim is paid this many days after it arrives
   sources: Source[]
@@ -242,7 +246,7 @@ export interface ExampleYear {
   sales: Float32Array          // 12 multipliers of normal sales, a stretch that a real business lived
   money: MoneyLeft             // 365
 }
-export interface PlayedBlow { blow: number; day: number; date: string; size: number; duration: number; share: number }
+export interface PlayedBlow { blow: number; day: number; date: string; size: number; duration: number; share: number; also?: { type: EventType; target: string | null; day: number; date: string; size: number; duration: number; share: number } }   // also: the second event of a blow made of two
 
 export interface BlowsNeeded {
   needed: 0 | 1 | 2 | 3 | 4    // 4 = more than three: no set of up to three was found
