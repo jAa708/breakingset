@@ -1,0 +1,479 @@
+[
+ {
+  "file": "transport",
+  "name": "Costa Fría Transport",
+  "sector": "transport",
+  "currency": "EUR",
+  "place": "Valencia, Spain",
+  "people": 18,
+  "sales_year": 2600000,
+  "start": 0,
+  "shares": {
+   "payroll": 0.23,
+   "inputs": 0.37,
+   "other": 0.24
+  },
+  "cash_days": 13,
+  "customers": [
+   {
+    "id": "supermarket",
+    "name": "The supermarket",
+    "share": 0.3,
+    "pays_in_days": 60,
+    "crowd": false
+   },
+   {
+    "id": "cooperative",
+    "name": "The fruit cooperative",
+    "share": 0.14,
+    "pays_in_days": 30,
+    "crowd": false
+   },
+   {
+    "id": "others",
+    "name": "Forty small customers",
+    "share": 0.56,
+    "pays_in_days": 25,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "fuel",
+    "name": "The fuel company",
+    "part": 0.72,
+    "paid_in_days": 15,
+    "stops_share": 0,
+    "buffer_days": 0,
+    "replace_days": 5
+   },
+   {
+    "id": "workshop",
+    "name": "The truck workshop",
+    "part": 0.28,
+    "paid_in_days": 30,
+    "stops_share": 0.3,
+    "buffer_days": 10,
+    "replace_days": 30
+   }
+  ],
+  "loans": [
+   {
+    "id": "trucks",
+    "payment_month": 6500,
+    "months_left": 34,
+    "balance": 205000
+   }
+  ],
+  "line": {
+   "limit": 30000,
+   "drawn": 0,
+   "rate_year": 0.085
+  },
+  "context": {
+   "systems_share": 0.35,
+   "key_person_share": 0.12,
+   "premises_share": 0.3
+  },
+  "tab": "Refrigerated transport",
+  "line_under": "18 people, 10 trucks, one large supermarket",
+  "lesson": "It earns money every month and gets through each blow alone. Its largest customer pays late and fuel gets dearer in the same season: the wages of the third month are due before the money arrives. Ten days of bills kept apart are enough for that year. To be safe from any two blows it needs more: a larger reserve and insured invoices.",
+  "shows": "Falls with two blows that it survives one by one.",
+  "chosen": [
+   "Thirteen days of cash, against 27 of the typical one: one in four small companies holds fewer.",
+   "Fuel is most of what it buys.",
+   "One customer with 30% of sales that pays in 60 days.",
+   "One truck loan and a small credit line."
+  ],
+  "focus": [
+   "late_payment:supermarket",
+   "input_price:fuel"
+  ]
+ },
+ {
+  "file": "restaurant",
+  "name": "La Higuera",
+  "sector": "food",
+  "currency": "MXN",
+  "place": "Mexico City, Mexico",
+  "people": 14,
+  "sales_year": 9600000,
+  "start": 90,
+  "cash_days": 16,
+  "customers": [
+   {
+    "id": "guests",
+    "name": "The guests",
+    "share": 1,
+    "pays_in_days": 2,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "market",
+    "name": "The market",
+    "part": 0.6,
+    "stops_share": 0.2,
+    "replace_days": 7
+   },
+   {
+    "id": "butcher",
+    "name": "The butcher",
+    "part": 0.4,
+    "stops_share": 0.25,
+    "replace_days": 10
+   }
+  ],
+  "context": {
+   "systems_share": 0.2,
+   "key_person_share": 0.2,
+   "premises_share": 1
+  },
+  "tab": "Restaurant",
+  "line_under": "14 people, full every weekend",
+  "lesson": "A good restaurant with the usual cash of its trade. Three months closed after a fire or a flood are enough, on their own. The insurance that pays lost income answers it, but its money comes weeks later: it needs a small reserve beside it.",
+  "shows": "Falls with a single blow.",
+  "chosen": [
+   "Everything is the typical figure of the sector, cash included.",
+   "It cannot sell without its premises."
+  ],
+  "focus": [
+   "premises_stop"
+  ]
+ },
+ {
+  "file": "bookshop",
+  "name": "Page Quarante",
+  "sector": "retail",
+  "currency": "CAD",
+  "place": "Montréal, Canada",
+  "people": 4,
+  "sales_year": 820000,
+  "start": 20,
+  "shares": {
+   "inputs": 0.62,
+   "payroll": 0.145,
+   "owner": 0.03,
+   "rent": 0.12,
+   "other": 0.13
+  },
+  "cash_days": 17,
+  "customers": [
+   {
+    "id": "readers",
+    "name": "The readers",
+    "share": 0.88,
+    "pays_in_days": 1,
+    "crowd": true
+   },
+   {
+    "id": "library",
+    "name": "The city library",
+    "share": 0.12,
+    "pays_in_days": 45,
+    "crowd": false
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "distributor",
+    "name": "The book distributor",
+    "part": 0.8,
+    "stops_share": 0.7,
+    "replace_days": 45,
+    "paid_in_days": 30
+   },
+   {
+    "id": "others",
+    "name": "Other suppliers",
+    "part": 0.2,
+    "stops_share": 0.05,
+    "replace_days": 15,
+    "paid_in_days": 30
+   }
+  ],
+  "loans": [
+   {
+    "id": "refit",
+    "payment_month": 3900,
+    "months_left": 41,
+    "balance": 142000
+   }
+  ],
+  "context": {
+   "systems_share": 0.3,
+   "key_person_share": 0.25,
+   "premises_share": 0.9
+  },
+  "tab": "Bookshop",
+  "line_under": "4 people and a loan for the refit",
+  "lesson": "Nothing has to go wrong. The loan for the refit is more than the shop leaves each month. No insurance and no reserve fixes that, and no bank lends for it: the list of protections says so. It has to sell more, pay less rent or change the loan.",
+  "shows": "Is on course to run out of cash with no blow at all.",
+  "chosen": [
+   "Rent, payroll and other costs above the typical shares of a shop, inputs below: a small shop in a good street that sells books, not food.",
+   "It cannot cut payroll: with fewer people it cannot open.",
+   "A loan of 3,900 a month."
+  ],
+  "can_cut": {
+   "payroll": 0,
+   "other": 0.1,
+   "lag_days": 30
+  }
+ },
+ {
+  "file": "laboratory",
+  "name": "Kahawai Water Labs",
+  "sector": "professional services",
+  "currency": "NZD",
+  "place": "Auckland, New Zealand",
+  "people": 60,
+  "sales_year": 10400000,
+  "start": 120,
+  "shares": {
+   "payroll": 0.42,
+   "inputs": 0.14,
+   "other": 0.2,
+   "owner": 0.03
+  },
+  "cash_days": 90,
+  "customers": [
+   {
+    "id": "council",
+    "name": "The city council",
+    "share": 0.14,
+    "pays_in_days": 30,
+    "crowd": false
+   },
+   {
+    "id": "dairy",
+    "name": "The dairy group",
+    "share": 0.11,
+    "pays_in_days": 40,
+    "crowd": false
+   },
+   {
+    "id": "others",
+    "name": "Three hundred customers",
+    "share": 0.75,
+    "pays_in_days": 28,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "reagents",
+    "name": "The reagents supplier",
+    "part": 0.6,
+    "stops_share": 0.5,
+    "replace_days": 30,
+    "buffer_days": 45
+   },
+   {
+    "id": "others",
+    "name": "Other suppliers",
+    "part": 0.4,
+    "stops_share": 0.05,
+    "replace_days": 15
+   }
+  ],
+  "line": {
+   "limit": 500000,
+   "drawn": 0,
+   "rate_year": 0.095
+  },
+  "insurance": {
+   "credit_cover": 0,
+   "interruption_cover": 0.8,
+   "interruption_wait_days": 3,
+   "cyber_cover": 0.8
+  },
+  "context": {
+   "systems_share": 0.6,
+   "key_person_share": 0.05,
+   "premises_share": 0.8,
+   "in_place": [
+    "business_interruption",
+    "cyber_cover"
+   ]
+  },
+  "tab": "Water laboratory",
+  "line_under": "60 people, three hundred customers, three months of cash",
+  "lesson": "Many customers, three months of cash and two insurance policies already in place. The result says something useful too: nothing else on the list is worth its price here.",
+  "shows": "Is solid: no set of up to three blows brings it down.",
+  "chosen": [
+   "Payroll near the top of the range of its sector: it is work of people.",
+   "Ninety days of cash, against 33 of the typical one.",
+   "No customer over 14% of sales."
+  ]
+ },
+ {
+  "file": "textile",
+  "name": "Noyyal Knits",
+  "sector": "manufacturing",
+  "currency": "INR",
+  "place": "Tiruppur, India",
+  "people": 120,
+  "sales_year": 240000000,
+  "start": 200,
+  "cash_days": 10,
+  "customers": [
+   {
+    "id": "brand",
+    "name": "The clothing brand",
+    "share": 0.55,
+    "pays_in_days": 90,
+    "crowd": false
+   },
+   {
+    "id": "wholesaler",
+    "name": "The wholesaler",
+    "share": 0.18,
+    "pays_in_days": 45,
+    "crowd": false
+   },
+   {
+    "id": "others",
+    "name": "Small buyers",
+    "share": 0.27,
+    "pays_in_days": 25,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "yarn",
+    "name": "The yarn mill",
+    "part": 0.65,
+    "stops_share": 0.4,
+    "replace_days": 20,
+    "buffer_days": 40
+   },
+   {
+    "id": "dyes",
+    "name": "The dye house",
+    "part": 0.35,
+    "stops_share": 0.3,
+    "replace_days": 30,
+    "buffer_days": 15
+   }
+  ],
+  "line": {
+   "limit": 5000000,
+   "drawn": 0,
+   "rate_year": 0.105
+  },
+  "insurance": {
+   "credit_cover": 0.9,
+   "interruption_cover": 0.8,
+   "interruption_wait_days": 3,
+   "cyber_cover": 0
+  },
+  "context": {
+   "systems_share": 0.3,
+   "key_person_share": 0.05,
+   "premises_share": 1,
+   "in_place": [
+    "credit_insurance",
+    "business_interruption"
+   ]
+  },
+  "tab": "Knitwear factory",
+  "line_under": "120 people, and its invoices are insured",
+  "lesson": "It pays for credit insurance and the policy works: the insurer pays nine tenths of what the brand owed. But it pays five months later, and the wages of the second month do not wait. Insurance answers the loss, not the calendar: beside it, it needs cash.",
+  "shows": "Is insured, and still runs out because the money comes late.",
+  "focus": [
+   "customer_fails:brand"
+  ],
+  "chosen": [
+   "More than half of its sales go to one brand that pays in 90 days (our choice).",
+   "Ten days of cash and a credit line of a week of sales.",
+   "Credit insurance of 90% and insurance for the days closed, already in place."
+  ],
+  "shares": {
+   "payroll": 0.19,
+   "inputs": 0.6,
+   "other": 0.1
+  }
+ },
+ {
+  "file": "seller",
+  "name": "Lampa i Spółka",
+  "sector": "retail",
+  "currency": "PLN",
+  "place": "Łódź, Poland",
+  "people": 8,
+  "sales_year": 6200000,
+  "start": 240,
+  "shares": {
+   "inputs": 0.6,
+   "payroll": 0.115,
+   "owner": 0.02,
+   "rent": 0.02,
+   "other": 0.19,
+   "other_variable": 0.7
+  },
+  "cash_days": 28,
+  "customers": [
+   {
+    "id": "payouts",
+    "name": "The marketplace",
+    "share": 0.7,
+    "pays_in_days": 14,
+    "crowd": true
+   },
+   {
+    "id": "own_shop",
+    "name": "Its own web shop",
+    "share": 0.3,
+    "pays_in_days": 3,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "factory",
+    "name": "The lamp factory",
+    "part": 0.7,
+    "stops_share": 0.5,
+    "replace_days": 60,
+    "buffer_days": 50,
+    "paid_in_days": 30
+   },
+   {
+    "id": "parcels",
+    "name": "Other suppliers",
+    "part": 0.3,
+    "stops_share": 0.05,
+    "replace_days": 10,
+    "paid_in_days": 14
+   }
+  ],
+  "context": {
+   "systems_share": 0.8,
+   "key_person_share": 0.1,
+   "premises_share": 0.5,
+   "imports_share": 0.15,
+   "channels": [
+    {
+     "id": "marketplace",
+     "name": "The marketplace",
+     "share": 0.7,
+     "paid_by": "payouts"
+    }
+   ]
+  },
+  "tab": "Online lamp seller",
+  "line_under": "8 people, seven of every ten sales through one marketplace",
+  "lesson": "It gets through almost every random year, because an account closed for months is rare. But that one blow is enough on its own: the marketplace stops the sales and keeps the money it owes. A rare blow that ends the company is worth a small price.",
+  "shows": "Depends on a platform.",
+  "focus": [
+   "platform_closed:marketplace"
+  ],
+  "chosen": [
+   "Seven of every ten sales through one marketplace, which pays every two weeks.",
+   "Its other costs move with sales: commissions and parcels.",
+   "A part of what it buys comes from abroad."
+  ]
+ }
+]

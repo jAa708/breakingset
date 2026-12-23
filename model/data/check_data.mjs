@@ -13,10 +13,12 @@ function same(a, b, path) {
 for (const l of fs.readFileSync(inp, 'utf8').split('\n')) {
   if (!l.trim()) continue; n++; const r = JSON.parse(l), d = toDraft(r.lines, { words: r.words, table: r.table });
   if (d.rejected.length) { bad(r, `rejected: ${JSON.stringify(d.rejected[0])}`); continue; }
-  const e = same(d.draft, r.key, ''); if (e) { bad(r, 'value: ' + e); continue; }
+  for (const g of ['customers', 'suppliers']) r.key[g] = r.key[g].filter(x => x.amount); const e = same(d.draft, r.key, ''); if (e) { bad(r, 'value: ' + e); continue; }
   let rest = r.words; for (const t of [...r.allowed].sort((a, b) => b.length - a.length)) { const i = rest.toLowerCase().indexOf(t.toLowerCase()); if (i >= 0) rest = rest.slice(0, i) + ' … ' + rest.slice(i + t.length); }
-  const extra = readNumbers(rest, detectLanguage(r.words)).filter(x => (x.percent && (x.v >= 1)) || (x.time && x.timeAt < 12 && !x.weak && (x.v >= 200 || ['days', 'weeks', 'months'].includes(x.time + 's') && x.v > 1)) || x.v >= 3000);
+  const PAY = /pay|paid|invoic|terms|pag|cobr|factur|plazo|prazo|fatura|r[èe]gl|vers|d[ée]lai|zahl|rechnung|frist|rate|भुगतान|पैसा|चुका|paisa|payment|dete|udhaar|credit|loan|repla|reempl|substit|rempla|ersetz|बदल/i;
+  const extra = readNumbers(rest, detectLanguage(r.words)).filter(x => x.percent ? x.v >= 1 : x.time && x.timeAt < 12 && !x.weak ? (x.v >= 200 || x.time !== 'year' && x.v > 1 && PAY.test(rest.slice(Math.max(0, x.start - 70), x.end + 60))) : x.v >= 3000);
   if (r.author !== 'composed' && extra.length) { bad(r, `extra figure: ${extra.map(x => x.text + (x.time ? ' ' + x.time : '')).join(' ; ')}`); continue; }
+  if (r.author !== 'composed' && detectLanguage(r.words) !== r.lang) { bad(r, `language: ${detectLanguage(r.words)} instead of ${r.lang}`); continue; }
   const w = r.words.trim().split(/\s+/).length; if (w < 25 || w > 420) { bad(r, 'length: ' + w); continue; }
   delete r.allowed; keep.push(JSON.stringify(r));
 }

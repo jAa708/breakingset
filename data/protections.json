@@ -115,24 +115,24 @@
    },
    "levels": [
     {
-     "name": "15 days",
-     "what": "15 days of bills in a separate account",
-     "days": 15
+     "name": "10 days",
+     "what": "10 days of bills in a separate account",
+     "days": 10
     },
     {
-     "name": "30 days",
-     "what": "30 days of bills in a separate account",
-     "days": 30
+     "name": "20 days",
+     "what": "20 days of bills in a separate account",
+     "days": 20
+    },
+    {
+     "name": "35 days",
+     "what": "35 days of bills in a separate account",
+     "days": 35
     },
     {
      "name": "60 days",
      "what": "60 days of bills in a separate account",
      "days": 60
-    },
-    {
-     "name": "90 days",
-     "what": "90 days of bills in a separate account",
-     "days": 90
     }
    ],
    "confidence": "high",
@@ -1317,7 +1317,7 @@
    "confidence": "medium",
    "proxy": null,
    "assumptions": [
-    "The customers follow you."
+    "What moves saves the commission of the first platform, but those customers have to be won again: both are taken as equal, so the price is one commission."
    ],
    "limits": [
     "An open but empty channel protects nothing: only the sales it already makes count.",

@@ -6,7 +6,7 @@
   "place": "Valencia, Spain",
   "people": 18,
   "shows": "Falls with two blows that it survives one by one.",
-  "lesson": "It earns money every month and gets through each blow alone. Its largest customer pays late and fuel gets dearer in the same season: the bills of the second month are due before the money arrives. A reserve and insured invoices, for under one euro of every hundred it sells, close every pair.",
+  "lesson": "It earns money every month and gets through each blow alone. Its largest customer pays late and fuel gets dearer in the same season: the wages of the third month are due before the money arrives. Ten days of bills kept apart are enough for that year. To be safe from any two blows it needs more: a larger reserve and insured invoices.",
   "focus": [
    "late_payment:supermarket",
    "input_price:fuel"
@@ -14,7 +14,7 @@
   "note": "An invented company. No figure belongs to a real one.",
   "built_from": "Typical shares of the sector «Transport and storage» in data/sectors.json",
   "chosen": [
-   "Eleven days of cash, against 27 of the typical one: one in four small companies holds fewer than 13.",
+   "Thirteen days of cash, against 27 of the typical one: one in four small companies holds fewer.",
    "Fuel is most of what it buys.",
    "One customer with 30% of sales that pays in 60 days.",
    "One truck loan and a small credit line."
@@ -40,7 +40,7 @@
    1.025,
    1.03
   ],
-  "cash": 73000,
+  "cash": 86500,
   "customers": [
    {
     "id": "supermarket",
@@ -98,7 +98,7 @@
    }
   ],
   "line": {
-   "limit": 20000,
+   "limit": 30000,
    "drawn": 0,
    "rate_year": 0.085
   },

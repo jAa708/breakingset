@@ -5,7 +5,7 @@ W = {'en': 24, 'es': 20, 'pt': 14, 'fr': 14, 'de': 14, 'hi': 9, 'hg': 9}
 def draw(seed, langs=None, rich=None, tables=.3):
     r = random.Random(seed); ls = langs or list(W); l = r.choices(ls, [W[x] for x in ls])[0]; k = r.choices(['plain', 'disordered', 'contradiction', 'missing'], [30, 30, 24, 16])[0]
     f = company(r, l, k, rich or r.uniform(.5, 1.25), r.random() < tables); return f, r
-def clean(t): t = re.sub(r'<think>.*?</think>', '', t, flags=re.S).strip(); t = re.sub(r'«\s?|\s?»|\[\[|\]\]', '', t); return re.sub(r'\*\*|^#+ ', '', t, flags=re.M).strip().strip('"').strip()
+def clean(t): t = re.sub(r'<think>.*?</think>', '', t, flags=re.S).strip(); t = re.sub(r'^\s*[\(\[][^\n]{3,120}[\)\]]\s*\n', '', t); t = re.sub(r'«\s?|\s?»|\[\[|\]\]', '', t); return re.sub(r'\*\*|^#+ ', '', t, flags=re.M).strip().strip('"').strip()
 def local(prompt, seed, temp):
     b = json.dumps({'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 900, 'temperature': temp, 'top_p': .95, 'seed': seed, 'chat_template_kwargs': {'enable_thinking': False}}).encode()
     return json.load(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:18931/v1/chat/completions', b, {'Content-Type': 'application/json'}), timeout=600))['choices'][0]['message']['content']
@@ -17,8 +17,7 @@ def many(a):
         fs = []
         for s in range(s0, s0 + a.many):
             try:
-                if a.aside: f, r = draw(s, [a.langs.split(',')[s % len(a.langs.split(','))]], None, .34)
-                else: f, r = draw(s, a.langs and a.langs.split(','))
+                f, r = draw(s, [a.langs.split(',')[(s0 - a.first) // a.many % len(a.langs.split(','))]], None, .34)          # one language per request
                 fs.append((s, f, (sheet_b if a.aside else sheet)(f, r)))
             except (LookupError, RuntimeError, ValueError, IndexError): pass
         head = HEAD_B if a.aside else 'Do these {n} tasks one after the other. Put a line with only ===== between the answers and write nothing else.\n\n'

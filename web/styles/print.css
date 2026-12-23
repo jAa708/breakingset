@@ -1,0 +1,28 @@
+/* The report: two pages, ink on white. */
+@page { size: A4; margin: 15mm 16mm 13mm; }
+html, body { height: auto; background: #fff !important; display: block !important; }
+body { color: #14272a; font: 400 9.6pt/1.5 B612, sans-serif; }
+body > *:not(#report) { display: none !important; }
+#report { display: block; }
+#report section { position: relative; height: 266mm; overflow: hidden; break-after: page; break-inside: avoid; }
+#report section:last-child { break-after: auto; }
+#report header { display: block; border: 0; border-bottom: 1px solid #14272a; padding-bottom: 5px; font-size: 8.5pt; }
+#report header span { float: right; color: #6c7c7d; }
+#report h1 { font: 700 30pt/1 Dial, sans-serif; margin: 9mm 0 3mm; }
+#report h2 { font: 700 14pt/1.1 Dial, sans-serif; margin: 6mm 0 2mm; }
+#report p + p { margin-top: 1.4mm; }
+#report .big { display: grid; gap: 0; margin-bottom: 4mm; }
+#report .big p { font: 600 24pt/1.1 Dial, sans-serif; margin: 0; }
+#report .big b { font-size: 40pt; line-height: .9; }
+#report .red { color: #c23a1f; }
+#report .two { display: grid; gap: 2mm; }
+#report svg { width: 100%; font-family: B612, sans-serif; }
+#report table { border-collapse: collapse; width: 100%; }
+#report th { text-align: left; font-weight: 700; padding: 1.4mm 5mm 1.4mm 0; border-bottom: .5px solid #c5d1cd; vertical-align: top; width: 42%; }
+#report td { padding: 1.4mm 0; border-bottom: .5px solid #c5d1cd; vertical-align: top; }
+#report .plan th { width: 31%; } #report .plan .n { text-align: right; font: 600 13pt/1.2 Dial, sans-serif; padding-left: 4mm; white-space: nowrap; }
+#report small { display: block; font-weight: 400; font-size: 8.2pt; line-height: 1.4; color: #4c5e60; }
+#report .src { padding-left: 4mm; margin-top: 2mm; font-size: 8.6pt; }
+#report .tiny { font-size: 7.8pt; line-height: 1.45; color: #4c5e60; }
+#report .link { margin-top: 5mm; overflow-wrap: anywhere; max-height: 24mm; overflow: hidden; }
+#report footer { position: absolute; bottom: 0; left: 0; right: 0; display: block; padding: 5px 0 0; border-top: .5px solid #14272a; font-size: 8pt; color: #4c5e60; }

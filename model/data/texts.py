@@ -1,6 +1,7 @@
 """Turns the drawn facts into the words of an owner: composed by code from sentence patterns, or asked from a language model with a sheet of literal pieces."""
 import json, random, re, functools
 from langs import *
+from hand import HAND, DROP_LOCAL
 from facts import RAW, LANGS, Say, gold, company, vocab, number
 
 PROT = {
@@ -23,10 +24,11 @@ ALL = {'sales': 'A', 'customer': 'NAD', 'small': 'AD', 'supplier': 'NWAD', 'sour
 
 @functools.lru_cache(None)
 def patterns(p, l):
-    out = []; raw = [x for v in ('', '_g', '_h') if (f := RAW / f'pat_{p}_{l}{v}.json').exists() for x in json.loads(f.read_text(encoding='utf8'))]
+    out = []; raw = [x for f in sorted(RAW.glob(f'pat_{p}_{l}*.json')) if not (f.stem.endswith('_g') and p in DROP_LOCAL) for x in json.loads(f.read_text(encoding='utf8'))] + HAND.get(p, {}).get(l, [])
     for x in raw:
         o = x if isinstance(x, dict) else {'t': x}; t = o.get('t') or o.get('sentence')
         if not isinstance(t, str): continue
+        if '?' in t or '¿' in t: continue                                                # a question does not state a fact
         t = t.strip(); ph = re.findall(r'\{(\w+)\}', t); s = ''.join(sorted(set(ph)))
         if len(ph) != len(set(ph)) or re.search(r'\d|%|‘\{|\{\{', re.sub(r'\{\w+\}', '', t)) or '|' in t.replace(' || ', ''): continue
         if p == 'fix':
@@ -35,6 +37,7 @@ def patterns(p, l):
         elif p in ('protect', 'unknown') and ph: continue
         if any(c not in ph for c in (NEED.get(p, '') if p != 'fix' else '')): continue
         if p in ('costs', 'stops') and len(ph) != 1 or p in ('small', 'season') and not ph: continue
+        if o.get('about'): o = {**o, 'about': {'wages': 'payroll', 'total sales': 'sales', 'cash in the bank': 'cash'}.get(o['about'], o['about'])}
         out.append({**o, 't': t, 'ph': frozenset(ph)})
     return out
 
@@ -49,9 +52,12 @@ def cover(p, l, r, m, anchor=''):
         x = r.choice(c); out.append(fill(x['t'], m)); todo -= x['ph']; first = False
     return ' '.join(out)
 
-def remarks(l, r, n):
-    pool = [s for k in range(3) for v in ('', '_g') for s in (json.loads(f.read_text(encoding='utf8')) if (f := RAW / f'remarks_{l}_{k}{v}.json').exists() else [])]
-    pool = [s for s in pool if isinstance(s, str) and '|' not in s and '%' not in s and len(s) < 260]; return r.sample(pool, min(n, len(pool)))
+@functools.lru_cache(None)
+def remark_pool(l):
+    pool = []
+    for f in sorted(RAW.glob(f'remarks_{l}_*.json')): pool += json.loads(f.read_text(encoding='utf8'))
+    return [s for s in pool if isinstance(s, str) and not re.search(r'[\u0400-\u04ff\u3000-\u9fff\uac00-\ud7af]', s) and '|' not in s and '%' not in s and len(s) < 260]
+def remarks(l, r, n): pool = remark_pool(l); return r.sample(pool, min(n, len(pool)))
 cap = lambda s: s[:1].upper() + s[1:]
 end = lambda s, l: s if re.search(r'[.!?।…]["»”)]?$', s) else s + ('।' if l == 'hi' else '.')
 
@@ -132,14 +138,14 @@ def sheet(f, r):
         elif not cell(f[k]): F.append(f'{g}: {Q(f[k])}')
     for c in f['customers']:
         t = f'an important customer, «{c["name"]}»'
-        if 'amount' in c: t += (', its amount is in the table, do not repeat it' if cell(c['amount']) else f', it is or buys {Q(c["amount"])}')
-        if 'pays_in' in c: t += (', its payment time is in the table' if cell(c['pays_in']) else f'; it pays us after or in {Q(c["pays_in"])}' if c['pays_in'].v else f'; it pays at once: {Q(c["pays_in"])}')
+        if 'amount' in c: t += (', its amount is in the table, do not repeat it' if cell(c['amount']) else f', {r.choice(["it makes up", "it represents", "it accounts for"]) if c["amount"].unit == "percent" else r.choice(["it buys for", "it brings in", "it spends with us"])} {Q(c["amount"])}')
+        if 'pays_in' in c: t += (', its payment time is in the table' if cell(c['pays_in']) else r.choice([f'; it pays us {Q(c["pays_in"])} after the invoice', f'; we wait {Q(c["pays_in"])} for its money', f'; its payment term is {Q(c["pays_in"])}']) if c['pays_in'].v else f'; it pays at once: {Q(c["pays_in"])}')
         F.append(t)
-    if 'small_customers' in f: c = f['small_customers']; F.append('all the small customers together (walk-ins or private people)' + (f': they are {Q(c["amount"])}' if 'amount' in c else '') + (f'; they pay {"at once" if not c["pays_in"].v else "after or in"} {Q(c["pays_in"])}' if 'pays_in' in c else ''))
+    if 'small_customers' in f: c = f['small_customers']; F.append('all the small customers together (walk-ins or private people)' + (f': they are {Q(c["amount"])}' if 'amount' in c else '') + ((f'; they pay at once, {Q(c["pays_in"])}' if not c['pays_in'].v else f'; they take {Q(c["pays_in"])} to pay') if 'pays_in' in c else ''))
     for s in f['suppliers']:
         t = f'a supplier, «{s["name"]}»' + (f', from whom we buy «{s["what"]}»' if 'what' in s else '')
         if 'amount' in s: t += (', the amount is in the table, do not repeat it' if cell(s['amount']) else f', we spend {Q(s["amount"])} with them')
-        if 'paid_in' in s: t += (', the payment time is in the table' if cell(s['paid_in']) else f'; we pay them after or in {Q(s["paid_in"])}')
+        if 'paid_in' in s: t += (', the payment time is in the table' if cell(s['paid_in']) else r.choice([f'; we pay them {Q(s["paid_in"])} after the delivery', f'; they give us {Q(s["paid_in"])} to pay', f'; our payment term with them is {Q(s["paid_in"])}']) if s['paid_in'].v else f'; we pay them at once, {Q(s["paid_in"])}')
         if 'only_source' in s: t += '; nobody else sells it, it is the only source' if s['only_source'] else '; there is another place where we could buy the same'
         if 'replace_in' in s: t += f'; finding and starting with another supplier would take {Q(s["replace_in"])}'
         F.append(t)
@@ -165,12 +171,12 @@ def sheet(f, r):
     if r.random() < .6: F.insert(r.randint(0, len(F)), f'how many we are at work: «{people}»')
     low = 60 + 9 * len(F); words = min(240, low + r.choice([0, 20, 40, 60]))
     p = f'''Write the message that the owner of a small company sends to an adviser who asked about the business. Language: {LANGNAME[l]}. Style: {r.choice(STYLES)}.
-The company: {f["business"]}, called {f["own_name"]}, in {f["place"]} (all invented).
-Facts to weave in, in this order. Every piece between «» must appear letter by letter, without the marks «», exactly once:
+The company: {f["business"]}, called {f["own_name"]}, in {f["place"]} (all invented). Near the beginning say in plain words what kind of business it is ({f["business"]}).
+Facts to weave in, in this order. Every piece between «» must appear letter by letter (digits stay digits, words stay words), without the marks «», exactly once:
 ''' + '\n'.join(f'{i + 1}. {x}' for i, x in enumerate(F)) + f'''
 {"Add " + str(n) + " odd, concrete side remarks about something else (objects, people, weather), without money, percentages or lengths of time." if n else "No side remarks."}
 {"The message comes with a table; mention that it is attached but do not repeat its figures:" + chr(10) + f["table"] if f["table"] else ""}
-About {words} words. Running text, no lists, no headings, no greeting formulas at the end. Do not add any other amount, percentage, length of time or month. Do not calculate anything. Say clearly what each figure is, in words that fit the language; vary how you say it. Answer only with the message.'''
+About {words} words. Running text, no lists, no headings, no greeting formulas at the end. Do not add any other amount, percentage, length of time or month. Do not calculate anything. Say clearly what each figure is, in words that fit the language; vary how you say it. Answer only with the message: no blanks to fill in, no brackets, no stage directions, no name for the adviser.'''
     return p
 
 # ---------- a second sheet, with other wording, only for the 200 examples kept aside ----------
@@ -207,7 +213,7 @@ def sheet_b(f, r):
     for n in f['noise']: F.append(f'beside the point: {Q(n)}, {r.choice(["what a neighbour paid for a van", "the prize of a local draw", "a repair two years ago", "what they were once offered for the name", "something read in the newspaper"])}')
     r.shuffle(F); F += [late] if late else []
     n = r.choice([1, 2, 2, 3, 4]); people = number(r.choice([2, 4, 5, 6, 7, 8, 10, 13, 15, 17, 18, 21, 26, 31]), l, r)
-    return f'''Language: {LANGNAME[l]}. The owner {r.choice(STYLES_B)}. Firm: {f["own_name"]} ({f["business"]}), {f["place"]}. {people} people work there.
+    return f'''Language: {LANGNAME[l]}. The owner {r.choice(STYLES_B)}. Firm: {f["own_name"]} ({f["business"]}), {f["place"]}. {people} people work there. The message has to let the reader know what trade it is.
 What the owner tells, mixed in any natural order:
 ''' + '\n'.join('* ' + x for x in F) + f'\nPlus {n} digressions with things you can touch or see.' + (f'\nAttached table (its figures must not be repeated in the message, only mentioned):\n{f["table"]}' if f['table'] else '')
 HEAD_B = '''Ghost-write {n} separate messages from owners of small firms to an accountant, one per brief below. Real people: they wander, they explain things their own way, they do not use headings or lists.

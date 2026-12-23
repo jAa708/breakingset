@@ -17,7 +17,7 @@ const ES = { add: { ...list('cero uno/un/una/primero dos tres cuatro cinco seis 
 const PT = { add: { ...list('zero um/uma dois/duas tres quatro cinco seis sete oito nove dez onze doze treze catorze/quatorze quinze dezesseis/dezasseis dezessete/dezassete dezoito dezenove/dezanove'),
   ...list('vinte trinta quarenta cinquenta/cinquenta sessenta setenta oitenta noventa', 20, 10), cem: 100, cento: 100,
   ...list('duzentos/duzentas trezentos/trezentas quatrocentos/quatrocentas quinhentos/quinhentas seiscentos/seiscentas setecentos/setecentas oitocentos/oitocentas novecentos/novecentas', 200, 100) }, hundred: [],
-  mag: { mil: 1e3, k: 1e3, milhao: 1e6, milhoes: 1e6, mi: 1e6, m: 1e6, duzia: 12, duzias: 12 }, join: ['e', 'de'], half: ['meio', 'meia'], one: ['um', 'uma'] };
+  mag: { mil: 1e3, k: 1e3, milhao: 1e6, milhoes: 1e6, mi: 1e6, bilhao: 1e9, bilhoes: 1e9, m: 1e6, duzia: 12, duzias: 12 }, join: ['e', 'de'], half: ['meio', 'meia'], one: ['um', 'uma'] };
 const FR = { add: { ...list('zero un/une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf'),
   ...list('vingt/vingts trente quarante cinquante soixante septante huitante nonante', 20, 10), octante: 80 }, hundred: ['cent', 'cents'],
   mag: { mille: 1e3, k: 1e3, million: 1e6, millions: 1e6, m: 1e6, milliard: 1e9, milliards: 1e9, douzaine: 12, douzaines: 12, dizaine: 10 }, join: ['et', 'de', 'd'], half: ['demi', 'demie'], one: ['un', 'une'] };
@@ -39,6 +39,7 @@ const HG = { add: { ...foldList(`shunya ek do teen chaar paanch chhe/chhah/chhai
   ikyasi bayasi tirasi chaurasi pachasi chiyasi sattasi atthasi/athasi navasi nabbe/nabe ikyanve/ikyanbe banve/baanve tiranve chauranve pachanve/panchanve chiyanve sattanve atthanve ninyanve`) }, hundred: ['sau'].map(fold),
   mag: { [fold('hazaar')]: 1e3, [fold('hazar')]: 1e3, [fold('hajar')]: 1e3, hjar: 1e3, [fold('lakh')]: 1e5, lac: 1e5, laakh: 1e5, [fold('crore')]: 1e7, [fold('karod')]: 1e7, [fold('karor')]: 1e7, [fold('darjan')]: 12 }, join: [], half: [], one: [],
   plus: { [fold('sawa')]: 0.25, [fold('sava')]: 0.25, [fold('saadhe')]: 0.5, [fold('sadhe')]: 0.5, [fold('saade')]: 0.5, [fold('paune')]: -0.25, [fold('pone')]: -0.25 }, fixed: { [fold('dedh')]: 1.5, [fold('dhai')]: 2.5, [fold('dhaai')]: 2.5, [fold('adhai')]: 2.5, [fold('aadha')]: 0.5, [fold('aadhe')]: 0.5 } };
+const POINT = new Set(['point', 'coma', 'virgula', 'virgule', 'komma', 'दशमलव', 'punto', 'ponto', 'dashamlav']);
 const LANGS = { en: EN, es: ES, pt: PT, fr: FR, de: DE, hi: HI, hg: HG };
 
 // ---------- shares said as fractions ----------
@@ -51,7 +52,7 @@ const DEN = {
 };
 const NUMERATOR = { en: 'a|an|one|two|three|four|five|six|seven|eight|nine', es: 'un|una|la|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|el', pt: 'um|uma|a|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|o',
   fr: 'un|le|les deux|les trois|les quatre|deux|trois|quatre|cinq|six|sept|huit|neuf', de: 'ein|einem|einen|das|zwei|drei|vier|funf|sechs|sieben|acht|neun' };
-const HALF = { en: /\b(?:one )?half\b|\bhalves\b/g, es: /\b(?:la )?mitad\b/g, pt: /\b(?:a )?metade\b/g, fr: /\b(?:la )?moitie\b/g, de: /\b(?:die |zur )?halfte\b/g, hi: /(?:^|(?<=\s))आध[ाीे](?=\s|$|[,.।])/g, hg: /\baadh[aie]\b|\badh[aie]\b/g };
+const HALF = { en: /\b(?:one )?half\b(?![- ]?(?:past|way|hour|an hour|a day|buried|\w*ed\b)|-\w)|\bhalves\b/g, es: /\b(?:la )?mitad\b/g, pt: /\b(?:a )?metade\b/g, fr: /\b(?:la )?moitie\b/g, de: /\b(?:die |zur )?halfte\b/g, hi: /(?:^|(?<=\s))आध[ाीे](?=\s|$|[,.।])/g, hg: /\baadh[aie]\b|\badh[aie]\b/g };
 const HI_FR = [[/(?:दो)\s+तिहाई/g, 200 / 3], [/(?:एक\s+)?तिहाई/g, 100 / 3], [/(?:तीन)\s+चौथाई/g, 75], [/(?:एक\s+)?चौथाई/g, 25], [/पांचव[ाे][ं]?\s+हिस्स[ाे]/g, 20], [/दसव[ाे][ं]?\s+हिस्स[ाे]/g, 10]];
 const HG_FR = [[/\bdo tihai\b/g, 200 / 3], [/\b(?:ek )?tihai\b/g, 100 / 3], [/\bteen chauthai\b/g, 75], [/\b(?:ek )?chauthai\b/g, 25], [/\bpa+nchva+n? hissa\b/g, 20], [/\bdasva+n? hissa\b/g, 10]];
 const HALF_TIME = {
@@ -84,19 +85,21 @@ export function detectLanguage(text) {
   if (dev > 12 && dev > lat * 0.25) return 'hi';
   const n = {}; for (const w of text.toLowerCase().match(/[\p{L}\p{M}]+/gu) || []) for (const k in STOPS) if (STOPS[k].has(w)) n[k] = (n[k] || 0) + 1;
   const most = Math.max(0, ...['en', 'es', 'pt', 'fr', 'de'].map(k => n[k] || 0));
-  if ((n.hg || 0) >= 3 && n.hg > most * 0.6) return 'hg';
+  if ((n.hg || 0) >= 3 && n.hg > most * 0.25) return 'hg';
   if (/[ãõ]|\bnão\b|ções\b/i.test(text)) n.pt = (n.pt || 0) * 1.4; if (/[ñ¿¡]|ción\b/i.test(text)) n.es = (n.es || 0) * 1.4; if (/[ßäöü]/i.test(text)) n.de = (n.de || 0) * 1.4;
   return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || 'en';
 }
 
 // ---------- digits ----------
-function digits(s) {
+const DEC = { es: ',', pt: ',', fr: ',', de: ',' };
+function digits(s, dec = '.', big = false) {               // big: «2.507 million», where three digits after the point are decimals
   s = s.replace(/[\s\u00a0\u202f'’]/g, '');
   const dots = (s.match(/\./g) || []).length, commas = (s.match(/,/g) || []).length;
   if (dots && commas) { const dec = s.lastIndexOf('.') > s.lastIndexOf(',') ? '.' : ','; const th = dec === '.' ? ',' : '.'; return +s.split(th).join('').replace(dec, '.'); }
   const sep = dots ? '.' : commas ? ',' : null; if (!sep) return +s;
   const parts = s.split(sep);
   if (parts.length > 2) return +parts.join('');
+  if (big && sep === dec) return +(parts[0] + '.' + parts[1]);
   return parts[1].length === 3 && parts[0].length <= 3 && parts[0] !== '0' ? +parts.join('') : +(parts[0] + '.' + parts[1]);
 }
 const dev2lat = s => s.replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x966));
@@ -119,6 +122,7 @@ export function readNumbers(original, lang) {
   const free = (a, b) => !used.some(([x, y]) => a < y && b > x);
   const take = (a, b, v, extra = {}) => { out.push({ v, start: a, end: b, text: original.slice(a, b), ...extra }); used.push([a, b]); };
   const langs = lang === 'hg' ? ['hg', 'en'] : lang === 'hi' ? ['hi', 'en'] : [lang];
+  if (langs.includes('en')) for (const m of low.matchAll(/\bone half\b(?! (?:a )?(?:million|thousand|dozen))/g)) take(m.index, m.index + m[0].length, 50, { percent: true, fraction: true });
   // fractions first: «two thirds», «la mitad», «one in five»
   for (const l of langs) {
     if (DEN[l]) for (const [re, d] of DEN[l]) for (const m of low.matchAll(new RegExp(`(?<![\\p{L}\\d])(?:(${NUMERATOR[l]})[ -])?(${re.source})(?!\\p{L})`, 'gu'))) {
@@ -138,9 +142,13 @@ export function readNumbers(original, lang) {
     const n = half ? 0 : !w ? 1 : /^\d+$/.test(w) ? +w : LANGS[l].add[w] ?? 1; const a = m.index + (w && !half && n === 1 && !(w in LANGS[l].add) ? m[1].length : 0);
     take(a, m.index + m[0].length, n + 0.5, { time: u, timeAt: 0 });
   }
+  // «por ciento», «pour cent»: after a number the second word is not a hundred
+  for (const m of low.matchAll(/(\d|[\p{L}]+)[\s\u00a0\u202f]*((?:por|pour|per)[- ](?:ciento|cien|cento|cent)(?!\p{L}))/gu)) {
+    const w = m[1]; if (/\d/.test(w) || langs.some(l => { const k = l === 'hg' ? fold(w) : w; return Object.hasOwn(LANGS[l].add, k) || Object.hasOwn(LANGS[l].mag, k) || LANGS[l].hundred.includes(k); })) { const a = m.index + m[0].length - m[2].length; used.push([a, a + m[2].length]); }
+  }
   // tokens
   const tok = [], re = /\d{1,3}(?:[ \u00a0\u202f'’]\d{3})+(?:[.,]\d{1,2})?(?![\d.,]*\d)|\d+(?:[.,]\d+)*|[\p{L}\p{M}\u0000]+/gu;
-  for (const m of low.matchAll(re)) { const w = m[0], a = m.index, b = a + w.length; tok.push(/^\d/.test(w) ? { d: digits(w), a, b } : { w: w.replace(/\u0000/g, ''), a, b }); }
+  for (const m of low.matchAll(re)) { const w = m[0], a = m.index, b = a + w.length; tok.push(/^\d/.test(w) ? { d: digits(w, DEC[lang] || '.', /^\s?(?:m(?!\p{L})|mill|milh|mio|lakh|lac|crore|karod|bn|mn|लाख|करोड)/u.test(low.slice(b, b + 7).replace(/\u0000/g, ''))), a, b } : { w: w.replace(/\u0000/g, ''), a, b }); }
   const L = langs.map(l => LANGS[l]);
   const look = (t, table) => { for (const [i, l] of L.entries()) { const k = langs[i] === 'hg' ? fold(t.w) : t.w; const v = l[table]; if (!v) continue; if (Array.isArray(v) ? v.includes(k) : Object.hasOwn(v, k)) return Array.isArray(v) ? true : v[k]; } return undefined; };
   for (let i = 0; i < tok.length; i++) {
@@ -151,9 +159,10 @@ export function readNumbers(original, lang) {
       t = tok[j]; if (!free(t.a, t.b)) break; if (j > i && !gapOk(g, t.a) && !(cur == null && lastMag !== Infinity && t.w && /^, ?$/.test(low.slice(g, t.a)) && look(t, 'add') !== undefined && !look(t, 'one'))) break; g = t.b;
       if (t.d !== undefined) { if (seen) break; cur = t.d; seen = strong = hasDigits = true; floor = 0; b = t.b; continue; }
       let mag = look(t, 'mag');
-      if (mag !== undefined && t.w.length <= 2 && !(hasDigits && b === t.a || hasDigits && /^(mn|bn|mm|mi)$/.test(t.w))) mag = undefined;       // «k», «m» only right after digits
+      if (mag !== undefined && t.w.length <= 2 && !(hasDigits && b === t.a || hasDigits && /^(mn|bn|mm|mi|k)$/.test(t.w))) mag = undefined;       // «k», «m» only right after digits
       if (mag !== undefined && (seen || plus || (t.w.length > 2 && mag >= 1000 && t.w !== 'million' && t.w !== 'mil' || (t.w === 'mil' && (lang === 'es' || lang === 'pt')))) && !(lang === 'en' && t.w === 'mil' && !hasDigits)) {
-        if (mag >= lastMag) break;
+        if (mag === lastMag) break;
+        if (mag > lastMag) { if (total >= 1e6 || cur == null && total !== 1000 && !(total < 1e6)) break; total = (total + (cur ?? 0)) * mag; cur = null; lastMag = mag; floor = mag; b = t.b; continue; }
         total += (cur == null ? 1 + plus : cur) * mag; plus = 0; cur = null; lastMag = mag; floor = mag; seen = strong = true; b = t.b; continue;
       }
       if (hasDigits && cur !== null) break;
@@ -176,6 +185,10 @@ export function readNumbers(original, lang) {
         if (!(L.some(l => l.one?.includes(t.w)) || t.w === 'uno')) strong = true;
         floor = v >= 100 ? 100 : v >= 20 && v % 10 === 0 ? (lang === 'fr' && v === 60 ? 20 : 10) : lang === 'fr' && v === 10 ? 10 : 0.0001;
         continue;
+      }
+      if (seen && cur !== null && POINT.has(t.w) && tok[j + 1]?.w) {              // «three point five million»
+        let q = 0.1, k = j + 1, any = false; for (; tok[k]?.w && gapOk(tok[k - 1].b, tok[k].a); k++) { const x = look(tok[k], 'add'); if (x === undefined || x > 9 && !(q === 0.1 && x < 100)) break; cur += x > 9 ? x / 100 : x * q; q /= 10; any = true; if (x > 9) { k++; break; } }
+        if (any) { j = k - 1; g = b = tok[j].b; floor = 0; strong = true; continue; }
       }
       if (seen && look(t, 'join')) { const n = tok[j + 1]; if (n && n.d === undefined && gapOk(t.b, n.a)) {
         const n1 = look(n, 'one') && tok[j + 2] && look(tok[j + 2], 'half') ? 2 : 1, x = tok[j + n1];
@@ -215,7 +228,7 @@ export function readNumber(quote, unit, lang) {
   }
   if (unit === 'percent') {
     let c = all.filter(n => n.percent); if (!c.length) c = all.filter(n => n.v <= 100 && !n.weak); if (!c.length) return null;
-    return c[0].v <= 100.0001 ? { v: Math.round(c[0].v * 1000) / 1000, unit, start: c[0].start, end: c[0].end } : null;
+    return c[0].v <= 100.0001 ? { v: Math.round(c[0].v * 1e6) / 1e6, unit, start: c[0].start, end: c[0].end } : null;
   }
   let c = all.filter(n => !n.percent && !n.weak); if (!c.length) c = all.filter(n => !n.percent && n.time); if (!c.length) return null;
   if (c.length > 1) { const p = c.filter(n => n.time); if (PERIODS.includes(unit) && p.length) c = p; c = [...c].sort((x, y) => y.v - x.v); }

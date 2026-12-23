@@ -20,7 +20,7 @@ def names(l):
         f = RAW / f'names_{l}_{k}.json'
         if f.exists():
             d = json.loads(f.read_text(encoding='utf8'))
-            for x in out: out[x] += [s.strip().strip('«»"') for s in d.get(x, []) if isinstance(s, str) and 2 < len(s) < 42 and '|' not in s and ',' not in s and not re.search(r'\d', s)]
+            for x in out: out[x] += [s.strip().strip('«»"') for s in d.get(x, []) if isinstance(s, str) and 2 < len(s) < 42 and '|' not in s and ',' not in s and not re.search(r'[\d\u0400-\u04ff\u4e00-\u9fff]', s)]
     return {k: list(dict.fromkeys(v)) for k, v in out.items()}
 
 SYL = {'en': ['bram', 'hollow', 'wick', 'thorn', 'mar', 'low', 'fen', 'dale', 'spool', 'crest', 'bury', 'ash', 'tamb', 'orri', 'quill', 'pell', 'dun', 'lark'], 'es': ['mal', 'vón', 'tru', 'cha', 'gua', 'ri', 'lu', 'cero', 'pal', 'mar', 'zar', 'bal', 'ta', 'cué', 'mora', 'nel', 'sier', 'pe'], 'pt': ['do', 'bra', 'ven', 'to', 'jun', 'quei', 'ra', 'sal', 'gui', 'cas', 'ta', 'lhe', 'mon', 'fei', 'xe', 'par', 'nal', 'vi'],
@@ -55,7 +55,7 @@ def money(v, unit, l, r, cur=None, style=None, bare=False):
     n = number(v, l, r, style); info = cur and CURRENCIES[l][cur]; t = n
     if cur and r.random() < .28 and not bare:
         sym, name = info[1], info[2]; k = r.random()
-        if k < .45 and sym: t = f'{n} {sym}' if sym == '€' and l != 'en' else f'{sym}{n}' if len(sym) == 1 else f'{sym} {n}'
+        if k < .45 and sym and n[0].isdigit(): t = f'{n} {sym}' if sym == '€' and l != 'en' else f'{sym}{n}' if len(sym) == 1 else f'{sym} {n}'
         elif k < .85: t = f'{n} de {name}' if l in ('es', 'pt', 'fr') and re.search(r'(ill|milh)\w*$', n) else f'{n} {name}'
         else: t = r.choice([f'{n} {cur}', f'{cur} {n}'])
     if unit != 'money' and not bare: t += ('' if (p := r.choice(PERIOD[l][unit])).startswith('/') else ' ') + p
@@ -66,7 +66,7 @@ def share(p, l, r, tail=.4):
     if fr and r.random() < .5:
         t = r.choice(FRACTIONS[fr][l]); v = fr
     else:
-        p = v = round(p) if r.random() < .96 or p < 3 else round(p) + .5; w = p == int(p) and r.random() < .28
+        p = v = round(p) if r.random() < .96 or p < 3 or p > 90 else round(p) + .5; w = p == int(p) and r.random() < .28
         num = words(int(p), l, r) if w else (str(p) if l in ('en', 'hi', 'hg') else str(p).replace('.', ','))
         pc = r.choice([x for x in PCT[l] if '%' not in x]) if w else r.choice(PCT[l]); t = num + pc
     if r.random() < tail:
@@ -178,7 +178,7 @@ def company(r, l, kind='plain', rich=1.0, table=False):
         q = r.random()
         if q < .2 and len(f['customers']) >= 1:                                      # customers that add up to more than the sales
             while len(f['customers']) < 2: f['customers'].append({'name': pick_name(l, r, 'companies', used)})
-            a = r.choice([55, 60, 65, 70]); b = r.choice([45, 50, 55, 60]); f['customers'][0]['amount'] = share(a, l, r); f['customers'][1]['amount'] = share(b, l, r); f['over'] = True; f.pop('small_customers', None)
+            a = r.choice([55, 60, 65, 70]); b = r.choice([50, 55, 60, 65]); f['customers'][0]['amount'] = share(a, l, r); f['customers'][1]['amount'] = share(b, l, r); f['over'] = True; f.pop('small_customers', None)
         elif scal:
             k = r.choice(scal + [x for x in ('rent', 'payroll', 'sales') if x in f]); good = f[k]; other = None
             while other is None or other.v == good.v: other = money(rnd(good.v * r.choice([.55, .7, .8, .85, .9, 1.1, 1.15, 1.25, 1.4, 1.8]), r, 2), good.unit, l, r, cur)
@@ -190,7 +190,7 @@ def company(r, l, kind='plain', rich=1.0, table=False):
         if r.random() < .3:
             for c in f['customers'][:1]: 
                 if 'amount' in c and c.pop('pays_in', None): f['unknown'].append('pays_in')
-    f['noise'] = [money(rnd(base * r.uniform(.005, 1.5), r), r.choice(['money'] * 5 + ['month']), l, r, cur) if r.random() < .8 else share(r.choice([5, 7, 10, 12, 15, 20, 30]), l, r, tail=0) for _ in range(r.choices([0, 1, 2], [.55, .33, .12])[0])]
+    f['noise'] = [money(rnd(base * r.uniform(.005, 1.5), r), 'money', l, r, cur) if r.random() < .8 else share(r.choice([5, 7, 10, 12, 15, 20, 30]), l, r, tail=0) for _ in range(r.choices([0, 1, 2], [.55, .33, .12])[0])]
     # figures that go to the table instead of the words
     f['table'] = None
     if table: make_table(f, r)
@@ -239,15 +239,25 @@ def make_table(f, r):
     f['rows'] = [k for k, _ in rows]
 
 # ---------- what the model must answer ----------
+_w = lambda c: c.isalnum() or 0x0900 <= ord(c) <= 0x094f
+def places(low, t):
+    """where t is in low as a whole piece («5 %» is not in «25 %»)"""
+    t = t.lower(); out = []; i = low.find(t)
+    while i >= 0:
+        j = i + len(t)
+        if not (i and _w(low[i - 1]) and _w(t[0])) and not (j < len(low) and _w(low[j]) and _w(t[-1])) and not (t[0].isdigit() and re.search(r'\d[.,]$', low[max(0, i - 2):i])): out.append(i)
+        i = low.find(t, i + 1)
+    return out
 def gold(f, words):
     """Lines in the fixed order. Returns None when a figure that should be there is not in the text letter by letter."""
     low = words.lower()
-    def q(s):
+    def q(s, o_name=None):
         if getattr(s, 'cell', False): return s.text
-        i = low.find(s.text.lower())
-        if i < 0: raise LookupError(s.text)
-        a, b = i, i + len(s.text); k = 0
-        while low.count(words[a:b].lower()) > 1 and k < 5:                         # longer until it is the only one
+        at = places(low, s.text)
+        if not at: raise LookupError(s.text)
+        near = places(low, o_name)[0] if o_name and places(low, o_name) else None
+        i = at[0] if near is None else min(at, key=lambda x: abs(x - near) + (0 if x > near else 40)); a, b = i, i + len(s.text); k = 0
+        while len(places(low, words[a:b])) > 1 and k < 5:                         # longer until it is the only one
             m = re.match(r'[ ,]*[^\s.;!?|]+', words[b:]) ; 
             if m and words[b:b + 1] != '\n': b += m.end()
             else:
@@ -266,7 +276,7 @@ def gold(f, words):
     def scalar(k):
         if has(k): L.append(f'{k} | {f[k].unit} | {q(f[k])}')
         if f['ask'] and f['ask'][0] == k: L.append(f'{k} | {f["ask"][1].unit} | {q(f["ask"][1])}')
-    sub = lambda o, ks: [L.append(f'- {k} | {o[k].unit} | {q(o[k])}') for k in ks if k in o]
+    sub = lambda o, ks: [L.append(f'- {k} | {o[k].unit} | {q(o[k], o.get("name") or o.get("role"))}') for k in ks if k in o]
     scalar('sales')
     for k in ('best_months', 'worst_months'):
         if has(k): L.append(f'{k} | {" ".join(map(str, f[k].v))} | {q(f[k])}')
@@ -295,7 +305,7 @@ def key(f, words):
         v, u = s.v, s.unit
         if u == 'weeks': v, u = v * 7, 'days'
         if u == 'years': v, u = v * 12, 'months'
-        t = s.text; i = low.find(t.lower()); return {'v': v, 'unit': u, 'quote': words[i:i + len(t)] if i >= 0 and not getattr(s, 'cell', False) else t}
+        t = s.text; at = places(low, t); return {'v': v, 'unit': u, 'quote': words[at[0]:at[0] + len(t)] if at and not getattr(s, 'cell', False) else t}
     def nm(n): i = low.find(n.lower()); return words[i:i + len(n)] if i >= 0 else n
     grp = lambda o, ks: {k: N(o[k]) for k in ks if k in o}
     d = {'sector': f['sector'], 'customers': [{'name': nm(c['name']), **grp(c, ('amount', 'pays_in'))} for c in f['customers']], 'loans': [{**({'name': nm(q['name'])} if 'name' in q else {}), **grp(q, ('payment', 'months_left', 'balance'))} for q in f['loans']],
@@ -309,6 +319,7 @@ def key(f, words):
     if 'small_customers' in f: d['small_customers'] = grp(f['small_customers'], ('amount', 'pays_in'))
     if 'line' in f: d['line'] = grp(f['line'], ('limit', 'drawn', 'rate'))
     if 'key_person' in f: d['key_person'] = {'role': nm(f['key_person']['role']), **grp(f['key_person'], ('share', 'replace_in'))}
+    d['customers'] = [c for c in d['customers'] if 'amount' in c]; d['suppliers'] = [c for c in d['suppliers'] if 'amount' in c]
     d['missing'] = [u for u in f['unknown'] if u != 'pays_in']; d['traps'] = []
     if f['fix']: k, o = f['fix']; d['traps'].append({'field': k, 'expected': d[k], 'evidence': [o.text, d[k]['quote']]})
     if f['ask']:
@@ -327,4 +338,45 @@ def allowed(f):
     walk({k: v for k, v in f.items() if k not in ('noise', 'fix', 'ask')}); return out + [t for _, t in f.get('protect_quotes', [])]
 
 def record(f, words, author, seed):
+    if author != 'composed':
+        if re.search(r'\[|\]|\{|\*\*|TABLE|«', words): raise LookupError('marks left in the text')
+        stem = lambda t: {w[:5] for w in re.findall(r'[^\W\d_][\w\u0900-\u097f]*', t.lower()) if len(w) >= (3 if f['lang'] == 'hi' else 5)}
+        if f['business'] and not stem(f['business']) & stem(words) and stem(f['business']): raise LookupError('the trade is not said')
+        repair(f, words)
     lines = gold(f, words); return {'id': f'{author}-{seed}', 'lang': f['lang'], 'kind': f['kind'], 'author': author, 'words': words, 'table': f['table'], 'lines': lines, 'key': key(f, words), 'allowed': allowed(f)}
+
+# ---------- when the writer changed a piece a little («5 %» for «5%», «35 % de lo que vendemos» for «35 por ciento») ----------
+import subprocess, threading, pathlib
+_node = None; _lock = threading.Lock()
+def numbers_in(text, lang):
+    """all the numbers of a text, read by the same code the page uses; places are given in Python characters"""
+    global _node
+    with _lock:
+        if _node is None or _node.poll() is not None: _node = subprocess.Popen(['node', str(pathlib.Path(__file__).resolve().parent / 'numbers_server.mjs')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf8')
+        _node.stdin.write(json.dumps({'lang': lang, 'text': text}) + '\n'); _node.stdin.flush(); return json.loads(_node.stdout.readline())
+def says(f):
+    out = []
+    def walk(o):
+        if isinstance(o, Say): out.append(o)
+        elif isinstance(o, dict): [walk(v) for v in o.values()]
+        elif isinstance(o, (list, tuple)): [walk(v) for v in o]
+    walk({k: v for k, v in f.items() if k not in ('best_months', 'worst_months')}); return out
+def repair(f, words):
+    """finds the piece again by its value; only when exactly one number of the text has that value and that kind"""
+    low = words.lower(); miss = [s for s in says(f) if not getattr(s, 'cell', False) and not places(low, s.text)]
+    if not miss: return 0
+    if any(ord(c) > 0xffff for c in words): raise LookupError('symbols outside the plane')
+    N = numbers_in(words, f['lang']); L = ('days', 'weeks', 'months', 'years')
+    for s in miss:
+        def fits(n):
+            if abs(n['v'] - s.v) > abs(s.v) * .004 + 1e-9: return False
+            t = n.get('time')
+            if s.unit == 'percent': return bool(n.get('percent'))
+            if n.get('percent'): return False
+            return t and t + 's' == s.unit if s.unit in L else t in (None, s.unit) if s.unit != 'money' else True
+        c = [n for n in N if fits(n)]
+        if not c or s.v == 0 or len({n['text'].lower() for n in c}) != 1: raise LookupError(f'{s.text}')
+        n = c[0]; e = n['end']
+        if n.get('time') and n.get('timeAt', 99) < 14: e = max(e, n['timeEnd'])
+        s.text = words[n['start']:e]; s.fixed = True
+    return len(miss)

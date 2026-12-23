@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%NAME%: %LINE%</title>
+<meta name="description" content="Put any company through ten thousand bad years. See how many it gets through, how many blows it takes to bring it down, and the cheapest way to protect it.">
+<meta name="theme-color" content="#12383c">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/SofiaSansExtraCondensed.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/B612-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/B612-Bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="styles/page.css">
+<link rel="stylesheet" href="styles/print.css" media="print">
+<link rel="modulepreload" href="app/main.js">
+<link rel="modulepreload" href="app/scope.js">
+<link rel="modulepreload" href="app/raster.js">
+<link rel="modulepreload" href="app/format.js">
+<link rel="modulepreload" href="app/core-port.js">
+<script type="module" src="app/main.js"></script>
+</head>
+<body data-step="1" data-state="idle">
+
+<header class="bar">
+  <h1><b>%NAME%</b> <span>%LINE%</span></h1>
+  <div class="steps" role="tablist" aria-label="Steps">
+    <button role="tab" id="t1" aria-controls="p1" aria-selected="true"><b>1</b><span class="l">The company</span><span class="s">Company</span></button>
+    <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1" disabled><b>2</b><span class="l">The result</span><span class="s">Result</span></button>
+    <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1" disabled><b>3</b><span class="l">What brings it down</span><span class="s">Blows</span></button>
+    <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1" disabled><b>4</b><span class="l">Cheapest protection</span><span class="s">Protect</span></button>
+    <button role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1"><b>5</b><span class="l">How right is it</span><span class="s">Proof</span></button>
+    <i class="pointer" aria-hidden="true"></i>
+  </div>
+  <div class="tools">
+    <button id="copy" title="The company goes compressed inside the address, after the # sign. It never reaches a server.">Copy link</button>
+    <button id="print" disabled>Report</button>
+  </div>
+</header>
+
+<main>
+  <section class="readout" aria-label="Result">
+    <p class="ask" id="ask">How many bad years<br>would this company get through?</p>
+    <div class="dials" id="dials" hidden></div>
+    <div class="note" id="note"></div>
+    <div class="do"><button class="go" id="go">Run 10,000 years</button><p id="under">Computed on this computer, in a few seconds.</p></div>
+    <p class="unseen" id="spoken" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="scope" id="scope">
+    <canvas id="cloud" aria-hidden="true"></canvas>
+    <canvas id="ink" role="img" aria-label="Money left on each day of the year"></canvas>
+    <button class="again" id="again" hidden>Play it again</button>
+    <div class="proof" id="proof" hidden></div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <div role="tabpanel" id="p1" aria-labelledby="t1"></div>
+    <div role="tabpanel" id="p2" aria-labelledby="t2" hidden></div>
+    <div role="tabpanel" id="p3" aria-labelledby="t3" hidden></div>
+    <div role="tabpanel" id="p4" aria-labelledby="t4" hidden></div>
+    <div role="tabpanel" id="p5" aria-labelledby="t5" hidden></div>
+  </aside>
+</main>
+
+<footer>
+  <p id="foot">A simulation, not a forecast and not financial advice. <span id="invented">The example companies are invented.</span></p>
+  <p class="links"><a href="evidence.html">Evidence and sources</a><!--if CODE_URL--> <a href="%CODE_URL%">Code</a><!--end--></p>
+</footer>
+
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<article id="report" aria-hidden="true"></article>
+<noscript><p class="noscript">This page computes everything in your browser, so it needs JavaScript.</p></noscript>
+</body>
+</html>

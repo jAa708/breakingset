@@ -1,0 +1,114 @@
+// Money, dates and small words. Every figure on the page passes through here, so that it always looks the same.
+
+export const DAYS = 365
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+const STARTS = LENGTHS.reduce((all, n) => [...all, all.at(-1) + n], [0])
+
+let currency = 'USD', symbol = '$', startDay = 0
+
+/** The company decides the currency and the day of the year on which day 0 falls. */
+export function setUnits(company) {
+  currency = /^[A-Z]{3}$/.test(company.currency) ? company.currency : 'USD'
+  startDay = company.start_day ?? 0
+  try {
+    symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
+      .formatToParts(1).find(p => p.type === 'currency').value
+  } catch { symbol = currency }
+  if (!/^[$€£¥]$/.test(symbol)) symbol = currency + ' '      // signs that the type does not have: the code reads better than a borrowed letter
+}
+
+/** «Mexican pesos», or the code when the browser does not know its name. */
+export function currencyName() {
+  try { return new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'name' }).formatToParts(2).find(p => p.type === 'currency').value } catch { return currency }
+}
+export const count = n => Math.round(n).toLocaleString('en-US')
+export const money = v => (v < 0 ? '−' : '') + symbol + count(Math.abs(v))
+
+/** A figure for a sentence: two or three digits that matter, never a false precision. */
+export function about(v) {
+  const size = Math.abs(v)
+  if (size < 1) return money(0)
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(size)) - (size >= 10 ** Math.floor(Math.log10(size)) * 2 ? 1 : 2))
+  return money(Math.round(v / step) * step)
+}
+
+/** For a large reading: millions in two figures that matter. */
+export function large(v) {
+  if (Math.abs(v) < 1e6) return money(v)
+  const n = v / (Math.abs(v) >= 1e9 ? 1e9 : 1e6)
+  return symbol + +n.toFixed(n < 10 ? 2 : 1) + (Math.abs(v) >= 1e9 ? 'B' : 'M')
+}
+
+/** For the scale of the chart. A long code of currency goes in its title, not in every figure. */
+export function short(v) {
+  const size = Math.abs(v)
+  const [n, unit] = size >= 1e9 ? [v / 1e9, 'B'] : size >= 1e6 ? [v / 1e6, 'M'] : size >= 1e3 ? [v / 1e3, 'k'] : [v, '']
+  return (symbol.length > 2 ? '' : symbol) + (Number.isInteger(n) ? n : n.toFixed(1)) + unit
+}
+export const unitNote = () => (symbol.length > 2 ? `, in ${currency}` : '')
+
+export const percent = v => {
+  const p = v * 100
+  return (p > 0 && p < 10 && Math.abs(p - Math.round(p)) > 0.05 ? p.toFixed(1) : Math.round(p)) + '%'
+}
+export const days = n => `${count(n)} ${Math.round(n) === 1 ? 'day' : 'days'}`
+
+// ---- the calendar ------------------------------------------------------------------------------------
+
+/** Month (0..11) and day of the month of a day of the simulation. */
+export function dateOf(day) {
+  const d = (((startDay + Math.round(day)) % DAYS) + DAYS) % DAYS
+  let m = 11
+  while (STARTS[m] > d) m--
+  return { month: m, day: d - STARTS[m] + 1 }
+}
+export const date = day => { const d = dateOf(day); return `${d.day} ${MONTHS[d.month]}` }
+export const shortDate = day => { const d = dateOf(day); return `${d.day} ${MONTHS[d.month].slice(0, 3)}` }
+
+/** The twelve months as the chart draws them: from the day it starts, the first one may be split in two. */
+export function monthBands() {
+  const bands = []
+  for (let day = 0; day < DAYS;) {
+    const { month, day: of } = dateOf(day)
+    const end = Math.min(DAYS, day + LENGTHS[month] - of + 1)
+    bands.push({ month, from: day, to: end })
+    day = end
+  }
+  return bands
+}
+
+// ---- words ---------------------------------------------------------------------------------------------
+
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+export const word = n => WORDS[n] ?? count(n)
+export const lower = s => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
+/** «The hotel» in the middle of a sentence. */
+export const inside = s => s.replace(/^(The|A|An|Its|Your|Other|Small|Many|Several|Three|Forty|Main|Largest) /, w => w.toLowerCase())
+export const upper = s => (s ? s[0].toUpperCase() + s.slice(1) : s)
+export const list = items => (items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items.at(-1))
+export const plural = (n, one, many = one + 's') => `${count(n)} ${n === 1 ? one : many}`
+
+/** Small builder of nodes. Text always goes in as text: nothing a person or a model wrote is read as HTML. */
+export function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag)
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue
+    if (key === 'class') node.className = value
+    else if (key === 'style') for (const [name, v] of Object.entries(value)) name.startsWith('--') ? node.style.setProperty(name, v) : (node.style[name] = v)
+    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value)
+    else if (key in node && typeof value !== 'string') node[key] = value
+    else node.setAttribute(key, value === true ? '' : value)
+  }
+  node.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false))
+  return node
+}
+/** Sentences of the core: the same percent sign as the rest of the page. */
+export const tidy = text => String(text ?? '').replace(/(\d) %/g, '$1%')
+/** `Together, **on 31 March** it cannot pay` -> text with <strong>. */
+export function rich(text) {
+  return text.split('**').map((piece, i) => (i % 2 ? el('strong', {}, piece) : piece)).filter(p => p !== '')
+}
+export const $ = id => document.getElementById(id)
+export const calm = matchMedia('(prefers-reduced-motion: reduce)')
+export const narrow = () => innerWidth <= 900

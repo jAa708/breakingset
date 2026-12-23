@@ -1,0 +1,98 @@
+// node web/build.ts  ->  web/dist/, ready for any static host and any sub-folder. No packages.
+// Strips the types of engine/, core/ and ai/, copies the page, squeezes the data and writes the evidence page.
+import { createHash } from 'node:crypto'
+import { stripTypeScriptTypes } from 'node:module'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import * as config from './config.js'
+import { evidencePage } from './evidence.ts'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const out = join(root, 'web/dist')
+const at = (...parts: string[]) => join(root, ...parts)
+
+/** The page as text: names and links come from config.js. */
+function fill(html: string): string {
+  const values = config as Record<string, string>
+  return html
+    .replaceAll(/<!--if (\w+)-->([\s\S]*?)<!--end-->/g, (_, key, inside) => (values[key] ? inside : ''))
+    .replaceAll(/%([A-Z_]+)%/g, (_, key) => values[key] ?? '')
+}
+
+/** One folder of TypeScript modules -> JavaScript in dist/<name>/. Imports between folders keep working. */
+function modules(from: string, name: string): void {
+  mkdirSync(join(out, name), { recursive: true })
+  for (const file of readdirSync(at(from))) {
+    if (!file.endsWith('.ts')) continue
+    const js = stripTypeScriptTypes(readFileSync(at(from, file), 'utf8'))
+      .replaceAll(/((?:from|import)\s*\(?\s*['"][^'"]+)\.ts(['"])/g, '$1.js$2')
+      .replaceAll(/(new URL\(\s*['"][^'"]+)\.ts(['"])/g, '$1.js$2')
+      .replaceAll(/(['"])\.\.\/\.\.\/(engine|core|ai)\/src\//g, '$1../$2/')
+      .replaceAll(/(from\s*['"])\.\.\/\.\.\/(data\/[^'"]+\.json)(['"])\s*with\s*\{[^}]*\}/g, '$1../$2.js$3')   // data as a module: older browsers cannot import JSON
+      .replaceAll(/[ \t]+$/gm, '').replaceAll(/\n{3,}/g, '\n\n').trimStart()
+    writeFileSync(join(out, name, file.slice(0, -3) + '.js'), js)
+  }
+}
+
+function data(folder: string): void {
+  if (!existsSync(at(folder))) return
+  mkdirSync(join(out, folder), { recursive: true })
+  for (const file of readdirSync(at(folder))) {
+    if (statSync(at(folder, file)).isDirectory()) data(join(folder, file))
+    else if (file.endsWith('.json')) {
+      const small = JSON.stringify(JSON.parse(readFileSync(at(folder, file), 'utf8')))
+      if (imported.has(join(folder, file))) writeFileSync(join(out, folder, file + '.js'), 'export default ' + small)
+      if (fetched.test(join(folder, file).replaceAll('\\', '/'))) writeFileSync(join(out, folder, file), small)
+    }
+  }
+}
+
+/** Which data files the modules import, and which ones the page asks for by address. */
+const imported = new Set<string>()
+for (const folder of ['core/src', 'ai/src']) if (existsSync(at(folder))) for (const file of readdirSync(at(folder)))
+  for (const m of readFileSync(at(folder, file), 'utf8').matchAll(/from\s*['"]\.\.\/\.\.\/(data\/[^'"]+\.json)/g)) imported.add(join(m[1]))
+const fetched = /^data\/(sectors\.json|sales\/library\.json|examples\/)/
+
+rmSync(out, { recursive: true, force: true })
+mkdirSync(out, { recursive: true })
+for (const name of ['engine', 'core', 'ai']) if (existsSync(at(name, 'src'))) modules(join(name, 'src'), name)
+data('data')
+cpSync(at('web/src'), join(out, 'app'), { recursive: true })
+cpSync(at('web/styles'), join(out, 'styles'), { recursive: true })
+cpSync(at('web/fonts'), join(out, 'fonts'), { recursive: true })
+cpSync(at('web/config.js'), join(out, 'config.js'))
+cpSync(at('web/icon.svg'), join(out, 'icon.svg'))
+writeFileSync(join(out, 'index.html'), fill(readFileSync(at('web/index.html'), 'utf8')))
+writeFileSync(join(out, 'evidence.html'), fill(evidencePage(root)))
+writeFileSync(join(out, '.nojekyll'), '')
+
+/** Works without network after the first visit: everything of the site is kept, nothing of the company is. The network goes first, so a new version is never late. */
+function keeper(): string {
+  const files: string[] = [], hash = createHash('sha256')
+  const list = (dir: string) => { for (const f of readdirSync(dir).sort()) { const p = join(dir, f); if (statSync(p).isDirectory()) list(p); else { files.push('./' + relative(out, p).replaceAll('\\', '/')); hash.update(readFileSync(p)) } } }
+  list(out)
+  return `const CACHE = 'site-${hash.digest('hex').slice(0, 12)}'
+const FILES = ${JSON.stringify(['./', ...files.filter(f => !f.endsWith('.nojekyll') && !f.endsWith('.txt'))])}
+addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))) })
+addEventListener('activate', e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k.startsWith('site-') && k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim())))
+addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return
+  e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) ?? Response.error()))
+})
+`
+}
+writeFileSync(join(out, 'sw.js'), keeper())
+
+let total = 0
+const heavy: [number, string][] = []
+const walk = (dir: string) => {
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f), s = statSync(p)
+    if (s.isDirectory()) walk(p)
+    else { total += s.size; heavy.push([s.size, relative(out, p)]) }
+  }
+}
+walk(out)
+heavy.sort((a, b) => b[0] - a[0])
+console.log(`web/dist: ${(total / 1e6).toFixed(2)} MB. Largest: ` + heavy.slice(0, 4).map(([n, f]) => `${f} ${(n / 1e3).toFixed(0)} kB`).join(', '))

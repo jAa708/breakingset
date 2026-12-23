@@ -47,7 +47,7 @@ def sig(n): return len(str(n).rstrip('0')) if n else 1
 def number(n, l, r, style=None):
     """One way of writing the whole number n in language l."""
     n = int(n); opts = [('dig', 5)]
-    if n >= 10000 and n % 1000 == 0 and sig(n) <= 4: opts.append(('short', 2.5))
+    if 10000 <= n < 1_000_000 and n % 1000 == 0 and sig(n) <= 4: opts.append(('short', 2.5))
     if (sig(n) <= 2 or n < 100) or (sig(n) == 3 and r.random() < .35): opts.append(('words', 2.5 if l not in ('hi', 'hg') else 3.5))
     if n >= 1_000_000 and sig(n) <= 4: opts.append(('mill', 4))
     if l in ('hi', 'hg') and n >= 100000 and sig(n) <= 4: opts.append(('lakh', 4))

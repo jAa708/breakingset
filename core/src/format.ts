@@ -1,0 +1,50 @@
+// Words and figures for the screen. Plain English, no currency symbols: the page adds the currency.
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const LENGTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+/** Day 0 is company.start_day of the year. */
+export function dateOf(startDay: number, day: number): string {
+  let d = (startDay + day) % 365, m = 0
+  while (d >= LENGTH[m]) { d -= LENGTH[m]; m++ }
+  return `${d + 1} ${MONTHS[m]}`
+}
+
+/** Three significant figures from one thousand on, with separators and the sign of the currency: «€77,800», «MXN 807,000». The same rule as the page:
+ *  signs that are not known everywhere give way to the code. */
+export function moneyIn(currency: string): (x: number) => string {
+  let sign = ''
+  if (currency) {
+    try { sign = new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).formatToParts(1).find((p) => p.type === 'currency')?.value ?? currency } catch { sign = currency }
+    if (!/^[$€£¥]$/.test(sign)) sign = currency + ' '
+  }
+  return (x) => {
+    const a = Math.abs(x), k = a < 1000 ? 1 : 10 ** (Math.floor(Math.log10(a)) - 2)
+    return (x < 0 && Math.round(a / k) > 0 ? '-' : '') + sign + (Math.round(a / k) * k).toLocaleString('en-US', { maximumFractionDigits: 0 })
+  }
+}
+export const percent = (x: number): string => `${x > 0 && x < 0.0995 ? Number((x * 100).toFixed(x < 0.02 ? 1 : 0)) : Math.round(x * 100)}%`
+export const count = (n: number, one: string, many = one + 's'): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+export const word = (n: number): string => SMALL[n] ?? String(n)
+export const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+export const bare = (name: string): string => upper(name.replace(/^(the|a|an) /i, ''))
+export const inside = (name: string): string => name.replace(/^(The|A|An) /, (x) => x.toLowerCase())
+
+export function onceIn(chance: number): string {
+  if (!(chance > 0)) return 'never drawn'
+  const years = 1 / chance
+  if (years < 1.5) return 'almost every year'
+  if (years < 9.5) return `about once in ${Math.round(years)} years`
+  if (years < 950) { const k = years < 100 ? 5 : years < 300 ? 25 : 100; return `about once in ${Math.max(10, Math.round(years / k) * k)} years` }
+  return 'less than once in 1,000 years'
+}
+
+/** «a», «a and b», «a, b and c» */
+export const list = (xs: string[]): string => xs.length < 2 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
+/** Prices are estimates: two significant figures, rounded up. */
+export function price(x: number): number {
+  if (!(x > 0)) return 0
+  const k = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1)
+  return Math.ceil(x / k - 1e-9) * k
+}

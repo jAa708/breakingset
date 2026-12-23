@@ -45,6 +45,15 @@ export function sentenceAround(text, a, b) {           // the sentence that hold
   while (/\s/.test(text[s])) s++; while (/\s/.test(text[e - 1])) e--; return [s, e];
 }
 
+// «is it the only source?» has no figure to check, so code looks for the sentence that says it, near the name of the supplier
+const ONLY = { true: /nobody else|no one else|only (?:one|source|supplier|place|they|from)|nowhere else|sole |exclusiv|impossible to (?:get|find)|nadie m[aá]s|[uú]nic[oa]|no hay otr|solo (?:ell|él|se)|mais ningu[eé]m|s[oó] (?:el[ea]|a|o|lá)|não há outr|em mais lado nenhum|personne d.autre|seule?s? |pas d.autre|nulle part|niemand sonst|einzige|nur (?:bei|von|er|sie|die|der)|nirgend|कोई और|और कोई|सिर्फ|केवल|इकलौत|एकमात्र|कहीं और|koi aur|aur koi|sirf|akela|kahin aur|\bonly\b/i,
+  false: /another|second|others?\b|elsewhere|alternativ|somewhere else|otr[oa]s?\b|segund|outr[oa]s?\b|noutr|autres?\b|ailleurs|deuxi[eè]me|ander(?:e|er|en|swo)|zweite|woanders|दूसर|और भी|और जगह|कहीं और|do+sr|dusr|aur bhi|kahin aur|aur jagah/i };
+function onlySaid(words, names, yes) {
+  const S = []; for (let a = 0; a < words.length;) { const [x, y] = sentenceAround(words, a, Math.min(words.length, a + 1)); if (y > x) S.push([x, y]); a = Math.max(y, a) + 1; }
+  const at = names.length ? names.map(n => S.findIndex(([x, y]) => n[0] >= x && n[0] < y)) : [0]; const order = S.map((_, i) => [Math.min(...at.map(k => i >= k ? i - k : 1.5 * (k - i))), i]).sort((p, q) => p[0] - q[0]);
+  for (const [d, i] of order) if (d <= 4 && ONLY[yes].test(words.slice(...S[i]))) return words.slice(...S[i]); return null;
+}
+
 export function parseLines(output) {
   const items = []; let group = null;
   for (const raw of output.replace(/<think>[\s\S]*?<\/think>/g, '').split('\n')) {
@@ -61,7 +70,7 @@ export function parseLines(output) {
 
 export function toDraft(output, source, { wide = true } = {}) {
   const words = source.words || '', cells = parseCsv(source.table).flatMap((r, i) => r.map((c, j) => ({ c, i, j }))).filter(x => x.c), W = index(words), C = cells.map(x => ({ ...x, ix: index(x.c) }));
-  const lang = detectLanguage(words + ' ' + cells.map(x => x.c).join(' ')), rejected = [], conflicts = [], origin = {};
+  const lang = detectLanguage(words + ' ' + cells.map(x => x.c).join(' ')), rejected = [], conflicts = [], origin = {}, mentioned = [];
   const no = (field, why, quote) => { rejected.push({ field, why, quote }); return null; };
   const inSource = s => places(W, s).length > 0 || C.some(x => places(x.ix, s).length);
   const num = (field, units, it, near) => {
@@ -106,12 +115,12 @@ export function toDraft(output, source, { wide = true } = {}) {
     for (const s of it.sub) {
       const kind = g.f[s.field], p = path + '/' + s.field;
       if (kind === 'text') { if (s.unit && inSource(s.unit)) row[s.field] ??= s.unit; else no(p, 'not in the text', s.unit); }
-      else if (kind === 'yesno') { if (/^(yes|no)$/i.test(s.unit) && (!s.quote || inSource(s.quote))) row[s.field] ??= /^yes$/i.test(s.unit); else no(p, 'the quote is not in the text', s.quote); }
+      else if (kind === 'yesno') { if (/^(yes|no)$/i.test(s.unit)) { const y = /^yes$/i.test(s.unit), q = onlySaid(words, near || [], y); if (q) origin[p] = { exact: q, in: 'words' }; row[s.field] ??= y; } else no(p, 'neither yes nor no', s.unit); }
       else put(row, s.field, num(p, kind, s, near), p);
     }
-    if (g.need && !row[g.need] && !Object.keys(row).some(k => k !== g.key)) { no(path, 'nothing was said about it', name); continue; }
+    if (g.need && !row[g.need]) { mentioned.push({ kind: it.kind, name, lacks: g.need, ...row }); continue; }                // named without the figure that lets us use it: worth a question
     if (g.one) { if (Object.keys(row).length > 0) d[g.one] ??= row; }
     else { const old = row[g.key] !== undefined && d[g.list].find(x => squash(x[g.key] || '') === squash(row[g.key])); if (old) { for (const k in row) if (k !== g.key) { if (typeof row[k] === 'object') put(old, k, row[k], path + '/' + k); else old[k] ??= row[k]; } } else d[g.list].push(row); }
   }
-  return { draft: d, rejected, conflicts, origin, language: lang };
+  return { draft: d, rejected, conflicts, mentioned, origin, language: lang };
 }
