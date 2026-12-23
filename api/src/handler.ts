@@ -2,12 +2,12 @@
 
 import { ANSWER_TOKENS, messagesOf } from '../../ai/src/jobs.ts';
 import { Bad, cleanAnswer, cleanJob } from './check.ts';
-import { admit, type Limits, type Store } from './limits.ts';
+import { admit, settle, type Limits, type Store } from './limits.ts';
 
 export type Env = Record<string, unknown>;
 export interface Around {
   address: string;                       // of the visitor, as the platform gives it: never read from a header anybody can write
-  store: Store;                          // of the platform, or the memory of this instance
+  store: Store | null;                   // of the platform; null = there is none, and the function stays off unless the owner accepts counting in memory
   near: Store;                           // always the memory of this instance
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   now?: () => number;
@@ -17,25 +17,33 @@ const str = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
 /** A limit that is missing or badly written takes the default, which is low. */
 const count = (x: unknown, normal: number) => (/^\d{1,9}$/.test(str(x)) ? Number(str(x)) : normal);
 
-interface Settings { url: string; model: string; key: string; origins: string[]; extra: object; thinking: number; input: number; limits: Limits }
+/** Dollars, as people write them. NaN when it is missing or badly written. */
+const dollars = (x: unknown) => (/^\d{1,6}(?:\.\d{1,6})?$/.test(str(x)) ? Number(str(x)) : NaN);
+
+interface Settings { url: string; model: string; key: string; origins: string[]; extra: object; thinking: number; input: number; limits: Limits; price: { in: number; out: number }; memory: boolean }
 /** null = switched off, or not whole: a function that is half set up does not answer. */
 function settings(env: Env): Settings | null {
   const url = str(env.MODEL_URL).replace(/\/+$/, ''), model = str(env.MODEL_NAME), key = str(env.MODEL_KEY);
   const origins = str(env.ALLOWED_ORIGINS).split(',').map((o) => o.trim().replace(/\/$/, '')).filter((o) => /^https?:\/\/[^/*]+$/.test(o));
   const local = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?(?:\/|$)/.test(url);
   if (/^(?:1|on|true|yes)$/i.test(str(env.OFF)) || !(url.startsWith('https://') || local) || (!key && !local) || (!model && !local) || origins.length === 0) return null;
+  // The price is written by the owner: without it nobody can say what a request may cost.
+  const price = local ? { in: 0, out: 0 } : { in: dollars(env.PRICE_IN), out: dollars(env.PRICE_OUT) }, budget = local ? Infinity : dollars(env.BUDGET_USD);
+  if (![price.in, price.out].every(Number.isFinite) || Number.isNaN(budget)) return null;
   let extra: object = {};
   if (str(env.MODEL_EXTRA)) { try { extra = JSON.parse(str(env.MODEL_EXTRA)); } catch { return null; } if (typeof extra !== 'object' || extra === null || Array.isArray(extra)) return null; }
   return {
     url, model, key, origins, extra, thinking: Math.min(8000, count(env.THINKING_TOKENS, 0)), input: Math.min(60_000, count(env.MAX_INPUT_CHARS, 16_000)),
-    limits: { visitorMinute: count(env.VISITOR_PER_MINUTE, 12), visitorDay: count(env.VISITOR_PER_DAY, 60), day: count(env.PER_DAY, 600), total: count(env.TOTAL, 5000) },
+    price, memory: local || /^1$/.test(str(env.COUNT_IN_MEMORY)),
+    limits: { money: budget * 1e6, visitorMinute: count(env.VISITOR_PER_MINUTE, 12), visitorDay: count(env.VISITOR_PER_DAY, 60), day: count(env.PER_DAY, 600), total: count(env.TOTAL, 5000) },
   };
 }
 
 const SAY: Record<string, [number, string]> = {
   off: [503, 'The hosted model is switched off. The page works without it.'], origin: [403, 'This function only answers its own page.'], method: [405, 'Only POST.'], 'bad-request': [400, 'This is not one of the four jobs.'],
   'too-long': [413, 'The text is too long.'], 'limit-visitor': [429, 'You reached the free answers of today. The page goes on without AI.'], 'limit-day': [429, 'The free answers of today are used up. The page goes on without AI.'],
-  'limit-total': [429, 'The free answers are used up. The page goes on without AI.'], model: [502, 'The model did not answer.'], 'unsafe-answer': [502, 'The model did not give a usable answer.'],
+  'limit-total': [429, 'The free answers are used up. The page goes on without AI.'], 'limit-money': [429, 'The money for free answers is used up. The page goes on without AI.'], unsure: [503, 'The free answers cannot be counted now, so there is none. The page goes on without AI.'],
+  model: [502, 'The model did not answer.'], 'unsafe-answer': [502, 'The model did not give a usable answer.'],
 };
 
 export async function handle(request: Request, env: Env, around: Around): Promise<Response> {
@@ -51,28 +59,34 @@ export async function handle(request: Request, env: Env, around: Around): Promis
   const no = (code: string) => reply({ error: code, message: SAY[code][1] }, SAY[code][0]);
   try {
     if (request.method === 'OPTIONS') return new Response(null, { status: ours ? 204 : 403, headers });
-    if (request.method === 'GET') return reply({ on: s !== null });              // for the page and for the owner: is it on?
+    const store = around.store ?? (s?.memory ? around.near : null);
+    if (request.method === 'GET') return reply({ on: s !== null && store !== null });              // for the page and for the owner: is it on?
     if (request.method !== 'POST') return no('method');
-    if (!s) return no('off');
+    if (!s || !store) return no('off');
     if (!ours) return no('origin');
     if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) return no('bad-request');
 
     let job;
     try { job = cleanJob(JSON.parse(await bodyOf(request, s.input * 4 + 60_000)), { input: s.input }); } catch (e) { return no(e instanceof Bad ? e.code : 'bad-request'); }
-    const verdict = await admit(around.address, s.limits, around.store, around.near, now);
+    const messages = messagesOf(job), most = ANSWER_TOKENS[job.name] + s.thinking;
+    // A token is never less than one byte, so the bytes of the question are the most it can cost to read. Millionths of a dollar.
+    const cost = Math.ceil(sizeOf(messages) * s.price.in + most * s.price.out);
+    const verdict = await admit(around.address, cost, s.limits, store, around.near, now);
     if (verdict !== 'ok') return no(verdict);
 
-    let raw: string;
-    try { raw = await askModel(s, job.name, messagesOf(job), around.fetch ?? ((u, i) => fetch(u, i))); } catch { return no('model'); }
-    const out = cleanAnswer(job, raw);
+    let answer: { text: string; tokens: { in: number; out: number } | null };
+    try { answer = await askModel(s, most, messages, around.fetch ?? ((u, i) => fetch(u, i))); } catch { return no('model'); }      // it may have been charged: the reservation stays
+    if (answer.tokens) await settle(store, cost, Math.ceil(answer.tokens.in * s.price.in + answer.tokens.out * s.price.out));
+    const out = cleanAnswer(job, answer.text);
     return out === null ? no('unsafe-answer') : reply(out);
   } catch { return no('model'); }                                                   // no detail: it could hold a piece of the text or of the key
 }
 
-/** Reads the body up to a size, whatever the header says about it. */
-async function bodyOf(request: Request, max: number): Promise<string> {
-  if (Number(request.headers.get('content-length') ?? 0) > max) throw new Bad('too-long');
-  const reader = request.body?.getReader();
+const sizeOf = (messages: { content: string }[]) => messages.reduce((t, m) => t + new TextEncoder().encode(m.content).length + 50, 0);
+
+/** Reads a body up to a size, whatever its header says about it. */
+async function upTo(body: ReadableStream<Uint8Array> | null, max: number): Promise<string> {
+  const reader = body?.getReader();
   if (!reader) throw new Bad();
   const parts: Uint8Array[] = [];
   let size = 0;
@@ -88,16 +102,23 @@ async function bodyOf(request: Request, max: number): Promise<string> {
   for (const p of parts) { all.set(p, at); at += p.length; }
   return new TextDecoder().decode(all);
 }
+async function bodyOf(request: Request, max: number): Promise<string> {
+  if (Number(request.headers.get('content-length') ?? 0) > max) throw new Bad('too-long');
+  return upTo(request.body, max);
+}
 
-async function askModel(s: Settings, job: keyof typeof ANSWER_TOKENS, messages: { role: string; content: string }[], go: NonNullable<Around['fetch']>): Promise<string> {
+async function askModel(s: Settings, most: number, messages: { role: string; content: string }[], go: NonNullable<Around['fetch']>): Promise<{ text: string; tokens: { in: number; out: number } | null }> {
   const res = await go(s.url + '/chat/completions', {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(40_000),
     headers: { 'content-type': 'application/json', ...(s.key ? { authorization: `Bearer ${s.key}` } : {}) },
-    body: JSON.stringify({ temperature: 0, ...s.extra, ...(s.model ? { model: s.model } : {}), messages: messages.map(({ role, content }) => ({ role, content })), max_tokens: ANSWER_TOKENS[job] + s.thinking, stream: false }),
+    body: JSON.stringify({ temperature: 0, ...s.extra, ...(s.model ? { model: s.model } : {}), messages: messages.map(({ role, content }) => ({ role, content })), max_tokens: most, stream: false }),
   });
-  if (!res.ok) throw new Error('model');
-  const body: any = await res.json();
-  const text = body?.choices?.[0]?.message?.content;
+  if (!res.ok) { void res.body?.cancel(); throw new Error('model'); }
+  const body = JSON.parse(await upTo(res.body, 200_000)) as any;                       // stopped while it is read, not after
+  const text = body?.choices?.[0]?.message?.content, u = body?.usage;
   if (typeof text !== 'string' || text.trim() === '' || text.length > 40_000) throw new Error('model');
-  return text;
+  const whole = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+  // what the service says it counted, thinking included; with anything odd the whole reservation stays
+  const out = whole(u?.total_tokens) && whole(u?.prompt_tokens) ? Math.max(u.total_tokens - u.prompt_tokens, whole(u.completion_tokens) ? u.completion_tokens : 0) : NaN;
+  return { text, tokens: whole(u?.prompt_tokens) && u.prompt_tokens > 0 && whole(out) ? { in: u.prompt_tokens, out } : null };
 }

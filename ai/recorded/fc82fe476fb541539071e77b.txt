@@ -1,7 +1,0 @@
-Dear Sir or Madam,
-
-I am writing on behalf of Pinfold Lamps to ask whether we could agree a credit line now, while we do not need to draw on it. As things stand, our company gets through {{S1}} simulated years. With a credit line of {{LIMIT}} in place, it would get through {{S4}}. We would rather arrange this while our position is stable, so that the facility is there if circumstances change. We would be glad to discuss the terms at your convenience.
-
-Yours faithfully,
-
-{{COMPANY}}

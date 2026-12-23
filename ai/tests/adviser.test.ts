@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { advise, buysOf, byHand, checkText, FACT_MEANING, LETTER_LANGS, type LetterId, type TaskId } from '../src/adviser.ts';
+import { advise, buysOf, byHand, checkText, FACT_MEANING, LETTER_LANGS, NEVER_SENT, whatIsSent, type LetterId, type TaskId } from '../src/adviser.ts';
 import { forbiddenClaims } from '../src/claims.ts';
 import { QUESTIONS } from '../src/interviewer.ts';
 import { wrongMeaning } from '../src/meaning.ts';
-import { fill, numberRule, type Fact } from '../src/number-rule.ts';
+import { NOTE } from '../src/letters.ts';
+import { fill, numberRule, sameFigures, type Fact } from '../src/number-rule.ts';
 import { noAI, ProviderError } from '../src/providers.ts';
 import { emptyDraft, type Lang, type Message, type Provider } from '../src/types.ts';
 import { scripted } from './helpers.ts';
@@ -112,24 +113,19 @@ test('the texts that say it right go through: those of the model seen so far, an
 });
 test('the days of today and the days asked for do not change places', () => {
   const f: Fact[] = [{ id: 'DAYS_NOW', text: '', value: '60' }, { id: 'DAYS_WANTED', text: '', value: '30' }];
-  for (const t of ['Could you move from {{DAYS_WANTED}} days to {{DAYS_NOW}} days?', 'Your terms today are {{DAYS_WANTED}} days.']) assert.ok(checkText(t, f, 'en', 'customer_shorter_terms').some((b) => b.what === 'wrong-meaning'), t);
-  assert.deepEqual(checkText('Could you move from {{DAYS_NOW}} days to {{DAYS_WANTED}} days?', f, 'en', 'customer_shorter_terms'), []);
+  for (const t of ['Could you move from {{DAYS_WANTED}} days to {{DAYS_NOW}} days?', 'Your terms today are {{DAYS_WANTED}} days.']) assert.ok(wrongMeaning(t, 'en').length > 0, t);
+  assert.equal(f.length, 2); assert.deepEqual(wrongMeaning('Could you move from {{DAYS_NOW}} days to {{DAYS_WANTED}} days?', 'en'), []);
 });
 test('letters written by hand in five languages, with the reserve of the plan in the summary', () => {
   assert.deepEqual([...LETTER_LANGS].sort(), ['de', 'en', 'es', 'fr', 'pt']);
   const seen = new Set(LETTER_LANGS.map((l) => byHand('landlord_terms', [], l).text)); assert.equal(seen.size, 5, 'none falls back on another language');
-  assert.match(byHand('summary', [{ id: 'APART', text: '', value: '4,000 NZD' }], 'en').text, /keeps 4,000 NZD apart/);
+  assert.match(byHand('summary', [{ id: 'APART', text: '', value: '400 NZD' }, { id: 'APART_WEEKS', text: '', value: '20' }], 'en').text, /keeps 400 NZD apart every week as a reserve, until it is full in 20 weeks/);
 });
 test('when the hosted function refuses the text, it is asked again with its reasons and nothing else', async () => {
   const jobs: any[] = [];
   const p: Provider = { id: 'hosted', where: 'hosted', says: '', async ask(_m, o) { jobs.push(o!.job); if (jobs.length > 1) return GOOD; const e = new ProviderError('refused-text', 'x'); e.refused = [{ what: 'digit', piece: '47' }]; throw e; } };
   const r = await advise('summary', FACTS, p);
   assert.deepEqual([r.by, r.tries], ['model', 2]); assert.deepEqual(jobs[1].vars.refused, [{ what: 'digit', piece: '47' }]); assert.equal(jobs[0].name, 'advise');
-});
-test('each letter sees only its own facts', async () => {
-  const model = scripted('Dear {{SUPPLIER}}, could we pay in {{SUPPLIER_DAYS_WANTED}} days?');
-  await advise('supplier_longer_terms', [{ id: 'SUPPLIER', text: '', value: 'Osk' }, { id: 'DAYS_NOW', text: '', value: '61' }, { id: 'S1', text: '', value: '71 of 100' }], model);
-  assert.ok(!/DAYS_NOW|71 of/.test(model.asked[0][1].content), 'the days of the customer and the result are not for the supplier');
 });
 test('a value that is a sentence brings its own full stop', () => assert.equal(fill('Start with this: {{S6}}.', [{ id: 'S6', text: '', value: 'Call the bank.' }]).text, 'Start with this: Call the bank.'));
 test('a text that slips into English in the middle of another language is refused; «71 of 100» is said in the language of the text', async () => {
@@ -147,4 +143,57 @@ test('«The butcher» is not a name to greet with', async () => {
 test('what each supplier sells goes to the context by its id', () => {
   const n = { v: 1, unit: 'month' as const, quote: '1' };
   assert.deepEqual(buysOf({ ...emptyDraft(), suppliers: [{ name: 'North Mill', what: 'flour', amount: n }, { name: 'Ice Co', amount: n }] }, { suppliers: [{ id: 's1', name: 'North Mill' }, { id: 's2', name: 'Ice Co' }, { id: 'rest', name: 'Other suppliers' }] }), { s1: 'flour' });
+});
+
+// ---- after the reviews ----------------------------------------------------------------------------------------------------
+
+const LETTER_IDS: LetterId[] = ['bank_credit_line', 'customer_shorter_terms', 'invoice_finance', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms'];
+const REASON = 'In a workshop like ours materials and wages come before the invoice, so the wait between a delivery and its payment is the hardest part to cover.';
+const DEMO: Fact[] = [{ id: 'DAYS_NOW', value: '60' }, { id: 'DAYS_WANTED', value: '30' }, { id: 'COMPANY', value: 'Demo Norte' }, { id: 'CUSTOMER', value: 'Mercado Azul' }].map((f) => ({ ...f, text: '' }));
+
+test('M14: two facts side by side, and a letter or a digit glued to one, make another figure', () => {
+  for (const t of ['It gets through {{S1}}{{S1}} simulated years.', 'It gets through {{S1}} {{S4}} simulated years.', 'It gets through {{S1}}.{{S4}} simulated years.', 'It gets through {{S1}}k simulated years.', 'It gets through x{{S1}} simulated years.', 'It gets through {{S1}}, {{S4}} simulated years.']) assert.ok(numberRule(t, FACTS, 'en').breaches.some((b) => b.what === 'broken-mark'), t);
+  assert.equal(sameFigures({ text: 'in 6060 days', parts: [{ text: 'in ' }, { fact: DEMO[0] }, { fact: DEMO[0] }, { text: ' days' }] }), false, 'the text is read again with the figures in');
+  assert.equal(sameFigures(fill('It gets through {{S1}} simulated years for {{S5}}.', FACTS)), true);
+});
+test('M14: one and two are figures when they measure', () => {
+  for (const [lang, t] of [['en', 'We agreed to pay two dollars'], ['en', 'We would pay within a month'], ['en', 'It takes two weeks'], ['es', 'En dos meses estaría listo'], ['es', 'Dentro de un mes'], ['pt', 'Em um mês'], ['fr', 'Dans une semaine'], ['de', 'In einem Monat'], ['hi', 'दो महीने में'], ['en', 'one percent more']] as [Lang, string][]) assert.equal(rule(t, lang), false, t);
+  for (const [lang, t] of [['en', 'One good customer and two suppliers are a start, and a month passes quickly.'], ['pt', 'A renda do mês e uma reserva ajudam.'], ['es', 'Una reserva y dos proveedores ayudan en un año normal.'], ['de', 'Eine Reserve hilft.']] as [Lang, string][]) assert.deepEqual(numberRule(t, FACTS, lang).breaches, [], t);
+});
+test('M14: in a letter a model writes one paragraph; the request, the figures and the offers are always by hand', async () => {
+  for (const task of LETTER_IDS) {
+    const hand = byHand(task, DEMO, 'en'), r = await advise(task, DEMO, scripted(REASON), 'en', undefined, 'manufacturing');
+    assert.equal(r.by, 'model'); assert.equal(r.paragraph, REASON); assert.equal(r.text.replace(REASON + '\n\n', ''), hand.text, 'nothing else changes');
+    assert.deepEqual(r.parts.filter((p) => 'text' in p && p.by === 'model').map((p) => (p as { text: string }).text), [REASON], 'and it is marked');
+  }
+});
+const BAD_PARAGRAPHS: [Lang, string][] = [
+  ['en', 'The bank has approved your loan, and we are glad to work with you on it.'], ['en', 'We agreed to pay two dollars and we will keep our word on that.'], ['en', 'Please pay in {{DAYS_NOW}} days, as we have always done together.'], ['en', 'We promise to buy more from you every season from now on.'], ['en', 'Our lawyers will write to you if this does not change soon enough.'],
+  ['en', 'We owe a lot to several people and need the money as soon as possible.'], ['en', 'We can offer a better discount if you answer before the others do.'], ['es', 'El banco ya aprobó el préstamo y por eso les escribimos con confianza.'], ['es', 'Nos comprometemos a comprar más si aceptan esta propuesta pronto.'], ['pt', 'O contrato já foi assinado e só falta a vossa resposta para avançar.'],
+  ['fr', 'La banque a approuvé notre demande et nous comptons sur votre réponse.'], ['de', 'Die Bank hat den Kredit bereits genehmigt, und wir freuen uns darauf.'], ['hi', 'बैंक ने कर्ज मंजूर कर दिया है और हमें आपके जवाब का इंतजार है।'], ['en', 'Short.'], ['en', 'First line of the letter goes here.\n\nAnd a second paragraph goes here as well.'],
+];
+for (const [lang, text] of BAD_PARAGRAPHS) test(`M14: a paragraph that commits somebody or tells what nobody did is refused (${lang}): ${text.slice(0, 50)}`, async () => {
+  assert.ok(checkText(text, [], lang, 'customer_shorter_terms').length > 0); const r = await advise('customer_shorter_terms', DEMO, scripted(text), lang); assert.equal(r.by, 'hand'); assert.ok(!r.text.includes(text));
+});
+test('a paragraph that only gives a general reason goes through, in six languages', () => {
+  for (const [lang, t] of [['en', REASON], ['es', 'En un taller como el nuestro los materiales y los sueldos van antes que el pago de la factura, y esa espera es la parte más difícil de cubrir.'], ['pt', 'Numa oficina como a nossa os materiais e os salários vêm antes da fatura, e essa espera é a parte mais difícil de cobrir.'],
+    ['fr', "Dans un atelier comme le nôtre, les matières et les salaires passent avant le règlement de la facture, et cette attente est la plus difficile à couvrir."], ['de', 'In einer Werkstatt wie unserer kommen Material und Löhne vor dem Zahlungseingang, und diese Wartezeit ist am schwersten zu überbrücken.'], ['hi', 'हमारे जैसे कारखाने में सामग्री और वेतन का खर्च बिल का पैसा आने से पहले होता है, और यही इंतजार सबसे मुश्किल होता है।']] as [Lang, string][]) assert.deepEqual(checkText(t, [], lang, 'customer_shorter_terms'), [], t);
+});
+test('M15: a discount is offered only when the plan has it, with the days in which it is given', () => {
+  assert.ok(!byHand('customer_shorter_terms', [...DEMO, { id: 'DISCOUNT', text: '', value: '2%' }]).text.includes('discount'), 'a discount without its days is not in the plan');
+  assert.match(byHand('customer_shorter_terms', [...DEMO, { id: 'DISCOUNT', text: '', value: '2%' }, { id: 'DISCOUNT_DAYS', text: '', value: '10' }]).text, /discount of 2% on invoices paid within 10 days/);
+  assert.match(byHand('invoice_finance', []).text, /having part of our invoices paid in advance/); assert.ok(!byHand('invoice_finance', []).text.includes('discount'));
+});
+test('M04: names and words of the owner are never sent, and the page can say what is', async () => {
+  const facts: Fact[] = Object.keys(FACT_MEANING).map((id) => ({ id, text: '', value: NEVER_SENT.has(id) ? `SECRET ${id}` : '71 of 100' }));
+  for (const task of ['summary', ...LETTER_IDS] as TaskId[]) { const m = scripted('x'); await advise(task, facts, m, 'en', undefined, 'food'); assert.ok(!JSON.stringify(m.asked).includes('SECRET'), task); if (task !== 'summary') assert.ok(!JSON.stringify(m.asked).includes('71 of 100'), task); }
+  assert.deepEqual(whatIsSent('insurance_quote', facts), ['the kind of letter', 'the language', 'the sector']);
+  const said = whatIsSent('summary', [{ id: 'S1', text: '', value: '71 of 100' }, { id: 'S3', text: '', value: 'Harbour Hotel leaves' }]); assert.ok(said.some((s) => s.endsWith(': 71 of 100'))); assert.ok(!said.join().includes('Harbour'));
+});
+test('C4: letters ask, they do not order or buy, and the insurer gets what is needed to quote', () => {
+  for (const lang of LETTER_LANGS) for (const task of LETTER_IDS) assert.match(byHand(task, [], lang).text, /\?|ask whether|preguntar si|perguntar se|savoir si|fragen, ob/, `${lang}.${task} asks something`);
+  const en = LETTER_IDS.map((t) => byHand(t, [], 'en').text).join(' '); assert.ok(!/we (?:want to|will|would like to) (?:buy insurance|take|sign|contract|order)/i.test(en)); assert.match(en, /ask about a credit line/); assert.match(en, /ask for a quote/);
+  const t = byHand('insurance_quote', [['COVER', 'what our customers owe us'], ['AMOUNT', '€128,000'], ['INSURED', 'Harbour Hotel, €900,000 a year, 60 days'], ['SALES_MONTH', '€250,000'], ['COMPANY', 'Pinfold']].map(([id, value]) => ({ id, text: '', value }))).text;
+  for (const x of ['€128,000', 'Harbour Hotel, €900,000 a year, 60 days', '€250,000', 'what is left out', 'the part of each loss that stays with us', 'past losses']) assert.ok(t.includes(x), x);
+  assert.match(NOTE.en, /your bank, your broker or your accountant/);
 });

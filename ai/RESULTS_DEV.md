@@ -30,15 +30,16 @@ Whatever a model answers, each figure of the Draft is read by code in the owner'
 obeyed. No text of the adviser can hold a digit, a number in words or a word that `CLAIMS.md` forbids.
 
 ## The other three jobs, tried with the same model and the real engine
-- **Adviser**: figures outside the facts on the screen, 0 in every round. The first round (14 texts, English and Spanish) passed the rule of the figures 13 times at the first try and once at the second.
-  A later round, through the hosted function, found what that rule does not see: a German summary said that the company «gets into money trouble in 71 of 100 years», the right figure with the opposite meaning.
-  Since then the words beside the years, the price and the days are checked, and the prompt gives the verb. With that, 12 of 12 texts (the summary and the bank letter in six languages) went through at the first try.
-- **Adversary** (three companies): 18 proposals judged; 12 leave the company without cash, 2 of them alone and the rest with one more blow. 2 refused (no such customer, no such blow in the library). All stories were the model's own.
-  Early rounds gave named customers audits and money trouble; the prompt and a list of words now stop that.
-- **Interviewer**: six questions in six languages accepted at the first try. Its German and Spanish were clumsy in one question each: the ones written by hand read better.
+After the reviews (`REVIEW.md`), with the final prompts:
+- **Adviser**: 32 texts in English, Spanish, Portuguese and German (the summary and the paragraph of seven letters): 23 accepted at the first try, 7 at the second, 2 replaced by the letter written by hand. In a letter everything but
+  that paragraph is by hand. Refused on the way: «agreed», «paid», «committed», «cancelan», «desde».
+  Earlier rounds found what a rule of figures does not see: a German summary said that the company «gets into money trouble in 71 of 100 years», the right figure with the opposite meaning, and a paragraph for an insurer spoke of
+  «renewing our protection», which nobody had said. Both are refused now, by lists of words.
+- **Adversary** (three companies, labels instead of names): 20 proposals judged, 14 leave the company without cash, 4 of them alone; 7 stories were replaced by the sentence of the code.
+- **Interviewer**: six questions in six languages accepted at the first try, before the new inputs were added. Its German and Spanish were clumsy in one question each: the ones written by hand read better.
 
 ## Known limits
-- What the rule does not catch: a true figure put in the wrong field (rent as other costs), or words with no figure that are not true («there is no written agreement»). The person sees every field with its quote, and the letters are drafts to read before sending.
+- What the rules do not catch: a true figure put in the wrong field when its clause names no other field, or words with no figure that are not true («there is no written agreement»). The person sees every field with its quote, and the letters are drafts to read before sending.
 - Months of a table are not added up, and a long list of invoices is not read: only a small table with labels.
 - Ranges («30 to 45 days») are left for the person. Letters written by hand exist in English, Spanish, Portuguese, French and German; Hindi falls back on English.
 - Repeat it: `node ai/run-exam.ts --cases <folder>/cases --out <folder>`, then `grade.py`. The answers of the model are kept in `ai/recorded`, so the same prompts ask for nothing.

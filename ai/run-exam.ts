@@ -1,6 +1,7 @@
 // Reads a folder of cases with a model and writes out/<id>.json for grade.py.
 //
 //   node ai/run-exam.ts --cases <folder> --out <folder> [--mode ours|direct] [--provider local|none]
+//                       [--frozen: the reader alone, as in the sealed exam, without the step after it]
 //                       [--url http://127.0.0.1:18080/v1] [--cache <folder>] [--max 60] [--only d01,d02]
 //
 // Every answer of the model is kept in the cache folder: a second run with the same prompts asks for nothing.
@@ -11,6 +12,7 @@ import { parseArgs } from 'node:util';
 import { recorded, requests } from './recorder.ts';
 import { PROMPTS } from './src/prompts.ts';
 import { noAI, ownKey } from './src/providers.ts';
+import { afterReader } from './src/after-reader.ts';
 import { parseJson, read } from './src/reader.ts';
 import { tableSource, wordsSource } from './src/tables.ts';
 import type { Message, Source } from './src/types.ts';
@@ -19,7 +21,7 @@ const { values: arg } = parseArgs({
   options: {
     cases: { type: 'string' }, out: { type: 'string', default: 'out' }, mode: { type: 'string', default: 'ours' }, provider: { type: 'string', default: 'local' },
     url: { type: 'string', default: 'http://127.0.0.1:18080/v1' }, cache: { type: 'string', default: 'ai/recorded' }, max: { type: 'string', default: '60' }, only: { type: 'string' },
-    log: { type: 'boolean', default: false }, once: { type: 'boolean', default: false },
+    log: { type: 'boolean', default: false }, once: { type: 'boolean', default: false }, frozen: { type: 'boolean', default: false },
   },
 });
 if (!arg.cases) throw new Error('--cases is needed');
@@ -46,9 +48,10 @@ for (const name of readdirSync(arg.cases).filter((f) => f.endsWith('.json')).sor
     writeFileSync(join(arg.out!, c.id + '.json'), JSON.stringify(draft, null, 1));
     report.push({ id: c.id, ms: Date.now() - start });
   } else {
-    const r = await read(sources, provider, { again: !arg.once });
+    const alone = await read(sources, provider, { again: !arg.once });
+    const r = arg.frozen ? alone : afterReader(alone, sources);
     writeFileSync(join(arg.out!, c.id + '.json'), JSON.stringify(r.draft, null, 1));
-    report.push({ id: c.id, ms: Date.now() - start, calls: r.calls, by: r.by, refused: r.refused, conflicts: r.conflicts, mentioned: r.mentioned, unused: r.unused.map((u) => u.text), orders: r.orders });
+    report.push({ id: c.id, ms: Date.now() - start, calls: r.calls, by: r.by, refused: r.refused, conflicts: r.conflicts, mentioned: r.mentioned, unused: r.unused.map((u) => u.text), orders: r.orders, doubts: r.doubts });
   }
   if (arg.log) console.log(JSON.stringify(report.at(-1)));
 }

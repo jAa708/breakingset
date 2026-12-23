@@ -1,0 +1,1 @@
+Tal como está hoy, tu empresa supera {{S1}} años simulados. Lo que más seguido está detrás de los años en que se queda sin efectivo es {{S3}}. Con el plan superaría {{S4}}, y su costo durante el primer año es de {{S5}}. Además, se trata de mantener {{APART}} cada semana como reserva, y en {{APART_WEEKS}} semanas estaría completa. Lo primero que conviene consultar es: {{S6}}.

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adversary, checkProposal, LABEL, parseList, rangeOf, toExtraBlow, type Proposal } from '../src/adversary.ts';
+import { adversary, checkProposal, LABEL, parseList, RANGE_NOTE, rangeOf, toExtraBlow, type Proposal } from '../src/adversary.ts';
+import type { LibraryBlow } from '../src/engine-port.ts';
+import { KIND_NAMES, kindOf } from '../src/kinds.ts';
 import { draftToCompany } from '../src/draft-to-company.ts';
 import { noAI } from '../src/providers.ts';
 import { emptyDraft } from '../src/types.ts';
@@ -24,15 +26,15 @@ test('refuses what does not fit the engine or the library', () => {
 });
 test('size and duration are cut to the range of the library blow', () => {
   const big = ok({ type: 'demand_fall', like: 'demand_fall', target: 'whatever', size: 0.99, duration_days: 5000 });
-  assert.deepEqual([big.size, big.duration, big.cut, big.target], [0.6, 270, true, null]);
+  assert.deepEqual([big.size, big.duration, big.cut, big.target], [0.25, 270, true, null], 'the case one in ten, not the worst one ever seen');
   const tiny = ok({ type: 'demand_fall', like: 'demand_fall', target: null, size: 0.0001, duration_days: 0 });
   assert.ok(tiny.size >= rangeOf(LIBRARY[5]).size[0] && tiny.duration >= 1);
   const odd = ok({ type: 'demand_fall', like: 'demand_fall', target: null, size: 'huge', duration_days: null });
-  assert.ok(Number.isFinite(odd.size) && odd.size <= 0.6 && Number.isFinite(odd.duration));
+  assert.ok(Number.isFinite(odd.size) && odd.size <= 0.25 && Number.isFinite(odd.duration));
 });
 test('the chance is the one of the library, never the one of the model', () => {
   const p = ok({ chance: 0.99, rate: 5 } as object);
-  assert.ok(Math.abs(p.chance - (1 - Math.exp(-0.1))) < 1e-12);
+  assert.equal(p.chance, 0.1); assert.equal(toExtraBlow(p, LIBRARY).per_year, p.chance, 'H08: the same chance in both forms');
 });
 test('the story cannot carry a figure of the model: it is replaced by one written by code', () => {
   assert.deepEqual([ok({}).story_by, ok({}).story.text], ['model', 'Harbour Hotel closes for 12 months for works']);
@@ -48,8 +50,8 @@ test('no invented accusation about a named customer reaches the screen', () => {
   assert.equal(ok({ type: 'demand_fall', like: 'demand_fall', target: null, story: 'The whole trade is under investigation' }).story_by, 'model', 'without a name it accuses nobody');
 });
 test('a customer that cuts its orders weighs what it buys, and units are not written twice', () => {
-  const p = ok({ type: 'demand_fall', like: 'demand_fall', size: 0.4, duration_days: 90, story: 'Harbour Hotel cuts its orders by {{SIZE}} percent for {{DURATION}} days' });
-  assert.ok(Math.abs(p.size - 0.4 * 0.35) < 1e-12); assert.equal(p.target, null); assert.equal(p.story.text, 'Harbour Hotel cuts its orders by 40 % for 3 months');
+  const p = ok({ type: 'demand_fall', like: 'demand_fall', size: 0.2, duration_days: 90, story: 'Harbour Hotel cuts its orders by {{SIZE}} percent for {{DURATION}} days' });
+  assert.ok(Math.abs(p.size - 0.2 * 0.35) < 1e-12); assert.equal(p.target, null); assert.equal(p.story.text, 'Harbour Hotel cuts its orders by 20 % for 3 months');
   assert.equal(ok({ type: 'customer_late', like: 'customer_late', size: 45, duration_days: 90, story: 'Harbour Hotel pays {{SIZE}} later' }).story.text, 'Harbour Hotel pays 45 days later');
   assert.equal(ok({ type: 'cyberattack', like: 'cyberattack', target: null, size: 1, duration_days: 5, story: 'The till is attacked, at a cost of {{SIZE}} of sales' }).story.text, 'The till is attacked, at a cost of 1 day of sales');
 });
@@ -93,4 +95,35 @@ test('an accepted proposal becomes a blow like the one it resembles', () => {
 });
 test('lists in odd wrappings', () => {
   assert.equal(parseList('```json\n[{"a":1},]\n```').length, 1); assert.equal(parseList('{"proposals":[{"a":1},{"b":2}]}').length, 2); assert.deepEqual(parseList('sorry'), []);
+});
+
+// ---- after the reviews --------------------------------------------------------------------------------------------------
+
+test('A15: a claim never costs more than a month of sales, and a blow whose bad case has no size has none', () => {
+  const claim: LibraryBlow = { id: 'lawsuit', type: 'lawsuit', name: 'a claim', rate: 0.1, size: { median: 5, bad: 160, max: 400 }, duration: { median: 1, bad: 1 } }, gone: LibraryBlow = { id: 'gone', type: 'customer_lost', name: 'leaves', rate: 0.1, size: { median: 0, bad: 0, max: 1 }, duration: { median: 365, bad: 365 } };
+  assert.equal(rangeOf(claim).size[1], 30); assert.deepEqual(rangeOf(gone).size, [0, 0]);
+  const p = checkProposal({ type: 'lawsuit', like: 'lawsuit', size: 40, duration_days: 1, story: 'A buyer claims for one warm load' }, company, context, [claim], 'P1') as Proposal;
+  assert.deepEqual([p.size, p.cut], [30, true]); assert.match(p.fact.text, /30 days of sales/); assert.match(RANGE_NOTE, /inside the range of the library/);
+});
+test('M14: a story that tells the opposite of its event is replaced, and what the engine runs is always said by code', () => {
+  for (const story of ['Sales increase and every bill is paid on time.', 'Business is booming this season', 'Las ventas aumentan este año', 'As vendas crescem muito', 'Les ventes augmentent', 'Der Umsatz steigt weiter']) {
+    const p = ok({ type: 'demand_fall', like: 'demand_fall', target: null, size: 0.2, duration_days: 90, story }); assert.equal(p.story_by, 'code', story); assert.equal(p.story.text, 'Sales fall by 20 % for 3 months.');
+  }
+  const p = ok({ type: 'demand_fall', like: 'demand_fall', target: null, size: 0.2, duration_days: 90, story: 'A new road takes the visitors to the next town' });
+  assert.equal(p.story_by, 'model'); assert.equal(p.fact.text, 'Sales fall by 20 % for 3 months.'); assert.equal(toExtraBlow(p, LIBRARY).sentence, p.fact.text, 'what is accepted is what was run');
+  assert.equal(ok({ type: 'input_price', like: 'input_price', target: 'North Mill', size: 0.2, story: 'Flour gets cheaper after a good harvest' }).story_by, 'code');
+  assert.equal(ok({ type: 'input_price', like: 'input_price', target: 'North Mill', size: 0.2, story: 'Grain prices rise after a poor harvest' }).story_by, 'model');
+});
+test('M04: no name leaves the computer: labels go out, and code puts the names back', async () => {
+  const model = scripted(JSON.stringify([{ story: '{{TARGET}} closes for {{DURATION}} for works', type: 'customer_lost', target: 'C1', size: 0.1, duration_days: 365, like: 'customer_lost', why_plausible: 'Hotels close for works in winter' }, { story: 'C2 changes its opening hours and buys less', type: 'demand_fall', target: 'C2', size: 0.2, duration_days: 60, like: 'demand_fall' }]), '[]');
+  const r = await adversary(company, context, fakeEngine, model, { rounds: 2 });
+  const sent = JSON.stringify(model.asked);
+  for (const n of ['Harbour', 'Pier', 'North Mill', 'Market stall']) assert.ok(!sent.includes(n), n);
+  assert.match(sent, /customer C1, hotel/); assert.match(sent, /customer_lost on C1/, 'the results also speak in labels');
+  const texts = r.found.map((f) => f.proposal.story.text); assert.ok(texts.includes('Harbour Hotel closes for 12 months for works')); assert.ok(texts.includes('Pier Café changes its opening hours and buys less'));
+  assert.equal(ok({ story: 'C9 closes and nobody knows why' }).story_by, 'code', 'a label that is not the one of the proposal is not shown');
+});
+test('the kind of a business comes from a closed list of words, never from its name', () => {
+  assert.equal(kindOf('Hôtel du Lac'), 'hotel'); assert.equal(kindOf('Supermercado Sol'), 'supermarket'); assert.equal(kindOf('Hospital San Judas'), 'hospital or clinic'); assert.equal(kindOf('Keilbus GmbH'), undefined); assert.equal(kindOf('Barnaby Ltd'), undefined);
+  assert.ok(KIND_NAMES.every((k) => /^[a-zé ]+$/.test(k)));
 });

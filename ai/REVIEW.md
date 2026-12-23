@@ -1,0 +1,23 @@
+# Findings of the reviews that touch `ai/` and `api/`, 23-Dec-2026
+
+Each one was run before changing anything, with the reviewer's own scripts, on this folder or on the reviewer's copy where the example had changed since (the table says which), and has a test now. The frozen reader was not touched.
+
+| Id | Reproduced | What was done | Test |
+|---|---|---|---|
+| M03 insurance that was denied counts; sales taken for cash | yes: cover of 85 % and cash of 50,000 | `src/after-reader.ts`, a step after the reader: denied, planned or without a policy → out; a figure whose clause names another field → out; a minus sign → out; an old figure → marked. It can only take away or mark, and the page asks. Backups are no longer a policy | `after-reader`, `build-company` |
+| M04 names in what is sent (our part) | yes: `COMPANY`, `CUSTOMER` and the name of the file and sheet | the adviser never sends names or words of the owner; letters send no fact at all; the adversary knows labels and a kind of business from a closed list; a file travels as `table.csv`. `whatIsSent()` gives the page the exact list. The function refuses names even if somebody sends them | `adviser`, `adversary`, `build-company`, `api` |
+| M14 60 days become 6,060; invented commitments; a rise told for a fall | yes, the three | two facts side by side, or anything glued to one, are refused, and the text is read again with the figures in; «two dollars», «within a month» count as figures; in letters the request, figures and offers are only by hand and the model writes one marked paragraph; a story that says the opposite of its event is replaced, and what the engine ran is written by code | `adviser`, `adversary`, `api` |
+| M15 a discount that the plan does not have (our part) | yes, on the reviewer's copy (plan 2 of the bookshop) | the offer needs `DISCOUNT` and `DISCOUNT_DAYS` together; new letter `invoice_finance` for the levels where a finance company advances the invoices. Still open in core: give `DISCOUNT_DAYS` = 10 only with level 1, and no `DISCOUNT` with the others | `adviser` |
+| M29 two referees | yes, on the reviewer's copy (seller 149, knitwear 89) and here (`currency_move`) | the adapter is `core.portFromCore` and nothing else; its own way of running a blow is gone | `real-engine`, blow by blow in the six examples |
+| H06 the number of people gets lost (our part) | yes | it travels with the evidence, which the page does hand over; `forBuild(reading)` gives everything at once | `build-company` |
+| H08 two chances for one proposal | yes: 0.2235 and 0.253 | the chance of core is copied, not converted | `adversary` |
+| H10 the shared limit can be passed | yes: `ok, limit, ok`, and two at once counted as one | the count is reserved in one object of Cloudflare, or in Redis, one at a time; if it cannot be confirmed there is no call; memory only if the owner writes `COUNT_IN_MEMORY=1`. Workers KV is out | `api` |
+| H11 the published cost assumed a narrower setup | yes: 19 dollars with 8,000 tokens of thinking | the owner writes the prices and a budget; the highest cost of each request is reserved before it is made and the rest comes back after; without prices the function stays off. The answer is cut while it is read | `api` |
+| H12 free text in the second look | yes | it travels as codes, places and pieces that stand in the input; the function writes the message again, letter by letter the one of the reader | `api` |
+| A15 sizes of the adversary | — | cut at the case one in ten, a claim at 30 days of sales; `RANGE_NOTE` beside each proposal | `adversary`, `real-engine` |
+| C4 no orders to buy; letter to the insurer | — | the letters ask; the insurer gets each customer with its yearly sales and days, the amount, the sales, and the questions a buyer should ask | `adviser` |
+| C6, A1 new inputs | — | six new questions in six languages: tax paid, taxes owed, stock, wages that go with a customer, used part of the line, machines; wages «with social security and taxes» | `build-company`, `real-engine` |
+
+**What the step of M03 does to the exam** (recorded answers of the sealed exam, no new requests, graded once): reader alone 596 of 644 right, 25 not said, the published figure, repeated file by file; with the step 595 and 23. It acted twice in 60 cases: one insurance that nobody had said (two fields), and one figure that was right and that the page will ask for again.
+
+**Not tried:** the function on the real platforms, and with a model of Google. **Known:** the step looks for words; a denial written in an unusual way can pass, and then the person sees it with its quote before running.

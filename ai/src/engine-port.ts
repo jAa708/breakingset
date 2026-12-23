@@ -7,10 +7,11 @@ export interface Company {
   revenue_per_day: number;
   season: number[];
   cash: number;
-  customers: { id: string; name: string; share: number; pays_in_days: number; crowd: boolean }[];
-  suppliers: { id: string; name: string; cost_rate: number; paid_in_days: number; stops_share: number; buffer_days: number; replace_days: number }[];
+  customers: { id: string; name: string; share: number; pays_in_days: number; crowd: boolean; payroll_share?: number }[];
+  suppliers: { id: string; name: string; cost_rate: number; paid_in_days: number; stops_share: number; buffer_days: number; replace_days: number; stock_days?: number }[];
   other_variable_rate: number;
   payroll_month: number; rent_month: number; other_fixed_month: number; owner_month: number;
+  tax_month?: number;                     // missing: core works it out from the profit and the country
   loans: { id: string; balance: number; payment_month: number; months_left: number }[];
   line: { limit: number; drawn: number; rate_year: number };
   can_cut: { payroll: number; other: number; lag_days: number };
@@ -26,6 +27,9 @@ export interface CompanyContext {
   key_person_days?: number;
   premises_share?: number;
   people?: number;                        // people working in it, when the owner says how many
+  taxes_owed?: number;                    // sales tax and wage tax collected and still owed today
+  equipment_year?: number;                // machines, vehicles and works bought in a year
+  buys?: Record<string, string>;          // what each supplier sells, by its id: only for the letters
   in_place: string[];                     // ids of protections the owner already has
 }
 
@@ -42,7 +46,7 @@ export interface LibraryBlow {
   id: string;
   type: EventType;
   name: string;                                         // plain name for the screen
-  rate: number;                                         // times a year
+  rate: number;                                         // chance in one year, 0 to 1, as core gives it: it is not converted again
   size: { median: number; bad: number; max: number };
   duration: { median: number; bad: number };
   share?: number;                                       // typical share of sales that stops, when it applies

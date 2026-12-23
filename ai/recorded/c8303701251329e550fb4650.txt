@@ -1,8 +1,0 @@
-Prezados Senhores,
-
-A Pinfold Lamps solicita a abertura de uma linha de crédito de {{LIMIT}}, acordada agora e ativada apenas quando necessário. Nos cenários simulados, a empresa supera {{S1}} anos nas condições atuais. Com a linha de crédito, esse número passaria a {{S4}} anos simulados. Pedimos que as condições sejam definidas e formalizadas desde já, para que a empresa conte com essa reserva financeira em caso de necessidade futura.
-
-Agradecemos a atenção e ficamos à disposição.
-
-Atenciosamente,
-{{COMPANY}}

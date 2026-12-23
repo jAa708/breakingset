@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "story": "{{TARGET}} installs a new production scheduling system and pauses all new orders for {{DURATION}} days",
+    "type": "demand_fall",
+    "target": "C1",
+    "size": 0.25,
+    "duration_days": 365,
+    "like": "sales_fall",
+    "why_plausible": "Shops routinely freeze purchasing during system migrations and reorganization"
+  },
+  {
+    "story": "{{TARGET}} loses its main warehouse to a fire and cannot ship goods for {{DURATION}} days",
+    "type": "premises_stop",
+    "target": null,
+    "size": 0,
+    "duration_days": 35,
+    "like": "premises_stop",
+    "why_plausible": "Manufacturing facilities in older industrial areas face elevated fire risk"
+  },
+  {
+    "story": "A raw material used in production becomes {{SIZE}} dearer after a key exporting country imposes new tariffs",
+    "type": "input_price",
+    "target": "S1",
+    "size": 0.15,
+    "duration_days": 340,
+    "like": "input_price",
+    "why_plausible": "Trade policy changes on raw materials can occur with little warning"
+  },
+  {
+    "story": "A ransomware attack encrypts the factory systems and halts production planning for {{DURATION}} days",
+    "type": "cyberattack",
+    "target": null,
+    "size": 1.5,
+    "duration_days": 20,
+    "like": "cyberattack",
+    "why_plausible": "Manufacturing plants with older control systems are frequent targets of ransomware"
+  },
+  {
+    "story": "{{TARGET}} changes its payment terms after a new finance director takes over and pays {{DURATION}} days late",
+    "type": "customer_late",
+    "target": "C1",
+    "size": 30,
+    "duration_days": 180,
+    "like": "late_payment",
+    "why_plausible": "New finance leaders often renegotiate payment schedules as part of their mandate"
+  }
+]
+```

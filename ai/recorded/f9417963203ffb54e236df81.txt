@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "story": "A key production manager leaves the business after {{DURATION}}",
+    "type": "key_person",
+    "target": null,
+    "size": 9.4,
+    "duration_days": 365,
+    "like": "key_person",
+    "why_plausible": "In food manufacturing, skilled production managers are frequently recruited by competitors"
+  },
+  {
+    "story": "A fire damages part of the production facility and the premises cannot be used for {{DURATION}}",
+    "type": "premises_stop",
+    "target": null,
+    "size": 0,
+    "duration_days": 30,
+    "like": "premises_stop",
+    "why_plausible": "Food factories with older equipment and high heat usage are prone to fires"
+  },
+  {
+    "story": "A customer dispute over product quality leads to a legal settlement costing {{SIZE}}",
+    "type": "lawsuit",
+    "target": null,
+    "size": 12,
+    "duration_days": 1,
+    "like": "lawsuit",
+    "why_plausible": "Food businesses occasionally face product quality claims from customers"
+  },
+  {
+    "story": "A ransomware attack locks the business computers and costs {{SIZE}} to recover",
+    "type": "cyberattack",
+    "target": null,
+    "size": 6.1,
+    "duration_days": 45,
+    "like": "cyberattack",
+    "why_plausible": "Food manufacturers with connected production and ordering systems are targets for ransomware"
+  },
+  {
+    "story": "A new labor agreement raises wages by {{SIZE}} for {{DURATION}}",
+    "type": "staff_cost",
+    "target": null,
+    "size": 0.1,
+    "duration_days": 365,
+    "like": "staff_cost_jump",
+    "why_plausible": "Food factories with unionized workforces face periodic wage negotiations"
+  }
+]
+```

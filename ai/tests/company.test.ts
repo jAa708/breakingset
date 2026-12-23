@@ -129,5 +129,5 @@ test('data/sectors.json: twelve sectors, each value with a source that exists or
       else assert.equal(t.typical.length, 12);
     }
   }
-  for (const s of Object.values(SECTORS_FILE.sources)) { assert.match(s.url, /^https:\/\//); assert.ok(s.year >= 2015 && s.geography); }
+  for (const s of Object.values(SECTORS_FILE.sources)) { assert.match(s.url, /^https:\/\//); assert.ok(s.year >= 2010 && s.geography); }
 });

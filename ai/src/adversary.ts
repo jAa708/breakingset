@@ -7,17 +7,20 @@ import { PROMPTS } from './prompts.ts';
 import { forbiddenClaims } from './claims.ts';
 import { fold } from './quotes.ts';
 import { NAMES } from './engine-adapter.ts';
+import { kindOf } from './kinds.ts';
 import { isObject } from './verify.ts';
 import type { Lang, Message, Provider } from './types.ts';
 
 export const LABEL = 'proposed by the AI, judged by the engine';
+/** A15: said beside every proposal. */
+export const RANGE_NOTE = 'Size and days proposed by the AI, inside the range of the library.';
 export const MAX_ROUNDS = 4;
 const PER_ROUND = 5;
-const Z = 1.2815515655446004;
 
 export interface Proposal {
   id: string;                         // 'P1', 'P2'…
-  story: Filled;                      // the text for the screen; its figures come from here, not from the model
+  fact: Filled;                       // what the engine runs, in words written by code: «Harbour Hotel pays 45 days late for 3 months.»
+  story: Filled;                      // the reason, for the screen: the words of the model, or `fact` when they break a rule
   story_by: 'model' | 'code';
   type: EventType;
   target: string | null; target_name: string | null;
@@ -50,15 +53,15 @@ export interface AdversaryResult {
 const NEEDS: Partial<Record<EventType, 'customer' | 'supplier' | 'channel'>> = {
   customer_lost: 'customer', customer_late: 'customer', supplier_fails: 'supplier', input_price: 'supplier', channel_closed: 'channel',
 };
-const chanceOf = (rate: number) => 1 - Math.exp(-rate);
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
-/** Range of the library: from the case one in ten on the mild side to the worst one it admits. */
+/** Range of the library: from the mild case one in ten to the bad case one in ten, never beyond. A claim never costs more than a month of sales. */
 export function rangeOf(b: LibraryBlow): { size: [number, number]; duration: [number, number] } {
   const mild = (median: number, bad: number) => (median > 0 && bad > 0 ? (median * median) / bad : 0);
+  const most = Math.min(b.size.bad, b.type === 'lawsuit' ? 30 : Infinity);
   return {
-    size: [Math.min(mild(b.size.median, b.size.bad), b.size.median), Math.max(b.size.max, b.size.bad)],
-    duration: [Math.max(1, Math.round(mild(b.duration.median, b.duration.bad))), Math.max(1, Math.round(Math.max(b.duration.bad, b.duration.median)))],
+    size: [Math.min(mild(b.size.median, b.size.bad), b.size.median, most), most],
+    duration: [Math.max(1, Math.round(mild(b.duration.median, b.duration.bad))), Math.max(1, Math.min(365, Math.round(Math.max(b.duration.bad, b.duration.median))))],
   };
 }
 
@@ -69,26 +72,42 @@ export function checkProposal(raw: unknown, company: Company, context: CompanyCo
   const like = library.find((b) => b.id === raw.like);
   if (!like) return { reason: 'no-like', said: raw };
   if (like.type !== type) return { reason: 'like-of-another-type', said: raw };
-  const target = targetOf(type, raw.target, company, context);
+  const target = targetOf(type, unlabel(raw.target, company, context), company, context);
   if (target === undefined) return { reason: 'no-target', said: raw };
   const range = rangeOf(like);
   const size0 = Number(raw.size), days0 = Number(raw.duration_days);
   const size = clamp(Number.isFinite(size0) ? size0 : like.size.median, ...range.size);
   const duration = Math.round(clamp(Number.isFinite(days0) ? days0 : like.duration.median, ...range.duration));
   // «Hotel X cuts its orders by a third»: the fall is of that customer only, the engine takes the fall of all the sales
-  const part = type === 'demand_fall' && typeof raw.target === 'string' ? targetOf('customer_lost', raw.target, company, context) : undefined;
+  const part = type === 'demand_fall' && typeof raw.target === 'string' ? targetOf('customer_lost', unlabel(raw.target, company, context), company, context) : undefined;
   const weight = part ? company.customers.find((c) => c.id === part.id)!.share : 1;
-  const facts = storyFacts(type, size, duration, lang);
+  const who = target && target.id !== 'rest' ? target.name : part?.name ?? null;
+  const facts = [...storyFacts(type, size, duration, lang), ...(who ? [{ id: 'TARGET', text: 'who it is about', value: who }] : [])];
   const p = {
-    id, type, target: target?.id ?? null, target_name: target?.name ?? part?.name ?? null, size: size * weight, duration, cut: size !== size0 || duration !== days0, like: like.id, chance: chanceOf(like.rate),
+    id, type, target: target?.id ?? null, target_name: target?.name ?? part?.name ?? null, size: size * weight, duration, cut: size !== size0 || duration !== days0, like: like.id, chance: like.rate,
   };
-  const said = tidyStory(raw.story);
-  const good = goodStory(said, !!(target || part), type, lang);
-  const why = goodWhy(raw.why_plausible, lang);
-  return {
-    ...p, story: good ? fill(said, facts) : fill(handStory(type, target && target.id !== 'rest' ? target.name : part?.name ?? null), facts), story_by: good ? 'model' : 'code', why,
-  };
+  // the name is put here: the model only knows a label
+  const said = placeTarget(tidyStory(raw.story), labelOf(target ?? part ?? null, company, context));
+  const good = goodStory(said, !!(target || part), type, lang) && !(said.includes('{{TARGET}}') && !who);
+  const fact = fill(handStory(type, who ? '{{TARGET}}' : null), facts);
+  return { ...p, fact, story: good ? fill(said, facts) : fact, story_by: good ? 'model' : 'code', why: noLabel(goodWhy(raw.why_plausible, lang)) };
 }
+/** «C1» in a story becomes the mark that code fills with the name. */
+export const placeTarget = (story: string, label: string | null): string => (label ? story.replace(new RegExp(`(?<![\\p{L}\\p{N}{])${label}(?![\\p{L}\\p{N}}])`, 'gu'), '{{TARGET}}') : story);
+const LABEL_RE = /(?<![\p{L}\p{N}{])(?:C|S|CH)\d{1,2}(?![\p{L}\p{N}}])/u;
+const noLabel = (why: string | null) => (why && LABEL_RE.test(why) ? null : why);
+
+/** C1, S1, CH1: how customers, suppliers and channels are called outside this computer. */
+type Named = { id: string; name: string };
+function labels(company: Company, context: CompanyContext): Map<string, Named> {
+  return new Map<string, Named>([...company.customers.map((c, i) => [`C${i + 1}`, c] as const), ...company.suppliers.map((x, i) => [`S${i + 1}`, x] as const), ...context.channels.map((c, i) => [`CH${i + 1}`, c] as const)]);
+}
+function labelOf(x: Named | null, company: Company, context: CompanyContext): string | null {
+  if (!x) return null;
+  for (const [label, y] of labels(company, context)) if (y.id === x.id) return label;
+  return null;
+}
+const unlabel = (raw: unknown, company: Company, context: CompanyContext): unknown => (typeof raw === 'string' ? labels(company, context).get(raw.trim().toUpperCase())?.id ?? raw : raw);
 
 /** The values bring their own unit: «{{DURATION}} days» is «{{DURATION}}». */
 export function tidyStory(raw: unknown): string {
@@ -96,7 +115,18 @@ export function tidyStory(raw: unknown): string {
 }
 /** Short, without a figure of its own, without a word of CLAIMS.md, and without an accusation when it names somebody. */
 export function goodStory(said: string, named: boolean, type: EventType, lang: Lang): boolean {
-  return said.length >= 10 && said.length <= 300 && !(named && ACCUSES.test(fold(said).s)) && numberRule(said, storyFacts(type, 1, 1, lang), lang).ok && forbiddenClaims(said, lang).length === 0;
+  return said.length >= 10 && said.length <= 300 && !LABEL_RE.test(said) && !(named && ACCUSES.test(fold(said).s)) && numberRule(said, [...storyFacts(type, 1, 1, lang), { id: 'TARGET', text: '', value: '' }], lang).ok && forbiddenClaims(said, lang).length === 0 && !saysTheOpposite(said, type);
+}
+
+// «Sales increase and every bill is paid on time» is not the story of a fall in sales.
+const L = '(?<![\\p{L}])', R = '(?![\\p{L}])';
+const SELLS_MORE = new RegExp(`${L}(?:increas\\w*|grow(?:s|ing|th)?|improv\\w*|booms?|booming|record sales|better than ever|on time|punctual\\w*|every bill is paid|recover\\w*|profits?|aumenta\\w*|crece\\w*|mejora\\w*|puntual\\w*|a tiempo|cresce\\w*|melhora\\w*|em dia|augment\\w*|croissance|ameliore\\w*|a l'heure|steig\\w*|wachs\\w*|wachst|verbesser\\w*|punktlich|badh\\w*|sudhar\\w*)${R}`, 'u');
+const CHEAPER = new RegExp(`${L}(?:cheaper|falls?|falling|drops?|lower|decreas\\w*|baja\\w*|barat\\w*|cae\\w*|desce\\w*|cai\\w*|baiss\\w*|moins cher\\w*|sink\\w*|billiger|fallt|sast\\w*)${R}`, 'u');
+const PRICES: EventType[] = ['input_price', 'staff_cost', 'rates_up', 'currency'];
+function saysTheOpposite(said: string, type: EventType): boolean {
+  const s = fold(said).s;
+  if (type === 'currency' || type === 'lawsuit' || type === 'credit_cut') return false;       // «the currency falls» is what makes purchases dearer
+  return PRICES.includes(type) ? CHEAPER.test(s) : SELLS_MORE.test(s);
 }
 export function goodWhy(raw: unknown, lang: Lang): string | null {
   const why = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
@@ -126,12 +156,12 @@ function count(n: number, unit: string, lang: Lang): string {
   return `1 ${lang === 'de' ? unit.replace(/^Tage$/, 'Tag').replace(/^Tagesumsätze$/, 'Tagesumsatz') : unit.replace(/^(days|días|dias|jours)/, (w) => w.slice(0, -1))}`;
 }
 function handStory(type: EventType, name: string | null): string {
-  const who = name ?? 'the company';
+  const who = name ?? 'One of them';
   const t: Record<EventType, string> = {
-    customer_lost: `${who} stops buying.`, customer_late: `${who} pays much later than usual.`, demand_fall: name ? `${name} cuts its orders for {{DURATION}}.` : 'Sales fall for {{DURATION}}.', supplier_fails: `${who} cannot deliver for {{DURATION}}.`,
-    input_price: `What you buy${name ? ` from ${name}` : ''} gets dearer for {{DURATION}}.`, cyberattack: 'The computers stop for {{DURATION}}.', key_person: 'A key person leaves and is missed for {{DURATION}}.',
-    credit_cut: 'The bank closes the credit line.', rates_up: 'Interest rates go up for {{DURATION}}.', premises_stop: 'The premises cannot be used for {{DURATION}}.', lawsuit: 'A claim has to be paid.',
-    channel_closed: `${who} stops selling for {{DURATION}}.`, staff_cost: 'Wages go up for {{DURATION}}.', currency: 'A weaker currency makes purchases dearer for {{DURATION}}.',
+    customer_lost: `${who} stops buying.`, customer_late: `${who} pays {{SIZE}} later than usual, for {{DURATION}}.`, demand_fall: name ? `${who} buys {{SIZE}} less for {{DURATION}}.` : 'Sales fall by {{SIZE}} for {{DURATION}}.', supplier_fails: `${who} cannot deliver for {{DURATION}}.`,
+    input_price: `What you buy${name ? ` from ${name}` : ''} gets {{SIZE}} dearer for {{DURATION}}.`, cyberattack: 'The computers stop for {{DURATION}}, at a cost of {{SIZE}}.', key_person: 'A key person is missing for {{DURATION}}, at a cost of {{SIZE}}.',
+    credit_cut: 'The bank cuts the credit line.', rates_up: 'Interest rates go up by {{SIZE}} for {{DURATION}}.', premises_stop: 'The premises cannot be used for {{DURATION}}.', lawsuit: 'A claim costs {{SIZE}}.',
+    channel_closed: `${who} stops selling for {{DURATION}}.`, staff_cost: 'Wages go up by {{SIZE}} for {{DURATION}}.', currency: 'A weaker currency makes purchases {{SIZE}} dearer for {{DURATION}}.',
   };
   return t[type];
 }
@@ -169,8 +199,8 @@ export function toExtraBlow(p: Proposal, library: LibraryBlow[]): ExtraBlow {
   const like = library.find((b) => b.id === p.like)!;
   const spread = like.size.median > 0 ? like.size.bad / like.size.median : 1, longer = like.duration.median > 0 ? like.duration.bad / like.duration.median : 1;
   return {
-    id: `ai_${p.id.toLowerCase()}`, name: SHORT[p.type].replace('{}', p.target_name ?? 'An input'), sentence: p.story.text, type: p.type, target: p.target, per_year: like.rate,
-    size: { median: p.size / spread, bad: p.size, max: Math.max(like.size.max, p.size) }, duration: { median: Math.max(1, Math.round(p.duration / longer)), bad: p.duration }, ...(like.share !== undefined ? { share: like.share } : {}),
+    id: `ai_${p.id.toLowerCase()}`, name: SHORT[p.type].replace('{}', p.target_name ?? 'An input'), sentence: p.fact.text, type: p.type, target: p.target, per_year: like.rate,
+    size: { median: p.size / spread, bad: p.size, max: p.size }, duration: { median: Math.max(1, Math.round(p.duration / longer)), bad: p.duration }, ...(like.share !== undefined ? { share: like.share } : {}),
   };
 }
 
@@ -204,7 +234,7 @@ export function weigh(p: Proposal, others: Proposal[], company: Company, context
   if (alone.broke !== null) return { proposal: p, alone, lethal: { with: [], start: alone.start, broke: alone.broke, chance: p.chance } };
   let best: Found['lethal'] = null;
   const partners = [
-    ...j.library.filter((b) => !b.lethal && !(b.event.type === p.type && b.event.target === p.target)).map((b) => ({ id: b.id, name: b.name, type: b.event.type, target_name: nameOf(b.event.target, company, context), event: b.event, chance: chanceOf(b.yearly) })),
+    ...j.library.filter((b) => !b.lethal && !(b.event.type === p.type && b.event.target === p.target)).map((b) => ({ id: b.id, name: b.name, type: b.event.type, target_name: nameOf(b.event.target, company, context), event: b.event, chance: b.yearly })),
     ...others.filter((o) => !(o.type === p.type && o.target === p.target) && j.alone(toEvent(o, 0, company, context, engine.library)).broke === null)
       .map((o) => ({ id: o.id, name: o.story.text, type: o.type, target_name: o.target_name, event: toEvent(o, 0, company, context, engine.library), chance: o.chance })),
   ];
@@ -264,7 +294,7 @@ export async function adversary(company: Company, context: CompanyContext, engin
       options.onFound?.(found, round);
     }
     if (out.found.filter((f) => f.lethal).length >= 3) break;
-    news = { round, results: fresh.map(outcomeOf), refused };
+    news = { round, results: fresh.map((f) => outcomeOf(f, company, context)), refused };
   }
   out.found.sort((a, b) => Number(!!b.lethal) - Number(!!a.lethal) || (b.lethal && a.lethal ? b.lethal.chance - a.lethal.chance : a.alone.min_room - b.alone.min_room));
   return out;
@@ -272,39 +302,40 @@ export async function adversary(company: Company, context: CompanyContext, engin
 
 // ---- what the model is told: made of figures and names, never of free text -------------------------------------------
 
-export interface Outcome { type: EventType; target_name: string | null; size: number; duration: number; room: number; lethal: null | { day: number; with: { type: EventType; target_name: string | null }[] } }
+export interface Outcome { type: EventType; target: string | null; size: number; duration: number; room: number; lethal: null | { day: number; with: { type: EventType; target: string | null }[] } }
 export interface News { round: number; results: Outcome[]; refused: { reason: Refused['reason']; type?: EventType }[] }
 export interface BusinessView {
   sector: string; sales_month: number; cash: number; best: number; worst: number;
-  customers: { name: string; share: number; crowd: boolean; pays_in_days: number }[];
-  suppliers: { name: string; cost_rate: number; stops_share: number }[];
-  channels: { name: string; share: number }[];
+  /** No names: a label, and the kind of business when a common word of its name says it. */
+  customers: { label: string; kind?: string; share: number; crowd: boolean; pays_in_days: number }[];
+  suppliers: { label: string; kind?: string; cost_rate: number; stops_share: number }[];
+  channels: { label: string; kind?: string; share: number }[];
   library: { id: string; type: EventType; size: [number, number]; duration: [number, number] }[];
 }
 export interface RoundVars { lang: Lang; view: BusinessView; news?: News }
 
 export function viewOf(company: Company, context: CompanyContext, library: LibraryBlow[]): BusinessView {
-  const short = (s: string) => s.slice(0, 60);
+  const kind = (name: string) => { const k = kindOf(name); return k ? { kind: k } : {}; };
   return {
     sector: company.sector, sales_month: Math.round(company.revenue_per_day * 30.4375), cash: Math.round(company.cash),
     best: company.season.indexOf(Math.max(...company.season)) + 1, worst: company.season.indexOf(Math.min(...company.season)) + 1,
-    customers: company.customers.slice(0, 20).map((c) => ({ name: short(c.name), share: c.share, crowd: c.crowd, pays_in_days: c.pays_in_days })),
-    suppliers: company.suppliers.slice(0, 20).map((s) => ({ name: short(s.name), cost_rate: s.cost_rate, stops_share: s.stops_share })),
-    channels: context.channels.slice(0, 20).map((c) => ({ name: short(c.name), share: c.share })),
+    customers: company.customers.slice(0, 20).map((c, i) => ({ label: `C${i + 1}`, ...(c.crowd ? {} : kind(c.name)), share: c.share, crowd: c.crowd, pays_in_days: c.pays_in_days })),
+    suppliers: company.suppliers.slice(0, 20).map((s, i) => ({ label: `S${i + 1}`, ...kind(s.name), cost_rate: s.cost_rate, stops_share: s.stops_share })),
+    channels: context.channels.slice(0, 20).map((c, i) => ({ label: `CH${i + 1}`, ...kind(c.name), share: c.share })),
     library: library.slice(0, 40).map((b) => ({ id: b.id, type: b.type, ...rangeOf(b) })),
   };
 }
-function outcomeOf(f: Found): Outcome {
-  const p = f.proposal;
+function outcomeOf(f: Found, company: Company, context: CompanyContext): Outcome {
+  const p = f.proposal, label = (name: string | null) => (name === null ? null : [...labels(company, context)].find(([, x]) => x.name === name)?.[0] ?? null);
   return {
-    type: p.type, target_name: p.target_name?.slice(0, 60) ?? null, size: p.size, duration: p.duration, room: Math.round(f.alone.min_room),
-    lethal: f.lethal && { day: f.lethal.broke, with: f.lethal.with.map((w) => ({ type: w.type, target_name: w.target_name?.slice(0, 60) ?? null })) },
+    type: p.type, target: label(p.target_name), size: p.size, duration: p.duration, room: Math.round(f.alone.min_room),
+    lethal: f.lethal && { day: f.lethal.broke, with: f.lethal.with.map((w) => ({ type: w.type, target: label(w.target_name) })) },
   };
 }
 
 /** The messages of one round. The hosted function builds the same ones from the same variables. */
 export function roundMessages({ view, news }: RoundVars): Message[] {
-  const on = (x: { type: EventType; target_name: string | null }) => `${x.type}${x.target_name ? ` on ${JSON.stringify(x.target_name)}` : ''}`;
+  const on = (x: { type: EventType; target: string | null }) => `${x.type}${x.target ? ` on ${x.target}` : ''}`;
   const told = !news ? 'This is the first round.' : [
     `Results of round ${news.round}, given by the engine:`,
     ...news.results.map((r) => `- ${on(r)}, size ${r.size.toPrecision(3)}, ${r.duration} days: ${!r.lethal ? `survived, lowest cash and credit left ${r.room}, also with every blow of the library`
@@ -320,15 +351,15 @@ const MEASURE: Record<EventType, string> = {
   key_person: 'cost in days of sales', credit_cut: 'not used', rates_up: 'rise as a fraction', premises_stop: 'cost in days of sales', lawsuit: 'cost in days of sales', channel_closed: 'not used', staff_cost: 'rise as a fraction', currency: 'rise as a fraction',
 };
 
-/** The business in a few lines. No word of the owner goes in except names, and those as data. */
+/** The business in a few lines: figures, labels and words of our own. Not one word of the owner. */
 export function describe(v: BusinessView): string {
   const pc = (x: number) => `${Math.round(x * 100)} %`;
-  const name = (s: string) => JSON.stringify(s);
+  const name = (x: { label: string; kind?: string }) => `${x.label}${x.kind ? `, ${x.kind}` : ''}`;
   return [
     'Business:', `- sector: ${v.sector}`, `- sales per month: ${v.sales_month}; cash: ${v.cash}; best month ${v.best}, worst month ${v.worst}`,
-    ...v.customers.map((c) => `- customer ${name(c.name)}${c.crowd ? ' (many small ones, not a target)' : ''}: ${pc(c.share)} of sales, pays in ${c.pays_in_days} days`),
-    ...v.suppliers.map((s) => `- supplier ${name(s.name)}: costs ${pc(s.cost_rate)} of sales, without it ${pc(s.stops_share)} of sales stop`),
-    ...v.channels.map((c) => `- channel ${name(c.name)}: ${pc(c.share)} of sales`),
+    ...v.customers.map((c) => `- customer ${name(c)}${c.crowd ? ' (many small ones, not a target)' : ''}: ${pc(c.share)} of sales, pays in ${c.pays_in_days} days`),
+    ...v.suppliers.map((s) => `- supplier ${name(s)}: costs ${pc(s.cost_rate)} of sales, without it ${pc(s.stops_share)} of sales stop`),
+    ...v.channels.map((c) => `- channel ${name(c)}: ${pc(c.share)} of sales`),
     '', 'Library of blows: id | type | what `size` measures and its range | range of `duration_days` | what it is',
     ...v.library.map((b) => `- ${b.id} | ${b.type} | ${MEASURE[b.type]}, ${b.size.map((x) => Number(x.toPrecision(2))).join(' to ')} | ${b.duration.join(' to ')} | ${NAMES[b.type]}`),
   ].join('\n');

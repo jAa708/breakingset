@@ -1,9 +1,11 @@
 // What may go in and what may come out. The page sends the name of a job and its variables; both are rebuilt here
 // field by field, so nothing that is not in this file can reach the model or go back to the visitor.
 
-import { goodStory, goodWhy, parseList, tidyStory, type BusinessView, type News } from '../../ai/src/adversary.ts';
-import { checkText, FACTS_OF, tidyText, type AdviceVars, type TaskId } from '../../ai/src/adviser.ts';
-import { FIELD_KEYS, type FieldKey } from '../../ai/src/draft-to-company.ts';
+import { goodStory, goodWhy, parseList, placeTarget, tidyStory, type BusinessView, type News } from '../../ai/src/adversary.ts';
+import { DOUBT_CODES, type Again } from '../../ai/src/again.ts';
+import { checkText, FACTS_OF, NEVER_SENT, tidyText, type AdviceVars, type TaskId } from '../../ai/src/adviser.ts';
+import { ALL_KEYS } from '../../ai/src/build-company.ts';
+import { KIND_NAMES } from '../../ai/src/kinds.ts';
 import { EVENT_TYPES, type EventType } from '../../ai/src/engine-port.ts';
 import { goodQuestion, tidyQuestion } from '../../ai/src/interviewer.ts';
 import type { Job } from '../../ai/src/jobs.ts';
@@ -11,7 +13,7 @@ import type { Breach } from '../../ai/src/number-rule.ts';
 import { findQuote, fold } from '../../ai/src/quotes.ts';
 import { parseJson, PROTECTION_IDS } from '../../ai/src/reader.ts';
 import type { Lang } from '../../ai/src/types.ts';
-import { ordersIn, SECTORS } from '../../ai/src/verify.ts';
+import { SECTORS } from '../../ai/src/verify.ts';
 
 export interface Caps { input: number }
 export class Bad extends Error {
@@ -46,13 +48,9 @@ function list(x: unknown, max: number): unknown[] {
   if (!Array.isArray(x) || x.length > max) throw new Bad();
   return x;
 }
-/** A name is short, in one line, and gives no orders. */
-function name(x: unknown, max = 60): string {
-  const s = text(x, max);
-  if (/[\p{Cc}<>{}]/u.test(s) || ordersIn(s).length > 0) throw new Bad();
-  return s;
-}
-const nameOrNull = (x: unknown) => (x === null ? null : name(x));
+const label = (x: unknown): string => { const s = text(x, 4); if (!/^(?:C|S|CH)\d{1,2}$/.test(s)) throw new Bad(); return s; };
+const labelOrNull = (x: unknown) => (x === null ? null : label(x));
+const kind = (x: unknown) => (x === undefined ? {} : { kind: one(x, KIND_NAMES) });
 const LANGS: readonly Lang[] = ['en', 'es', 'pt', 'fr', 'de', 'hi'];
 const BIG = 1e15;
 
@@ -63,22 +61,24 @@ export function cleanJob(body: unknown, caps: Caps): Job {
       const v = only(b.vars, ['input', 'again']);
       const input = text(v.input, caps.input);
       if (!boxed(input)) throw new Bad();
-      return { name: 'read', vars: { input, ...(v.again !== undefined ? { again: text(v.again, 14_000) } : {}) } };
+      return { name: 'read', vars: { input, ...(v.again !== undefined ? { again: againIn(v.again, input) } : {}) } };
     }
     case 'ask': {
       const v = only(b.vars, ['lang', 'key', 'sector']);
-      return { name: 'ask', vars: { lang: one(v.lang, LANGS), key: one(v.key, FIELD_KEYS) as FieldKey, ...(v.sector !== undefined ? { sector: one(v.sector, SECTORS) } : {}) } };
+      return { name: 'ask', vars: { lang: one(v.lang, LANGS), key: one(v.key, ALL_KEYS), ...(v.sector !== undefined ? { sector: one(v.sector, SECTORS) } : {}) } };
     }
     case 'adversary': {
       const v = only(b.vars, ['lang', 'view', 'news']);
       return { name: 'adversary', vars: { lang: one(v.lang, LANGS), view: viewIn(v.view), ...(v.news !== undefined ? { news: newsIn(v.news) } : {}) } };
     }
     case 'advise': {
-      const v = only(b.vars, ['task', 'lang', 'facts', 'refused']);
+      const v = only(b.vars, ['task', 'lang', 'sector', 'facts', 'refused']);
       const task = one(v.task, Object.keys(FACTS_OF) as TaskId[]);
-      const vars: AdviceVars = { task, lang: one(v.lang, LANGS), facts: list(v.facts, 20).map((x) => {
-        const f = only(x, ['id', 'value']);
-        return { id: one(f.id, FACTS_OF[task]), ...(f.value !== undefined ? { value: name(f.value, 300) } : {}) };
+      // A letter goes without any fact; the summary takes figures only, and never a name or words of the owner.
+      const vars: AdviceVars = { task, lang: one(v.lang, LANGS), ...(v.sector !== undefined ? { sector: one(v.sector, SECTORS) } : {}), facts: list(v.facts, task === 'summary' ? 20 : 0).map((x) => {
+        const f = only(x, ['id', 'value']), id = one(f.id, FACTS_OF[task]);
+        if (f.value !== undefined && NEVER_SENT.has(id)) throw new Bad();
+        return { id, ...(f.value !== undefined ? { value: figure(f.value) } : {}) };
       }) };
       if (new Set(vars.facts.map((f) => f.id)).size !== vars.facts.length) throw new Bad();
       if (v.refused !== undefined) vars.refused = list(v.refused, 6).map((x) => {
@@ -89,7 +89,37 @@ export function cleanJob(body: unknown, caps: Caps): Job {
     }
   }
 }
-const WHATS: Breach['what'][] = ['digit', 'number-word', 'unknown-fact', 'broken-mark', 'foreign-script', 'forbidden-word', 'other-language', 'wrong-meaning', 'no-text'];
+/** «71 of 100», «2,100 NZD», «149»: a figure with a word or two beside it. */
+function figure(x: unknown): string {
+  const s = text(x, 40);
+  if (!/\p{Nd}/u.test(s) || !/^[\p{L}\p{M}\p{Nd}\p{Sc}.,'% \u00a0-]+$/u.test(s) || (s.match(/\p{L}+/gu) ?? []).length > 3) throw new Bad();
+  return s;
+}
+const WHATS: Breach['what'][] = ['digit', 'number-word', 'unknown-fact', 'broken-mark', 'foreign-script', 'forbidden-word', 'other-language', 'wrong-meaning', 'commitment', 'no-text'];
+
+const PATH = /^(?:answer|(?:sector|currency|sales|best_months|worst_months|customers|small_customers|suppliers|payroll|rent|other_fixed|owner|loans|line|cash|key_person|systems_share|premises_share|channels|existing_protections)(?:\.\d{1,2})?(?:\.[a-z_]{1,20})?)$/;
+/** The doubts of the second look: codes, places, and pieces that stand in the input. The message is written again from them. */
+function againIn(x: unknown, input: string): Again {
+  const v = only(x, ['first', 'broken', 'refused', 'unused']);
+  if (!isObj(v.first) || (v.broken !== undefined && v.broken !== true)) throw new Bad();
+  const folded = fold(input), literal = (q: string) => q.trim() !== '' && findQuote(folded, q).length > 0;
+  return {
+    first: reading(v.first, input), ...(v.broken ? { broken: true as const } : {}),
+    refused: list(v.refused, 8).map((r) => {
+      const o = only(r, ['path', 'reason', 'quote']), path = text(o.path, 60);
+      if (!PATH.test(path)) throw new Bad();
+      const quote = o.quote === undefined ? undefined : text(o.quote, 120);
+      return { path, reason: one(o.reason, DOUBT_CODES), ...(quote !== undefined && literal(quote) ? { quote } : {}) };     // a quote that is not in the text is left out
+    }),
+    unused: list(v.unused, 12).flatMap((u) => {
+      const o = only(u, ['text', 'cell', 'context']), piece = text(o.text, 80), context = text(o.context, 200);
+      if (o.cell !== undefined && !/^[A-Z]{1,3}\d{1,5}$/.test(text(o.cell, 8))) throw new Bad();
+      // the context of a cell is its row, cut at 200 characters: each cell has to be there
+      const there = o.cell === undefined ? literal(context) : context.split(' | ').filter((c) => c.trim() !== '').every(literal);
+      return literal(piece) && there ? [{ text: piece, ...(o.cell !== undefined ? { cell: o.cell as string } : {}), context }] : [];
+    }),
+  };
+}
 
 /** The input of the reader is one or more boxes made by ownerInput(), with nothing outside them. */
 function boxed(s: string): boolean {
@@ -97,7 +127,7 @@ function boxed(s: string): boolean {
   for (const line of s.split('\n')) {
     if (open === '') {
       if (line === '<owner_text>') open = '</owner_text>';
-      else if (/^<owner_table name="[^"<>]{0,120}">$/.test(line)) open = '</owner_table>';
+      else if (/^<owner_table name="table\d?\.csv">$/.test(line)) open = '</owner_table>';
       else return false;
       if (++boxes > 9) return false;
     } else if (line === open) open = '';
@@ -110,22 +140,22 @@ function viewIn(x: unknown): BusinessView {
   const pair = (p: unknown): [number, number] => { const [a, b, ...more] = list(p, 2); if (more.length > 0) throw new Bad(); return [number(a, 0, BIG), number(b, 0, BIG)]; };
   return {
     sector: one(v.sector, SECTORS), sales_month: number(v.sales_month, 0, BIG), cash: number(v.cash, 0, BIG), best: number(v.best, 1, 12), worst: number(v.worst, 1, 12),
-    customers: list(v.customers, 20).map((c) => { const o = only(c, ['name', 'share', 'crowd', 'pays_in_days']); if (typeof o.crowd !== 'boolean') throw new Bad(); return { name: name(o.name), share: number(o.share, 0, 100), crowd: o.crowd, pays_in_days: number(o.pays_in_days, 0, 5000) }; }),
-    suppliers: list(v.suppliers, 20).map((s) => { const o = only(s, ['name', 'cost_rate', 'stops_share']); return { name: name(o.name), cost_rate: number(o.cost_rate, 0, 100), stops_share: number(o.stops_share, 0, 100) }; }),
-    channels: list(v.channels, 20).map((c) => { const o = only(c, ['name', 'share']); return { name: name(o.name), share: number(o.share, 0, 100) }; }),
+    customers: list(v.customers, 20).map((c) => { const o = only(c, ['label', 'kind', 'share', 'crowd', 'pays_in_days']); if (typeof o.crowd !== 'boolean') throw new Bad(); return { label: label(o.label), ...kind(o.kind), share: number(o.share, 0, 100), crowd: o.crowd, pays_in_days: number(o.pays_in_days, -366, 5000) }; }),
+    suppliers: list(v.suppliers, 20).map((s) => { const o = only(s, ['label', 'kind', 'cost_rate', 'stops_share']); return { label: label(o.label), ...kind(o.kind), cost_rate: number(o.cost_rate, 0, 100), stops_share: number(o.stops_share, 0, 100) }; }),
+    channels: list(v.channels, 20).map((c) => { const o = only(c, ['label', 'kind', 'share']); return { label: label(o.label), ...kind(o.kind), share: number(o.share, 0, 100) }; }),
     library: list(v.library, 40).map((b) => { const o = only(b, ['id', 'type', 'size', 'duration']); const id = text(o.id, 40); if (!/^[a-z][a-z0-9_]*$/.test(id)) throw new Bad(); return { id, type: one(o.type, EVENT_TYPES), size: pair(o.size), duration: pair(o.duration) }; }),
   };
 }
 const REASONS = ['bad-shape', 'unknown-type', 'no-like', 'like-of-another-type', 'no-target', 'repeated'] as const;
 function newsIn(x: unknown): News {
   const v = only(x, ['round', 'results', 'refused']);
-  const who = (o: Obj) => ({ type: one(o.type, EVENT_TYPES) as EventType, target_name: nameOrNull(o.target_name) });
+  const who = (o: Obj) => ({ type: one(o.type, EVENT_TYPES) as EventType, target: labelOrNull(o.target) });
   return {
     round: number(v.round, 1, 4),
     results: list(v.results, 5).map((r) => {
-      const o = only(r, ['type', 'target_name', 'size', 'duration', 'room', 'lethal']);
+      const o = only(r, ['type', 'target', 'size', 'duration', 'room', 'lethal']);
       let lethal: News['results'][number]['lethal'] = null;
-      if (o.lethal !== null) { const l = only(o.lethal, ['day', 'with']); lethal = { day: number(l.day, 0, 366), with: list(l.with, 3).map((w) => who(only(w, ['type', 'target_name']))) }; }
+      if (o.lethal !== null) { const l = only(o.lethal, ['day', 'with']); lethal = { day: number(l.day, 0, 366), with: list(l.with, 3).map((w) => who(only(w, ['type', 'target']))) }; }
       return { ...who(o), size: number(o.size, 0, BIG), duration: number(o.duration, 0, 5000), room: number(o.room, -BIG, BIG), lethal };
     }),
     refused: list(v.refused, 5).map((r) => { const o = only(r, ['reason', 'type']); return { reason: one(o.reason, REASONS), ...(o.type !== undefined ? { type: one(o.type, EVENT_TYPES) as EventType } : {}) }; }),
@@ -145,8 +175,6 @@ export function cleanAnswer(job: Job, raw: string): Out {
       const t = tidyText(raw), { task, lang, facts } = job.vars;
       const known = facts.map((f) => ({ id: f.id, text: '', value: f.value ?? '' }));
       const breaches = checkText(t, known, lang, task);
-      // a letter that uses none of the facts it was given is not a letter of this company
-      if (breaches.length === 0 && facts.length > 0 && !/\{\{/.test(t)) breaches.push({ what: 'no-text', piece: 'no fact was used' });
       return breaches.length === 0 ? { text: t } : { refused: breaches.slice(0, 6).map((b) => ({ what: b.what, piece: b.piece.slice(0, 40) })) };
     }
     case 'adversary': return { text: JSON.stringify(proposals(parseList(raw), job.vars.view, job.vars.lang)) };
@@ -173,6 +201,7 @@ function reading(raw: Obj | null, input: string): Obj {
   };
   const rows = (x: unknown, texts: string[], nums: string[]) => (Array.isArray(x) ? x.slice(0, 30) : []).filter(isObj).map((r) => ({
     ...Object.fromEntries(texts.filter((k) => r[k] !== undefined).map((k) => [k, said(r[k], 120)])), ...group(r, nums),
+    ...(typeof r.only_source === 'boolean' && nums.includes('replace_in') ? { only_source: r.only_source } : {}),
     ...(isObj(r.only_source) && typeof r.only_source.is === 'boolean' && nums.includes('replace_in') ? { only_source: { is: r.only_source.is, quote: said(r.only_source.quote) } } : {}),
   }));
   const group = (r: Obj, nums: string[]) => Object.fromEntries(nums.map((k) => [k, num(r[k])]).filter(([, v]) => v !== undefined));
@@ -202,12 +231,12 @@ const FLOWS = ['sales', 'payroll', 'rent', 'other_fixed', 'owner', 'cash', 'syst
 
 /** Five proposals at most; a story that breaks a rule is left out and the page writes its own. */
 function proposals(raw: unknown[], view: BusinessView, lang: Lang): Obj[] {
-  const names = new Map([...view.customers, ...view.suppliers, ...view.channels].map((x) => [fold(x.name).s.trim(), x.name]));
+  const labels = new Set([...view.customers, ...view.suppliers, ...view.channels].map((x) => x.label));
   const ids = new Set(view.library.map((b) => b.id));
   return raw.slice(0, 5).filter(isObj).map((r) => {
     const type = EVENT_TYPES.find((t) => t === r.type);
-    const target = typeof r.target === 'string' ? names.get(fold(r.target).s.trim()) : undefined;
-    const story = tidyStory(r.story), why = goodWhy(r.why_plausible, lang);
+    const asked = typeof r.target === 'string' ? r.target.trim().toUpperCase() : '', target = labels.has(asked) ? asked : undefined;
+    const story = placeTarget(tidyStory(r.story), target ?? null), why = goodWhy(r.why_plausible, lang);
     return {
       ...(type ? { type } : {}), target: target ?? null, ...(typeof r.target === 'string' && !target ? { target: 'unknown' } : {}),
       ...(Number.isFinite(r.size) ? { size: r.size } : {}), ...(Number.isFinite(r.duration_days) ? { duration_days: r.duration_days } : {}), ...(ids.has(String(r.like)) ? { like: r.like } : {}),

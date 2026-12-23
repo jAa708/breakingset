@@ -60,6 +60,7 @@ export interface Evidence {
   how: 'digits' | 'words' | 'fraction' | 'product';
   period: 'said' | 'assumed' | 'none';   // was the period of a money figure written near it?
   corrected?: boolean;           // the model wrote another scale; the text won
+  v?: number;                    // only for `people`, which has no place in the Draft
 }
 
 export type RefusalReason =
@@ -74,6 +75,9 @@ export interface Conflict { field: string; quotes: string[]; values: number[]; s
 /** Somebody or something the owner names without the figure that would let us use it: worth a question. */
 export interface Mention { kind: 'customer' | 'supplier' | 'loan' | 'channel'; name: string; lacks: string }
 
+/** Something the reader found that the step after it does not trust: it is not in the Draft any more, or it stays and has to be confirmed. */
+export interface Doubt { path: string; field: string; quote: string; why: 'denied' | 'not-in-force' | 'copies-are-not-a-policy' | 'speaks-of-something-else' | 'negative' | 'old'; out: boolean; about?: string }
+
 export interface ReadResult {
   draft: Draft;
   evidence: Record<string, Evidence>;     // by path, e.g. 'customers.0.amount'
@@ -82,6 +86,8 @@ export interface ReadResult {
   mentioned: Mention[];
   /** How many people work there, when the text says one figure only. Read by code; not a field of the Draft. */
   people?: { v: number; quote: string };
+  /** left by after-reader.ts */
+  doubts?: Doubt[];
   orders: string[];                       // pieces of the input that try to give orders to the program
   unused: UnusedNumber[];
   calls: number;                          // requests made to the model

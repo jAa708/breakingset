@@ -33,7 +33,7 @@ test('hosted: the reader is recognised by its prompt, in the first and in the se
   await read([wordsSource('Rent is 900 a month.')], hosted('/x', { fetch, allowed: ['typed'] }));
   assert.equal(sent.length, 2);
   assert.deepEqual(sent[0], { job: 'read', vars: { input: '<owner_text>\nRent is 900 a month.\n</owner_text>' } });
-  assert.equal(sent[1].job, 'read'); assert.match(sent[1].vars.again, /^First reading:/);
+  assert.equal(sent[1].job, 'read'); assert.equal(typeof sent[1].vars.again, 'object', 'H12: pieces, not a message'); assert.equal(sent[1].vars.again.refused[0].reason, 'quote-not-found'); assert.equal(sent[1].vars.again.unused[0].text, '900');
   // the function writes the same messages that the other doors send
   const seen: Message[][] = [];
   await read([wordsSource('Rent is 900 a month.')], { id: 'x', where: 'this-computer', says: '', async ask(m) { seen.push(m); return seen.length === 1 ? '{"rent":{"v":5,"unit":"month","quote":"nobody said this"}}' : '{}'; } });

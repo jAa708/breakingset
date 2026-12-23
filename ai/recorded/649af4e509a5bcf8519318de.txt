@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "story": "{{TARGET}} is acquired by a larger group that consolidates its purchasing and shifts production to a new supplier over {{DURATION}} days",
+    "type": "demand_fall",
+    "target": "C1",
+    "size": 0.35,
+    "duration_days": 365,
+    "like": "sales_fall",
+    "why_plausible": "Restaurant groups are frequently acquired and new owners often renegotiate or relocate their supply chain"
+  },
+  {
+    "story": "{{TARGET}} suffers a prolonged equipment breakdown at its main plant and cannot deliver for {{DURATION}} days",
+    "type": "premises_stop",
+    "target": null,
+    "size": 0,
+    "duration_days": 45,
+    "like": "premises_stop",
+    "why_plausible": "Manufacturing plants experience major equipment failures that force partial or full shutdowns"
+  },
+  {
+    "story": "{{TARGET}} changes its payment system and pays {{SIZE}} later than agreed over {{DURATION}} days",
+    "type": "customer_late",
+    "target": "C2",
+    "size": 25,
+    "duration_days": 180,
+    "like": "late_payment",
+    "why_plausible": "Large customers sometimes restructure their accounts-payable processes, delaying payments across the board"
+  },
+  {
+    "story": "{{TARGET}} raises raw-material prices by {{SIZE}} after a supply disruption upstream, lasting {{DURATION}} days",
+    "type": "input_price",
+    "target": "S1",
+    "size": 0.15,
+    "duration_days": 365,
+    "like": "input_price",
+    "why_plausible": "A sole supplier passes on higher costs when its own upstream inputs become scarce or more expensive"
+  },
+  {
+    "story": "A ransomware attack hits {{TARGET}} systems and halts operations for {{DURATION}} days at a cost of {{SIZE}} in lost sales",
+    "type": "cyberattack",
+    "target": null,
+    "size": 1.5,
+    "duration_days": 25,
+    "like": "cyberattack",
+    "why_plausible": "Manufacturers with legacy IT systems are frequent targets of ransomware that shuts down production planning and shipping"
+  }
+]
+```

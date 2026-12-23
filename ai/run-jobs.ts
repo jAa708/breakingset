@@ -5,36 +5,35 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { adversary, advise, draftToCompany, engineFromCore, FACT_MEANING, nextQuestion, ownKey, QUESTIONS, type CoreModule, type Draft, type EngineModule, type Fact, type FieldKey, type Lang, type TaskId } from './src/index.ts';
+import { adversary, advise, draftToCompany, FACT_MEANING, nextQuestion, ownKey, QUESTIONS, type CoreModule, type Draft, type Fact, type FieldKey, type Lang, type TaskId } from './src/index.ts';
 import { recorded } from './recorder.ts';
 
 const { values: arg } = parseArgs({ options: {
   drafts: { type: 'string' }, ids: { type: 'string', default: '' }, job: { type: 'string' }, url: { type: 'string', default: 'http://127.0.0.1:18080/v1' }, max: { type: 'string', default: '30' }, langs: { type: 'string', default: 'en,es' }, tasks: { type: 'string' },
 } });
 const read = (u: URL) => JSON.parse(readFileSync(u, 'utf8'));
-const engineModule = (await import(new URL('../engine/src/index.ts', import.meta.url).href)) as EngineModule;
 const core = (await import(new URL('../core/src/index.ts', import.meta.url).href)) as CoreModule;
 const sectors = read(new URL('../data/sectors.json', import.meta.url));
 const model = recorded(ownKey({ id: 'local', baseUrl: arg.url!, timeoutMs: 120_000, extra: { chat_template_kwargs: { enable_thinking: false } } }), resolve('ai/recorded'), Number(arg.max));
 const langs = arg.langs!.split(',') as Lang[];
 
 if (arg.job === 'adviser') {
-  const facts: Fact[] = Object.entries({ S1: '71 of 100', S2: '212', S3: 'a large customer pays late', S4: '91 of 100', S5: '2,100 NZD', S6: 'Ask the bank for a credit line now.', COMPANY: 'Pinfold Lamps', CUSTOMER: 'Harbour Hotel', SUPPLIER: 'Osk Chemicals', INPUT: 'wax', LIMIT: '25,000 NZD',
+  const facts: Fact[] = Object.entries({ S1: '71 of 100', S2: '212', S3: 'a large customer pays late', S4: '91 of 100', S5: '2,100 NZD', S6: 'Ask the bank for a credit line now.', HOLE: '25,000 NZD', HOLE_DAYS: '22', APART: '400 NZD', APART_WEEKS: '20', SALES_MONTH: '58,000 NZD', INSURED: 'Harbour Hotel, 200,000 NZD a year, 60 days', DISCOUNT_DAYS: '10', COMPANY: 'Pinfold Lamps', CUSTOMER: 'Harbour Hotel', SUPPLIER: 'Osk Chemicals', INPUT: 'wax', LIMIT: '25,000 NZD',
     DAYS_NOW: '60', DAYS_WANTED: '30', SUPPLIER_DAYS_NOW: '30', SUPPLIER_DAYS_WANTED: '60', DISCOUNT: '2 %', COVER: 'a stop of the shop', AMOUNT: '80,000 NZD', BOUGHT: '9,300 NZD', RENT: '2,900 NZD' }).map(([id, value]) => ({ id, text: FACT_MEANING[id], value }));
-  const tasks = (arg.tasks?.split(',') as TaskId[]) ?? ['summary', 'bank_credit_line', 'customer_shorter_terms', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms'] as TaskId[];
+  const tasks = (arg.tasks?.split(',') as TaskId[]) ?? ['summary', 'bank_credit_line', 'customer_shorter_terms', 'invoice_finance', 'second_supplier', 'insurance_quote', 'landlord_terms', 'supplier_longer_terms'] as TaskId[];
   const count = { first: 0, second: 0, hand: 0 };
   for (const lang of langs) for (const task of tasks) {
-    const r = await advise(task, facts, model, lang);
+    const r = await advise(task, facts, model, lang, undefined, 'manufacturing');
     count[r.by === 'hand' ? 'hand' : r.tries === 1 ? 'first' : 'second']++;
-    console.log(`--- ${lang} ${task}: ${r.by}, tries ${r.tries}${r.breaches.length ? ' refused for ' + JSON.stringify(r.breaches.map((b) => b.map((x) => `${x.what}:${x.piece}`))) : ''}\n${r.text}`);
+    console.log(`--- ${lang} ${task}: ${r.by}, tries ${r.tries}${r.breaches.length ? ' refused for ' + JSON.stringify(r.breaches.map((b) => b.map((x) => `${x.what}:${x.piece}`))) : ''}\n${r.paragraph ?? r.text}`);
   }
   console.log('ADVISER', JSON.stringify(count));
 }
 for (const id of arg.ids!.split(',').filter(Boolean)) {
   const draft = JSON.parse(readFileSync(join(arg.drafts!, id + '.json'), 'utf8')) as Draft;
-  const options = { sectors, today: new Date(2026, 11, 23) };
+  const options = { sectors, today: new Date(2026, 11, 23), currency: 'EUR' };
   const { company, context } = draftToCompany(draft, options);
-  const engine = engineFromCore(core, engineModule, company, context);
+  const engine = core.portFromCore(company, context);
   if (arg.job === 'interviewer') {
     const asked: FieldKey[] = [];
     for (const lang of langs) {

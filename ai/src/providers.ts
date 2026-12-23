@@ -1,6 +1,7 @@
 // The doors to a model. One interface, four doors, and a chain that tries them in order.
 // A door outside this computer only accepts messages whose contents the person agreed to send.
 
+import { readAgain } from './again.ts';
 import { PROMPTS } from './prompts.ts';
 import type { AskOptions, Carries, Message, Provider } from './types.ts';
 
@@ -107,8 +108,11 @@ export interface RemoteOptions extends Limits { allowed?: Iterable<Carries>; fet
 function readJob(messages: Message[]): AskOptions['job'] | undefined {
   const system = messages[0]?.role === 'system' ? messages[0].content : '';
   if (!system.startsWith(PROMPTS.reader.slice(0, 80)) || messages[1]?.role !== 'user') return undefined;
-  const again = system.includes(PROMPTS['reader-again'].slice(0, 80)) ? messages[2]?.content : undefined;
-  return { name: 'read', vars: { input: messages[1].content, ...(again !== undefined ? { again } : {}) } };
+  let n = 0;                                                        // the name of a file never travels, whoever wrote the message
+  const input = messages[1].content.replace(/^<owner_table name="[^"\n]*">$/gm, () => `<owner_table name="table${++n > 1 ? n : ''}.csv">`);
+  if (!system.includes(PROMPTS['reader-again'].slice(0, 80))) return { name: 'read', vars: { input } };
+  const again = readAgain(messages[2]?.content ?? '');
+  return again ? { name: 'read', vars: { input, again } } : undefined;
 }
 
 /** Answers of api/: { text } · { refused: [...] } · { error }. */
@@ -116,7 +120,7 @@ async function readHosted(res: Response): Promise<string> {
   let body: any = null;
   try { body = await res.json(); } catch { /* handled below */ }
   if (body?.error === 'off') throw new ProviderError('no-ai', 'The hosted model is switched off');
-  if (res.status === 429) throw new ProviderError('limit', body?.error === 'limit-visitor' ? 'You reached the free answers of today' : 'The hosted model reached its limit');
+  if (res.status === 429 || body?.error === 'unsure') throw new ProviderError('limit', body?.error === 'limit-visitor' ? 'You reached the free answers of today' : 'The hosted model reached its limit');
   if (res.status === 413) throw new ProviderError('too-long', 'The text is too long for the hosted model');
   if (res.status >= 500) throw new ProviderError('network', `The hosted model answered with an error (${res.status})`);
   if (!res.ok) throw new ProviderError('refused', `The hosted model refused the request (${res.status})`);

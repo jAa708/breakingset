@@ -1,11 +1,12 @@
-// Cloudflare Worker. Bind a KV namespace with the name LIMITS to keep the counts; without it they live in memory.
+// Cloudflare Worker. The binding COUNTER is a Durable Object of the class Counter: it counts for all the copies, one at a time.
 import { handle, type Env } from './handler.ts';
-import { kvStore, memoryStore, type KV } from './limits.ts';
+import { Counter, counterStore, memoryStore, type Namespace } from './limits.ts';
 
+export { Counter };
 const near = memoryStore();
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
-    const kv = env.LIMITS as KV | undefined;
-    return handle(request, env, { address: request.headers.get('cf-connecting-ip') ?? '', near, store: kv && typeof kv.get === 'function' ? kvStore(kv) : near });
+    const space = env.COUNTER as Namespace | undefined;
+    return handle(request, env, { address: request.headers.get('cf-connecting-ip') ?? '', near, store: space && typeof space.idFromName === 'function' ? counterStore(space) : null });
   },
 };

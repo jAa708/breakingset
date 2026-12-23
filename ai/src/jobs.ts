@@ -3,6 +3,7 @@
 
 import { roundMessages, type RoundVars } from './adversary.ts';
 import { adviceMessages, type AdviceVars } from './adviser.ts';
+import { writeAgain, type Again } from './again.ts';
 import { askMessages, type AskVars } from './interviewer.ts';
 import { PROMPTS } from './prompts.ts';
 import { readerMessages } from './reader.ts';
@@ -10,7 +11,7 @@ import type { Message } from './types.ts';
 
 export interface ReadVars {
   input: string;             // what ownerInput() makes: the words and the tables between their marks
-  again?: string;            // second look: the first reading and the doubts of the code
+  again?: Again;             // second look
 }
 export type Job =
   | { name: 'read'; vars: ReadVars } | { name: 'ask'; vars: AskVars } | { name: 'adversary'; vars: RoundVars } | { name: 'advise'; vars: AdviceVars };
@@ -30,7 +31,7 @@ export function messagesOf(job: Job): Message[] {
       return [
         { role: 'system', content: again === undefined ? system : system + '\n\n---\n\n' + PROMPTS['reader-again'] },
         { role: 'user', content: input },
-        ...(again === undefined ? [] : [{ role: 'user' as const, content: again }]),
+        ...(again === undefined ? [] : [{ role: 'user' as const, content: writeAgain(again) }]),
       ];
     }
   }

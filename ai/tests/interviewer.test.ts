@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { effects, goodQuestion, MAX_QUESTIONS, nextField, nextQuestion, QUESTIONS, readAnswer, withAnswer } from '../src/interviewer.ts';
-import { draftToCompany, FIELD_KEYS, type BuildOptions, type FieldKey } from '../src/draft-to-company.ts';
+import { ALL_KEYS as FIELD_KEYS, buildCompany as draftToCompany, type AnyKey as FieldKey, type BuildOptions } from '../src/build-company.ts';
 import type { EnginePort } from '../src/engine-port.ts';
 import { emptyDraft, type Lang } from '../src/types.ts';
 import { fakeEngine, scripted, SECTORS_FILE } from './helpers.ts';

@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "story": "The factory {{TARGET}} relies on for a key ingredient shuts down for {{DURATION}} after a boiler inspection finds a fault that must be repaired before it can run again",
+    "type": "supplier_fails",
+    "target": "S1",
+    "size": 0,
+    "duration_days": 45,
+    "like": "supplier_fails",
+    "why_plausible": "Food factories periodically shut for safety inspections and equipment repairs"
+  },
+  {
+    "story": "Channel {{TARGET}} suspends all new orders for {{DURATION}} while it migrates to a new warehouse management system",
+    "type": "channel_closed",
+    "target": "CH1",
+    "size": 0,
+    "duration_days": 30,
+    "like": "platform_closed",
+    "why_plausible": "Distribution channels regularly pause intake during system migrations"
+  },
+  {
+    "story": "A seasonal food-safety campaign shifts consumer attention away from {{TARGET}}'s product category and sales drop by {{SIZE}} for the rest of the year",
+    "type": "demand_fall",
+    "target": null,
+    "size": 0.15,
+    "duration_days": 365,
+    "like": "sales_fall",
+    "why_plausible": "Government food campaigns can temporarily shift consumer preferences away from certain product categories"
+  },
+  {
+    "story": "The long-serving production manager at {{TARGET}}'s main factory supplier retires and the factory runs at reduced capacity for {{DURATION}} while a replacement is trained",
+    "type": "key_person",
+    "target": "S1",
+    "size": 5.0,
+    "duration_days": 90,
+    "like": "key_person",
+    "why_plausible": "Specialist food-production knowledge is often concentrated in a few senior operators"
+  },
+  {
+    "story": "A new minimum-wage regulation raises labour costs across the food-processing sector by {{SIZE}} for {{DURATION}}",
+    "type": "staff_cost",
+    "target": null,
+    "size": 0.06,
+    "duration_days": 365,
+    "like": "staff_cost_jump",
+    "why_plausible": "Governments periodically raise the minimum wage, affecting food-sector employers"
+  }
+]
+```

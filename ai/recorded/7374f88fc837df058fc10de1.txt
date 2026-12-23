@@ -1,0 +1,1 @@
+In our line of work, a single source for critical components leaves us exposed to any disruption, so we always maintain a qualified alternative to keep our production lines running without interruption.
