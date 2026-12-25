@@ -119,7 +119,7 @@ The most it moves is 0.008, under the 0.02 of the plan: the result does not hang
 - Companies of today, or of another country.
 
 ## 7. What was run
-- Core, tag `core-v2.4`, commit 5661685 (`core/src` and `data`); engine, the one of tag `engine-1.4.1`, commit 300ad18 (`engine/src` is the same in both). Fingerprint of all of it: 74fd98eba7a1e74e0b256e1916b288cd5548b99c1ea079c983bdf215a3f6288a. 10,000 random years for each company, seed 1.
+- Core, tag `core-v2.4`, commit 9d1f2b5 (`core/src` and `data`); engine, the one of tag `engine-1.4.1`, commit 4785e7c (`engine/src` is the same in both). Fingerprint of all of it: 74fd98eba7a1e74e0b256e1916b288cd5548b99c1ea079c983bdf215a3f6288a. 10,000 random years for each company, seed 1.
 - The form of the input and of the output did not change. The sealed scripts ran as they are. Before the run: seal the same, 12 tests pass, and `runPlain` says the same as the function behind the page in 100 of 100 companies of another file.
 - Files: `5year.arff`, 5,910 rows and 410 bankrupt; 60 repeated rows and 32 that could not be rebuilt were left out, and with them 7 bankrupt. No two rows with the same ratios had different outcomes. For the regression, 96.6 % of the companies could be found in the file of the year before and were kept out of their own training.
 - **One table is not the one of the sealed script.** In the groups of the same sizes, `03_measure.py` put the companies that a rule cannot tell apart in the order of the file, and the file has the bankrupt ones at the end. 85 % of the companies are tied by months of cash at its pace, so its three groups came out as 33.7, 1.0 and 14.0 %, which said more about the file than about the rule.
@@ -128,3 +128,5 @@ The most it moves is 0.008, under the 0.02 of the plan: the result does not hang
 
 ## 8. Source
 «Polish companies bankruptcy», UCI repository 365, S. Tomczak, from the Emerging Markets Information Service, licence CC BY 4.0: https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data . The figures of the page are in [for_page.json](for_page.json).
+
+The sealed plan calls two commits by the names that they had before this history was cleaned for publishing: [which ones they are](../../docs/COMMIT_NAMES.md).

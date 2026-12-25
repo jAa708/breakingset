@@ -41,7 +41,7 @@ redesign had already removed it, and the test proves it. Tests: `core/tests/vers
 
 ## Version 2, reviewed on 23-Dec-2026
 
-A reader of another family of models read commit 8716635 blind and left 71 findings, 50 of them with a script. The decisions are in `CHANGES_V3.md` (D1 to D16). These are the 37 of `core/`, `engine/` and `data/`, and all of them were there. The 29 scripts among them pass without a change. Each row has its test in
+A reader of another family of models read commit 60f74e0 blind and left 71 findings, 50 of them with a script. The decisions are in `CHANGES_V3.md` (D1 to D16). These are the 37 of `core/`, `engine/` and `data/`, and all of them were there. The 29 scripts among them pass without a change. Each row has its test in
 `core/tests/version3.test.ts`, by the number of the finding, unless another file is named; run on the core of before, 32 of its first 33 tests fail (the other one keeps the page and the run without texts on the same dates).
 
 | Finding | What was wrong | What was done |

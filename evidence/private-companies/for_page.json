@@ -2,7 +2,7 @@
  "about": "Figures of the page from the test of its own engine on companies of Poland. Made by scripts/04_report.py from the only run; do not edit by hand. Shares are 0..1.",
  "engine": {
   "core": "core 5661685 (commit of 23-Dec-2026 14:17)",
-  "engine": "engine 300ad18 (commit of 23-Dec-2026 10:17)",
+  "engine": "engine 4785e7c (commit of 23-Dec-2026 10:17)",
   "plan": "PLAN.md, sealed, commit of 23-Dec-2026 13:34 (first version, commit of 23-Dec-2026 13:30)",
   "code_fingerprint": "74fd98eba7a1e74e0b256e1916b288cd5548b99c1ea079c983bdf215a3f6288a"
  },

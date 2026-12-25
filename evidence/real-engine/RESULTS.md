@@ -200,7 +200,7 @@ Place by score (d). Only Tattooed Chef is in the riskiest tenth: «caught» may 
 
 ## 9. What was run
 
-- Third run: core, tag `core-v2.4`, commit 5661685 (`core/src` and `data`); engine, tag `engine-1.4.1`, commit 300ad18 (`engine/src`, the same in both tags). Taken with `git archive`. Fingerprint of all of it: 74fd98eba7a1e74e0b256e1916b288cd5548b99c1ea079c983bdf215a3f6288a. Fingerprints of the runs before: 416f4e52… and 36acd36a….
+- Third run: core, tag `core-v2.4`, commit 9d1f2b5 (`core/src` and `data`); engine, tag `engine-1.4.1`, commit 4785e7c (`engine/src`, the same in both tags). Taken with `git archive`. Fingerprint of all of it: 74fd98eba7a1e74e0b256e1916b288cd5548b99c1ea079c983bdf215a3f6288a. Fingerprints of the runs before: 416f4e52… and 36acd36a….
 - The form of the input and of the output did not change, so nothing was adapted: the sealed scripts of the first plan ran as they are, in a folder of their own.
 - Before the test: seal of the plan and of the translated companies the same; 18 tests pass; `runPlain` gives the same as the function behind the page in 100 of 100 companies.
 - The test: 5,567 companies, no error, 10,000 years each, seed 1. The older rules give their published figures to the fourth decimal in the three runs.

@@ -158,7 +158,7 @@ How long it takes the first time, inside a folder and with the memory of the bro
 
 «Slowed four times» is the page's own thread; the whole browser, with its three workers, was kept in two of the 32 threads of the laptop. Not tried: Safari, Firefox, a real phone.
 
-## Second blind review of the code (an AI of another family, on commit 8716635): the findings of the page
+## Second blind review of the code (an AI of another family, on commit 60f74e0): the findings of the page
 
 Each one has a test in `tests/entry.test.ts` (or `test_page.py`, marked E) that fails on page 2.2 and passes now: `WEB=<copy of page 2.2> node --test web/tests/entry.test.ts`.
 

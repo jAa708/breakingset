@@ -9,7 +9,7 @@ What a visitor gets, not the model alone: the words and the table → the small 
 |---|---|
 | Model and runtime | version `66f02efa1ad2`, 15 files, 308,849,921 bytes. The SHA-256 of each opened file is in `model/src/manifest.js`; the SHA-256 of that manifest, with the line endings of the repository (LF), is `d13114953dd11cc3200475b41e8f03ba66fb7565627d8407e4627f33c9a119ad` |
 | Code of the reader | `model/src` at the commit that contains this plan |
-| Code of the checks | `ai/src` at tag `ai-v3`, commit `5631700e59a56df185400b942fa59c0aa11200e7`, served from a clean copy of that tag (`git archive`), because other people are working in the same folder |
+| Code of the checks | `ai/src` at tag `ai-v3`, commit `820c78dd7440c8c7c68e88ccee3713942543d8d9`, served from a clean copy of that tag (`git archive`), because other people are working in the same folder |
 | Browser | the installed Chrome, without window, on the NVIDIA card of the computer where it was made. On the 12 development cases the integrated Intel graphics gave the same answers, word for word |
 
 Nothing is chosen at random: the model always takes its first option.

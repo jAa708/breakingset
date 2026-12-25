@@ -1,5 +1,5 @@
 // The second blind review of the code (23-Dec-2026): one test for each finding that belongs to core, by its number. Each one was run on the core of before
-// (commit 8716635) and fails there.
+// (commit 60f74e0) and fails there.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EXAMPLES, company as random, example, sales, near } from './helpers.ts'

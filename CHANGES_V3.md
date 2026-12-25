@@ -1,6 +1,6 @@
 # Decisions after the second blind review of the code (23-Dec-2026, 10:00)
 
-A reviewer of another family of models read commit 8716635 blind and left 71 findings (50 grave, 19 medium, 2 minor). All 50 reproductions were run again by the director and fail as described. All 71 are corrected.
+A reviewer of another family of models read commit 60f74e0 blind and left 71 findings (50 grave, 19 medium, 2 minor). All 50 reproductions were run again by the director and fail as described. All 71 are corrected.
 The list is `evidence/reviews/code-2.md` and the scripts are in `evidence/reviews/repro/` (`NN-name.mjs`; run them one by one with node; each must pass when its finding is fixed). If a script asserts something that a decision below
 rules out, say it and write the test that corresponds. Never change a script to make it pass.
 

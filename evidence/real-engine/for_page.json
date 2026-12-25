@@ -2,7 +2,7 @@
  "about": "Figures of the page from the test of its own engine, third run, after the last corrections of the program (SECOND_RUN.md, THIRD_RUN.md). Made by scripts/06_report.py; do not edit by hand. Shares are 0..1. The runs before are under `first_run` and `second_run`.",
  "engine": {
   "core": "core 5661685 (commit of 23-Dec-2026 14:17)",
-  "engine": "engine 300ad18 (commit of 23-Dec-2026 10:17)",
+  "engine": "engine 4785e7c (commit of 23-Dec-2026 10:17)",
   "plan": "THIRD_RUN.md, commit of 23-Dec-2026 13:34, over the plan of the first run (REGISTRO.md)",
   "code_fingerprint": "74fd98eba7a1e74e0b256e1916b288cd5548b99c1ea079c983bdf215a3f6288a"
  },
@@ -577,8 +577,8 @@
  },
  "second_run": {
   "engine": {
-   "core": "core 1fde493 (commit of 23-Dec-2026 10:48)",
-   "engine": "engine 300ad18 (commit of 23-Dec-2026 10:17)",
+   "core": "core ffe0433 (commit of 23-Dec-2026 10:48)",
+   "engine": "engine 4785e7c (commit of 23-Dec-2026 10:17)",
    "plan": "SECOND_RUN.md, commit of 23-Dec-2026 10:38, over the plan of the first run (REGISTRO.md)",
    "code_fingerprint": "36acd36a4634479aa65c8a65d2ada9ccb63f06a34fb0c81cfcd4afd9ab83a9b9"
   },
