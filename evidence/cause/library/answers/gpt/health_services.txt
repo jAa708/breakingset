@@ -1,0 +1,109 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The laboratory’s accreditation for blood tests lapses, so C1 and C2 stop ordering tests.",
+    "for_good": false,
+    "why": "Each contract requires the laboratory to hold accreditation for the tests it performs.",
+    "question": "Do C1 and C2 require the same accreditation for their tests?"
+  },
+  {
+    "kind": "K2",
+    "cause": "Renewal of the clinic’s provider registration stalls, so C1 stops booking visits and C2 pays late on bills held for proof of registration.",
+    "for_good": false,
+    "why": "The same register is checked when booking care and when clearing bills for payment.",
+    "question": "Would a gap in registration stop bookings from C1 and hold up payments from C2?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A review of treatment records holds up approval of the clinic’s invoices, so C1 pays late and the bank cuts the credit line as those invoices age.",
+    "for_good": false,
+    "why": "The bank excludes overdue invoices when it works out how much the clinic can borrow.",
+    "question": "Would the bank cut your credit line if C1 held invoices for a review of treatment records?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A health plan drops cover for routine eye tests, so C1 stops booking them and total sales fall as other patients skip tests they would have to pay for themselves.",
+    "for_good": false,
+    "why": "The plan funds the booked tests and also covers patients who book directly.",
+    "question": "Would losing that cover cost you bookings from C1 and from patients who book directly?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A backdated cut in consultation fees takes effect, so C1 pays late while bills are recalculated and total sales fall at the lower rates.",
+    "for_good": false,
+    "why": "The same fee schedule sets the amounts on pending invoices and the price of new visits across the practice.",
+    "question": "Would a backdated fee cut delay payment from C1 and reduce fees across your practice?"
+  },
+  {
+    "kind": "K6",
+    "cause": "The clinic’s permit to store controlled sedatives lapses, so S1 cannot deliver and C1 stops booking procedures that require sedation.",
+    "for_good": false,
+    "why": "The clinic needs the permit to accept deliveries and cannot perform the booked procedures without the sedative.",
+    "question": "Would losing that permit block deliveries from S1 and stop all bookings from C1?"
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": "The maker stops producing cartridges for the laboratory’s blood analyser, so S1 cannot deliver and total sales fall as the laboratory turns away requests for tests.",
+    "for_good": false,
+    "why": "The analyser takes no other cartridge and handles much of the laboratory’s work.",
+    "question": "Could S1 find a compatible cartridge or could you run those tests on another machine?"
+  },
+  {
+    "kind": "K9",
+    "cause": null
+  },
+  {
+    "kind": "K10",
+    "cause": "The maker stops producing cartridges for the laboratory’s blood analyser, so neither S1 nor S2 can fill the order.",
+    "for_good": false,
+    "why": "Every compatible cartridge comes from the same factory regardless of who takes the order.",
+    "question": "Do S1 and S2 depend on the same maker for cartridges that fit your analyser?"
+  },
+  {
+    "kind": "K11",
+    "cause": "The clinic’s scanner breaks down beyond repair, so a claim arrives for the extra cost of scans elsewhere and total sales fall as the clinic turns away new bookings.",
+    "for_good": false,
+    "why": "The contract makes the clinic cover the extra cost of moving existing bookings, and the same scanner serves patients who book directly.",
+    "question": "Would losing your scanner trigger a claim for replacement scans and cost you other bookings?"
+  },
+  {
+    "kind": "K12",
+    "cause": "The clinic’s scanner breaks down beyond repair, so C1 stops booking scans and claims the extra cost of moving existing appointments elsewhere.",
+    "for_good": false,
+    "why": "The contract lets the buyer recover the extra cost of transferring appointments when the clinic cannot provide scans.",
+    "question": "Could C1 move all scans elsewhere and charge you the difference under your contract?"
+  },
+  {
+    "kind": "K13",
+    "cause": null
+  },
+  {
+    "kind": "K14",
+    "cause": null
+  },
+  {
+    "kind": "K15",
+    "cause": "A workplace screening contract expires, so C1 stops ordering blood tests and S1 charges more as the laboratory loses its volume discount.",
+    "for_good": false,
+    "why": "The supplies used for those tests keep the laboratory’s orders above the discount threshold.",
+    "question": "Would losing the tests ordered by C1 cost you your volume discount with S1?"
+  },
+  {
+    "kind": "K16",
+    "cause": "The clinic’s operating licence for its address lapses, so the premises close and S1 cannot deliver there.",
+    "for_good": false,
+    "why": "The site licence permits patient care and authorises receipt of controlled medicines at that address.",
+    "question": "Does S1 require the same site licence for deliveries that you need to treat patients?"
+  },
+  {
+    "kind": "K17",
+    "cause": "Water damage forces the clinic to rebuild its operating rooms, so the premises close and C1 stops booking procedures.",
+    "for_good": false,
+    "why": "The clinic cannot open for surgery during reconstruction and the booked procedures cannot move to another site.",
+    "question": "Would rebuilding your operating rooms close the whole site and stop all bookings from C1?"
+  }
+]

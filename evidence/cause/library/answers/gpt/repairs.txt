@@ -1,0 +1,118 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The shop’s approval for warranty repairs lapses, so C1 and C2 stop ordering repairs.",
+    "for_good": false,
+    "why": "The manufacturer covers the work only when an approved shop does it.",
+    "question": "Do C1 and C2 send you only repairs that require the same approval?"
+  },
+  {
+    "kind": "K2",
+    "cause": "A fault in the shop’s load test bench invalidates its readings, so C1 stops ordering repairs and C2 pays late on jobs that need retesting.",
+    "for_good": false,
+    "why": "A working bench is required to win orders and a valid test report is required to release payment.",
+    "question": "Would C1 suspend orders and C2 hold back payment if your load tests had to be repeated?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A dispute arises over whether the warranty covers a major overhaul, so C1 pays late and the bank cuts the credit line.",
+    "for_good": false,
+    "why": "The buyer holds back payment and the bank excludes disputed invoices when setting the credit limit.",
+    "question": "Would a disputed overhaul bill to C1 reduce your credit limit?"
+  },
+  {
+    "kind": "K4",
+    "cause": "The shop’s approval for warranty repairs lapses, so C1 stops ordering repairs and overall sales fall as the manufacturer sends other work elsewhere.",
+    "for_good": false,
+    "why": "The same approval qualifies the shop for the repair contract and puts it on the maker’s referral list.",
+    "question": "Does C1 require the approval that brings you other work through the manufacturer?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A fault in the shop’s load test bench invalidates its readings, so C1 pays late on billed repairs and overall sales fall.",
+    "for_good": false,
+    "why": "The buyer wants fresh test reports before paying and the shop cannot release new work without the same test.",
+    "question": "Does C1 require load test reports for payment, and do most jobs need that bench?"
+  },
+  {
+    "kind": "K6",
+    "cause": "The maker reserves replacement control boards for its own service centres, so S1 cannot deliver them and C1 stops ordering repairs.",
+    "for_good": true,
+    "why": "The work has to move to the maker because no other board fits the machines.",
+    "question": "Would C1 move all its work to the maker for good if S1 lost access to those boards?"
+  },
+  {
+    "kind": "K7",
+    "cause": "A safety recall takes replacement battery packs off the market, so S1 cannot deliver them and C1 pays late for repairs already billed.",
+    "for_good": false,
+    "why": "The recall blocks shipments and the buyer withholds payment on jobs that need the packs replaced.",
+    "question": "Would C1 hold back payment on billed repairs if the packs from S1 were recalled?"
+  },
+  {
+    "kind": "K8",
+    "cause": "The maker discontinues a replacement display, so S1 cannot deliver it and overall repair sales fall.",
+    "for_good": false,
+    "why": "A large share of the shop’s work needs that display and no other model fits.",
+    "question": "Does much of your work depend on a display that S1 cannot replace with another model?"
+  },
+  {
+    "kind": "K9",
+    "cause": "The maker ends its gearbox exchange service, so S1 cannot deliver rebuilt gearboxes and quotes a higher price for new ones.",
+    "for_good": false,
+    "why": "The exchange service supplied rebuilt units at a discount in return for the worn gearboxes.",
+    "question": "Would losing the exchange service leave you buying costlier new gearboxes from S1?"
+  },
+  {
+    "kind": "K10",
+    "cause": "The maker discontinues a replacement display, so S1 and S2 cannot deliver it.",
+    "for_good": false,
+    "why": "The suppliers draw on the same production line and no other display fits.",
+    "question": "Do S1 and S2 depend on the same maker for that display?"
+  },
+  {
+    "kind": "K11",
+    "cause": "A workshop fire damages the repair bays and vehicles left in them, so owners file claims and overall sales fall.",
+    "for_good": false,
+    "why": "The vehicles were in the shop’s care and the damaged bays cannot take new work.",
+    "question": "Would a fire in your main bays damage vehicles in your care and cut your repair capacity?"
+  },
+  {
+    "kind": "K12",
+    "cause": "A vehicle that C1 sent in for repair falls from a lift, so C1 files a damage claim and stops booking repairs.",
+    "for_good": false,
+    "why": "The vehicle was in the shop’s care and further bookings depend on renewed approval of the shop’s safety arrangements.",
+    "question": "Would C1 claim for the damage and suspend your approval as a repairer after such a fall?"
+  },
+  {
+    "kind": "K13",
+    "cause": "A safety recall takes replacement battery packs off the market, so S1 cannot deliver them and the shop receives a warranty claim for packs already fitted.",
+    "for_good": false,
+    "why": "The recall stops sales and the shop’s repair warranty covers the cost of replacing affected packs.",
+    "question": "Would your repair warranty cover replacing recalled packs from S1?"
+  },
+  {
+    "kind": "K14",
+    "cause": null
+  },
+  {
+    "kind": "K15",
+    "cause": "The maker starts selling replacement screens only with their frames, so S1 charges more for a screen and C1 stops ordering repairs.",
+    "for_good": true,
+    "why": "The complete assembly alone costs more than the buyer will authorize for a repair.",
+    "question": "Would C1 switch to replacing devices for good if the screen assembly from S1 exceeded its repair limit?"
+  },
+  {
+    "kind": "K16",
+    "cause": "A fire guts the workshop and destroys its overhead crane, so the premises close and S1 cannot deliver heavy motors.",
+    "for_good": false,
+    "why": "The building is unsafe to enter and the crane is the only way to unload the motors.",
+    "question": "Is the workshop crane your only way to unload motors from S1?"
+  },
+  {
+    "kind": "K17",
+    "cause": "The ground beneath the workshop subsides, so the premises close and C1 stops booking repairs.",
+    "for_good": false,
+    "why": "The vehicle lifts need stable foundations and the service contract requires a working repair bay.",
+    "question": "Would C1 suspend all bookings if you had to rebuild the floor beneath your lifts?"
+  }
+]

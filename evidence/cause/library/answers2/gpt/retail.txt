@@ -1,0 +1,37 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The maker of the only brand C1 accepts switches to direct sales only, so C1 stops ordering from the shop and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": true,
+    "why": "The shop can no longer obtain the brand the buyer requires, so its repeat orders and the invoices they generate disappear.",
+    "question": "Would C1 leave for good without that brand, and does your credit line depend on those invoices?"
+  },
+  {
+    "kind": "K2",
+    "cause": "Roadworks block the only vehicle entrance to the shop’s collection yard, so total sales fall and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "Buyers who collect bulky goods by van place fewer orders on account when they cannot load their vehicles.",
+    "question": "Do collection orders account for much of your sales, and does your credit line depend on their invoices?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A fire destroys the only warehouse S1 ships from, so S1 cannot deliver and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "Once the shop runs out of goods it cannot source elsewhere, it has fewer orders to fill and invoice.",
+    "question": "Does your credit line depend on invoices for goods you can only get from S1?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A flood wrecks the shop floor, stockroom and electrical wiring, so the premises close for repairs and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "The shop cannot fill and invoice orders that require access to stock kept on the premises.",
+    "question": "Does your credit line depend on invoices for orders you can fill only at these premises?"
+  },
+  {
+    "kind": "K5",
+    "cause": "CH1 removes the shop’s country from its list of approved seller locations, so CH1 closes the shop’s account and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "Business buyers who order exclusively through the marketplace stop placing orders that the shop invoices directly.",
+    "question": "Does your credit line depend on invoices you issue to buyers who order only through CH1?"
+  }
+]

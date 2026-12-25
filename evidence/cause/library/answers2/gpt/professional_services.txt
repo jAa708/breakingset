@@ -1,0 +1,39 @@
+[
+  {
+    "kind": "K1",
+    "cause": "C1 hires a permanent team to bring the work in house, so C1 stops ordering and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": true,
+    "why": "The client replaces outside assignments with work by its own staff, removing the invoices the bank lends against",
+    "question": "Could C1 bring the work in house, and does your credit line depend on the invoices?"
+  },
+  {
+    "kind": "K2",
+    "cause": "A shared framework agreement for the firm's services expires without replacement, so all the sales fall and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "Clients need a valid agreement to issue work orders, and each completed order generates an invoice",
+    "question": "Does most of your work come through a shared framework agreement, and does your credit line depend on the invoices?"
+  },
+  {
+    "kind": "K3",
+    "cause": null
+  },
+  {
+    "kind": "K4",
+    "cause": null
+  },
+  {
+    "kind": "K5",
+    "cause": null
+  },
+  {
+    "kind": "K6",
+    "cause": null
+  },
+  {
+    "kind": "K7",
+    "cause": "C1 and the firm disagree over which tasks the fixed fee covered, so C1 claims a refund for work billed separately and stops ordering until the dispute is settled",
+    "for_good": false,
+    "why": "The disputed fee clause also governs new assignments, so placing more orders would reopen the same dispute",
+    "question": "Could C1 claim back charges for extras and put new work on hold under the same fee agreement?"
+  }
+]

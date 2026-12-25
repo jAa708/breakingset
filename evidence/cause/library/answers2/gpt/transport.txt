@@ -1,0 +1,49 @@
+[
+  {
+    "kind": "K1",
+    "cause": "C1 moves its distribution centre outside your collection area, so C1 stops booking deliveries and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": true,
+    "why": "Your delivery rounds start at the centre and you send a separate invoice for each round.",
+    "question": "Do all your rounds for C1 start there, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K2",
+    "cause": "A fire destroys your largest freezer room, so total sales fall as you turn away frozen goods and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "You bill separately for each consignment and the remaining rooms cannot hold all the stock.",
+    "question": "Would losing that room mean fewer storage invoices, and does your credit line depend on them?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A landslide destroys the only road into your valley that lorries can use, so S1 cannot deliver, you bill for fewer loads and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "The lorries bringing supplies in and hauling freight out need the same road, and you invoice each outbound load separately.",
+    "question": "Do you and S1 need that road, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "Subsidence cracks the foundations of your warehouse, so the warehouse closes for structural repairs and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Customers have to move their goods out and you can only bill for goods in storage.",
+    "question": "Would closing the warehouse stop you issuing storage invoices, and does your credit line depend on them?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A storm destroys your island's only vehicle ferry ramp, so S1 cannot deliver and total sales fall as you lose mainland haulage work.",
+    "for_good": false,
+    "why": "The lorries bringing supplies to the island and taking freight back to the mainland cannot get on or off the ferry.",
+    "question": "Do deliveries from S1 and your mainland loads both have to cross on that ferry?"
+  },
+  {
+    "kind": "K6",
+    "cause": null
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": null
+  }
+]

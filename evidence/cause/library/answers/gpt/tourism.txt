@@ -1,0 +1,108 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The hotel loses a star at its grading inspection, so C1 and C2 stop booking rooms.",
+    "for_good": false,
+    "why": "Group booking contracts can set a minimum star rating for accommodation.",
+    "question": "Would the lower rating rule out bookings from both C1 and C2?"
+  },
+  {
+    "kind": "K2",
+    "cause": null
+  },
+  {
+    "kind": "K3",
+    "cause": "C1 pays late for blocks of rooms, so the bank excludes the overdue invoices and cuts the credit line.",
+    "for_good": false,
+    "why": "The credit limit depends on the value of invoices the bank accepts as security.",
+    "question": "Does your bank reduce your credit limit when invoices to C1 become overdue?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A wildfire closes the nearby national park to visitors, so C1 stops booking rooms and sales fall across the business.",
+    "for_good": false,
+    "why": "The park draws visitors who book through group contracts and those who book directly.",
+    "question": "Would C1 stop booking without the park, and do most guests come to visit it?"
+  },
+  {
+    "kind": "K5",
+    "cause": null
+  },
+  {
+    "kind": "K6",
+    "cause": "A storm destroys the island’s vehicle ferry ramp, so C1 stops booking rooms for coach groups and S1 cannot deliver.",
+    "for_good": false,
+    "why": "Coaches and delivery trucks need the ramp to get ashore.",
+    "question": "Do coaches carrying guests booked by C1 and trucks from S1 depend on that ramp?"
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": "A landslide blocks the access road to the mountain lodge, so S1 cannot deliver and sales fall across the business.",
+    "for_good": false,
+    "why": "The road carries supplies and brings in guests who cannot reach the lodge on foot.",
+    "question": "Is that road the only way in for S1 and most of your guests?"
+  },
+  {
+    "kind": "K9",
+    "cause": null
+  },
+  {
+    "kind": "K10",
+    "cause": "A storm destroys the island’s vehicle ferry ramp, so S1 and S2 cannot deliver.",
+    "for_good": false,
+    "why": "Delivery vehicles cannot leave the ferry without a working ramp.",
+    "question": "Do S1 and S2 both depend on that ramp to reach you?"
+  },
+  {
+    "kind": "K11",
+    "cause": "A hotel fire destroys guest rooms and guests’ belongings, so guests claim compensation and sales fall across the business.",
+    "for_good": false,
+    "why": "Guests seek payment for lost belongings and the hotel loses rooms it could rent.",
+    "question": "Could a fire destroy guests’ belongings and put much of your accommodation out of use?"
+  },
+  {
+    "kind": "K12",
+    "cause": "A tour boat runs aground and seriously injures guests booked by C1, so the guests claim compensation and C1 stops booking trips.",
+    "for_good": false,
+    "why": "Serious injuries can prompt passengers to seek damages and trigger a safety review that suspends further bookings.",
+    "question": "Would C1 suspend bookings over a serious injury claim involving its guests?"
+  },
+  {
+    "kind": "K13",
+    "cause": null
+  },
+  {
+    "kind": "K14",
+    "cause": null
+  },
+  {
+    "kind": "K15",
+    "cause": null
+  },
+  {
+    "kind": "K16",
+    "cause": "A flood washes away the access bridge to the campsite, so the campsite closes and S1 cannot deliver.",
+    "for_good": false,
+    "why": "The bridge provides access for emergency vehicles and delivery trucks.",
+    "question": "Would losing that bridge force you to close and prevent S1 from reaching you?"
+  },
+  {
+    "kind": "K17",
+    "cause": "A fire destroys the guesthouse roof, so the guesthouse closes and C1 stops booking rooms.",
+    "for_good": false,
+    "why": "The building cannot accommodate guests safely and contracted rooms become unavailable.",
+    "question": "Would C1 stop booking if a roof fire put your guesthouse out of use?"
+  },
+  {
+    "kind": "K18",
+    "cause": null
+  },
+  {
+    "kind": "K19",
+    "cause": null
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "kind": "K1",
+    "cause": "A backlog at the exam board delays course certificates, so C1 pays late and the bank, which lends on the invoices, lends nothing on those that grow old.",
+    "for_good": false,
+    "why": "A buyer that waits for certificates before paying for completed courses can leave invoices unpaid beyond the bank’s age limit.",
+    "question": "Does C1 wait for certificates to pay existing invoices, and does your credit line depend on those invoices?"
+  },
+  {
+    "kind": "K2",
+    "cause": "The course C1 books loses its eligibility for tuition subsidies, so C1 stops booking places and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "A buyer that can only book subsidised places stops generating invoices that support borrowing.",
+    "question": "Does C1 book only subsidised places, and does your credit line depend on those invoices?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A new rule requires more classroom space per pupil, so overall sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "A school with full classrooms that bills pupils separately must give up places and the invoices that go with them.",
+    "question": "Are your classrooms full, and does your credit line depend on individual tuition invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "The training centre’s funding contract drops S1 from its approved list, so S1 cannot deliver under that contract, the centre cancels courses and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Courses that need an approved supplier cannot run or generate invoices until a replacement receives approval.",
+    "question": "Would losing approval for S1 stop courses whose invoices support your credit line?"
+  },
+  {
+    "kind": "K5",
+    "cause": "An inspection finds the classroom roof unsafe and in need of rebuilding, so the premises close, lessons stop and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "A school that bills for lessons taught on site cannot issue those invoices while the classrooms are closed.",
+    "question": "Does your credit line depend on invoices for lessons that can only take place on site?"
+  },
+  {
+    "kind": "K6",
+    "cause": null
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": null
+  },
+  {
+    "kind": "K9",
+    "cause": "The centre’s right to issue recognised certificates is suspended, so C1 stops booking places and C2 pays late for courses already taught.",
+    "for_good": false,
+    "why": "A buyer that needs recognised qualifications stops making bookings while a buyer awaiting certificates holds back payment for completed courses.",
+    "question": "Does C1 require recognised qualifications, and does C2 wait for certificates to pay existing invoices?"
+  }
+]

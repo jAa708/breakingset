@@ -15,6 +15,8 @@ The engine makes every calculation. The AI has three jobs: it reads what the own
 | | | explain another pair, tell one blow and run two, accuse, name, or repeat itself | the two events have to hit the two blows of the pair; the rules of the adversary hold, with three written exceptions: the audit of a certificate, a bank that lends nothing on old invoices, and a minimum wage that the law raises | `cause` |
 | | | count in the result | it counts in nothing until the owner accepts it. Without a public page about the link it says «not checked» | `cause` |
 
+**For the company of a visitor nothing is asked to a model.** Claude Opus 5.6 and GPT-6.3 Astra wrote beforehand, by trade and by kind of pair; 241 of their 582 answers went through the rules and were believed by both blind readers, and `causesFor()` (`src/cause.ts`) plays them with the engine on that company. A cause for another kind of company of the same trade (a flock, a scanner) is not played.
+
 The pair is never a find of the model: the engine had it. How three models did, what two blind readers believed, and why there is one question and not several: `../evidence/cause/RESULTS.md`.
 
 **Written by code, without a model:** the questions (the engine tries the low and the high value of every field that you did not give, and the one that moves the result most is asked, six at most: `src/interviewer.ts`), the ten letters and the summary (`src/letters.ts`), in English and in Spanish.

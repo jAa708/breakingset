@@ -1,0 +1,30 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The farm loses its organic certification, so C1 stops ordering and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "The buyer accepts only certified organic produce, so the farm loses the invoices it would issue for those deliveries.",
+    "question": "Does C1 require organic certification for every order, and does your credit line depend on those invoices?"
+  },
+  {
+    "kind": "K2",
+    "cause": "Frost kills the blossoms across the orchard, so the farm's total sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "With little fruit to pick, the farm sends out fewer loads and issues fewer invoices.",
+    "question": "Do you invoice each load of fruit separately, and does your credit line depend on those invoices?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A flood washes away the only bridge that can carry trucks to the farm, so S1 cannot deliver, fewer loads leave the farm and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "The farm needs the same crossing to receive supplies and to ship the produce it invoices by the load.",
+    "question": "Do S1 and your produce trucks need the same bridge, and does your credit line depend on sales invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A fire guts the farm's only greenhouse, so the premises close, produce deliveries stop and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "The farm grows its entire crop under that roof and has nothing left to ship or invoice.",
+    "question": "Do you grow your entire crop in that greenhouse, and does your credit line depend on sales invoices?"
+  }
+]

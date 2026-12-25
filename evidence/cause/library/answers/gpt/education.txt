@@ -1,0 +1,109 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The centre's approval to hold language exams lapses, so C1 and C2 stop booking preparation courses.",
+    "for_good": false,
+    "why": "Both buyers require a course that includes an exam place at the centre.",
+    "question": "Do C1 and C2 both require the exam to take place at your centre?"
+  },
+  {
+    "kind": "K2",
+    "cause": "Training grants are frozen, so C1 stops booking places and C2 pays late for courses already taught.",
+    "for_good": false,
+    "why": "The freeze blocks new grants and holds up payments on grants already approved.",
+    "question": "Does C1 need grant approval to book and C2 need payment from the same grant fund to pay you?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A dispute arises over which teaching hours the contract covers, so C1 pays late and the bank cuts the credit line.",
+    "for_good": false,
+    "why": "The disputed fees remain unpaid and the bank excludes disputed invoices when setting the credit limit.",
+    "question": "Would a dispute with C1 over teaching hours reduce what your bank lends against invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "The school loses permission to sponsor student visas, so C1 stops booking places and overall sales fall.",
+    "for_good": false,
+    "why": "Learners who need visa sponsorship must enrol elsewhere regardless of who books their places.",
+    "question": "Do all bookings from C1 and many other enrolments depend on your school sponsoring student visas?"
+  },
+  {
+    "kind": "K5",
+    "cause": "Tuition grants are frozen, so C1 pays late for classes already taught and sales fall across the school.",
+    "for_good": false,
+    "why": "The freeze holds up approved payments and prevents new learners from securing funding for their fees.",
+    "question": "Does C1 rely on the same tuition grants that bring you new enrolments?"
+  },
+  {
+    "kind": "K6",
+    "cause": "Refresher training is dropped from the requirements for licence renewal, so C1 stops booking courses and S1 cannot deliver because the remaining order falls below its minimum.",
+    "for_good": true,
+    "why": "The centre orders according to enrolment and needs the compulsory bookings to meet the minimum order for delivery.",
+    "question": "Does C1 book solely for licence renewal in sufficient volume to keep your orders above the minimum S1 accepts?"
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": null
+  },
+  {
+    "kind": "K9",
+    "cause": null
+  },
+  {
+    "kind": "K10",
+    "cause": "The school building is sealed for extensive asbestos removal, so S1 and S2 cannot deliver.",
+    "for_good": false,
+    "why": "Both deliveries require access to rooms inside the sealed building.",
+    "question": "Would sealing the school building leave both S1 and S2 without an alternative place to deliver?"
+  },
+  {
+    "kind": "K11",
+    "cause": "The centre loses approval to offer its main qualification, so learners claim refunds for prepaid courses and overall sales fall.",
+    "for_good": false,
+    "why": "Enrolled learners have paid for a qualification the centre can no longer offer and prospective learners seek it elsewhere.",
+    "question": "Do you collect fees in advance for a qualification that attracts much of your enrolment?"
+  },
+  {
+    "kind": "K12",
+    "cause": "The school suspends home tutoring, so C1 stops booking and claims a refund for unused lessons.",
+    "for_good": false,
+    "why": "The prepaid lessons require a tutor to visit learners who cannot attend classes at the school.",
+    "question": "Does C1 prepay exclusively for lessons that must take place at home?"
+  },
+  {
+    "kind": "K13",
+    "cause": null
+  },
+  {
+    "kind": "K14",
+    "cause": "Qualified nursery teachers become scarce locally, so wages rise and overall sales fall as the nursery cuts places.",
+    "for_good": false,
+    "why": "Nurseries compete on pay for qualified teachers and can accept only as many children as their staff may supervise.",
+    "question": "Would a shortage of qualified teachers force you to raise pay and turn children away?"
+  },
+  {
+    "kind": "K15",
+    "cause": "Refresher training is dropped from the requirements for licence renewal, so C1 stops booking courses and S1 charges more as the centre loses its volume discount.",
+    "for_good": true,
+    "why": "The compulsory enrolments keep purchases above the quantity needed for the lower price.",
+    "question": "Does C1 book solely for licence renewal in sufficient volume to secure your discount from S1?"
+  },
+  {
+    "kind": "K16",
+    "cause": "The school building needs extensive asbestos removal, so the premises close and S1 cannot deliver.",
+    "for_good": false,
+    "why": "The removal work bars pupils and delivery crews from the building where teaching and deliveries take place.",
+    "question": "Would sealing your school for asbestos removal leave S1 without another place to deliver?"
+  },
+  {
+    "kind": "K17",
+    "cause": "The nursery's licence to use the building for childcare lapses, so the premises close and C1 stops booking places.",
+    "for_good": false,
+    "why": "The nursery cannot receive children at the licensed address or transfer their places to an unlicensed building.",
+    "question": "Would C1 stop booking if you lost permission to provide childcare at your premises?"
+  }
+]

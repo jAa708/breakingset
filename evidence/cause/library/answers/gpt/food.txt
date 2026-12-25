@@ -1,0 +1,120 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The kitchen’s food safety certificate lapses pending a fresh audit, so C1 and C2 stop ordering.",
+    "for_good": false,
+    "why": "Buyers whose contracts require a certified kitchen must suspend orders until certification is restored.",
+    "question": "Do C1 and C2 both require a current food safety certificate?"
+  },
+  {
+    "kind": "K2",
+    "cause": null
+  },
+  {
+    "kind": "K3",
+    "cause": "A dispute over the number of meals served holds up invoice approval, so C1 pays late and the bank cuts the credit line.",
+    "for_good": false,
+    "why": "The meal count determines the payment due, and the bank excludes disputed invoices when calculating available credit.",
+    "question": "Would your bank exclude catering invoices if C1 disputed the meal counts?"
+  },
+  {
+    "kind": "K4",
+    "cause": "The bakery’s main oven needs a complete rebuild, so C1 stops ordering and sales fall across the bakery.",
+    "for_good": false,
+    "why": "The remaining ovens cannot handle the standing order or bake enough for the other buyers.",
+    "question": "Would losing your main oven interrupt orders from C1 and cut your other sales?"
+  },
+  {
+    "kind": "K5",
+    "cause": null
+  },
+  {
+    "kind": "K6",
+    "cause": "The kitchen’s walk-in freezer needs rebuilding, so S1 cannot deliver and C1 stops ordering.",
+    "for_good": false,
+    "why": "The kitchen needs frozen storage to accept incoming ingredients and keep finished meals frozen for dispatch.",
+    "question": "Does the same freezer serve deliveries from S1 and orders for C1 without backup storage?"
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": "A toxic algal bloom closes the local shellfish beds, so S1 cannot deliver and sales fall across the restaurant.",
+    "for_good": false,
+    "why": "The harvesting ban cuts off the fresh shellfish that draw diners to the restaurant.",
+    "question": "Would closing those beds leave S1 without another source and take your main dishes off the menu?"
+  },
+  {
+    "kind": "K9",
+    "cause": "Bird flu forces farms to cull laying hens, so S1 cannot fill the usual egg orders and charges more for the eggs still available.",
+    "for_good": false,
+    "why": "Fewer laying hens leave less stock to distribute and push up wholesale egg prices.",
+    "question": "Could an egg shortage lead S1 to cut deliveries and raise your price?"
+  },
+  {
+    "kind": "K10",
+    "cause": "A toxic algal bloom closes the local shellfish beds, so S1 and S2 cannot deliver.",
+    "for_good": false,
+    "why": "The harvesting ban cuts off supplies from the same beds regardless of who handles the orders.",
+    "question": "Do S1 and S2 depend on the same shellfish beds without an alternative source?"
+  },
+  {
+    "kind": "K11",
+    "cause": "A salmonella outbreak is publicly traced to the kitchen’s food, so a compensation claim arrives and sales fall across the business.",
+    "for_good": false,
+    "why": "Affected diners can seek compensation, and the public warning puts other diners off ordering.",
+    "question": "Would a public warning about your food expose you to claims and drive buyers away?"
+  },
+  {
+    "kind": "K12",
+    "cause": "An allergen in a catered meal causes a severe reaction at an event booked by C1, so a compensation claim arrives and C1 stops ordering.",
+    "for_good": false,
+    "why": "The guest can claim for the injury, and the buyer can suspend orders pending a review of allergen controls.",
+    "question": "Would C1 suspend orders if a guest claimed compensation over an allergic reaction?"
+  },
+  {
+    "kind": "K13",
+    "cause": "A fire guts the kitchen and spreads into adjoining premises, so a property damage claim arrives and S1 cannot deliver.",
+    "for_good": false,
+    "why": "The fire damages a neighbour’s property and leaves nowhere safe to receive food.",
+    "question": "Could a kitchen fire damage neighbouring premises and leave S1 without a delivery point?"
+  },
+  {
+    "kind": "K14",
+    "cause": "Trained cooks become scarce locally, so kitchen wages rise and overall sales fall as the restaurant cuts back its meal service.",
+    "for_good": false,
+    "why": "Restaurants bid up pay for available cooks while unfilled shifts limit the meals they can serve.",
+    "question": "Would a shortage of cooks force you to raise pay and turn away bookings?"
+  },
+  {
+    "kind": "K15",
+    "cause": null
+  },
+  {
+    "kind": "K16",
+    "cause": "A fire destroys the kitchen and its cold room, so the premises close and S1 cannot deliver.",
+    "for_good": false,
+    "why": "The kitchen cannot prepare food or safely receive chilled deliveries until the damaged facilities are rebuilt.",
+    "question": "Would losing your kitchen and cold room leave S1 without another delivery point?"
+  },
+  {
+    "kind": "K17",
+    "cause": "The kitchen loses its licence to prepare food for sale, so the premises close and C1 stops ordering.",
+    "for_good": false,
+    "why": "The licence is required to operate the kitchen and supply prepared meals under the contract.",
+    "question": "Would losing your kitchen licence force you to close and suspend orders from C1?"
+  },
+  {
+    "kind": "K18",
+    "cause": "The kitchen loses its licence to prepare food for sale, so CH1 closes the business’s account and C1 stops ordering.",
+    "for_good": false,
+    "why": "The platform’s account rules and the buyer’s purchasing terms require a licensed kitchen.",
+    "question": "Would losing your kitchen licence make CH1 close your account and C1 suspend orders?"
+  },
+  {
+    "kind": "K19",
+    "cause": null
+  }
+]

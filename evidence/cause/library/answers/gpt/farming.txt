@@ -1,0 +1,109 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The farm’s organic certificate lapses, so C1 and C2 stop ordering until the farm regains certification.",
+    "for_good": false,
+    "why": "Buyers who accept only certified organic produce need a valid certificate covering the crop.",
+    "question": "Do C1 and C2 require organic certification for everything they buy from you?"
+  },
+  {
+    "kind": "K2",
+    "cause": "Tests find mould toxins in grain from the main silo, so C1 stops ordering and C2 pays late while the parties dispute which loads are affected.",
+    "for_good": false,
+    "why": "The silo supplies new orders and has already supplied loads awaiting payment.",
+    "question": "Would mould toxins in the same silo halt orders from C1 and hold up payment from C2?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A dispute over the protein content of delivered wheat delays agreement on the price, so C1 pays late and the bank cuts the farm’s credit line.",
+    "for_good": false,
+    "why": "Protein content sets the price premium, and the bank excludes disputed invoices when setting the borrowing limit.",
+    "question": "Does your bank exclude invoices that C1 disputes over wheat quality?"
+  },
+  {
+    "kind": "K4",
+    "cause": "Frost kills the blossoms on the orchard’s main apple variety, so C1 stops ordering and the farm’s total sales fall.",
+    "for_good": false,
+    "why": "That buyer takes no other variety, and the lost crop also accounts for much of what other buyers order.",
+    "question": "Is the only variety C1 buys also a major part of your sales to other buyers?"
+  },
+  {
+    "kind": "K5",
+    "cause": "Dry rot spreads through stored potatoes, so C1 pays late over disputed losses on delivered loads and the farm’s total sales fall.",
+    "for_good": false,
+    "why": "Rot can appear after delivery in potatoes that looked sound at loading and spoil stock still in storage.",
+    "question": "Could C1 hold back payment over rot in potatoes from your main store?"
+  },
+  {
+    "kind": "K6",
+    "cause": "A flood washes away the bridge on the farm road, so S1 cannot deliver and C1 stops ordering because milk tankers cannot reach the farm.",
+    "for_good": false,
+    "why": "Incoming supply trucks and outgoing milk tankers depend on the same crossing.",
+    "question": "Do deliveries from S1 and milk collections for C1 depend on the same bridge?"
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": "A fire destroys the farm’s cold store and loading bay, so S1 cannot deliver and the farm’s total sales fall as harvested vegetables spoil.",
+    "for_good": false,
+    "why": "The bay is needed to unload supplies, and the vegetables need cooling to stay fresh enough to sell.",
+    "question": "Does S1 need the loading bay at the cold store that protects your main crop?"
+  },
+  {
+    "kind": "K9",
+    "cause": null
+  },
+  {
+    "kind": "K10",
+    "cause": "A landslide sweeps away the farm access road, so S1 and S2 cannot deliver.",
+    "for_good": false,
+    "why": "The remaining field tracks can take tractors but cannot carry loaded delivery trucks.",
+    "question": "Do S1 and S2 depend on the same hillside road to reach your farm?"
+  },
+  {
+    "kind": "K11",
+    "cause": "Tests find mould toxins in grain from the main silo, so a claim arrives for the cost of replacing rejected loads and the farm’s total sales fall.",
+    "for_good": false,
+    "why": "The same contamination can make delivered grain unusable and cut the price the remaining grain can fetch.",
+    "question": "Could buyers claim replacement costs if grain from your main silo exceeded their toxin limit?"
+  },
+  {
+    "kind": "K12",
+    "cause": "Eggs from the farm test positive for salmonella, so C1 stops ordering and a claim arrives for the cost of recalling the eggs.",
+    "for_good": false,
+    "why": "The result can trigger a recall of eggs already shipped and block new orders from the affected flock.",
+    "question": "Could C1 suspend orders and charge you for recalling eggs from the affected flock?"
+  },
+  {
+    "kind": "K13",
+    "cause": null
+  },
+  {
+    "kind": "K14",
+    "cause": "A shortage of fruit pickers hits the growing region, so wages rise and the farm’s total sales fall as ripe fruit goes unpicked.",
+    "for_good": false,
+    "why": "Farms compete for scarce crews by offering higher pay, but fruit still spoils if the crews cannot pick it fast enough.",
+    "question": "Would a local shortage of pickers leave fruit unpicked even if you raised pay?"
+  },
+  {
+    "kind": "K15",
+    "cause": null
+  },
+  {
+    "kind": "K16",
+    "cause": "A fire makes the roof over the farm’s packing house and loading bay unsafe, so the packing house closes and S1 cannot deliver.",
+    "for_good": false,
+    "why": "The bay under the damaged roof is the only place equipped to unload the trucks.",
+    "question": "Would closing your packing house cut off the loading bay S1 needs?"
+  },
+  {
+    "kind": "K17",
+    "cause": "Bird flu is detected in the laying flock, so the poultry farm closes for disinfection and C1 stops ordering eggs.",
+    "for_good": false,
+    "why": "Removing the flock leaves the poultry houses empty for disinfection and the farm without eggs to ship.",
+    "question": "Would clearing the affected poultry houses leave you unable to supply C1?"
+  }
+]

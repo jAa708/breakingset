@@ -1,0 +1,98 @@
+[
+  {
+    "kind": "K1",
+    "cause": "Your insurer excludes work at height from your liability cover, so C1 and C2 stop placing orders.",
+    "for_good": false,
+    "why": "Both contracts require proof that your insurance covers the work your crews do at height.",
+    "question": "Do C1 and C2 require cover for work at height on every job?"
+  },
+  {
+    "kind": "K2",
+    "cause": null
+  },
+  {
+    "kind": "K3",
+    "cause": "A dispute arises over the volume of concrete billed for a foundation, so C1 pays late and the bank cuts your credit line.",
+    "for_good": false,
+    "why": "The dispute holds up payment and the bank stops counting the invoice as security.",
+    "question": "Would the bank cut your credit limit if C1 disputed a large progress invoice?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A freeze on new building permits takes effect in your main work area, so C1 stops placing orders and your overall sales fall.",
+    "for_good": false,
+    "why": "The freeze prevents projects across your order book from getting started.",
+    "question": "Would a local permit freeze stop all orders from C1 and delay your other jobs?"
+  },
+  {
+    "kind": "K5",
+    "cause": "Asbestos contamination shuts your main renovation site, so C1 pays late and your overall sales fall.",
+    "for_good": false,
+    "why": "The surveyor cannot check work already invoiced and your crews cannot complete further work to bill.",
+    "question": "Would closing the site prevent C1 from checking invoiced work and leave your crews idle?"
+  },
+  {
+    "kind": "K6",
+    "cause": "The only bridge to a building site closes for structural repairs, so C1 stops placing orders and S1 cannot deliver.",
+    "for_good": false,
+    "why": "With the site cut off, crews cannot start new work and delivery trucks cannot get in.",
+    "question": "Do all orders from C1 and deliveries from S1 depend on access across that bridge?"
+  },
+  {
+    "kind": "K7",
+    "cause": "Asbestos contamination closes a renovation site, so C1 pays late and S1 cannot deliver.",
+    "for_good": false,
+    "why": "The closure blocks the inspection needed to release payment on work already billed and keeps delivery trucks out.",
+    "question": "Does C1 require an inspection inside the same site that S1 must enter to deliver?"
+  },
+  {
+    "kind": "K8",
+    "cause": "A fire shuts the factory making a product specified on most of your building jobs, so S1 cannot deliver and your overall sales fall.",
+    "for_good": false,
+    "why": "Without an approved substitute, your crews cannot finish the work you bill for.",
+    "question": "Do most jobs depend on S1 getting a specified product from the same factory?"
+  },
+  {
+    "kind": "K9",
+    "cause": null
+  },
+  {
+    "kind": "K10",
+    "cause": "A landslide blocks the only access road to your main construction site, so S1 and S2 cannot deliver.",
+    "for_good": false,
+    "why": "Every truck bringing supplies to the site must use the blocked road.",
+    "question": "Do S1 and S2 depend on the same access road with no alternative route?"
+  },
+  {
+    "kind": "K11",
+    "cause": "Water seeps into basements you waterproofed across a housing development, so a claim for water damage arrives and your overall sales fall.",
+    "for_good": false,
+    "why": "The owners seek compensation for damaged finishes and warranty repairs take your crews off paying jobs.",
+    "question": "Would a claim over leaking basements tie up your crews in warranty work?"
+  },
+  {
+    "kind": "K12",
+    "cause": "Cracks appear in a concrete slab you poured for C1, so a claim for repair costs arrives and C1 stops placing orders.",
+    "for_good": false,
+    "why": "The slab needs repairs and further orders are put on hold until the cause of the cracks is clear.",
+    "question": "Would C1 suspend new orders over a claim for a cracked slab?"
+  },
+  {
+    "kind": "K13",
+    "cause": null
+  },
+  {
+    "kind": "K14",
+    "cause": "Qualified tradespeople become scarce on local building sites, so wages rise and your overall sales fall.",
+    "for_good": false,
+    "why": "You have to pay more to recruit skilled workers and still lack the crews to take on all the work.",
+    "question": "Would a shortage of skilled tradespeople force you to raise pay and turn down jobs?"
+  },
+  {
+    "kind": "K15",
+    "cause": "Building material prices surge, so S1 charges more and C1 stops ordering work.",
+    "for_good": false,
+    "why": "Passing the increase on puts the planned work over its approved budget.",
+    "question": "Would passing on a price increase from S1 put all planned work for C1 over budget?"
+  }
+]

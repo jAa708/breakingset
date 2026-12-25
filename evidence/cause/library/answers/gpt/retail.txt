@@ -1,0 +1,132 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The shop suspends sales on account, so C1 and C2 stop ordering until they can pay after delivery again.",
+    "for_good": false,
+    "why": "Buyers whose purchasing rules require receipt of the goods before payment cannot pay at checkout.",
+    "question": "Can C1 and C2 buy from you only on account?"
+  },
+  {
+    "kind": "K2",
+    "cause": "A defect appears in a batch sold to C1 and C2, so C1 suspends repeat orders and C2 holds back payment pending replacement.",
+    "for_good": false,
+    "why": "The defect makes repeat purchases doubtful and gives buyers grounds to withhold payment until they receive goods they can use.",
+    "question": "Could a defective batch stop orders from C1 and hold up payment from C2?"
+  },
+  {
+    "kind": "K3",
+    "cause": "C1 disputes the quantity received in a bulk delivery, so C1 pays late and the bank cuts the shop's credit line by excluding the disputed invoice.",
+    "for_good": false,
+    "why": "The buyer withholds payment while the quantities are checked and the bank lends only against undisputed invoices.",
+    "question": "Does your bank exclude disputed invoices from C1 when setting your credit limit?"
+  },
+  {
+    "kind": "K4",
+    "cause": "The shop suspends deliveries to a district where it makes many sales, so C1 stops ordering and total sales fall as other buyers there go elsewhere.",
+    "for_good": false,
+    "why": "Buyers who depend on delivery cannot collect their purchases from the shop.",
+    "question": "Do C1 and many other buyers depend on the same delivery route?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A fire destroys the shop's reserve stock, so C1 delays payment on a partly filled order and total sales fall as the shelves empty.",
+    "for_good": false,
+    "why": "The shop needs the missing stock to complete the invoiced order and replenish the shelves.",
+    "question": "Would C1 withhold payment until you replaced missing stock that other shoppers also buy?"
+  },
+  {
+    "kind": "K6",
+    "cause": "The maker discontinues the only range C1 buys from the shop, so S1 can no longer deliver it and C1 stops ordering.",
+    "for_good": true,
+    "why": "Production has ended and the buyer cannot use a substitute.",
+    "question": "Does C1 buy only a range from S1 for which it accepts no substitute?"
+  },
+  {
+    "kind": "K7",
+    "cause": "The factory making the outstanding items in a partly filled order shuts for repairs, so S1 cannot deliver them and C1 delays payment until the order is complete.",
+    "for_good": false,
+    "why": "The buyer releases payment on the whole invoice only after receiving all the goods.",
+    "question": "Would C1 hold back payment on goods already delivered if S1 could not supply the rest?"
+  },
+  {
+    "kind": "K8",
+    "cause": "A safety recall takes the shop's best-selling range off the market, so S1 cannot deliver it and the shop's total sales fall.",
+    "for_good": false,
+    "why": "The recall stops shipments and takes goods that draw shoppers into the store off the shelves.",
+    "question": "Would a recall of a range supplied by S1 leave your shop without a substitute for a bestseller?"
+  },
+  {
+    "kind": "K9",
+    "cause": "S1 closes its local depot, so S1 cannot deliver bulky goods to the shop and charges more to send smaller purchases from farther away.",
+    "for_good": false,
+    "why": "The shop lies outside the remaining depots' delivery area for bulky goods and pays the extra freight on parcels.",
+    "question": "Would losing the local depot of S1 stop bulky deliveries and raise your parcel costs?"
+  },
+  {
+    "kind": "K10",
+    "cause": "The factory supplying the same range through S1 and S2 shuts for repairs, so neither S1 nor S2 can deliver that range.",
+    "for_good": false,
+    "why": "Separate suppliers depend on the same factory to replenish their stock.",
+    "question": "Do S1 and S2 depend on the same factory for a range you need?"
+  },
+  {
+    "kind": "K11",
+    "cause": "A fire spreads from the shop to adjoining premises, so a claim arrives for smoke damage and total sales fall while the shop closes for repairs.",
+    "for_good": false,
+    "why": "The fire damages neighbouring property and makes the shop unsafe for shoppers.",
+    "question": "Could a fire in your shop damage adjoining premises and shut down most of your sales?"
+  },
+  {
+    "kind": "K12",
+    "cause": "A delivery deadline in the supply contract with C1 passes before the goods arrive, so C1 claims the agreed penalty and cancels the contract.",
+    "for_good": false,
+    "why": "The contract gives the buyer the right to collect a penalty and end further orders over a missed delivery deadline.",
+    "question": "Can C1 claim a late delivery penalty and cancel your supply contract over the same delivery?"
+  },
+  {
+    "kind": "K13",
+    "cause": "The maker recalls a range the shop has already sold, so buyers file claims for refunds and S1 cannot deliver more of that range.",
+    "for_good": false,
+    "why": "The recall covers goods already in buyers' hands as well as stock awaiting shipment.",
+    "question": "Would a recall stop deliveries from S1 and leave you responsible for refund claims?"
+  },
+  {
+    "kind": "K14",
+    "cause": "The law raises the minimum wage, so wages rise and total sales fall as the shop's fixed payroll budget forces it to shorten opening hours.",
+    "for_good": false,
+    "why": "The shop needs paid staff to open and loses purchases from shoppers who cannot visit at other times.",
+    "question": "Would a higher minimum wage force you to cut opening hours that bring in sales?"
+  },
+  {
+    "kind": "K15",
+    "cause": "C1 signs an exclusive supply contract directly with the maker, so C1 stops ordering from the shop and S1 charges more because the shop loses its bulk discount.",
+    "for_good": false,
+    "why": "The remaining orders are too small to qualify for the discounted purchase price.",
+    "question": "Would losing orders from C1 put you below the volume needed for a discount from S1?"
+  },
+  {
+    "kind": "K16",
+    "cause": "Structural repairs shut the shopping centre, so the shop closes and S1 cannot deliver stock to its loading bay.",
+    "for_good": false,
+    "why": "The closed building contains the sales floor and the only place where the shop can unload deliveries.",
+    "question": "Could you receive deliveries from S1 anywhere else if the shopping centre closed?"
+  },
+  {
+    "kind": "K17",
+    "cause": "The shop loses its lease, so the premises close and C1 stops ordering because it needs to collect purchases in person.",
+    "for_good": false,
+    "why": "Closing the shop removes the only collection point the buyer can use.",
+    "question": "Would C1 stop ordering if you lost your current collection point?"
+  },
+  {
+    "kind": "K18",
+    "cause": "Order cancellations exceed the limit set by CH1, so CH1 closes the shop's account and C1 stops ordering because it can buy only through CH1.",
+    "for_good": false,
+    "why": "The account closure removes the buyer's only approved way to place orders with the shop.",
+    "question": "Could cancellations cost you your account on CH1 and cut off the only way C1 can order?"
+  },
+  {
+    "kind": "K19",
+    "cause": null
+  }
+]

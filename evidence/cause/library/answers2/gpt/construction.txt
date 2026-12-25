@@ -1,0 +1,48 @@
+[
+  {
+    "kind": "K1",
+    "cause": "Cracks appear in the walls of a finished extension, so C1 pays the outstanding invoices late and the bank, which lends on the invoices, lends nothing on those that grow old.",
+    "for_good": false,
+    "why": "The buyer holds back payment while surveyors monitor the cracks for movement, and the invoices age past the bank’s limit.",
+    "question": "Could C1 hold back payment over cracks, and does your credit line depend on those invoices?"
+  },
+  {
+    "kind": "K2",
+    "cause": "The next phase of a building project is put on hold, so C1 stops ordering work and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "If all the orders come from that project, the pause leaves you with no new work to invoice for that buyer.",
+    "question": "Is that project your only work for C1, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A backlog of building permit applications delays new jobs, so your overall sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "As crews finish jobs, the wait for permits leaves them with less work to start and fewer jobs to bill for.",
+    "question": "Do most of your jobs need building permits, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A court order over a disputed boundary closes your main building site, so S1 cannot deliver there and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "The closed site cannot take deliveries, and crews cannot finish the stages of work that let you issue invoices.",
+    "question": "Does your credit line depend on invoices for work that needs deliveries from S1 at that site?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A court order over a disputed boundary closes your main building site, so S1 cannot deliver there and your overall sales fall.",
+    "for_good": false,
+    "why": "The site stops taking deliveries and the closure puts a large share of your billable work on hold.",
+    "question": "Does the site where S1 delivers account for most of your sales?"
+  },
+  {
+    "kind": "K6",
+    "cause": "Your crews are still finishing a fixed-price job past the handover deadline, so a claim for late completion arrives and your overall sales fall.",
+    "for_good": false,
+    "why": "The contract sets damages for late handover, and finishing the job for the agreed price keeps crews off new work.",
+    "question": "Could a delay on a fixed-price job trigger damages and tie up most of your crews?"
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  }
+]

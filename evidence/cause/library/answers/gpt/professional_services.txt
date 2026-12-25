@@ -1,0 +1,89 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The firm's liability policy drops cover for work at height, so C1 and C2 stop ordering.",
+    "for_good": false,
+    "why": "Both contracts require proof of insurance covering work at height.",
+    "question": "Do C1 and C2 both require insurance for work at height?"
+  },
+  {
+    "kind": "K2",
+    "cause": "Funding for a shared project is frozen, so C1 stops placing orders and C2 pays late for work already invoiced.",
+    "for_good": false,
+    "why": "The freeze blocks new work orders and the release of funds for approved invoices.",
+    "question": "Do orders from C1 and payments from C2 depend on the same project funding?"
+  },
+  {
+    "kind": "K3",
+    "cause": "C1 disputes the hours on the firm's invoices, so C1 pays late and the bank cuts the credit line secured by those invoices.",
+    "for_good": false,
+    "why": "The bank excludes disputed invoices when calculating how much the firm can borrow.",
+    "question": "Would your bank reduce your credit line if C1 disputed the hours billed?"
+  },
+  {
+    "kind": "K4",
+    "cause": "The firm loses its place on a panel of approved service providers, so C1 stops ordering and sales fall across the rest of the business.",
+    "for_good": false,
+    "why": "The panel is compulsory for the departing client and a source of invitations to bid for other clients.",
+    "question": "Must C1 use a panel that also brings you work from other clients?"
+  },
+  {
+    "kind": "K5",
+    "cause": "C1 contests whether the work meets the project brief, so C1 pays late and sales fall across the business as revisions displace billable work.",
+    "for_good": false,
+    "why": "The dispute holds up invoice approval and ties up staff in revisions covered by the original fee.",
+    "question": "Could a dispute with C1 tie up the staff who earn fees from other clients?"
+  },
+  {
+    "kind": "K6",
+    "cause": "C1 removes S1 from its list of approved suppliers, so S1 cannot deliver under the contract and C1 stops ordering.",
+    "for_good": false,
+    "why": "The contract requires an approved supplier and the firm has no approved substitute.",
+    "question": "Could you still serve C1 if it withdrew approval for S1?"
+  },
+  {
+    "kind": "K7",
+    "cause": "The work site closes for structural repairs, so S1 cannot deliver there and C1 pays late because completed work cannot be inspected.",
+    "for_good": false,
+    "why": "Delivery and the inspection needed to approve outstanding invoices both require access to the premises.",
+    "question": "Does C1 inspect completed work at the site where S1 delivers before approving payment?"
+  },
+  {
+    "kind": "K8",
+    "cause": null
+  },
+  {
+    "kind": "K9",
+    "cause": null
+  },
+  {
+    "kind": "K10",
+    "cause": "A ban on subcontracting takes effect at the work site, so S1 and S2 can no longer deliver there.",
+    "for_good": false,
+    "why": "The new contract terms restrict work on the premises to the firm's own employees.",
+    "question": "Would a ban on subcontracting at the same site exclude both S1 and S2?"
+  },
+  {
+    "kind": "K11",
+    "cause": null
+  },
+  {
+    "kind": "K12",
+    "cause": "A floor is damaged during cleaning at premises used by C1, so C1 makes a claim and stops ordering.",
+    "for_good": false,
+    "why": "The damage gives the client a repair bill and a reason to suspend the cleaning contract.",
+    "question": "Could damage during cleaning lead C1 to claim repair costs and suspend your contract?"
+  },
+  {
+    "kind": "K13",
+    "cause": null
+  },
+  {
+    "kind": "K14",
+    "cause": null
+  },
+  {
+    "kind": "K15",
+    "cause": null
+  }
+]

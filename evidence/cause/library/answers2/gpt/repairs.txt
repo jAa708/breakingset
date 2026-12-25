@@ -1,0 +1,37 @@
+[
+  {
+    "kind": "K1",
+    "cause": "C1 starts waiting for insurance payouts before settling repair bills, so C1 pays late and the bank, which lends on the invoices, lends nothing on those that grow old",
+    "for_good": false,
+    "why": "A repair can be finished and billed while the insurer is still assessing the claim, leaving the invoice too old to borrow against.",
+    "question": "Would C1 wait for an insurance payout, and does your credit line depend on those invoices?"
+  },
+  {
+    "kind": "K2",
+    "cause": "C1 permanently retires the equipment you repair without replacing it, so C1 stops ordering repairs and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": true,
+    "why": "Once the equipment is gone, the repair jobs that generated those invoices disappear with it.",
+    "question": "Does your credit line depend on invoices for equipment that C1 could retire without replacing?"
+  },
+  {
+    "kind": "K3",
+    "cause": "The price of replacement equipment falls below the cost of common repairs, so overall sales fall and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "Customers turn down repair quotes when buying a replacement costs less, leaving fewer jobs to bill.",
+    "question": "Would cheaper replacements cost you repair jobs, and does your credit line depend on repair invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "The manufacturer discontinues a widely used range of replacement control boards, so S1 cannot deliver them and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "Once stocks run out, repairs that need those boards cannot be finished and billed.",
+    "question": "Does your credit line depend on invoices for repairs that require control boards only S1 supplies?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A battery fire guts the repair workshop, so the premises close and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "Without the workshop and its test equipment, fewer repairs can be completed and billed.",
+    "question": "Does your credit line depend on invoices for repairs you can only finish in that workshop?"
+  }
+]

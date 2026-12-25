@@ -1,0 +1,111 @@
+{
+ "food": [
+  "customer_late:C1+credit_cut",
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "premises_stop+credit_cut",
+  "channel_closed:CH1+credit_cut",
+  "customer_lost:C1+supplier_fails:S1",
+  "customer_late:C1+supplier_fails:S1",
+  "supplier_fails:S1+demand_fall",
+  "customer_lost:C1+customer_late:C2"
+ ],
+ "retail": [
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "premises_stop+credit_cut",
+  "channel_closed:CH1+credit_cut"
+ ],
+ "software": [
+  "customer_late:C1+credit_cut",
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "channel_closed:CH1+credit_cut",
+  "customer_lost:C1+demand_fall",
+  "customer_lost:C1+customer_late:C2",
+  "customer_late:C1+demand_fall",
+  "customer_lost:C1+supplier_fails:S1"
+ ],
+ "manufacturing": [
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "premises_stop+credit_cut",
+  "premises_stop+supplier_fails:S1"
+ ],
+ "construction": [
+  "customer_late:C1+credit_cut",
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "supplier_fails:S1+demand_fall",
+  "lawsuit+demand_fall",
+  "lawsuit+supplier_fails:S1"
+ ],
+ "transport": [
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "premises_stop+credit_cut",
+  "supplier_fails:S1+demand_fall",
+  "lawsuit+supplier_fails:S1",
+  "customer_lost:C1+supplier_fails:S1",
+  "customer_late:C1+supplier_fails:S1"
+ ],
+ "health services": [
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "premises_stop+credit_cut",
+  "customer_lost:C1+supplier_fails:S1",
+  "customer_late:C1+supplier_fails:S1"
+ ],
+ "education": [
+  "customer_late:C1+credit_cut",
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "premises_stop+credit_cut",
+  "customer_lost:C1+supplier_fails:S1",
+  "customer_late:C1+supplier_fails:S1",
+  "supplier_fails:S1+supplier_fails:S2",
+  "customer_lost:C1+customer_late:C2"
+ ],
+ "tourism": [
+  "customer_late:C1+credit_cut",
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "premises_stop+credit_cut",
+  "channel_closed:CH1+credit_cut",
+  "customer_late:C1+supplier_fails:S1",
+  "channel_closed:CH1+supplier_fails:S1",
+  "customer_lost:C1+customer_lost:C2",
+  "customer_lost:C1+customer_late:C2"
+ ],
+ "farming": [
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "premises_stop+credit_cut"
+ ],
+ "professional services": [
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "customer_lost:C1+supplier_fails:S1",
+  "supplier_fails:S1+demand_fall",
+  "lawsuit+demand_fall",
+  "lawsuit+customer_lost:C1"
+ ],
+ "repairs": [
+  "customer_late:C1+credit_cut",
+  "customer_lost:C1+credit_cut",
+  "demand_fall+credit_cut",
+  "supplier_fails:S1+credit_cut",
+  "premises_stop+credit_cut"
+ ]
+}

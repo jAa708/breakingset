@@ -123,20 +123,26 @@ export function tidyStory(raw: unknown, view: BusinessView): string {
   return withoutSpans(s);
 }
 
-/** Three exceptions, only for the cause of a pair (cause.ts), where they are the thing itself and no accusation nor filler: the audit of a certificate, a bank that lends nothing on old invoices, and a minimum wage that the law raises when the pair has the wages in it. */
+/** Four exceptions, only for the cause of a pair (cause.ts), where they are the thing itself and no accusation nor filler: the audit of a certificate, a bank that lends nothing on old invoices, a minimum wage that the law raises when the pair has the wages in it, and a bank that lends on invoices and lends less when there are fewer. */
 const PAPER = /(?<![\p{L}])(?:certificat\w*|accredit\w*|licen[cs]e\w*|permit|approval|hygiene rating)(?![\p{L}])/u, OLD_INVOICES = /(?<![\p{L}])(?:invoices?|bills?)(?![\p{L}])/u, BANK = /(?<![\p{L}])(?:the bank|its bank|lender|credit line)(?![\p{L}])/gu;
 const DESK = /(?<![\p{L}])(?:accounts payable|finance (?:team|department|system)|payment (?:system|platform|process\w*)|invoicing (?:system|platform)|billing (?:system|process\w*)|procurement (?:process|system))(?![\p{L}])/gu;
 /** Decided after the first answers were read (evidence/cause/PLAN.md): the table counts with it and without it. */
 export const legalWage = (story: string, types: EventType[]): boolean => types.includes('staff_cost') && /(?<![\p{L}])minimum wage(?![\p{L}])/u.test(fold(story).s) && !/(?<![\p{L}])(?:agree\w*|bargain\w*|unions?|strikes?|negotiat\w*)(?![\p{L}])/u.test(fold(story).s);
+/** What leaves a company with fewer invoices, and how the sentence has to say it. */
+const FEWER_BY: EventType[] = ['customer_lost', 'demand_fall', 'supplier_fails', 'premises_stop', 'channel_closed'];
+const FEWER_INVOICES = /lends? on (?:the|its|your|their) (?:unpaid )?invoices[^.]*(?:fewer|less|no new)|(?:fewer|no new) (?:\p{L}+ )?invoices/u;
+/** A person of the company who falls ill is a blow of the list. A guest who does is what a claim is about. */
+const GUEST_ILL = /(?<![\p{L}])(guests?|diners?|eaters?|patients?|children|people|somebody|customers|visitors) (?:who \p{L}+ )?falls? ill(?![\p{L}])/gu;
 function withoutExceptions(story: string, types: EventType[]): string {
-  const s = legalWage(story, types) ? fold(story).s.replace(/minimum wage/g, 'it') : fold(story).s, paper = PAPER.test(s) ? s.replace(/(?<![\p{L}])(?:re)?audit(?:s|ed|or|ors)?(?![\p{L}])/gu, 'check') : s;
+  const s = (legalWage(story, types) ? fold(story).s.replace(/minimum wage/g, 'it') : fold(story).s).replace(GUEST_ILL, '$1 are harmed').replace(/(?<![\p{L}])retires? (?=(?:the|its|that|this|an?|old) )/gu, 'withdraws '), paper = PAPER.test(s) ? s.replace(/(?<![\p{L}])(?:re)?audit(?:s|ed|or|ors)?(?![\p{L}])/gu, 'check') : s;
+  if (types.includes('credit_cut') && types.some((t) => FEWER_BY.includes(t)) && FEWER_INVOICES.test(s)) return paper.replace(BANK, 'it');
   // An invoice only grows old when somebody pays late: with any other blow beside it, the bank is the common cause of any business. How it grew old is part of that chain: its desk, its system, its approvals.
   return types.includes('credit_cut') && types.includes('customer_late') && OLD_INVOICES.test(s) ? paper.replace(DESK, 'it').replace(BANK, 'it') : paper;
 }
-/** «C1 moves its volume to carriers that hold it» is an order that stops. */
-const TAKES_AWAY = /(?<![\p{L}])(?:moves?|shifts?|diverts?|switch(?:es)?|takes?|sends?|gives?) (?:all )?(?:its|their|the)?\s?(?:\w+ )?(?:volumes?|loads?|orders?|business|contracts?|work|goods|visits|custom|freight|deliveries|elsewhere)(?![\p{L}])/giu;
-/** `cause`: the sentence tells the one cause of two blows, so it needs both events. */
-export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en', cause = false): Told | { reason: Refused['reason'] } {
+/** «C1 moves its volume to carriers that hold it» and «C1 stops booking courses» are orders that stop. */
+const TAKES_AWAY = /(?<![\p{L}])(?:moves?|shifts?|diverts?|switch(?:es)?|takes?|sends?|gives?) (?:all )?(?:its|their|the)?\s?(?:\w+ )?(?:volumes?|loads?|orders?|business|contracts?|works?|goods|visits|custom|freight|deliveries|elsewhere)(?![\p{L}])|(?<![\p{L}])(?:stops? (?:placing (?:\w+ )?orders|\p{Ll}+ing)|does (?:that|the|its) work itself)(?![\p{L}])/giu;
+/** `cause`: the sentence tells the one cause of two blows, so it needs both events. 'library': it was written beforehand for the trade, so it does not have to speak of this company in particular. */
+export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en', cause: boolean | 'library' = false): Told | { reason: Refused['reason'] } {
   if (!isObject(raw) || !Array.isArray(raw.events) || raw.events.length < 1 || raw.events.length > 4) return { reason: 'bad-shape' };
   const story = tidyStory(raw.story, view), named = labelsIn(story);
   let events: Told['events'] = [];
@@ -154,7 +160,9 @@ export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en'
     events.push({ type, target, size: type === 'credit_cut' ? size[1] : neat(type, clamp(e.size !== null && Number.isFinite(said) ? said : (size[0] + size[1]) / 2, ...size), size[1]), days: neatDays(clamp(e.days !== null && Number.isFinite(days) ? days : (like.duration[0] + like.duration[1]) / 2, ...like.duration), PASSING.includes(type) ? Math.min(HALF_YEAR, like.duration[1]) : like.duration[1]) });
   }
   // Only what the story tells is run, and nothing twice: a customer that buys less is already in the fall of all the sales, and a business with less work does not pay extra shifts.
-  const says = (e: { type: EventType; target: string | null }) => { const s = e.target ? about(cause ? oneOf(story, e.target) : story, e.target) : story; return cause && ['demand_fall', 'customer_lost'].includes(e.type) ? s.replace(TAKES_AWAY, 'stops ordering') : s; };
+  // «neither S1 nor S2 can fill the order» is «S1 and S2 cannot fill the order»
+  const plainly = cause ? story.replace(/\bneither ((?:C|S|CH)\d{1,2}) nor ((?:C|S|CH)\d{1,2}) can\b/g, '$1 and $2 cannot') : story;
+  const says = (e: { type: EventType; target: string | null }) => { const s = e.target ? about(cause ? oneOf(plainly, e.target) : story, e.target) : story; return cause && ['demand_fall', 'customer_lost'].includes(e.type) ? s.replace(TAKES_AWAY, 'stops ordering') : cause ? s.replace(/\bcan no longer\b/g, 'cannot') : s; };
   events = events.filter((e) => (e.target === null || named.includes(e.target)) && !notTold(says(e), e.type, lang));
   // The pair of a cause is of the engine, which plays both of its blows: there nothing is taken away for being near the other.
   if (!cause && events.some((e) => e.type === 'customer_lost' || (e.type === 'demand_fall' && e.target))) events = events.filter((e) => e.type !== 'demand_fall' || e.target);
@@ -173,7 +181,7 @@ export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en'
   if (namesSomebody(story)) return { reason: 'names-somebody' };
   if (stockCause(plain)) return { reason: 'common-cause' };
   if (types.some((t) => saysTheOpposite(story, t))) return { reason: 'opposite' };
-  if (!isAbout(story, wordsOf(view)) || ownWords(story, types) < 3) return { reason: 'not-about-it' };
+  if ((cause !== 'library' && !isAbout(story, wordsOf(view))) || ownWords(story, types) < 3) return { reason: 'not-about-it' };
   if (ALL_FALL.test(fold(story).s) && !events.some((e) => e.target === null || shareOf(e.target, view) >= 0.8)) return { reason: 'says-more' };
   if (events.some((e) => delivers(story, e, view))) return { reason: 'not-about-it' };
   if (named.some((l) => !events.some((e) => e.target === l) && !onlyItsThings(story, l)) || saysMore(story, types, lang)) return { reason: 'says-more' };
@@ -259,7 +267,7 @@ export function labels(company: Company, context: CompanyContext): Map<string, N
   return new Map<string, Named>([...company.customers.map((c, i) => [`C${i + 1}`, c] as const), ...company.suppliers.map((x, i) => [`S${i + 1}`, x] as const), ...context.channels.map((c, i) => [`CH${i + 1}`, c] as const)]);
 }
 
-export function checkProposal(raw: unknown, company: Company, context: CompanyContext, library: LibraryBlow[], id: string, lang: Lang = 'en', order = 0, view = viewOf(company, context, library), cause = false): Proposal | Refused {
+export function checkProposal(raw: unknown, company: Company, context: CompanyContext, library: LibraryBlow[], id: string, lang: Lang = 'en', order = 0, view = viewOf(company, context, library), cause: boolean | 'library' = false): Proposal | Refused {
   const told = readProposal(raw, view, lang, cause);
   if ('reason' in told) return { reason: told.reason, said: raw };
   const names = labels(company, context), asked = (raw as { events: { type?: unknown; size?: unknown; days?: unknown }[] }).events;
@@ -291,7 +299,10 @@ function milder(p: Proposal, part: number): Proposal {
   return { ...p, ...events[0], cut: p.cut, events, fact: factOf(events, p.later, p.month, p.lang) };
 }
 /** «The supermarket» is «the supermarket» inside a sentence, and «Seventy offices» is «the seventy offices». */
-export const called = (name: string) => (isPlural(name) && /^[a-z]/i.test(name) && !/^(?:the|our|its|my)\s/i.test(name) ? 'the ' : '') + inside(name);
+/** What a visitor writes for a name is often only what it is: «Fuel company», «Supermarket». Inside a sentence it takes its article. A name of its own («Harbour Hotel») does not. */
+const ONLY_WHAT_IT_IS = /^(?!(?:the|a|an|our|its|my)\s)\p{L}[\p{Ll}'-]*(?: [\p{Ll}'-]+)*? ?(?:company|workshop|factory|mill|laboratory|lab|wholesaler|platform|operator|agency|council|caterer|canteen|supplier|importer|merchant|hospital|university|insurer|packer|fleet|co-?operative|bank|farm|school|library|clinic|shop|store|chain|group|reseller|publisher|marketplace|market|supermarket|service|district|buyer|distributor|manufacturer|maker|garage|bakery|butcher|hotel|restaurant|government|ministry|landlord|dealer|carrier|processor|builder|airline|broker|studio|firm)$/iu;
+export const called = (name: string): string => (!isPlural(name) && ONLY_WHAT_IT_IS.test(name) && !/ \p{Lu}/u.test(name) ? 'the ' + name.charAt(0).toLowerCase() + name.slice(1) : withArticle(name));
+const withArticle = (name: string) => (isPlural(name) && /^[a-z]/i.test(name) && !/^(?:the|our|its|my)\s/i.test(name) ? 'the ' : '') + inside(name);
 const SIZES = 'large|big|small|major|single|main|busy|local|nearby|regional|older|old|new|key|public|important|individual|few';
 const PLACES_OF = '(?:office |farm |shop |market )?(?:tenants?|blocks?|buildings?|sites?|stores?|shops?|units?|floors?|offices?|landlords?|managers?)';
 /** After a name in the plural these are things of theirs, not what they do. */

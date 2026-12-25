@@ -44,7 +44,7 @@ test('what the engine gets through is told, and it is not among the causes', asy
   assert.deepEqual([out.causes.length, out.judged.length, out.judged[0].fatal, out.judged[0].least], [0, 1, false, null]);
 });
 const why = async (w: typeof haulier, x: object) => { const out = await run(w, {}, [x]); return out.refused[0]?.reason ?? 'accepted'; };
-test('the three exceptions, and only there', async () => {
+test('the four exceptions, and only there', async () => {
   const audit = 'after an audit', view = viewOf(haulier.company, haulier.context, haulier.port.library);
   assert.equal(await why(haulier, CERT), 'accepted');
   assert.equal(await why(haulier, { ...CERT, cause: 'An audit of the chilled trucks goes badly, so C1 and C2 stop ordering loads until they are repaired' }), 'accuses');                        // no paper: an audit of somebody
@@ -58,6 +58,9 @@ test('the three exceptions, and only there', async () => {
   assert.equal(await why(cleaner, LAW), 'accepted'); assert.equal((await run(cleaner, {}, [LAW])).judged[0].legal_wage, true); assert.equal((await run(cleaner, {}, [OLD])).judged[0].legal_wage, false);
   assert.equal(await why(cleaner, { ...LAW, cause: 'A wage agreement lifts the minimum wage of the trade, so the wages of the cleaners rise and C3 cut their cleaning visits' }), 'common-cause');
   assert.equal(await why(cleaner, { ...LAW, pair: late, cause: 'The minimum wage jumps, so C1 pays late and the bank lends nothing on invoices that old', events: OLD.events }), 'common-cause');
+  // the fourth: a bank that lends on the invoices, when there are fewer of them, and only said so
+  const FEW = { pair: pairOf(cleaner, 'demand_fall', 'credit_cut'), cause: 'A burst water main empties the office district, so C3 cut their cleaning visits and the bank, which lends on the invoices, lends less because there are fewer of them', events: [{ type: 'demand_fall', target: 'C3', size: 0.3, days: 180 }, OLD.events[1]], later: 0, why: 'What it lends follows what is invoiced', question: 'Does your credit line depend on your invoices?' };
+  assert.equal(await why(cleaner, FEW), 'accepted'); assert.equal((await run(cleaner, {}, [FEW])).judged[0].question, 'Does your credit line depend on your invoices?'); assert.equal(await why(cleaner, { ...FEW, cause: 'A burst water main empties the office district, so C3 cut their cleaning visits and the bank cuts the credit line' }), 'common-cause');
   // for the adversary nothing changes
   for (const [w, x, reason] of [[haulier, CERT, 'accuses'], [cleaner, OLD, 'common-cause']] as const) { const p: any = readProposal({ ...x, story: x.cause }, w === haulier ? view : viewOf(w.company, w.context, w.port.library), 'en'); assert.equal(p.reason, reason); }
 });
@@ -111,6 +114,7 @@ test('what leaves the page has no name of the company, of a customer or of a sup
 test('the question to the owner is a question, about its own pair', () => {
   assert.equal(goodQuestion('Do C1 and C2 both ask for that certificate?', ['C1', 'C2']), 'Do C1 and C2 both ask for that certificate?');
   assert.equal(goodQuestion('When the minimum wage goes up, do C1, C2 and C3 accept a higher price?', [null, null]), null);
+  const most = 'Do the loads of C1 and most of your other trips cross the same bridge?'; assert.equal(goodQuestion(most, ['C1']), most);
   for (const bad of ['Do C1 and C3 both ask for it, and why?', 'You will go bankrupt', 'Would you fail within 90 days without C1?', 'Is C1 in debt with the bank these days?', 5, '']) assert.equal(goodQuestion(bad, ['C1', 'C2']), null, String(bad));
 });
 test('a recorded answer finds its pairs again, whatever their order', async () => {
@@ -120,6 +124,11 @@ test('a recorded answer finds its pairs again, whatever their order', async () =
   // the same pair, no longer fatal: it falls out, and its answer with it
   const gone = { ...haulier.from, blows: { ...haulier.from.blows, sets: haulier.from.blows.sets.filter((s: any) => !s.blows.every((i: number) => haulier.from.library[i].type === 'customer_lost')) } };
   assert.deepEqual((await run({ ...haulier, from: gone }, { pairs: first.pairs }, [CERT])).refused.map((r) => r.reason), ['no-pair']);
+});
+test('what is bought is not who sells it, and a name that only says what it is takes its article', async () => {
+  const w = structuredClone(haulier.company); w.suppliers.find((s: any) => /workshop/i.test(s.name)).name = 'Truck spare parts'; w.customers[0].name = 'Supermarket';
+  const x = { ...CERT, pair: pairOf(haulier, 'customer_lost:C1', 'supplier_fails:S2'), cause: 'The road to the depot is washed away, so S2 cannot deliver and C1 stops ordering chilled loads until it opens', events: [{ type: 'supplier_fails', target: 'S2', size: 0, days: 100 }, { type: 'demand_fall', target: 'C1', size: 1, days: 100 }], question: 'Do S2 and C1 use the same road?' };
+  const c = (await causes(w, haulier.context, haulier.port, haulier.from, says([x]))).judged[0]; assert.equal(c.proposal.story.text, 'The road to the depot is washed away, so the supplier of truck spare parts cannot deliver and the supermarket stops ordering chilled loads until it opens.'); assert.equal(c.question, 'Do the supplier of truck spare parts and the supermarket use the same road?');
 });
 test('a source is of its own cause and of no other', async () => {
   const source = { standing: 'rule' as const, title: 'T', url: 'https://example.org/a', says: 'S' }, k = { cause: 'The cold-chain certificate of the trucks', model: 'M', source };

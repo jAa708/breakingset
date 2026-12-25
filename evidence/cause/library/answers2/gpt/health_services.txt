@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The clinic’s accreditation certificate expires, so C1 stops ordering services until the certificate is renewed and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "The contract requires current accreditation for every order, so the clinic loses the invoices those orders would generate.",
+    "question": "Does C1 require current accreditation, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K2",
+    "cause": "A major health plan stops covering the clinic’s most common treatment, so overall sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Some patients skip treatment when they have to pay the full price, leaving fewer visits to bill for.",
+    "question": "Would losing coverage for your main treatment cut bookings, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K3",
+    "cause": "The sterilisation plant S1 relies on closes permanently, so S1 cannot deliver, the clinic cancels procedures and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "With no other plant approved for those supplies, the clinic has to cancel procedures it would otherwise bill for.",
+    "question": "Would a sterilisation plant closure stop deliveries from S1 and force cancellations, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "New infection control rules require the clinic to rebuild its ventilation system, so the premises close for the work and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "The work cuts off filtered air throughout the treatment area, leaving the clinic with fewer visits to bill for.",
+    "question": "Would rebuilding the ventilation system close your clinic, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K5",
+    "cause": null
+  },
+  {
+    "kind": "K6",
+    "cause": null
+  }
+]
