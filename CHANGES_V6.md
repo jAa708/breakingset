@@ -31,6 +31,16 @@ The engine finds the pairs of blows that finish a company. It cannot say what wo
 - **I6.** «It happened to…»: one well-known public case beside each of the fifteen blows (`evidence/real-cases/known.json`), each source opened again. Well-known companies that are alive are told **only by a past public event, with its source**, never by how they are today, and without blame. The field `real_case` of `data/blows.json` is the first draft and is not shown; the file is not edited, because its fingerprint is in the bankruptcy tests.
 - **G, decided at 03:10:** the proof is passed in three examples by the worst count (fatal alone, and believed blind by two judges that believed the 4 real ones and none of the 8 false ones). Turns did not win: one question, and the word «agent» is not used. A third exception to the rules, the legal minimum wage when the pair has the wages in it, with the two counts published.
 
+## G6. The same for the company of any visitor (decided at 03:50)
+Two judges of the form (76 and 77) said the same: the strong models work only on the examples. The hosted model needs an account and may not be good enough. So the strong models write **a library beforehand**, and the engine plays it on each company:
+
+- For each of the 12 trades of `data/sectors.json` and each kind of pair that can finish a company (about 20: customer + customer, late payment + credit cut, supplier + price, supplier + sales, premises + customer, wages + sales…), one cause from each strong model, asked once per trade, blank when there is no honest one. Written with roles («your largest customer», «your main supplier») that the page fills with the names of the visitor.
+- The same rules, the same two blind readers, with real and false ones mixed in every list. **Only what both believe goes in.** What is refused is counted and published.
+- In the page: the engine has the pairs that finish this company; the library gives the causes of its trade for those pairs; the engine plays each one with the figures of this company and shows the ones that are fatal alone, from how many days, and on which date. If there is none: «No cause of our library finishes this company alone».
+- The kind of precedent is shown when that kind has one (`evidence/cause/`), and «not checked» when it has none. The question to the owner stays, because a library does not know who their customers are.
+- **How it is said:** «Written beforehand by Claude Opus 5.6 and GPT-6.3 Astra; played now on your company by the engine». Never «live», nor that the AI looked at this company.
+- Limit: 05:15 for the library, 05:45 on the page. If at 05:15 fewer than 40 causes pass, or fewer than 8 trades have three or more, it does not go in and the page stays as it is.
+
 ## What does not change
 `engine/`, `core/` (except a function that only reads), the ten thousand years, the figures of the examples, the exams and the bankruptcy tests.
 
@@ -38,7 +48,7 @@ The engine finds the pairs of blows that finish a company. It cannot say what wo
 | Hour | What |
 |---|---|
 | 04:30 | G3 decided with its proof; H2 repaired; the cases of I chosen and with their papers |
-| 07:30 | everything on the page, with its tests |
-| 09:00 | two people who did not write it try it; whole suite |
-| 10:30 | texts, pictures, video |
+| 06:30 | everything on the page, with its tests and the whole suite |
+| 07:30 | three people who did not write it try it |
+| 10:00 | texts, pictures, video |
 | 11:00 | in, or out |
