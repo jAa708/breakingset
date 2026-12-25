@@ -1,0 +1,66 @@
+[
+ {
+  "trade": "food",
+  "business": "a bar where everybody pays by card at the counter, with a credit line secured by its building",
+  "cause": "The street in front of the bar is dug up to change the water pipes, so all the sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+  "detail": "nobody is invoiced there, and the line rests on the building"
+ },
+ {
+  "trade": "transport",
+  "business": "a haulier with a credit line on its invoices, and a supermarket as its largest customer",
+  "cause": "The supermarket changes the pallets that it uses, so it pays late for a week while the papers are changed, and the bank, which lends on the invoices, lends less because there are fewer of them.",
+  "detail": "a week of delay, and the invoices are as many as before"
+ },
+ {
+  "trade": "education",
+  "business": "a language school whose families pay each month in advance, with a credit line",
+  "cause": "The town moves its bus stop away from the school, so all the enrolments fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+  "detail": "families who pay in advance leave no invoice to lend on, and a bus stop empties no school for four months"
+ },
+ {
+  "trade": "manufacturing",
+  "business": "a workshop of metal parts with a credit line on its invoices and steel for half a year in its store",
+  "cause": "A strike closes the mill of its steel supplier for a month, so its main supplier cannot deliver and the bank, which lends on the invoices, lends less because there are fewer of them.",
+  "detail": "with steel for half a year it goes on working and invoicing"
+ },
+ {
+  "trade": "professional services",
+  "business": "a firm of surveyors with a credit line on its invoices, whose people work at the sites of its customers",
+  "cause": "The roof of its office leaks and the office closes for repairs, so the premises close and the bank, which lends on the invoices, lends less because there are fewer of them.",
+  "detail": "its people measure at the sites, and go on invoicing"
+ },
+ {
+  "trade": "tourism",
+  "business": "a guesthouse that is paid by the guests on arrival, with a loan and a small credit line",
+  "cause": "The booking platform changes the photographs that it accepts, so it closes the account of the guesthouse until new ones are sent and the bank, which lends on the invoices, lends less because there are fewer of them.",
+  "detail": "new photographs are a matter of days, and guests who pay on arrival are not invoiced"
+ },
+ {
+  "trade": "manufacturing",
+  "business": "a workshop of wooden furniture that sells to a hotel group",
+  "cause": "A beetle attacks the pine forests of the region, so its timber supplier, that sells it oak from another country, cannot deliver and asks more for every plank.",
+  "ends": "the supplier cannot deliver and asks more",
+  "detail": "it buys oak from elsewhere"
+ },
+ {
+  "trade": "transport",
+  "business": "a haulier of dry goods between warehouses of one country",
+  "cause": "New checks at the border make every crossing slower by hours, so its largest customer, that moves goods inside the country, stops ordering and all its sales fall.",
+  "ends": "the largest customer leaves and all the sales fall",
+  "detail": "it never crosses the border"
+ },
+ {
+  "trade": "health services",
+  "business": "a dental clinic paid in part by a health insurer",
+  "cause": "The insurer changes the code for cleaning teeth, so its invoices for cleaning wait to be sent again and the dental laboratory that makes its crowns cannot deliver.",
+  "ends": "a customer pays late and a supplier cannot deliver",
+  "detail": "a code of the insurer does not reach the laboratory"
+ },
+ {
+  "trade": "repairs",
+  "business": "a garage that repairs diesel vans",
+  "cause": "A maker recalls the batteries of its electric cars, so the parts wholesaler cannot deliver what this garage buys and the van fleet that is its largest customer takes its repairs to somebody else.",
+  "ends": "the supplier cannot deliver and the largest customer leaves",
+  "detail": "diesel vans have no such battery"
+ }
+]

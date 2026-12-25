@@ -1,0 +1,46 @@
+[
+  {
+    "pair": "P3",
+    "cause": "A fire destroys the lamp assembly line at S1, so S1 stops deliveries until it can move production to a more expensive factory and then charges more per lamp.",
+    "events": [
+      {"type": "supplier_fails", "target": "S1", "size": 0, "days": 120},
+      {"type": "input_price", "target": "S1", "size": 0.26, "days": 365}
+    ],
+    "later": 120,
+    "why": "Moving the tooling interrupts production and the replacement factory charges a premium for taking over the work.",
+    "question": "Would S1 have to outsource assembly at your expense if its lamp line burned down?"
+  },
+  {
+    "pair": "P2",
+    "cause": "The bank withdraws from import financing, so it cancels the shop’s credit line and S1 stops shipping lamps without a letter of credit.",
+    "events": [
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365},
+      {"type": "supplier_fails", "target": "S1", "size": 0, "days": 120}
+    ],
+    "later": 0,
+    "why": "The factory requires a bank promise of payment before releasing consignments and the import credit line provides that promise.",
+    "question": "Does S1 require a letter of credit issued against your bank line before shipping?"
+  },
+  {
+    "pair": "P7",
+    "cause": "A recall covers the lamp range because the power plugs overheat, so S1 stops deliveries to replace the plugs and CH1 suspends the seller account pending safety checks.",
+    "events": [
+      {"type": "supplier_fails", "target": "S1", "size": 0, "days": 120},
+      {"type": "channel_closed", "target": "CH1", "size": 0, "days": 180}
+    ],
+    "later": 0,
+    "why": "The affected plugs are fitted throughout the range and the marketplace requires fresh safety evidence before allowing the seller to resume trading.",
+    "question": "Would a recall of the plugs used throughout the S1 range suspend your entire CH1 account?"
+  },
+  {
+    "pair": "P6",
+    "cause": "Floodwater damages the electrical wiring in the dispatch warehouse, so the premises close and CH1 suspends the seller account as unshipped orders pile up.",
+    "events": [
+      {"type": "premises_stop", "target": null, "size": 0, "days": 90},
+      {"type": "channel_closed", "target": "CH1", "size": 0, "days": 90}
+    ],
+    "later": 7,
+    "why": "The warehouse must remain closed for electrical repairs and the marketplace suspends sellers whose dispatch delays exceed its limit.",
+    "question": "Could you dispatch CH1 orders from elsewhere before delays trigger an account suspension?"
+  }
+]

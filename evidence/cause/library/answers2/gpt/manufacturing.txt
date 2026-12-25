@@ -1,0 +1,37 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The factory’s quality management certificate lapses, so C1 stops ordering and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Buyers that require a certified factory suspend orders until renewal, leaving fewer shipments to invoice.",
+    "question": "Does C1 require that certificate for every order, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K2",
+    "cause": "A crack in the frame puts the main press out of service, so all sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Every product goes through the press, so losing that capacity leaves fewer orders to ship and invoice.",
+    "question": "Does every product need that press, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A fire destroys the custom moulds S1 needs to fill our orders, so S1 cannot deliver and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Without parts from those moulds, the workshop finishes fewer products and issues fewer invoices.",
+    "question": "Does your production depend on custom moulds at S1, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "The roof over the production floor caves in, so the premises close and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "An unsafe roof keeps workers off the production floor, leaving fewer finished orders to ship and invoice.",
+    "question": "Would closing the factory cut shipments, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A flood wrecks the wiring in our workshop and the machine controls at S1, so the premises close and S1 cannot deliver.",
+    "for_good": false,
+    "why": "Damaged wiring makes the workshop unsafe to use and ruined controls stop the machines needed to fill our orders.",
+    "question": "Could the same flood reach your workshop and the machines S1 needs for your orders?"
+  }
+]

@@ -1,8 +1,6 @@
 // The doors to a model. One interface, four doors, and a chain that tries them in order.
 // A door outside this computer only accepts messages whose contents the person agreed to send.
 
-import { readAgain } from './again.ts';
-import { PROMPTS } from './prompts.ts';
 import type { AskOptions, Carries, Message, Provider } from './types.ts';
 
 export type ProviderErrorCode = 'no-ai' | 'consent' | 'timeout' | 'network' | 'limit' | 'refused' | 'too-long' | 'bad-answer';
@@ -18,7 +16,7 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 const RETRY = new Set<ProviderErrorCode>(['timeout', 'network']);
 
 /** One attempt with a time limit, and one more only when the failure may be passing. */
-async function withRetry(limitMs: number, outer: AbortSignal | undefined, attempt: (signal: AbortSignal) => Promise<string>): Promise<string> {
+async function withRetry(limitMs: number, outer: AbortSignal | undefined, attempt: (signal: AbortSignal) => Promise<string>, more = 1): Promise<string> {
   for (let turn = 0; ; turn++) {
     const stop = new AbortController();
     const cancel = () => stop.abort();
@@ -32,7 +30,7 @@ async function withRetry(limitMs: number, outer: AbortSignal | undefined, attemp
       return await Promise.race([attempt(stop.signal), late]);
     } catch (e) {
       const err = e instanceof ProviderError ? e : new ProviderError('network', 'The model could not be reached');
-      if (outer?.aborted || turn > 0 || !RETRY.has(err.code)) throw err;
+      if (outer?.aborted || turn >= more || !RETRY.has(err.code)) throw err;
     } finally {
       clearTimeout(timer);
       outer?.removeEventListener('abort', cancel);
@@ -102,17 +100,6 @@ export function browserModel(port: PortLike, limits: Limits = {}): Provider {
 
 export interface RemoteOptions extends Limits { allowed?: Iterable<Carries>; fetch?: Fetch }
 
-/** The reader is frozen and speaks in messages: its job is recognised by our own prompt. Anything else is not a job. */
-function readJob(messages: Message[]): AskOptions['job'] | undefined {
-  const system = messages[0]?.role === 'system' ? messages[0].content : '';
-  if (!system.startsWith(PROMPTS.reader.slice(0, 80)) || messages[1]?.role !== 'user') return undefined;
-  let n = 0;                                                        // the name of a file never travels, whoever wrote the message
-  const input = messages[1].content.replace(/^<owner_table name="[^"\n]*">$/gm, () => `<owner_table name="table${++n > 1 ? n : ''}.csv">`);
-  if (!system.includes(PROMPTS['reader-again'].slice(0, 80))) return { name: 'read', vars: { input } };
-  const again = readAgain(messages[2]?.content ?? '');
-  return again ? { name: 'read', vars: { input, again } } : undefined;
-}
-
 /** Answers of api/: { text } · { error }. */
 async function readHosted(res: Response): Promise<string> {
   let body: any = null;
@@ -126,7 +113,7 @@ async function readHosted(res: Response): Promise<string> {
   return body.text;
 }
 
-/** Sends the name of a job and its variables, never the messages: the function (api/) writes them with our prompts. */
+/** Sends the name of a job and its variables, never the messages: the function (api/) writes them with our prompts. What the owner wrote or a file of theirs cannot go through here, whatever they agreed to. One attempt of 25 seconds: the day of free answers is short, and the page has its recordings. */
 export function hosted(url: string, options: RemoteOptions = {}): Provider {
   const allowed = new Set(options.allowed ?? []);
   const go = options.fetch ?? ((u, i) => fetch(u, i));
@@ -135,11 +122,11 @@ export function hosted(url: string, options: RemoteOptions = {}): Provider {
     async ask(messages, o = {}) {
       checkConsent(messages, allowed);
       checkSize(messages, options.maxChars ?? 40_000);
-      const job = o.job ?? readJob(messages);
-      if (!job) throw new ProviderError('refused', 'The hosted model only does the two jobs of this page');
+      const job = o.job;
+      if (!job || messages.some((m) => m.carries?.some((c) => c !== 'company'))) throw new ProviderError('refused', 'The hosted model only proposes blows and causes: it never receives what you write');
       const body = JSON.stringify({ job: job.name, vars: job.vars });
-      return withRetry(options.timeoutMs ?? 45_000, o.signal, async (signal) =>
-        readHosted(await go(url, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer', body, signal })));
+      return withRetry(options.timeoutMs ?? 25_000, o.signal, async (signal) =>
+        readHosted(await go(url, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer', body, signal })), 0);
     },
   };
 }

@@ -1,0 +1,571 @@
+{
+ "transport": {
+  "on": "2026-12-25",
+  "pairs": [
+   {
+    "id": "P1",
+    "blows": [
+     {
+      "type": "customer_lost",
+      "target": "C1"
+     },
+     {
+      "type": "supplier_fails",
+      "target": "S2"
+     }
+    ]
+   },
+   {
+    "id": "P2",
+    "blows": [
+     {
+      "type": "input_price",
+      "target": "S1"
+     },
+     {
+      "type": "supplier_fails",
+      "target": "S2"
+     }
+    ]
+   },
+   {
+    "id": "P3",
+    "blows": [
+     {
+      "type": "input_price",
+      "target": "S1"
+     },
+     {
+      "type": "customer_lost",
+      "target": "C1"
+     }
+    ]
+   },
+   {
+    "id": "P4",
+    "blows": [
+     {
+      "type": "customer_lost",
+      "target": "C1"
+     },
+     {
+      "type": "customer_lost",
+      "target": "C2"
+     }
+    ]
+   },
+   {
+    "id": "P5",
+    "blows": [
+     {
+      "type": "supplier_fails",
+      "target": "S2"
+     },
+     {
+      "type": "premises_stop",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P6",
+    "blows": [
+     {
+      "type": "supplier_fails",
+      "target": "S2"
+     },
+     {
+      "type": "customer_late",
+      "target": "C1"
+     }
+    ]
+   },
+   {
+    "id": "P7",
+    "blows": [
+     {
+      "type": "premises_stop",
+      "target": null
+     },
+     {
+      "type": "customer_late",
+      "target": "C1"
+     }
+    ]
+   },
+   {
+    "id": "P8",
+    "blows": [
+     {
+      "type": "customer_lost",
+      "target": "C2"
+     },
+     {
+      "type": "customer_late",
+      "target": "C1"
+     }
+    ]
+   },
+   {
+    "id": "P9",
+    "blows": [
+     {
+      "type": "input_price",
+      "target": "S1"
+     },
+     {
+      "type": "customer_late",
+      "target": "C1"
+     }
+    ]
+   },
+   {
+    "id": "P10",
+    "blows": [
+     {
+      "type": "customer_lost",
+      "target": "C1"
+     },
+     {
+      "type": "premises_stop",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P11",
+    "blows": [
+     {
+      "type": "customer_lost",
+      "target": "C1"
+     },
+     {
+      "type": "demand_fall",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P12",
+    "blows": [
+     {
+      "type": "demand_fall",
+      "target": null
+     },
+     {
+      "type": "supplier_fails",
+      "target": "S2"
+     }
+    ]
+   }
+  ],
+  "answers": [
+   "[{\"pair\":\"P5\",\"cause\":\"A river floods the industrial estate, so the premises close with the cold rooms under water, and S2 cannot deliver repairs, because its workshop stands on the same estate\",\"events\":[{\"type\":\"premises_stop\",\"target\":null,\"size\":0,\"days\":90},{\"type\":\"supplier_fails\",\"target\":\"S2\",\"size\":0,\"days\":90}],\"later\":0,\"why\":\"Hauliers use a workshop close to their yard, so the same water enters both buildings and ruins cooling plant, lifts, tools and spare parts\",\"question\":\"Is the workshop of S2 on the same low ground as your cold store, and has water ever come in there?\"},{\"pair\":\"P4\",\"cause\":\"The haulier’s food safety certificate for refrigerated transport is suspended, so C1 and C2 stop booking loads pending a fresh audit.\",\"events\":[{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":90},{\"type\":\"demand_fall\",\"target\":\"C2\",\"size\":1,\"days\":90}],\"later\":0,\"why\":\"Each buyer requires a valid certificate to keep a carrier on its approved list.\",\"question\":\"Would C1 and C2 both suspend bookings without that certificate?\"}]"
+  ],
+  "known": [
+   {
+    "cause": "A river floods the industrial estate, so",
+    "model": "Claude Opus 5.6",
+    "source": {
+     "standing": "happened",
+     "says": "In 2011, floods in Thailand put several large industrial estates under water, and several factories were closed.",
+     "lasted": "For more than a month.",
+     "title": "UN Trade and Development, case of the port of Laem Chabang",
+     "url": "https://resilientmaritimelogistics.unctad.org/node/318"
+    }
+   },
+   {
+    "cause": "The haulier’s food safety certificate fo",
+    "model": "GPT-6.3 Astra",
+    "source": {
+     "standing": "partly",
+     "says": "Under one food-safety scheme, a critical finding suspends the certificate for up to six months, and most large food buyers are said to ask for a certificate like it.",
+     "but": "We found no haulier that it happened to. The nearest case is a poultry plant in 2017: four supermarkets stopped its deliveries together, over hygiene, for some weeks.",
+     "title": "TÜV NORD, rules of the FSSC 22000 scheme",
+     "url": "https://www.tuev-nord.de/fileadmin/Content/TUEV_NORD_DE/zertifizierung/service_description/tuev-nord-cert-fssc-22000-version-6-service-description.pdf",
+     "also": [
+      {
+       "title": "DNV, which sells the certificate, on who asks for it",
+       "url": "https://www.dnv.com/ca/services-from-dnv/brcgs-global-standard-for-storage--distribution---service/"
+      },
+      {
+       "title": "Just Food, the poultry plant",
+       "url": "https://www.just-food.com/news/under-scrutiny-2-sisters-poultry-plant-to-resume-production"
+      }
+     ]
+    }
+   }
+  ],
+  "counts": {
+   "questions": 7,
+   "written": 28,
+   "played": 23,
+   "fatal": 15,
+   "believed_by_both": 7,
+   "shown": 2
+  }
+ },
+ "cleaning": {
+  "on": "2026-12-25",
+  "pairs": [
+   {
+    "id": "P1",
+    "blows": [
+     {
+      "type": "staff_cost",
+      "target": null
+     },
+     {
+      "type": "credit_cut",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P2",
+    "blows": [
+     {
+      "type": "customer_late",
+      "target": "C1"
+     },
+     {
+      "type": "credit_cut",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P3",
+    "blows": [
+     {
+      "type": "demand_fall",
+      "target": null
+     },
+     {
+      "type": "credit_cut",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P4",
+    "blows": [
+     {
+      "type": "demand_fall",
+      "target": null
+     },
+     {
+      "type": "staff_cost",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P5",
+    "blows": [
+     {
+      "type": "demand_fall",
+      "target": null
+     },
+     {
+      "type": "customer_late",
+      "target": "C1"
+     }
+    ]
+   }
+  ],
+  "answers": [
+   "[{\"pair\":\"P2\",\"cause\":\"C1 moves to a new accounts system that blocks invoices without a matching order number, so C1 pays late and the bank lends nothing on invoices that old\",\"events\":[{\"type\":\"customer_late\",\"target\":\"C1\",\"size\":47,\"days\":180},{\"type\":\"credit_cut\",\"target\":null,\"size\":0,\"days\":365}],\"later\":30,\"why\":\"The credit line is lent against unpaid invoices, and an invoice stuck in the customer's system grows too old to count\",\"question\":\"Does your bank lend against the invoices of C1, and at what age does it stop counting them?\"},{\"pair\":\"P4\",\"cause\":\"The legal minimum wage goes up, so every cleaner costs more and the customers, asked to pay a higher price, cut back the cleaning hours that they order\",\"events\":[{\"type\":\"demand_fall\",\"target\":null,\"size\":0.2,\"days\":365},{\"type\":\"staff_cost\",\"target\":null,\"size\":0.1,\"days\":365}],\"later\":0,\"why\":\"Cleaning is almost all wages at the legal minimum, so the same rise lifts the payroll and the price that customers answer by buying less\",\"question\":\"When the minimum wage last rose, did C1, C2 and C3 accept the new price or cut cleaning hours?\"}]"
+  ],
+  "known": [
+   {
+    "cause": "C1 moves to a new accounts system that b",
+    "model": "Claude Opus 5.6",
+    "source": {
+     "standing": "rule",
+     "says": "Bank supervisors in the United States say that an invoice normally stops counting for the bank when it is past due by three times its payment terms.",
+     "but": "How many days your own bank allows is written in the contract of your credit line.",
+     "title": "Office of the Comptroller of the Currency, handbook on asset-based lending",
+     "url": "https://www.occ.treas.gov/publications-and-resources/publications/comptrollers-handbook/files/asset-based-lending/pub-ch-asset-based-lending.pdf"
+    }
+   },
+   {
+    "cause": "The legal minimum wage goes up, so every",
+    "model": "Claude Opus 5.6",
+    "source": {
+     "standing": "happened",
+     "says": "In a 2023 study for the United Kingdom's Low Pay Commission, a cleaning employer told how it lost sites after raising its prices to cover higher wages.",
+     "but": "It is one interview, and it does not say how long it lasted.",
+     "title": "National Institute of Economic and Social Research, for the Low Pay Commission",
+     "url": "https://assets.publishing.service.gov.uk/media/65e709657bc329020bb8c2bc/NIESR_LPC_pay_setting_report_FINAL.pdf"
+    }
+   }
+  ],
+  "counts": {
+   "questions": 3,
+   "written": 10,
+   "played": 4,
+   "fatal": 4,
+   "believed_by_both": 3,
+   "shown": 2
+  }
+ },
+ "restaurant": {
+  "on": "2026-12-25",
+  "pairs": [
+   {
+    "id": "P1",
+    "blows": [
+     {
+      "type": "input_price",
+      "target": "S2"
+     },
+     {
+      "type": "lawsuit",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P2",
+    "blows": [
+     {
+      "type": "input_price",
+      "target": "S1"
+     },
+     {
+      "type": "lawsuit",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P3",
+    "blows": [
+     {
+      "type": "lawsuit",
+      "target": null
+     },
+     {
+      "type": "supplier_fails",
+      "target": "S1"
+     }
+    ]
+   },
+   {
+    "id": "P4",
+    "blows": [
+     {
+      "type": "lawsuit",
+      "target": null
+     },
+     {
+      "type": "supplier_fails",
+      "target": "S2"
+     }
+    ]
+   },
+   {
+    "id": "P5",
+    "blows": [
+     {
+      "type": "demand_fall",
+      "target": null
+     },
+     {
+      "type": "supplier_fails",
+      "target": "S2"
+     }
+    ]
+   },
+   {
+    "id": "P6",
+    "blows": [
+     {
+      "type": "demand_fall",
+      "target": null
+     },
+     {
+      "type": "supplier_fails",
+      "target": "S1"
+     }
+    ]
+   },
+   {
+    "id": "P7",
+    "blows": [
+     {
+      "type": "lawsuit",
+      "target": null
+     },
+     {
+      "type": "demand_fall",
+      "target": null
+     }
+    ]
+   }
+  ],
+  "answers": [],
+  "known": [],
+  "counts": {
+   "questions": 3,
+   "written": 14,
+   "played": 9,
+   "fatal": 4,
+   "believed_by_both": 0,
+   "shown": 0
+  },
+  "none": "The AI found no single cause that we would show here."
+ },
+ "seller": {
+  "on": "2026-12-25",
+  "pairs": [
+   {
+    "id": "P1",
+    "blows": [
+     {
+      "type": "input_price",
+      "target": "S1"
+     },
+     {
+      "type": "credit_cut",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P2",
+    "blows": [
+     {
+      "type": "supplier_fails",
+      "target": "S1"
+     },
+     {
+      "type": "credit_cut",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P3",
+    "blows": [
+     {
+      "type": "input_price",
+      "target": "S1"
+     },
+     {
+      "type": "supplier_fails",
+      "target": "S1"
+     }
+    ]
+   },
+   {
+    "id": "P4",
+    "blows": [
+     {
+      "type": "input_price",
+      "target": "S1"
+     },
+     {
+      "type": "channel_closed",
+      "target": "CH1"
+     }
+    ]
+   },
+   {
+    "id": "P5",
+    "blows": [
+     {
+      "type": "credit_cut",
+      "target": null
+     },
+     {
+      "type": "channel_closed",
+      "target": "CH1"
+     }
+    ]
+   },
+   {
+    "id": "P6",
+    "blows": [
+     {
+      "type": "channel_closed",
+      "target": "CH1"
+     },
+     {
+      "type": "premises_stop",
+      "target": null
+     }
+    ]
+   },
+   {
+    "id": "P7",
+    "blows": [
+     {
+      "type": "supplier_fails",
+      "target": "S1"
+     },
+     {
+      "type": "channel_closed",
+      "target": "CH1"
+     }
+    ]
+   }
+  ],
+  "answers": [
+   "[{\"pair\":\"P3\",\"cause\":\"A fire destroys the lamp assembly line at S1, so S1 stops deliveries until it can move production to a more expensive factory and then charges more per lamp.\",\"events\":[{\"type\":\"supplier_fails\",\"target\":\"S1\",\"size\":0,\"days\":120},{\"type\":\"input_price\",\"target\":\"S1\",\"size\":0.26,\"days\":365}],\"later\":120,\"why\":\"Moving the tooling interrupts production and the replacement factory charges a premium for taking over the work.\",\"question\":\"Would S1 have to outsource assembly at your expense if its lamp line burned down?\"}]"
+  ],
+  "known": [
+   {
+    "cause": "A fire destroys the lamp assembly line a",
+    "model": "GPT-6.3 Astra",
+    "source": {
+     "standing": "happened",
+     "says": "After the floods of 2011 in Thailand stopped its factories, a large maker of hard drives sold 45 % fewer than a year before, and its average price went from 47 to 69 dollars.",
+     "lasted": "It expected the shortage to go on through the next year.",
+     "but": "It was a flood and not a fire, and hard drives and not lamps.",
+     "title": "Its report for the last quarter of 2011, filed with the regulator of the United States",
+     "url": "https://www.sec.gov/Archives/edgar/data/0000106040/000119312512026854/d275388d10q.htm"
+    }
+   }
+  ],
+  "counts": {
+   "questions": 3,
+   "written": 12,
+   "played": 7,
+   "fatal": 2,
+   "believed_by_both": 2,
+   "shown": 1
+  }
+ },
+ "bookshop": {
+  "on": "2026-12-25",
+  "pairs": [],
+  "answers": [],
+  "known": [],
+  "counts": {
+   "questions": 0,
+   "written": 0,
+   "played": 0,
+   "fatal": 0,
+   "believed_by_both": 0,
+   "shown": 0
+  },
+  "nothing_to_ask": true
+ },
+ "laboratory": {
+  "on": "2026-12-25",
+  "pairs": [],
+  "answers": [],
+  "known": [],
+  "counts": {
+   "questions": 0,
+   "written": 0,
+   "played": 0,
+   "fatal": 0,
+   "believed_by_both": 0,
+   "shown": 0
+  },
+  "nothing_to_ask": true
+ }
+}

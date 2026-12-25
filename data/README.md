@@ -4,7 +4,7 @@ Everything the page shows comes from here or from the person. Public sources onl
 
 | File | What it is | Made by |
 |---|---|---|
-| `blows.json` | 15 blows in the units of the engine: yearly chance (low, typical, high, and the rule that chooses), size, length, links, sources, and one line for each conversion and each assumption | `core/tools/build_blows.py` from the research |
+| `blows.json` | 15 blows in the units of the engine: yearly chance (low, typical, high, and the rule that chooses), size, length, links, sources, and one line for each conversion and each assumption. Its field `real_case` is a first draft and is not shown: the real case of each blow, with its source opened again, is in `../evidence/real-cases/known.json` | `core/tools/build_blows.py` from the research |
 | `protections.json` | 15 protections with 3 or 4 levels, how each one changes the company, how its price is worked out, Monday action, whom to talk to, what it was measured on (`proxy`), and exchange rates (BIS) for prices printed in dollars or pounds | `core/tools/build_protections.py` |
 | `sales/library.json` | 35,914 stretches of 24 months of sales that real businesses lived, and 4,430 that start in March 2020. No name, address or number of any business | the research, copied as it came |
 | `sales/sectors.json` | how much the sales of one company move, by sector, for companies that give no history | the research, joined by hand |

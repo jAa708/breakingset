@@ -44,6 +44,8 @@ The two questions can give answers that look different. In the example it takes 
 
 A set found this way is minimal: take one blow away and the company gets through on those days. Safety engineers call it a minimal cut set, and bank regulators call the question a reverse stress test. It is a search and not a proof. Other days could give other results, so of a pair that gets through the page says «no failure was found on the dates tried».
 
+**One cause for two blows.** A pair looks like bad luck twice. So a strong model gets up to 12 of the pairs that the engine found, with labels in the place of names, and is asked which one thing would bring both blows. It answers with a sentence and no figure that is used. Code refuses an answer that explains another pair, accuses somebody or tells one blow and plays two. Then the engine plays the cause with both blows at the hard size of the library. It tries one length after another and gives the fewest days from which no longer one gets through. The pair was found before the model was asked. For the examples the page shows five recorded causes. For any other company it has a library of 241, written beforehand by trade and by kind of pair. The engine plays the ones that fit the pairs of that company, with its own figures, and shows the ones that empty the cash alone. A cause counts in the ten thousand years only if the owner says that it could happen there. Then it comes as often as the rarer of its two blows by itself: an assumption, said beside it, that can be changed. [How three models did](EVIDENCE.md#6-one-cause-two-blows).
+
 ## 5. What would help
 
 There are 15 protections with three levels each. A protection changes the company or the blows and has a price, which is paid inside the simulation. One that the company cannot use is left out, with the reason. One that does not pay back in twelve months, such as a second supplier, says so.
@@ -57,6 +59,7 @@ There are 15 protections with three levels each. A protection changes the compan
 Some rules keep the answer honest. The reasons are in [core/SANITY.md](../core/SANITY.md).
 
 - A reserve is the company's own savings. It fills on each payday with part of what the owners take, and nothing is borrowed to keep in an account.
+- A longer loan is told with its interest to the end. The rate is the one inside the figures of the owner. When the balance was not given it is 6% a year, and it is called our guess.
 - A credit line has a ceiling. The headline is the money that is asked for. Under it go the fee, the interest, and how many of the years that it saves end owing, and how much on average.
 - A plan can also lose years, because it has a price and because with more money at hand costs are cut later. For each step the page gives the years saved, the years lost and the difference, and how many of the saved ones still miss a payday.
 - With a plan, pairs can appear that had not been found before. A larger credit line has some, because there is more for the bank to cut. For each step the page says which stay, which go and which had not been found. «New» is not said: one of them already failed without the plan, on days that the first search does not try.
@@ -71,6 +74,8 @@ Some rules keep the answer honest. The reasons are in [core/SANITY.md](../core/S
 
 ## 6. What is not in the model
 
+- A lender that calls in its loan, or takes over the company. The list has only a bank that cuts a credit line. Among [twelve real companies](EVIDENCE.md#7-real-companies) it is what is lacking most.
+- Suppliers that ask to be paid first, a landlord that ends the lease, and a product called back.
 - An owner who puts in money, renegotiates a debt or sells a truck.
 - Lost customers are not replaced within the year, unless you move that switch.
 - After a closure, sales return in one day. In reality they come back slowly.
@@ -78,6 +83,7 @@ Some rules keep the answer honest. The reasons are in [core/SANITY.md](../core/S
 - Growth. Twelve months of sales are read as a season. If they rise all year, the page says so and does not run until you answer that it is your season, because it would not count the money that growth ties up.
 - The quarterly payment of VAT and of the taxes on wages. Sales are asked without VAT.
 - Small customers who never pay, extra pays in some months, and the conditions that a bank writes in a loan.
+- The interest of a loan, when you do not give its balance. The whole payment does leave the cash on its day. What is not taken out is the interest, as a cost, from what the company earns in the year.
 
 ## 7. How it was checked
 

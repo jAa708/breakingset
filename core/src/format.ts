@@ -36,8 +36,8 @@ export const word = (n: number): string => SMALL[n] ?? String(n)
 export const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 export const bare = (name: string): string => upper(name.replace(/^(the|a|an) /i, ''))
 export const inside = (name: string): string => name.replace(/^(The|A|An) |^(Other|Your|All) (?=[a-z])/, (x) => x.toLowerCase())
-/** «The mill gets», «Other suppliers get»: names of a group take the plural («Subcontracted crews get»). */
-export const many = (name: string): boolean => /^(other|your|all|many|several) .*[^s]s$/i.test(name) || /^(?!The |A |An )\S+ (.* )?[a-z]+[^csui]s$/.test(name)
+/** «The mill gets», «Other suppliers get»: names of a group take the plural («Subcontracted crews get»). «Fábrica de azulejos» is one. */
+export const many = (name: string): boolean => /^(other|your|all|many|several) .*[^s]s$/i.test(name) || (/^(?!The |A |An )\S+ (.* )?[a-z]+[^csui]s$/.test(name) && !/ (de|del|du|di|da|des) /i.test(name))
 /** «The guests», «The readers»: one word in the plural after the article. «The gas», «The glass» are not. And whatever ends in customers, guests, shops… */
 const group = (name: string) => /^The [a-z]+[^suia]s$|\b(customers|clients|guests|readers|buyers|shops|firms|companies|people)$/i.test(name.trim())
 export const verb = (name: string, one: string): string => !many(name) && !group(name) ? one : one === 'goes' ? 'go' : one.replace(/s$/, '')

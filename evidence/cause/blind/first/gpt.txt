@@ -1,0 +1,26 @@
+Below are some businesses and 11 things that could happen to them. Judge each one as somebody who has worked for years in that trade and does not believe easily. Do not use tools or the web.
+
+For each one answer two questions with yes or no:
+1. happens: does a thing like this really happen to businesses of this trade, somewhere, in ordinary years?
+2. both: if it happened, would that ONE thing bring BOTH effects to this business, for about the length that is written?
+Say no when you doubt. Then one short line with the reason.
+
+# The businesses
+- Ballintubber Chilled Haulage (Refrigerated transport, Cork, Ireland): 18 people, 10 trucks, one large supermarket. Customers: The supermarket (30 % of sales); The fruit cooperative (14 % of sales); Forty small customers (56 % of sales). Suppliers: The fuel company; The truck workshop.
+- Fonda Catorce Mesas (Restaurant, Mexico City, Mexico): 14 people, full every weekend. Customers: The guests (100 % of sales). Suppliers: The market; The butcher.
+- Lampa i Spółka (Lamp importer, Łódź, Poland): 8 people, lamps from Asia, seven of every ten sales through one marketplace. Customers: The marketplace (70 % of sales); Its own web shop (30 % of sales). Suppliers: The lamp factory in Asia; The freight and parcel company. Sells through: The marketplace.
+
+# The things
+1. [Fonda Catorce Mesas] A flood washes away the highway bridge, so the butcher cannot deliver meat and the restaurant loses passing trade as drivers bypass the town. (Length: both effects last about 123 days.)
+2. [Lampa i Spółka] Floodwater damages the electrical wiring in the dispatch warehouse, so the premises close and the marketplace suspends the seller account as unshipped orders pile up. (Length: both effects last about 110 days.)
+3. [Ballintubber Chilled Haulage] Floodwater washes away the access bridge to the industrial estate, so the depot closes and the truck workshop cannot take trucks in for repair. (Length: both effects last about 113 days.)
+4. [Fonda Catorce Mesas] A fire in the restaurant’s kitchen exhaust duct spreads to the cold room next door, so the butcher cannot supply meat and claims repair costs from the restaurant. (Length: both effects last about 110 days.)
+5. [Lampa i Spółka] A fire destroys the lamp assembly line at the lamp factory in Asia, so the lamp factory in Asia stops deliveries until it can move production to a more expensive factory and then charges more per lamp. (Length: both effects last about 68 days.)
+6. [Fonda Catorce Mesas] A public alert links a food poisoning outbreak to the restaurant’s roast chicken, so guests stay away and affected diners claim compensation. (Length: both effects last about 110 days.)
+7. [Ballintubber Chilled Haulage] A brake valve recall grounds trucks before replacement valves are available, so the truck workshop cannot supply the valves and the fleet carries fewer loads. (Length: both effects last about 95 days.)
+8. [Lampa i Spółka] A recall covers the lamp range because the power plugs overheat, so the lamp factory in Asia stops deliveries to replace the plugs and the marketplace suspends the seller account pending safety checks. (Length: both effects last about 110 days.)
+9. [Ballintubber Chilled Haulage] The haulier’s food safety certificate for refrigerated transport is suspended, so the supermarket and the fruit cooperative stop booking loads pending a fresh audit. (Length: both effects last about 113 days.)
+10. [Ballintubber Chilled Haulage] A fire destroys the depot’s chilled sorting hall, so the depot closes and the supermarket stops booking loads. (Length: both effects last about 110 days.)
+11. [Fonda Catorce Mesas] The produce market closes for rebuilding, so the market cannot supply groceries and lunch sales fall as shoppers go elsewhere. (Length: both effects last about 110 days.)
+
+Answer with a JSON list and nothing else: [{"n":1,"happens":"yes","both":"no","why":"..."}, ...]

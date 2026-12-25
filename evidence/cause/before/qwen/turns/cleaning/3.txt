@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The national health service raises the pay floor for cleaning contracts, so C1 demands higher wages and the firm must pay overtime to keep C2's campus clean at the old rate",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.08, "days": 180},
+      {"type": "staff_cost", "target": null, "size": 0.05, "days": 180}
+    ],
+    "later": 0,
+    "why": "A single pay-floor change lifts the cost of every hour worked across all contracts at once",
+    "question": "Are C1 and C2 both bound by the same national pay floor for cleaning staff?"
+  },
+  {
+    "pair": "P2",
+    "cause": "C1 reopens its payment system for a system migration, delaying every invoice by weeks, and the bank sees the overdue balance and cuts the credit line",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 35, "days": 60},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 14,
+    "why": "The bank reads the overdue invoices on the account and reduces the line before the delay is resolved",
+    "question": "Would the bank cut the credit line if C1's invoices sat unpaid for more than a month?"
+  },
+  {
+    "pair": "P3",
+    "cause": "C1 puts its cleaning contract out to competitive tender and a lower-priced firm wins, so C1 leaves and the bank sees the lost revenue and cuts the credit line",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 30,
+    "why": "The bank reviews the account after the contract ends and reduces the line to match the lower income",
+    "question": "Is C1's contract up for competitive tender, and would the bank review the line after it is lost?"
+  },
+  {
+    "pair": "P5",
+    "cause": "A new national minimum wage for social-care workers lifts the pay floor, so C3's offices cut their cleaning visits and the firm must pay overtime to cover C1's and C2's unchanged hours",
+    "events": [
+      {"type": "demand_fall", "target": null, "size": 0.2, "days": 180},
+      {"type": "staff_cost", "target": null, "size": 0.07, "days": 180}
+    ],
+    "later": 0,
+    "why": "A single pay-floor change raises wages across the board while squeezing margins that force customers to cut back",
+    "question": "Would C3's offices reduce their cleaning frequency if the firm's costs rose from a pay-floor change?"
+  }
+]
+```

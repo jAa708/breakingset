@@ -1,0 +1,59 @@
+[
+  {
+    "kind": "K1",
+    "cause": "C1 disputes separate charges for software upgrades under your support contract, so C1 pays late and the bank, which lends on the invoices, lends nothing on those that grow old.",
+    "for_good": false,
+    "why": "Settling which upgrades the support fee covers can delay payment past the bank's age limit for invoices.",
+    "question": "Does your credit line depend on invoices for upgrades that C1 might consider part of support?"
+  },
+  {
+    "kind": "K2",
+    "cause": "C1 retires the custom application you maintain, so C1 stops ordering from you and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": true,
+    "why": "Retiring the application ends the maintenance work that generated invoices for the credit line.",
+    "question": "Does your credit line depend on maintenance invoices for an application that accounts for all your work with C1?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A software publisher replaces its desktop application with a version that runs in a browser, so sales fall across your business and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Customers can use the software without hiring you to install it on their computers, leaving fewer jobs to invoice.",
+    "question": "Does your credit line depend on invoices for installing that application?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A software publisher requires users to renew licences directly with it, so S1 cannot fill your orders, you issue fewer invoices and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Direct renewal cuts out the distribution chain and leaves you without those renewals to invoice.",
+    "question": "Does your credit line depend on invoices for licence renewals you arrange through S1?"
+  },
+  {
+    "kind": "K5",
+    "cause": "CH1 shuts down its marketplace for software development projects, so it closes your account and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Losing that source of contracts leaves fewer projects to invoice and less to borrow against.",
+    "question": "Does your credit line depend on invoices you issue directly to clients you find through CH1?"
+  },
+  {
+    "kind": "K6",
+    "cause": "A software publisher makes its own hosting mandatory, so C1 stops ordering from you and sales fall across your business.",
+    "for_good": true,
+    "why": "Every customer using that software has to move it off your servers and onto the publisher's servers.",
+    "question": "Is hosting that software all you do for C1 and a major part of your other sales?"
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": null
+  },
+  {
+    "kind": "K9",
+    "cause": "A software publisher requires users to renew licences directly with it, so S1 cannot fill your orders and C1 stops ordering from you.",
+    "for_good": true,
+    "why": "The publisher cuts out the entire distribution chain by taking renewals only from end users.",
+    "question": "Does C1 buy only licence renewals that you arrange through S1 for that software?"
+  }
+]

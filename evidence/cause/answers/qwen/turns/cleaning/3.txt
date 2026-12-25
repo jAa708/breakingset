@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The national living wage rises and the NHS re-tenders C1's cleaning contract at a higher rate, so wages rise across the workforce and C1's pay rate rises too",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.08, "days": 180},
+      {"type": "input_price", "target": "C1", "size": 0.15, "days": 180}
+    ],
+    "later": 0,
+    "why": "Public cleaning contracts set pay floors from the same statutory rate, so a rise lifts both the firm's wage bill and the price it must pay C1's cleaners",
+    "question": "Does C1's contract set a pay floor that tracks the national living wage?"
+  },
+  {
+    "pair": "P2",
+    "cause": "The NHS restructures its payment system and delays processing invoices, so C1 pays late and the bank, seeing the overdue balance, cuts the credit line",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 35, "days": 120},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The bank watches the ageing of the largest debtor's invoices and cuts the line when they grow old",
+    "question": "Does the bank review the credit line when C1's invoices age past the agreed terms?"
+  },
+  {
+    "pair": "P3",
+    "cause": "A new cleaning technology is adopted across public buildings, so C1, C2 and C3 all cut their orders and the bank, seeing lower revenue, cuts the credit line",
+    "events": [
+      {"type": "demand_fall", "target": null, "size": 0.3, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The bank reviews the credit line against recent revenue and cuts it when sales drop",
+    "question": "Would the bank cut the credit line if monthly sales fell by a third for several months?"
+  },
+  {
+    "pair": "P5",
+    "cause": "A deep clean of C1's hospital is brought forward and C3's offices close for it, so C1 pays late on the emergency invoice and C3's orders fall",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 30, "days": 90},
+      {"type": "demand_fall", "target": "C3", "size": 0.5, "days": 90}
+    ],
+    "later": 0,
+    "why": "The same emergency clean pulls staff and materials away from C3's offices and delays C1's normal invoicing cycle",
+    "question": "Could a deep clean at C1's hospital pull enough staff to cut C3's orders, and delay C1's invoicing?"
+  }
+]
+```

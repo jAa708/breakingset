@@ -4,6 +4,7 @@
 // has not happened. And what we do not know is a marked blank: [date]. They ask: they never order, buy or accept.
 
 import type { Company, EventType } from './engine-port.ts';
+import { rateInside } from './loan.ts';
 import type { Draft, WriteLang } from './types.ts';
 import { and, around, bought, capital, count, dateIn, firstStep, holds, ifIt, lasting, money, named, nameOfBlow, ofOurs, percent, taxName, type Happened, type Voice } from './words.ts';
 
@@ -11,11 +12,13 @@ export type LetterId = 'bank_credit_line' | 'bridge_bank' | 'customer_on_time' |
 
 // What is read from the StressResult of core/src/types.ts, and nothing else. A field with «?» may still be missing in it: then its sentence is left out.
 interface Waits { from_date: string; owner: number; machines: number; tax_owed: number; tax_covered?: boolean }
-interface Hole { from?: number; from_date: string; recovers?: number | null; recovers_date: string | null; deepest: number; dates?: { first_short: { date: string; missing: number } | null; worst: { date: string; missing: number } | null }; waits?: Waits | null }
+interface Hole { from?: number; days?: number; from_date: string; recovers?: number | null; recovers_date: string | null; deepest: number; dates?: { first_short: { date: string; missing: number } | null; worst: { date: string; missing: number } | null }; waits?: Waits | null }
 interface Bridge { amount: number; days: number; from_date: string; to_date: string; ask?: ('bank' | 'another-bank' | 'supplier' | 'customer')[] }
 interface Played { type: EventType; target: string | null; size: number; duration: number; share: number; day: number }
-interface Year { events: { blow: number; day: number; size: number; duration: number; share: number; also?: Played }[]; hole: Hole; came?: number; came_of?: number }
-interface SetOf extends Year { bridge: Bridge | null }
+interface Year { events: { blow: number; day: number; size: number; duration: number; share: number; also?: Played }[]; hole: Hole; came?: number; came_of?: number;
+  /** Of `came`, in how many years every blow was at least as strong as here. */
+  came_as_hard?: number }
+interface SetOf extends Year { bridge: Bridge | null; money?: ArrayLike<number>; ends?: { cash: number; owed: number } }
 /** A hard year that the plan closes with every payment covered. `hole`: that year without the plan. `with_plan`: money and unused credit left on its worst day; owed on the line, and in the bank, on its last day. */
 export interface Closes extends Year { with_plan: { lowest: number; owed: number; cash: number } }
 interface Item { protection: string; level: number; what: string; monday: string; amount: number | null }
@@ -26,7 +29,9 @@ interface PlanOf {
 export interface ForLetters {
   company: Company; context: { buys?: Record<string, string>; channels?: { id: string; name: string; share: number }[]; country?: string; taxes_owed?: number };
   library: { id: string; type: EventType; target: string | null }[];
-  average: { ran_out_date: string | null; hole: Hole | null; bridge: Bridge | null; repair: { gap_month: number } | null; accounts?: { sales: number; profit: number } } | null;
+  /** Paths of the figures that nobody gave («loans.0.months_left»), as the page has them. None: every figure is given, as in the examples. And what core filled in by itself. */
+  guessed?: string[]; filled?: { field: string; value: unknown; assumption: boolean }[];
+  average: { money?: ArrayLike<number>; ran_out_date: string | null; hole: Hole | null; bridge: Bridge | null; repair: { gap_month: number } | null; accounts?: { sales: number; profit: number } } | null;
   years: { of_100: number; n: number; got_through?: number; all_paid?: number } | null; why: { own: boolean; behind: { blow: number | null; share: number }[] } | null;
   blows: { sets: SetOf[]; main: number | null } | null; plans: { plans: PlanOf[]; final?: boolean } | null;         // final: false while core is still trying pairs: nothing is said then of what a plan does not close
 }
@@ -59,7 +64,7 @@ function roleOf(r: ForLetters, type: EventType, target: string | null, voice: Vo
   if (target === null) return null;
   const en = (o.lang ?? 'en') === 'en', we = voice === 'we', c = r.company, k = c.customers.find((x) => x.id === target), s = c.suppliers.find((x) => x.id === target), ch = r.context.channels?.find((x) => x.id === target), name = (k ?? s ?? ch)?.name;
   if (voice === 'you' && name) return named(name, o.lang ?? 'en');
-  if (type === 'channel_closed') return ch ? (en ? `the platform that makes ${percent(ch.share, 'en')} of ${we ? 'our' : 'your'} sales` : `la plataforma que hace el ${percent(ch.share, 'es', c.currency)} de ${we ? 'nuestras' : 'sus'} ventas`) : null;
+  if (type === 'channel_closed') { const part = !ch ? '' : (we && isGuess(r, `context.channels.${r.context.channels!.indexOf(ch)}.share`) ? toConfirm(percent(ch.share, en ? 'en' : 'es', c.currency), en ? 'en' : 'es') : percent(ch.share, en ? 'en' : 'es', c.currency)); return ch ? (en ? `the platform that makes ${part} of ${we ? 'our' : 'your'} sales` : `la plataforma que hace el ${part} de ${we ? 'nuestras' : 'sus'} ventas`) : null; }
   if (k) {
     if (k.crowd) return en ? `the group of ${we ? 'our' : 'your'} small customers` : `el grupo de ${we ? 'nuestros' : 'sus'} clientes pequeños`;
     const first = largest(c)[0]?.id === target;
@@ -92,21 +97,51 @@ const signedBy = (r: ForLetters, lang: WriteLang): string => (DESCRIBED.test(r.c
 /** «Overdraft» where it is called that. */
 const lineName = (r: ForLetters, lang: WriteLang, one = true): string => (lang === 'es' ? `${one ? 'una ' : ''}línea de crédito` : r.company.currency === 'GBP' || ['GB', 'IE'].includes(r.context.country ?? '') ? `${one ? 'an ' : ''}overdraft` : `${one ? 'a ' : ''}credit line`);
 
-/** What is good, first: who it is, what it sells and earns, what it has. A loss is said too. */
-function whoWeAre({ r, lang, en, cash }: About, own: boolean): string {
-  const a = r.average?.accounts, c = r.company, y = r.years, tax = taxName(c.currency, lang), n = (x: number) => count(x, c.currency, lang), sales = a?.sales ?? c.revenue_per_day * 365, paid = y?.all_paid !== undefined ? Math.round((y.all_paid / y.n) * 100) : null;
+// A figure that nobody gave is never told as a fact in a letter that somebody signs. One that is a guess itself goes as a blank; one that is worked out from a guess is told as an estimate, between brackets too, so that it is seen.
+const unsaid = (r: ForLetters): Set<string> => new Set([...(r.guessed ?? []), ...(r.guessed ? (r.filled ?? []).filter((f) => f.assumption && f.value !== 0).map((f) => f.field) : [])]);
+const isGuess = (r: ForLetters, ...paths: (string | RegExp)[]): boolean => { const all = unsaid(r); return paths.some((p) => (typeof p === 'string' ? all.has(p) : [...all].some((x) => p.test(x)))); };
+const toConfirm = (text: string, lang: WriteLang): string => `[${text}, ${lang === 'en' ? 'to be confirmed' : 'por confirmar'}]`;
+const how = (what: 'many' | 'much', lang: WriteLang): string => (lang === 'en' ? `[how ${what}]` : what === 'many' ? '[cuántos]' : '[cuánto]');
+const at = (r: ForLetters, kind: 'customers' | 'suppliers' | 'loans', id: string): string => `${kind}.${(r.company[kind] as { id: string }[]).findIndex((x) => x.id === id)}`;
+/** The guesses on which the test of the years rests, in the words of a letter: the ones of money first, four at most. */
+const RESTS: [RegExp, string, string][] = [
+  [/^revenue_per_day$/, 'what we sell', 'lo que vendemos'], [/^cash$/, 'the money in the bank', 'el dinero en el banco'], [/^payroll_month$/, 'the wages', 'los sueldos'], [/^rent_month$/, 'the rent', 'el alquiler'], [/^other_fixed_month$/, 'the other bills of the month', 'las otras cuentas del mes'], [/^owner_month$/, 'what the owner takes', 'lo que se lleva el dueño'],
+  [/^suppliers\.\d+\.cost_rate$/, 'what we buy', 'lo que compramos'], [/^other_variable_rate$/, 'the other costs of each sale', 'los otros costos de cada venta'], [/^loans\.\d+\.(?:months_left|payment_month)$/, 'how long a loan still lasts', 'cuánto le queda a un préstamo'], [/^customers\.\d+\.pays_in_days$/, 'the days in which some customers pay', 'los días en que pagan algunos clientes'],
+  [/^suppliers\.\d+\.paid_in_days$/, 'the days in which we pay some suppliers', 'los días en que pagamos a algunos proveedores'], [/^context\.equipment_year$/, 'the machines and vehicles bought in a year', 'las máquinas y los vehículos que se compran al año'], [/^season$/, 'which months are strong and which are slow', 'qué meses son fuertes y cuáles flojos'], [/^context\.(?:systems|key_person|premises)_share$/, 'how much of our sales depends on the computers, on one person or on the premises', 'cuánto de las ventas depende de los sistemas, de una persona o del local'],
+];
+function restsOn(r: ForLetters, lang: WriteLang): string {
+  const all = RESTS.filter(([re]) => isGuess(r, re)).map(([, en, es]) => (lang === 'en' ? en : es)).slice(0, 4);
+  return all.length === 0 ? '' : lang === 'en' ? ` That test counts on some estimates of ours, still to be confirmed: ${all.join('; ')}.` : ` Esa prueba cuenta con algunas estimaciones nuestras, todavía por confirmar: ${all.join('; ')}.`;
+}
+/** A bank would ask it: one customer that weighs over a quarter, when the owner said how much. */
+function weighsMost({ r, lang, en }: About, told: string | null): string {
+  const c = r.company, k = largest(c)[0], share = k ? k.share / total(c) : 0;
+  return !k || share <= 0.25 || k.id === told || isGuess(r, `${at(r, 'customers', k.id)}.share`) ? '' : en ? ` Our largest customer is ${percent(share, lang)} of our sales.` : ` Nuestro cliente más grande hace el ${percent(share, lang, c.currency)} de nuestras ventas.`;
+}
+/** The interest of a loan is in these accounts only when its balance was given: otherwise the whole payment is still to be taken off. */
+const beforeLoans = (c: Company, en: boolean): string => (c.loans.length === 0 ? '' : c.loans.every((l) => rateInside(l.payment_month, l.months_left, l.balance) !== null) ? (en ? ' and before paying back what we borrowed' : ' y antes de devolver lo que nos prestaron') : c.loans.length === 1 ? (en ? ' and before the payments of our loan' : ' y antes de las cuotas de nuestro préstamo') : en ? ' and before the payments of our loans' : ' y antes de las cuotas de nuestros préstamos');
+const EARNS = [/^revenue_per_day$/, /^payroll_month$/, /^rent_month$/, /^other_fixed_month$/, /^owner_month$/, /^suppliers\.\d+\.cost_rate$/, /^other_variable_rate$/, /^context\.equipment_year$/];
+
+/** What is good, first: who it is, what it sells and earns, what it has. A loss is said too. `told`: the customer whose weight the letter already says. */
+function whoWeAre(about: About, own: boolean, told: string | null = null): string {
+  const { r, lang, en } = about, cash = (x: number, ...from: (string | RegExp)[]) => (isGuess(r, ...from) ? toConfirm(about.cash(x), lang) : about.cash(x));
+  const a = r.average?.accounts, c = r.company, y = r.years, tax = taxName(c.currency, lang), n = (x: number) => count(x, c.currency, lang), sales = a?.sales ?? c.revenue_per_day * 365, back = beforeLoans(c, en), earns = c.line.drawn > 0 ? [...EARNS, 'line.rate_year'] : EARNS, paid = y?.all_paid !== undefined ? Math.round((y.all_paid / y.n) * 100) : null;
   return [
-    en ? `We are ${signedBy(r, lang)}${own ? ', and we have been with you for [how many] years' : ''}. We sell about ${cash(sales)} a year, without ${tax}${a ? (a.profit > 0 ? `, and in a normal year we earn about ${cash(a.profit)} before tax` : `, and in a normal year we lose about ${cash(-a.profit)} before tax`) : ''}. Today we have ${cash(c.cash)} in the bank.`
-      : `Somos ${signedBy(r, lang)}${own ? ' y trabajamos con ustedes desde hace [cuántos] años' : ''}. Vendemos unos ${cash(sales)} al año, sin ${tax}${a ? (a.profit > 0 ? `, y en un año normal ganamos unos ${cash(a.profit)} antes de impuestos` : `, y en un año normal perdemos unos ${cash(-a.profit)} antes de impuestos`) : ''}. Hoy tenemos ${cash(c.cash)} en el banco.`,
+    en ? `We are ${signedBy(r, lang)}${own ? ', and we have been with you for [how many] years' : ''}. We sell about ${cash(sales, 'revenue_per_day')} a year, without ${tax}${a ? (a.profit > 0 ? `, and in a normal year we earn about ${cash(a.profit, ...earns)} before tax${back}` : `, and in a normal year we lose about ${cash(-a.profit, ...earns)} before tax${back}`) : ''}. Today we have ${cash(c.cash, 'cash')} in the bank.${weighsMost(about, told)}`
+      : `Somos ${signedBy(r, lang)}${own ? ' y trabajamos con ustedes desde hace [cuántos] años' : ''}. Vendemos unos ${cash(sales, 'revenue_per_day')} al año, sin ${tax}${a ? (a.profit > 0 ? `, y en un año normal ganamos unos ${cash(a.profit, ...earns)} antes de impuestos${back}` : `, y en un año normal perdemos unos ${cash(-a.profit, ...earns)} antes de impuestos${back}`) : ''}. Hoy tenemos ${cash(c.cash, 'cash')} en el banco.${weighsMost(about, told)}`,
     // with a hole in the normal year this count says nothing good, and the letter tells the hole itself
-    y && !r.average?.hole ? (en ? `We have tested the company against ${n(y.n)} possible years: as it is today it gets through ${y.of_100} of every 100${paid !== null && paid < y.of_100 ? `, and in ${paid} it does not miss a single payment` : ''}.` : `Probamos la empresa con ${n(y.n)} años posibles: como está hoy supera ${y.of_100} de cada 100${paid !== null && paid < y.of_100 ? `, y en ${paid} no se atrasa en ningún pago` : ''}.`) : '',
+    y && !r.average?.hole ? (en ? `We have tested the company against ${n(y.n)} possible years: as it is today it gets through ${y.of_100} of every 100${paid !== null && paid < y.of_100 ? `, and in ${paid} it does not miss a single payment` : ''}.${restsOn(r, lang)}` : `Probamos la empresa con ${n(y.n)} años posibles: como está hoy supera ${y.of_100} de cada 100${paid !== null && paid < y.of_100 ? `, y en ${paid} no se atrasa en ningún pago` : ''}.${restsOn(r, lang)}`) : '',
   ].filter(Boolean).join(' ');
 }
 /** Every debt that we know, and what the figures leave out. */
 function whatIsOwed({ r, lang, en, cash }: About, own: boolean, lineSaid = false): string {
+  const sure = r.guessed === undefined, noLine = isGuess(r, 'line.limit') && r.company.line.limit === 0;      // nobody said that there is none: that is a guess too
   const { line, loans, currency } = r.company, all: string[] = [], tax = taxName(currency, lang), late = r.context.taxes_owed ?? 0;
-  if (line.limit > 0 && !lineSaid) all.push(en ? `${lineName(r, lang)} of ${cash(line.limit)}${own ? '' : ' with another bank'}, ${line.drawn > 0 ? `with ${cash(line.drawn)} of it in use` : 'not in use today'}` : `una línea de crédito de ${cash(line.limit)}${own ? '' : ' con otro banco'}, ${line.drawn > 0 ? `de la que usamos ${cash(line.drawn)}` : 'que hoy no usamos'}`);
-  for (const l of loans) all.push(en ? `a loan of ${cash(l.payment_month)} a month, with ${l.months_left} months left` : `un préstamo de ${cash(l.payment_month)} al mes, al que le quedan ${l.months_left} meses`);
+  const drawn = isGuess(r, 'line.drawn') ? how('much', lang) : cash(line.drawn), some = line.drawn > 0 || isGuess(r, 'line.drawn');
+  if (line.limit > 0 && !lineSaid) all.push(en ? `${lineName(r, lang)} of ${cash(line.limit)}${own ? '' : ' with another bank'}, ${some ? `with ${drawn} of it in use` : 'not in use today'}` : `una línea de crédito de ${cash(line.limit)}${own ? '' : ' con otro banco'}, ${some ? `de la que usamos ${drawn}` : 'que hoy no usamos'}`);
+  if (noLine && !lineSaid) all.push(en ? '[say whether you have a credit line, and how much of it you use]' : '[diga si tiene una línea de crédito y cuánto usa]');
+  for (const l of loans) { const p = at(r, 'loans', l.id), pays = isGuess(r, `${p}.payment_month`) ? how('much', lang) : cash(l.payment_month), left = isGuess(r, `${p}.months_left`) ? how('many', lang) : String(l.months_left); all.push(en ? `a loan of ${pays} a month, with ${left} months left` : `un préstamo de ${pays} al mes, al que le quedan ${left} meses`); }
+  if (loans.length === 0 && !sure) all.push(en ? '[say whether you have any loan: what you pay a month, and for how long]' : '[diga si tiene algún préstamo: cuánto paga al mes y por cuánto tiempo]');
   if (late > 0) all.push(en ? `${cash(late)} of taxes that we have collected and not paid yet` : `${cash(late)} de impuestos ya cobrados y todavía sin pagar`);
   return (all.length > 0 ? (en ? `${lineSaid ? 'Besides that, today we have' : 'What we owe or have agreed today'}: ${all.join('; ')}.` : `${lineSaid ? 'Además de eso, hoy tenemos' : 'Lo que hoy debemos o tenemos acordado'}: ${all.join('; ')}.`) : lineSaid ? (en ? 'We have no other loans.' : 'No tenemos otros préstamos.') : en ? 'Today we have no loans and no credit line.' : 'Hoy no tenemos préstamos ni línea de crédito.')
     + (en ? ` These figures are without ${tax}, and the payments of ${tax} and of wage taxes are not counted in them.` : ` Estas cifras van sin ${tax}, y no cuentan los pagos de ${tax} ni los de impuestos sobre los sueldos.`);
@@ -114,16 +149,27 @@ function whatIsOwed({ r, lang, en, cash }: About, own: boolean, lineSaid = false
 /** How long a hole lasts, without a date: that year has not happened. */
 function howLong(h: Hole, days: number | null, lang: WriteLang): string {
   const n = days ?? (h.recovers != null && h.from !== undefined ? h.recovers - h.from : null);
+  // the days without money are often not in a row: the page counts them, and so does the letter
+  if (n !== null && n < 300 && h.days !== undefined && h.days < 0.9 * n) { const span = n < 60 ? String(Math.round(n)) : `${lang === 'en' ? 'about' : 'unos'} ${Math.round(n / 30.4375)} ${lang === 'en' ? 'months' : 'meses'}`; return lang === 'en' ? `on ${h.days} ${h.days === 1 ? 'day' : 'days'} within ${span}` : `en ${h.days} ${h.days === 1 ? 'día' : 'días'} de un tramo de ${span}`; }
   return n === null || n >= 300 ? (lang === 'en' ? 'for the rest of that year' : 'el resto de ese año') : lasting(n, lang);
 }
+/** How strong it was the times that it came, with the same rule as the page (`came_text` of core): a customer that leaves is always as strong, because all of its sales go. Nothing, when it is not known. */
+function strength({ came = 0 }: Year, hard: number | undefined, lang: WriteLang, n: (x: number) => string): string {
+  if (hard === undefined) return '';
+  const en = lang === 'en';
+  return hard >= came ? (en ? ', always as strong as this' : ', siempre con la misma fuerza') : hard === 0 ? (en ? ', always weaker than this' : ', siempre con menos fuerza') : hard <= came / 10 ? (en ? ', almost always weaker than this' : ', casi siempre con menos fuerza') : en ? `, and as strong as this in ${n(hard)} of them` : `, y en ${n(hard)} de ellos con la misma fuerza`;
+}
+/** The large customer that a hard year is about. */
+const bigOf = (r: ForLetters, y: Year) => eventsOf(r, y).map((e) => r.company.customers.find((k) => k.id === e.target && !k.crowd)).find((k) => k !== undefined);
 /** The hard year: whom it hangs on, what would happen, how long and how deep, that it has not happened, and how often it came. */
 function hardYear(a: About, y: Year, days: number | null): string {
-  const { r, lang, en, cash, o } = a, c = r.company, events = eventsOf(r, y), big = events.map((e) => c.customers.find((k) => k.id === e.target && !k.crowd)).find((k) => k !== undefined), two = events.length > 1;
-  const weighs = big ? `${capital(roleOf(r, 'customer_lost', big.id, 'we', { lang })!)} ${en ? `is ${percent(big.share / total(c), lang)} of our sales` : `hace el ${percent(big.share / total(c), lang, c.currency)} de nuestras ventas`}${owes(c, big) > 0 ? (en ? ` and usually owes us about ${cash(owes(c, big))}` : ` y suele debernos unos ${cash(owes(c, big))}`) : ''}.` : '';
+  const { r, lang, en, cash, o } = a, c = r.company, events = eventsOf(r, y), big = bigOf(r, y), two = events.length > 1;
+  const p = big ? at(r, 'customers', big.id) : '', share = big ? percent(big.share / total(c), lang, c.currency) : '', weight = isGuess(r, `${p}.share`) ? toConfirm(share, lang) : share, debt = big ? (isGuess(r, `${p}.share`, `${p}.pays_in_days`, 'revenue_per_day') ? toConfirm(cash(owes(c, big)), lang) : cash(owes(c, big))) : '';
+  const weighs = big ? `${capital(roleOf(r, 'customer_lost', big.id, 'we', { lang })!)} ${en ? `is ${weight} of our sales` : `hace el ${weight} de nuestras ventas`}${owes(c, big) > 0 ? (en ? ` and usually owes us about ${debt}` : ` y suele debernos unos ${debt}`) : ''}.` : '';
   // so few times say that it is rare, and nothing of how strong it usually is
-  const n = (x: number) => count(x, c.currency, lang);
+  const n = (x: number) => count(x, c.currency, lang), hard = y.came_as_hard ?? r.blows?.sets.find((s) => sameYear(s, y) && s.came === y.came)?.came_as_hard;      // the year of a plan does not carry it: its set does
   const often = y.came === undefined || !y.came_of ? '' : y.came < 10 ? (en ? `In our test ${two ? 'both came together' : 'it came'} in fewer than 10 of ${n(y.came_of)} years.` : `En nuestra prueba ${two ? 'las dos cosas pasaron juntas' : 'eso pasó'} en menos de 10 de ${n(y.came_of)} años.`)
-    : en ? `In our test ${two ? 'both came' : 'it came'} in ${n(y.came)} of ${n(y.came_of)} years, usually weaker than this.` : `En nuestra prueba ${two ? 'las dos cosas pasaron' : 'eso pasó'} en ${n(y.came)} de ${n(y.came_of)} años, casi siempre con menos fuerza.`, cuts = y.hole.waits ? (en ? ', even after cutting our own costs' : ', incluso después de recortar nuestros propios costos') : '';
+    : en ? `In our test ${two ? 'both came' : 'it came'} in ${n(y.came)} of ${n(y.came_of)} years${strength(y, hard, lang, n)}.` : `En nuestra prueba ${two ? 'las dos cosas pasaron' : 'eso pasó'} en ${n(y.came)} de ${n(y.came_of)} años${strength(y, hard, lang, n)}.`, cuts = y.hole.waits ? (en ? ', even after cutting our own costs' : ', incluso después de recortar nuestros propios costos') : '';
   return [weighs, en ? `${ifAll(r, y, 'we', o, big ? big.id : null)}, we would be short of money ${howLong(y.hole, days, lang)}: up to ${cash(y.hole.deepest)}, tax included${cuts}. This has not happened.` : `${ifAll(r, y, 'we', o, big ? big.id : null)}, nos faltaría dinero ${howLong(y.hole, days, lang)}: hasta ${cash(y.hole.deepest)}, impuestos incluidos${cuts}. Esto no ha pasado.`, often].filter(Boolean).join(' ');
 }
 /** The hole of the normal year does come: there the time of the year is said, and only about when. */
@@ -133,7 +179,7 @@ function normalYear({ r, lang, en, cash }: About): string {
 }
 /** The large customers on credit, for who insures or advances their invoices: that one needs who, how much a year and how many days. */
 function credits({ r, lang, en, cash }: About): string {
-  const c = r.company, all = largest(c).filter((k) => k.share / total(c) >= 0.05 && k.pays_in_days >= 7), list = all.map((k) => `${named(k.name, lang)}, ${cash((k.share / total(c)) * c.revenue_per_day * 365)}, ${Math.round(k.pays_in_days)} ${en ? 'days' : 'días'}`).join('; ');
+  const c = r.company, all = largest(c).filter((k) => k.share / total(c) >= 0.05 && k.pays_in_days >= 7), list = all.map((k) => { const p = at(r, 'customers', k.id), buys = cash((k.share / total(c)) * c.revenue_per_day * 365); return `${named(k.name, lang)}, ${isGuess(r, `${p}.share`, 'revenue_per_day') ? toConfirm(buys, lang) : buys}, ${isGuess(r, `${p}.pays_in_days`) ? how('many', lang) : Math.round(k.pays_in_days)} ${en ? 'days' : 'días'}`; }).join('; ');
   return all.length === 0 ? '' : en ? ` Our large customers on credit, with what they buy in a year and the days they take to pay: ${list}.` : ` Nuestros clientes grandes a crédito, con lo que compran al año y los días que tardan en pagar: ${list}.`;
 }
 
@@ -142,23 +188,38 @@ function credits({ r, lang, en, cash }: About): string {
 const figure = (i: Item | null, re: RegExp): number | null => { const m = i ? re.exec(i.what) : null; return m ? Number(m[1]) : null; };
 /** The supplier that sells the most, and what is bought from it: a blank when one line stands for several. */
 function mainSupplier({ r, en, cash }: About) {
-  const who = [...r.company.suppliers].sort((a, b) => b.cost_rate - a.cost_rate)[0], known = who !== undefined && r.company.suppliers.length > 1 && !GROUP.test(who.name), buys = who ? who.cost_rate * r.company.revenue_per_day * 30.4375 : 0;
-  return who && { who, buys, known, month: known ? cash(buys) : en ? '[what you buy from them]' : '[lo que le compra a este proveedor]' };
+  const who = [...r.company.suppliers].sort((a, b) => b.cost_rate - a.cost_rate)[0], known = who !== undefined && r.company.suppliers.length > 1 && !GROUP.test(who.name) && !isGuess(r, `${at(r, 'suppliers', who.id)}.cost_rate`), buys = who ? who.cost_rate * r.company.revenue_per_day * 30.4375 : 0;
+  return who && { who, buys, known, days: known && !isGuess(r, `${at(r, 'suppliers', who.id)}.paid_in_days`), month: known ? cash(buys) : en ? '[what you buy from them]' : '[lo que le compra a este proveedor]' };
 }
 type Written = { body: string[]; to?: string; bank?: boolean; warn?: string | null; title: string; tells?: Year } | null;
 const ASK_LINE = { en: 'Could you tell us what it costs to have it and to use it, what you would ask as security, when you could cut it, and which papers you need?', es: '¿Nos podrían indicar cuánto cuesta tenerla y usarla, qué respaldo pedirían, cuándo podrían recortarla y qué papeles necesitan?' };
 /** What the plan holds besides the credit, said by the company. */
 const theRest = (plan: PlanOf, lang: WriteLang): string => { const all = plan.items.filter((i) => i.protection !== 'credit_line').map((i) => holds(i, lang)).filter((x) => x !== null).map((x) => ofOurs(x, lang)); return all.length === 0 ? '' : lang === 'en' ? ` and the other steps that we want to take (${all.join('; ')}),` : ` y las otras medidas que queremos tomar (${all.join('; ')}),`; };
 
+/** From the first day without money, the days until this credit could be paid back: a day on which the money of that year pays it with no more of the line in use than today. null: there is none in the year, or it is not known, and then no letter promises it. */
+function paidBack(r: ForLetters, hole: Hole, money: ArrayLike<number> | undefined, year: Year | null): number | null {
+  // in a year in which the bank cuts the line, what it takes away is not in `money` any more: there, what is left is the company's own that much sooner
+  const { limit, drawn } = r.company.line, cuts = year ? eventsOf(r, year).filter((e) => e.type === 'credit_cut') : [], today = (d: number) => Math.max(0, limit * (1 - Math.min(1, Math.max(0, ...cuts.filter((e) => e.day <= d).map((e) => e.size)))) - drawn);
+  if (!money || hole.recovers == null || hole.from === undefined) return null;
+  // `money` is what is in the bank and what is left of the line: it has to be the second, whole, before the first is of the company
+  for (let d = hole.recovers; d < money.length; d++) if (money[d] >= today(d) - 1e-6) return d - hole.from;
+  return null;
+}
+
+/** The length of a credit, that is counted from the day on which it is taken: never «the rest of the year», which is what lasting() says of a long blow. */
+function span(days: number, lang: WriteLang): string {
+  const en = lang === 'en', months = days >= 60, n = Math.max(1, Math.round(months ? days / 30.4375 : days));
+  return months ? (en ? `about ${n} months` : `unos ${n} meses`) : en ? `${n} day${n === 1 ? '' : 's'}` : `${n} ${n === 1 ? 'día' : 'días'}`;
+}
 const WRITE: Record<LetterId, (a: About) => Written> = {
   bank_credit_line(a) {
-    const { r, plan, item, lang, en, cash } = a, { limit: now, drawn } = r.company.line, wanted = item?.amount ?? 0, y = plan?.closes;
+    const { r, plan, item, lang, en, cash } = a, { limit: now, drawn } = r.company.line, uses = isGuess(r, 'line.drawn') ? how('much', lang) : cash(drawn), some = drawn > 0 || isGuess(r, 'line.drawn'), wanted = item?.amount ?? 0, y = plan?.closes;
     if (!(wanted > now) || !y) return null;
     const { lowest, owed, cash: left } = y.with_plan;
     return {
       title: 'To the bank, about a credit line', bank: true, tells: y, body: [
-        whoWeAre(a, true),
-        now > 0 ? (en ? `Today we have ${lineName(r, lang)} of ${cash(now)} with you${drawn > 0 ? `, and we use ${cash(drawn)} of it` : ''}. We would like to ask about raising it to ${cash(wanted)}, to have it agreed before we need it.` : `Hoy tenemos con ustedes una línea de crédito de ${cash(now)}${drawn > 0 ? `, de la que usamos ${cash(drawn)}` : ''}. Queremos preguntar si sería posible subirla a ${cash(wanted)}, para dejarla acordada antes de necesitarla.`)
+        whoWeAre(a, true, bigOf(r, y)?.id ?? null),
+        now > 0 ? (en ? `Today we have ${lineName(r, lang)} of ${cash(now)} with you${some ? `, and we use ${uses} of it` : ''}. We would like to ask about raising it to ${cash(wanted)}, to have it agreed before we need it.` : `Hoy tenemos con ustedes una línea de crédito de ${cash(now)}${some ? `, de la que usamos ${uses}` : ''}. Queremos preguntar si sería posible subirla a ${cash(wanted)}, para dejarla acordada antes de necesitarla.`)
           : en ? `We would like to ask about ${lineName(r, lang)} of ${cash(wanted)}, to have it agreed before we need it.` : `Queremos preguntar por una línea de crédito de ${cash(wanted)}, para dejarla acordada antes de necesitarla.`,
         `${hardYear(a, y, null)} ${en ? `With ${cash(wanted)} agreed beforehand${theRest(plan!, lang)} every payment of that year would be made on its day, and on the worst one we would still have ${cash(lowest)} within reach. At the end of that year we would owe ${owed > 0 ? `${cash(owed)} on the line` : 'nothing on the line'}, with ${cash(Math.max(0, left))} in the bank.` : `Con ${cash(wanted)} acordados de antemano${theRest(plan!, lang)} ese año haríamos cada pago en su día, y el peor de todos todavía tendríamos ${cash(lowest)} a mano. Al final de ese año ${owed > 0 ? `deberíamos ${cash(owed)} de la línea` : 'no deberíamos nada de la línea'}, con ${cash(Math.max(0, left))} en el banco.`}`,
         whatIsOwed(a, true, now > 0), ASK_LINE[lang],
@@ -168,16 +229,17 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
   bridge_bank(a) {
     const { r, lang, en, cash, set } = a, normal = !!r.average?.hole, b = (normal ? r.average!.bridge : set?.bridge) ?? null;
     if (!b || (b.ask && !b.ask.includes('bank') && !b.ask.includes('another-bank'))) return null;
-    const cut = !!set && !normal && eventsOf(r, set).some((e) => e.type === 'credit_cut'), other = b.ask ? !b.ask.includes('bank') : cut, long = lasting(b.days, lang), hole = normal ? r.average!.hole! : set!.hole;
+    const cut = !!set && !normal && eventsOf(r, set).some((e) => e.type === 'credit_cut'), other = b.ask ? !b.ask.includes('bank') : cut, hole = normal ? r.average!.hole! : set!.hole, back = paidBack(r, hole, normal ? r.average!.money : set!.money, normal ? null : set!), long = back === null ? '' : ` ${en ? 'for' : 'durante'} ${span(back, lang)}`, ends = normal ? undefined : set!.ends, line = r.company.line.limit > 0 && ends && ends.owed > 0;
     // The amount covers every day of that year with the cuts of that year. A company that has the money and waits to cut would need more: the bank is told.
     const estimate = hole.waits ? (en ? 'The amount counts on us cutting our own costs as early as in that test, and it is our estimate, before your fees and interest.' : 'El monto cuenta con que recortemos nuestros propios costos tan pronto como en esa prueba, y es nuestra estimación, sin sus comisiones ni sus intereses.') : en ? 'The amount is our estimate, before your fees and interest.' : 'El monto es nuestra estimación, sin sus comisiones ni sus intereses.';
     return {
       title: other ? 'To another bank, about a bridge' : 'To the bank, about a bridge', bank: !other, warn: other ? (en ? 'Send this one to another bank, not to the one that gives you the credit line today: in this story that bank cuts it.' : 'Envíe esta a otro banco, no al que hoy le da la línea de crédito: en esta historia ese banco la corta.') : null,
       ...(normal ? {} : { tells: set! }), body: [
-        whoWeAre(a, !other),
-        normal ? (en ? `We would like to ask about a credit of ${cash(b.amount)} ${long}, for the slow months of the year.` : `Queremos preguntar por un crédito de ${cash(b.amount)} ${long}, para los meses flojos del año.`)
-          : en ? `We would like to ask whether you could agree beforehand a credit of ${cash(b.amount)} ${long}, to use only if it were ever needed.` : `Queremos preguntar si podrían acordar de antemano un crédito de ${cash(b.amount)} ${long}, para usarlo solo si alguna vez hiciera falta.`,
-        `${normal ? normalYear(a) : hardYear(a, set!, b.days)} ${en ? 'After that time we would have money of our own again to pay it back.' : 'Pasado ese tiempo volveríamos a tener dinero propio para devolverlo.'} ${estimate}`,
+        whoWeAre(a, !other, normal ? null : bigOf(r, set!)?.id ?? null),
+        normal ? (en ? `We would like to ask about a credit of ${cash(b.amount)}${long}, for the slow months of the year.` : `Queremos preguntar por un crédito de ${cash(b.amount)}${long}, para los meses flojos del año.`)
+          : en ? `We would like to ask whether you could agree beforehand a credit of ${cash(b.amount)}${long}, to use only if it were ever needed.` : `Queremos preguntar si podrían acordar de antemano un crédito de ${cash(b.amount)}${long}, para usarlo solo si alguna vez hiciera falta.`,
+        `${normal ? normalYear(a) : hardYear(a, set!, b.days)} ${back !== null ? (en ? `We could pay it back with money of our own ${span(back, lang)} after taking it, without using more of any credit line than today.` : `Podríamos devolverlo con dinero propio ${span(back, lang)} después de tomarlo, sin usar más línea de crédito que hoy.`)
+          : (en ? `After that time we could pay our bills again, but not pay this credit back with money of our own before the end of that year${line ? `, when we would owe ${cash(ends!.owed)} on our ${lineName(r, lang, false)}, with ${cash(Math.max(0, ends!.cash))} in the bank` : ''}. We would need [how long you would need] to pay it back.` : `Pasado ese tiempo podríamos volver a pagar nuestras cuentas, pero no devolver este crédito con dinero propio antes del final de ese año${line ? `, cuando deberíamos ${cash(ends!.owed)} de la línea de crédito, con ${cash(Math.max(0, ends!.cash))} en el banco` : ''}. Para devolverlo necesitaríamos [cuánto tiempo necesitaría].`)} ${estimate}`,
         whatIsOwed(a, !other), en ? 'Could you tell us whether you would agree it, what it costs to have it ready and to use it, what you would ask as security, and which papers you need?' : '¿Nos podrían indicar si lo acordarían, cuánto cuesta tenerlo listo y usarlo, qué respaldo pedirían y qué papeles necesitan?',
       ],
     };
@@ -195,7 +257,7 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
     const who = largest(r.company)[0];
     // with a discount in the plan, the letter to that customer is the one of the discount
     if (!who || !(who.pays_in_days > 35) || plan?.items.some((i) => i.protection === 'faster_collection')) return null;
-    const days = Math.round(who.pays_in_days);
+    const days = isGuess(r, `${at(r, 'customers', who.id)}.pays_in_days`) ? how('many', en ? 'en' : 'es') : Math.round(who.pays_in_days);
     return {
       title: 'To your largest customer, about paying sooner', to: who.name, body: [
         en ? `Thank you for working with us. Today you pay our invoices in about ${days} days, and we pay the wages of that work long before.` : `Gracias por trabajar con nosotros. Hoy ustedes pagan nuestras facturas a unos ${days} días, y nosotros pagamos los sueldos de ese trabajo mucho antes.`,
@@ -207,9 +269,10 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
   customer_shorter_terms({ r, item, lang, en }) {
     const within = figure(item, /in (\d+) days/), off = figure(item, /^(\d+)% off/), who = largest(r.company).find((k) => k.pays_in_days > Math.max(12, within ?? 10));
     if (!within || !off || !who) return null;
+    const days = isGuess(r, `${at(r, 'customers', who.id)}.pays_in_days`) ? how('many', lang) : Math.round(who.pays_in_days);
     return {
       title: 'To the customer, about paying sooner', to: who.name, body: [
-        en ? `Thank you for working with us. Today you pay our invoices in about ${Math.round(who.pays_in_days)} days.` : `Gracias por trabajar con nosotros. Hoy ustedes pagan nuestras facturas a unos ${Math.round(who.pays_in_days)} días.`,
+        en ? `Thank you for working with us. Today you pay our invoices in about ${days} days.` : `Gracias por trabajar con nosotros. Hoy ustedes pagan nuestras facturas a unos ${days} días.`,
         en ? `Would ${within} days be possible for the next orders? We could take ${percent(off / 100, lang)} off each invoice paid within that time.` : `¿Serían posibles ${within} días para los próximos pedidos? Podríamos descontar un ${percent(off / 100, lang, r.company.currency)} de cada factura que se pague en ese plazo.`,
         en ? 'If another way is better for you, we would be glad to hear it.' : 'Si les conviene otra forma, con gusto la escuchamos.',
       ],
@@ -230,7 +293,7 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
   supplier_longer_terms(a) {
     const { item, en } = a, s = mainSupplier(a), more = figure(item, /pay (\d+) days later/);
     if (!s || !more) return null;
-    const now = s.known ? Math.round(s.who.paid_in_days) : null, days = now === null ? (en ? '[how many]' : '[cuántos]') : String(now), wanted = now === null ? days : String(now + more);
+    const now = s.days ? Math.round(s.who.paid_in_days) : null, days = now === null ? (en ? '[how many]' : '[cuántos]') : String(now), wanted = now === null ? days : String(now + more);
     return {
       title: 'To the supplier, about more time to pay', to: s.who.name, body: [
         en ? `We buy about ${s.month} a month from you${now === null || now > 0 ? `, and today we pay in ${days} days` : ''}. We would like to ask whether we could have more time to pay${now === null || now >= 0 ? `: would ${wanted} days be possible?` : '.'}` : `Les compramos cerca de ${s.month} al mes${now === null || now > 0 ? ` y hoy pagamos a ${days} días` : ''}. Queremos preguntar si podríamos tener más tiempo para pagar${now === null || now >= 0 ? `: ¿serían posibles ${wanted} días?` : '.'}`,
@@ -241,6 +304,7 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
   },
   bridge_supplier(a) {
     const { r, lang, en, cash, set } = a, normal = !!r.average?.hole, b = normal ? r.average!.bridge : set?.bridge, events = set && !normal ? eventsOf(r, set) : [], s = mainSupplier(a);
+    const back = b ? paidBack(r, normal ? r.average!.hole! : set!.hole, normal ? r.average!.money : set!.money, normal ? null : set!) : null, backIn = back === null ? (en ? 'for [how long you would need]' : 'durante [cuánto tiempo necesitaría]') : `${en ? 'for' : 'durante'} ${span(back, lang)}`;
     const stops = events.some((e) => ['premises_stop', 'cyberattack', 'channel_closed', 'key_person', 'supplier_fails'].includes(e.type));
     // of a supplier that stands for several, nobody knows whether it sells enough for the bridge
     if (!b || !s?.known || (b.ask ? !b.ask.includes('supplier') : stops) || events.some((e) => e.target === s.who.id) || (s.buys / 30.4375) * b.days < b.amount) return null;
@@ -249,7 +313,7 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
       body: [
         en ? `We buy about ${s.month} a month from you, and we would like to ask you something now, before we need it.` : `Les compramos cerca de ${s.month} al mes y queremos preguntarles algo ahora, antes de necesitarlo.`,
         normal ? (en ? `Our slow months go from about ${around(b.from_date, lang)} to ${around(b.to_date, lang)}. Could we pay you later in that time, up to ${cash(b.amount)}?` : `Nuestros meses flojos van desde ${around(b.from_date, lang)} hasta ${around(b.to_date, lang)}. ¿Podríamos pagarles más tarde en ese tiempo, hasta ${cash(b.amount)}?`)
-          : en ? `If a hard year came, could we pay you later for a while: up to ${cash(b.amount)}, ${lasting(b.days, lang)} at most? This has not happened.` : `Si llegara un año difícil, ¿podríamos pagarles más tarde por un tiempo: hasta ${cash(b.amount)}, ${lasting(b.days, lang)} como máximo? Esto no ha pasado.`,
+          : en ? `If a hard year came, could we pay you later for a while: up to ${cash(b.amount)}, ${backIn} at most? This has not happened.` : `Si llegara un año difícil, ¿podríamos pagarles más tarde por un tiempo: hasta ${cash(b.amount)}, ${backIn} como máximo? Esto no ha pasado.`,
         en ? 'Please tell us whether this is possible, up to what amount, and what it would cost.' : 'Cuéntennos, por favor, si es posible, hasta qué monto y cuánto costaría.',
       ],
     };
@@ -268,18 +332,20 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
     if (!kind || !Object.hasOwn(COVER, kind)) return null;
     const income = Math.max(0, 1 - c.other_variable_rate - c.suppliers.reduce((t, s) => t + s.cost_rate, 0)) * c.revenue_per_day * 365, owed = c.customers.reduce((t, k) => t + (k.pays_in_days >= 7 ? owes(c, k) : 0), 0);
     const amount = kind === 'credit_insurance' ? owed : kind === 'business_interruption' ? income * ([0.5, 0.8, 1][(item?.level ?? 1) - 1] ?? 1) : 0, w = COVER[kind];
+    const sells = isGuess(r, 'revenue_per_day') ? toConfirm(cash(c.revenue_per_day * 30.4375), lang) : cash(c.revenue_per_day * 30.4375), sum = (kind === 'credit_insurance' ? isGuess(r, 'revenue_per_day', /^customers\.\d+\.pays_in_days$/) : isGuess(r, 'revenue_per_day', 'other_variable_rate', /^suppliers\.\d+\.cost_rate$/)) ? toConfirm(cash(amount), lang) : cash(amount);
     return {
       title: w.title, body: [
-        `${en ? 'We would like to ask for a quote for insurance. What we would like to cover is this:' : 'Queremos pedir una cotización de seguro. Lo que nos gustaría cubrir es esto:'} ${w[lang][0]}.${amount > 0 ? (en ? ` The amount to be insured is about ${cash(amount)}.` : ` El monto por asegurar es de unos ${cash(amount)}.`) : ''} ${en ? `We sell about ${cash(c.revenue_per_day * 30.4375)} a month.` : `Vendemos cerca de ${cash(c.revenue_per_day * 30.4375)} al mes.`}${kind === 'credit_insurance' ? credits(a) : ''}`,
+        `${en ? 'We would like to ask for a quote for insurance. What we would like to cover is this:' : 'Queremos pedir una cotización de seguro. Lo que nos gustaría cubrir es esto:'} ${w[lang][0]}.${amount > 0 ? (en ? ` The amount to be insured is about ${sum}.` : ` El monto por asegurar es de unos ${sum}.`) : ''} ${en ? `We sell about ${sells} a month.` : `Vendemos cerca de ${sells} al mes.`}${kind === 'credit_insurance' ? credits(a) : ''}`,
         en ? 'In the last [how many] years we have had these losses or claims: [none, or which].' : 'En los últimos [cuántos] años tuvimos estas pérdidas o reclamaciones: [ninguna, o cuáles].', w[lang][1],
       ],
     };
   },
-  landlord_terms({ r, en, cash }) {
+  landlord_terms({ r, lang, en, cash }) {
     if (!(r.company.rent_month > 0)) return null;
+    const rent = isGuess(r, 'rent_month') ? how('much', lang) : cash(r.company.rent_month);
     return {
       title: 'To the landlord', body: [
-        en ? `We have rented [the address] from you for [how many] years, and today we pay ${cash(r.company.rent_month)} a month. We would like to talk about what would happen if it could not be used, and to have it in writing before anything happens.` : `Alquilamos [la dirección] desde hace [cuántos] años y hoy pagamos ${cash(r.company.rent_month)} al mes. Queremos hablar de qué pasaría si el local no se pudiera usar y dejarlo por escrito antes de que ocurra algo.`,
+        en ? `We have rented [the address] from you for [how many] years, and today we pay ${rent} a month. We would like to talk about what would happen if it could not be used, and to have it in writing before anything happens.` : `Alquilamos [la dirección] desde hace [cuántos] años y hoy pagamos ${rent} al mes. Queremos hablar de qué pasaría si el local no se pudiera usar y dejarlo por escrito antes de que ocurra algo.`,
         en ? 'Would you consider that the rent stops while the premises cannot be used, and that in a serious fall of sales part of it can be moved to later months?' : '¿Considerarían que el alquiler se detenga mientras el local no se pueda usar y que, si las ventas bajan mucho, una parte pase a los meses siguientes?',
       ],
     };

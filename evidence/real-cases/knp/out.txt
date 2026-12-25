@@ -1,0 +1,190 @@
+
+================ STRICT · day 0 = 1 June
+--- bad case, real dates
+no blow           misses-payments, lowest room £0k
+attack alone      OUT 29 August (day 89), misses pay from 30 June, worst -£5,943k, does not recover
+credit cut alone  OUT 5 September (day 96), misses pay from 30 July, worst -£8,715k, does not recover
+both              OUT 29 August (day 89), misses pay from 30 June, worst -£15,412k, does not recover
+--- usual case, real dates
+no blow           misses-payments, lowest room £0k
+attack alone      misses-payments, lowest room £0k
+credit cut alone  OUT 5 September (day 96), misses pay from 30 July, worst -£3,980k, does not recover
+both              OUT 29 August (day 89), misses pay from 30 July, worst -£5,566k, does not recover
+
+================ KIND · day 0 = 1 June
+--- bad case, real dates
+no blow           gets-through, lowest room £6,206k
+attack alone      misses-payments, lowest room £0k
+credit cut alone  OUT 5 September (day 96), misses pay from 30 July, worst -£8,350k, does not recover
+both              OUT 29 August (day 89), misses pay from 30 July, worst -£15,737k, does not recover
+--- usual case, real dates
+no blow           gets-through, lowest room £6,206k
+attack alone      gets-through, lowest room £4,487k
+credit cut alone  misses-payments, lowest room £0k
+both              OUT 29 August (day 89), misses pay from 30 July, worst -£2,035k, back 30 January
+
+================ SENSITIVITY, one row at a time. Columns: no blow, attack, credit cut, both
+--- STRICT, bad case
+as it is                       misses-payments out d89         out d96         out d89          ONE(attack+credit)
+credit limit = used            misses-payments out d89         out d96         out d89          ONE(attack+credit)
+credit limit 80 % of invoices  through         out d119        out d96         out d89          ONE(attack+credit)
+credit limit 90 % of invoices  through         through         out d96         out d89          ONE(credit)
+bank loans as the accounts     misses-payments out d89         out d96         out d89          ONE(attack+credit)
+bank loans at the real pace    delays          out d89         out d96         out d89          ONE(attack+credit)
+bills that move: 55 %          through         out d89         out d96         out d89          ONE(attack+credit)
+bills that move: 91 %          delays          out d89         out d96         out d89          ONE(attack+credit)
+customers pay in 57            delays          out d89         out d96         out d89          ONE(attack+credit)
+customers pay in 77            delays          out d119        out d96         out d96          ONE(attack+credit)
+suppliers in 33                delays          out d104        out d96         out d96          ONE(attack+credit)
+suppliers in 70                delays          out d89         out d96         out d89          ONE(attack+credit)
+computers: 25 % of sales       misses-payments out d119        out d96         out d89          ONE(attack+credit)
+computers: 100 % of sales      misses-payments out d89         out d96         out d89          ONE(attack+credit)
+taxes owed, on day 20          out d29         out d29         out d29         out d29          NONE
+interest 8.75 %                delays          out d89         out d96         out d89          ONE(attack+credit)
+machines: none                 delays          out d89         out d96         out d89          ONE(attack+credit)
+machines: £1.1m                delays          out d89         out d96         out d89          ONE(attack+credit)
+tax on profits, 25 %           delays          out d89         out d96         out d89          ONE(attack+credit)
+no cuts                        misses-payments out d89         out d96         out d89          ONE(attack+credit)
+deeper cuts                    delays          out d89         out d96         out d89          ONE(attack+credit)
+cyber policy of £1m            misses-payments out d119        out d96         out d96          ONE(attack+credit)
+cash 10 % less                 delays          out d89         out d96         out d89          ONE(attack+credit)
+cash 10 % more                 delays          out d89         out d96         out d89          ONE(attack+credit)
+cash of a year before          through         out d119        out d96         out d89          ONE(attack+credit)
+--- STRICT, usual case
+as it is                       misses-payments misses-payments out d96         out d89          ONE(credit)
+credit limit = used            misses-payments misses-payments out d96         out d89          ONE(credit)
+credit limit 80 % of invoices  through         through         misses-payments out d89          TWO
+credit limit 90 % of invoices  through         through         misses-payments out d89          TWO
+bank loans as the accounts     misses-payments misses-payments out d96         out d89          ONE(credit)
+bank loans at the real pace    delays          misses-payments out d96         out d89          ONE(credit)
+bills that move: 55 %          through         misses-payments out d96         out d89          ONE(credit)
+bills that move: 91 %          delays          misses-payments out d96         out d89          ONE(credit)
+customers pay in 57            delays          misses-payments out d96         out d89          ONE(credit)
+customers pay in 77            delays          out d119        out d96         out d96          ONE(attack+credit)
+suppliers in 33                delays          out d89         out d96         out d89          ONE(attack+credit)
+suppliers in 70                delays          misses-payments out d96         out d89          ONE(credit)
+computers: 25 % of sales       misses-payments misses-payments out d96         out d89          ONE(credit)
+computers: 100 % of sales      misses-payments out d89         out d96         out d89          ONE(attack+credit)
+taxes owed, on day 20          out d29         out d29         out d29         out d29          NONE
+interest 8.75 %                delays          misses-payments out d96         out d89          ONE(credit)
+machines: none                 delays          misses-payments out d96         out d89          ONE(credit)
+machines: £1.1m                delays          misses-payments out d96         out d89          ONE(credit)
+tax on profits, 25 %           delays          misses-payments out d96         out d89          ONE(credit)
+no cuts                        misses-payments out d89         out d96         out d89          ONE(attack+credit)
+deeper cuts                    delays          misses-payments out d96         out d89          ONE(credit)
+cyber policy of £1m            misses-payments misses-payments out d96         out d96          ONE(credit)
+cash 10 % less                 delays          misses-payments out d96         out d89          ONE(credit)
+cash 10 % more                 delays          misses-payments out d96         out d89          ONE(credit)
+cash of a year before          through         through         out d119        out d89          ONE(credit)
+--- KIND, bad case
+as it is                       through         misses-payments out d96         out d89          ONE(credit)
+credit limit = used            delays          out d89         out d96         out d89          ONE(attack+credit)
+credit limit 80 % of invoices  through         misses-payments out d96         out d89          ONE(credit)
+credit limit 90 % of invoices  through         through         out d96         out d89          ONE(credit)
+bank loans as the accounts     through         out d119        out d96         out d89          ONE(attack+credit)
+bank loans at the real pace    through         misses-payments out d96         out d89          ONE(credit)
+bills that move: 55 %          through         out d119        out d96         out d89          ONE(attack+credit)
+bills that move: 91 %          through         misses-payments out d96         out d89          ONE(credit)
+customers pay in 57            through         misses-payments out d96         out d89          ONE(credit)
+customers pay in 77            through         misses-payments out d96         out d96          ONE(credit)
+suppliers in 33                through         misses-payments out d96         out d96          ONE(credit)
+suppliers in 70                through         misses-payments out d96         out d89          ONE(credit)
+computers: 25 % of sales       through         through         out d96         out d96          ONE(credit)
+computers: 100 % of sales      through         misses-payments out d96         out d89          ONE(credit)
+taxes owed, on day 20          through         out d119        out d96         out d89          ONE(attack+credit)
+interest 8.75 %                through         out d119        out d96         out d89          ONE(attack+credit)
+machines: none                 through         misses-payments out d96         out d89          ONE(credit)
+machines: £1.1m                through         out d119        out d96         out d89          ONE(attack+credit)
+tax on profits, 25 %           through         out d119        out d96         out d89          ONE(attack+credit)
+no cuts                        through         out d149        out d96         out d89          ONE(attack+credit)
+deeper cuts                    through         misses-payments out d96         out d89          ONE(credit)
+cyber policy of £1m            through         through         out d96         out d96          ONE(credit)
+cash 10 % less                 through         out d119        out d96         out d89          ONE(attack+credit)
+cash 10 % more                 through         misses-payments out d96         out d89          ONE(credit)
+cash of a year before          through         through         out d96         out d89          ONE(credit)
+--- KIND, usual case
+as it is                       through         through         misses-payments out d89          TWO
+credit limit = used            delays          misses-payments out d96         out d89          ONE(credit)
+credit limit 80 % of invoices  through         through         misses-payments out d89          TWO
+credit limit 90 % of invoices  through         through         misses-payments out d89          TWO
+bank loans as the accounts     through         through         misses-payments out d89          TWO
+bank loans at the real pace    through         through         misses-payments out d89          TWO
+bills that move: 55 %          through         through         misses-payments out d89          TWO
+bills that move: 91 %          through         through         misses-payments out d89          TWO
+customers pay in 57            through         through         misses-payments out d89          TWO
+customers pay in 77            through         through         misses-payments out d119         TWO
+suppliers in 33                through         through         misses-payments out d89          TWO
+suppliers in 70                through         through         misses-payments out d89          TWO
+computers: 25 % of sales       through         through         misses-payments out d119         TWO
+computers: 100 % of sales      through         through         misses-payments out d89          TWO
+taxes owed, on day 20          through         through         out d96         out d89          ONE(credit)
+interest 8.75 %                through         through         misses-payments out d89          TWO
+machines: none                 through         through         misses-payments out d89          TWO
+machines: £1.1m                through         through         misses-payments out d89          TWO
+tax on profits, 25 %           through         through         misses-payments out d89          TWO
+no cuts                        through         through         out d329        out d89          ONE(credit)
+deeper cuts                    through         through         misses-payments out d89          TWO
+cyber policy of £1m            through         through         misses-payments misses-payments  NEVER
+cash 10 % less                 through         through         misses-payments out d89          TWO
+cash 10 % more                 through         through         misses-payments out d89          TWO
+cash of a year before          through         through         through         misses-payments  NEVER
+
+================ KIND: from how much unused credit each result changes (bisection, £10k)
+bad   no blow           gets through with no unused credit
+bad   attack alone      gets through from £6,306k of unused credit
+bad   credit cut alone  runs out even with £60m
+bad   both              runs out even with £60m
+usual no blow           gets through with no unused credit
+usual attack alone      gets through with no unused credit
+usual credit cut alone  gets through from £4,644k of unused credit
+usual both              gets through from £8,489k of unused credit
+
+================ AFTER THE FACT: £3.2m of the tax office due on day 36 (7 July 2023), which the administrators do say
+STRICT bad · that alone: OUT 7 July (day 36), misses pay from 7 July, worst -£2,806k, does not recover · with the attack: OUT 30 June (day 29), misses pay from 30 June, worst -£9,159k, does not recover
+STRICT usual · that alone: OUT 7 July (day 36), misses pay from 7 July, worst -£2,806k, does not recover · with the attack: OUT 7 July (day 36), misses pay from 7 July, worst -£4,056k, does not recover
+KIND bad · that alone: gets-through, lowest room £3,339k · with the attack: OUT 28 September (day 119), misses pay from 28 September, worst -£3,166k, back 27 February
+KIND usual · that alone: gets-through, lowest room £3,339k · with the attack: gets-through, lowest room £2,227k
+
+================ STRICT as the page plays it · 5840 of 10000 years · range 58, between 49 and 65
+accounts: This says that you sell £94,500,000 a year and earn £1,570,000 before tax. Does it match your last accounts?
+today: If nothing changes, it gets through the year. In the bank: £541,000 → £541,000, with £9,120,000 of the credit line used. The first payday that it cannot pay in full: 26 April, £9,780 short. It is never ten days in a row without money. Costs have been cut since 28 September and on the last day of the year they still are: machines for £190,000 were not bought.
+repair: In a normal month £101,000 more goes out than comes in.
+alone: Sales fall: out 0 | Fuel company dearer: lowest £0k | Other hauliers and workshops dearer: out 0 | Cyberattack: out 0 | Bank cuts credit: out 29 | Rates go up: lowest £0k | Premises closed: out 0 | Claim or fine: lowest £0k | Staff cost jumps: lowest £0k
+needed: 1 · pairs: 6
+   It came, of any size (for sales, 10% or more under normal in the year), in 2,187 of 10,000 years, and as strong as here in 251 of them. 1,909 of those ran out. · Sales fall 34%. The first payday that it cannot pay in full: 29 August, £733,000 short. Ten days in a row without money: from 28 September. The worst day: 26 May, £8,030,000 short. It does not recover within the year. Costs have been cut since 28 September and on the last day of the year they still are: machines for £428,000 were not bought.
+   It came, of any size, in 1,341 of 10,000 years, and as strong as here in 136 of them. 1,185 of those ran out. · The bank cancels the credit line. The first payday that it cannot pay in full: 30 June, £3,770,000 short. Ten days in a row without money start that day. The worst day: 29 August, £8,540,000 short. It does not recover within the year. Costs have been cut since 30 July and on the last day of the year they still are: machines for £523,000 were not bought.
+   It came, of any size, in 2,005 of 10,000 years, almost always weaker than here. 1,046 of those ran out. · Other hauliers and workshops get 26% dearer. The first payday that it cannot pay in full: 29 August, £381,000 short. Ten days in a row without money: from 28 October. The worst day: 26 May, £4,360,000 short. It does not recover within the year. Costs have been cut since 28 September and on the last day of the year they still are: machines for £428,000 were not bought.
+   It came, of any size, in 693 of 10,000 years, always weaker than here. 419 of those ran out. · A cyberattack stops the computers for 45 days. The first bills that it cannot pay in full: 1 June, £882,000 short. Ten days in a row without money: from 30 June. The worst day: 28 September, £6,250,000 short. It does not recover within the year. Costs have been cut since 1 July and on the last day of the year they still are: machines for £523,000 were not bought.
+   It came, of any size, in 469 of 10,000 years, and as strong as here in 53 of them. 302 of those ran out. · The premises close for 90 days. The first payday that it cannot pay in full: 29 August, £1,190,000 short. Ten days in a row without money start that day. The worst day: 27 November, £5,090,000 short. It does not recover within the year. Costs have been cut since 28 September and on the last day of the year they still are: machines for £428,000 were not bought.
+   Both came, of any size, in 415 of 10,000 years, always weaker than here. 239 of those ran out. · The fuel company gets 26% dearer and, 60 days later, staff gets 10% dearer. The first payday that it cannot pay in full: 29 August, £286,000 short. Ten days in a row without money: from 27 November. The worst day: 26 May, £3,510,000 short. It does not recover within the year. Costs have been cut since 28 September and on the last day of the year they still are: machines for £428,000 were not bought.
+first step: Where to start: getting paid sooner and insurance for the days closed. £1,120,000 in the first year. 2,988 saved, 6 lost: 2,982 more. Some are lost because it has a price, and because with more money at hand costs are cut later. Every payment is covered in 8,183 years, against 1,796 years today. Of the 2,988 years saved, 593 still miss a payment on some day. It takes about 14 days to have it: 2 of the years that it could save would have run short before, and are not counted. Today five different blows can each do it alone; with this, three still can. Pairs of blows that we found to leave it without cash: before 31. With this, 23: 23 of the same. Counted as if it were agreed today.
+plans: Nothing of this list closes the gap of the month: with £1,120,000 in the first year, it gets through 88 of 100 years instead of 58. It buys time.
+   £0 -> 5840 · 
+   £170000 -> 5737 · business_interruption1
+   £400000 -> 6510 · supplier_terms1
+   £850000 -> 6820 · supplier_terms2
+   £950000 -> 8805 · faster_collection1
+   £1120000 -> 8822 · faster_collection1, business_interruption1
+why: Of the years that ran out, 71% needed no blow: weak sales were enough.
+left out: customer_loss, customer_fails, late_payment, supplier_fails, key_person, platform_closed, currency_move, cash_reserve, credit_line, customer_cap, second_supplier, credit_insurance, cyber_cover, spare_equipment, second_channel
+
+================ KIND as the page plays it · 8835 of 10000 years · range 88, between 84 and 91
+accounts: This says that you sell £94,500,000 a year and earn £1,590,000 before tax. Does it match your last accounts?
+today: If nothing changes, it gets through the year. In the bank: £541,000 → £541,000, with £9,430,000 of the credit line used.
+repair: In a normal month £9,550 more goes out than comes in.
+alone: Sales fall: out 0 | Fuel company dearer: lowest £3,518k | Other hauliers and workshops dearer: lowest £1,561k | Cyberattack: out 45 | Bank cuts credit: out 29 | Rates go up: lowest £5,912k | Premises closed: lowest £192k | Claim or fine: lowest £6,185k | Staff cost jumps: lowest £3,154k
+needed: 1 · pairs: 6
+   It came, of any size, in 1,341 of 10,000 years, and as strong as here in 136 of them. 849 of those ran out. · The bank cancels the credit line. The first payday that it cannot pay in full: 30 June, £3,680,000 short. Ten days in a row without money start that day. The worst day: 29 August, £8,270,000 short. It does not recover within the year. Costs have been cut since 30 July and on the last day of the year they still are: machines for £523,000 were not bought.
+   It came, of any size (for sales, 10% or more under normal in the year), in 2,187 of 10,000 years, and as strong as here in 251 of them. 764 of those ran out. · Sales fall 34%. The first payday that it cannot pay in full: 25 February, £241,000 short. Ten days in a row without money: from 27 March. The worst day: 26 May, £2,480,000 short. It does not recover within the year. Costs have been cut since 27 November and on the last day of the year they still are: machines for £333,000 were not bought.
+   It came, of any size, in 693 of 10,000 years, always weaker than here. 109 of those ran out. · A cyberattack stops the computers for 45 days. The first payday that it cannot pay in full: 28 October, £55,200 short. Ten days in a row without money start that day. The worst day: 27 November, £1,090,000 short. It has money again from 30 December. Costs have been cut since 27 November and on the last day of the year they still are: machines for £333,000 were not bought.
+   Both came, of any size, in 84 of 10,000 years, always weaker than here. 19 of those ran out. · The fuel company gets 26% dearer and, 149 days later, the premises close for 90 days. The first payday that it cannot pay in full: 27 March, £853,000 short. Ten days in a row without money start that day. The worst day: 26 April, £1,080,000 short. It has money again from 31 May. Costs have been cut since 27 March and on the last day of the year they still are: machines for £143,000 were not bought.
+   Both came, of any size, in 99 of 10,000 years, always weaker than here. 16 of those ran out. · Other hauliers and workshops get 26% dearer and, 15 days later, the premises close for 90 days. The first payday that it cannot pay in full: 27 November, £1,140,000 short. Ten days in a row without money start that day. The worst day: 26 May, £1,190,000 short. It does not recover within the year. Costs have been cut since 27 November and on the last day of the year they still are: machines for £333,000 were not bought.
+   Both came, of any size, in 61 of 10,000 years, almost always weaker than here. 20 of those ran out. · Staff gets 10% dearer and, 59 days later, the premises close for 90 days. The first payday that it cannot pay in full: 27 December, £958,000 short. Ten days in a row without money start that day. It has money again from 28 March. Costs have been cut since 27 December and on the last day of the year they still are: machines for £285,000 were not bought.
+first step: Where to start: getting paid sooner. £950,000 in the first year. 513 saved, 3 lost: 510 more. Some are lost because it has a price, and because with more money at hand costs are cut later. Every payment is covered in 9,063 years, against 8,465 years today. Of the 513 years saved, 160 still miss a payment on some day. It takes about 14 days to have it: none of the years that it saves runs short before. Today three different blows can each do it alone; with this, one still can. Pairs of blows that we found to leave it without cash: before 24. With this, 15: 15 of the same. Counted as if it were agreed today.
+plans: Nothing of this list closes the gap of the month: with £950,000 in the first year, it gets through 93 of 100 years instead of 88. It buys time.
+   £0 -> 8835 · 
+   £400000 -> 8894 · supplier_terms1
+   £850000 -> 8945 · supplier_terms2
+   £950000 -> 9345 · faster_collection1
+why: Of the years that ran out, 61% needed one blow.
+left out: customer_loss, customer_fails, late_payment, supplier_fails, key_person, platform_closed, currency_move, cash_reserve, credit_line, customer_cap, second_supplier, credit_insurance, cyber_cover, spare_equipment, second_channel

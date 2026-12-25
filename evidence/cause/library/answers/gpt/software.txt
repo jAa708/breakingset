@@ -1,0 +1,112 @@
+[
+  {
+    "kind": "K1",
+    "cause": "Your information security certificate lapses, so C1 and C2 stop ordering until you pass a fresh audit",
+    "for_good": false,
+    "why": "Both buyers require a valid certificate before they can place orders for software services",
+    "question": "Do C1 and C2 require the same information security certificate for new orders?"
+  },
+  {
+    "kind": "K2",
+    "cause": "A payroll software publisher retires the interface your product relies on, so C1 stops ordering and C2 pays an existing invoice late",
+    "for_good": false,
+    "why": "The missing link blocks new installations and gives a buyer grounds to dispute a bill for integration work",
+    "question": "Would losing that link stop orders from C1 and hold up payment from C2 on work already billed?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A dispute arises over the results of software acceptance tests, so C1 pays late and the bank cuts your credit line",
+    "for_good": false,
+    "why": "The buyer holds back payment and the bank excludes disputed invoices when calculating how much you can borrow",
+    "question": "Would a dispute with C1 over test results hold up payment and reduce your borrowing limit?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A new release of a design program drops support for the format your plug-ins use, so C1 stops ordering and sales fall across your range",
+    "for_good": false,
+    "why": "Buyers who upgrade cannot use any of your plug-ins until you rewrite them",
+    "question": "Would upgrading make your entire plug-in range unusable for C1 and your other buyers?"
+  },
+  {
+    "kind": "K5",
+    "cause": "Account balances in a new system differ from the original records after migration, so C1 pays late and sales fall across your business",
+    "for_good": false,
+    "why": "The buyer disputes the migration invoice and tracing the differences ties up the team you need for new jobs",
+    "question": "Could a dispute with C1 over migrated balances hold up an existing invoice and prevent you from taking new jobs?"
+  },
+  {
+    "kind": "K6",
+    "cause": "A manufacturer discontinues the network switch specified for a rollout, so S1 cannot deliver and C1 stops ordering",
+    "for_good": false,
+    "why": "The buyer orders installations site by site and must approve a replacement model before work can resume",
+    "question": "Would C1 stop placing orders if S1 could no longer deliver the approved switch?"
+  },
+  {
+    "kind": "K7",
+    "cause": "A recall takes the server model you installed off the market, so S1 cannot deliver replacements and C1 pays an installation invoice late",
+    "for_good": false,
+    "why": "The buyer disputes the bill until the machines are replaced, but the contract allows no substitute model",
+    "question": "Would C1 hold back payment on an existing invoice if S1 could not replace recalled servers?"
+  },
+  {
+    "kind": "K8",
+    "cause": "A software publisher switches to direct sales, so S1 can no longer fill your orders and sales fall across your business",
+    "for_good": false,
+    "why": "You sell installation, training and support as a package with licences you can no longer buy for resale",
+    "question": "Do your service sales depend on reselling licences you get through S1?"
+  },
+  {
+    "kind": "K9",
+    "cause": "A shortage of server memory drives up wholesale prices, so S1 cannot fill all your orders and charges more for what it can deliver",
+    "for_good": false,
+    "why": "Suppliers ration scarce stock and pass higher costs on to buyers",
+    "question": "Could S1 limit deliveries and raise your price if server memory became scarce?"
+  },
+  {
+    "kind": "K10",
+    "cause": "A software publisher switches to direct sales, so neither S1 nor S2 can fill your orders",
+    "for_good": false,
+    "why": "Both supply routes depend on the publisher issuing licence keys for resale",
+    "question": "Do S1 and S2 both need resale rights from the same publisher to fill your orders?"
+  },
+  {
+    "kind": "K11",
+    "cause": "A dispute arises over distribution rights to a reporting module, so you receive a claim for royalties and sales fall across your range",
+    "for_good": false,
+    "why": "The claim covers past sales and you put new sales on hold because every edition includes the disputed code",
+    "question": "Could a royalty claim over a shared module force you to suspend sales across your range?"
+  },
+  {
+    "kind": "K12",
+    "cause": "A dispute arises over distribution rights to a software module, so you receive a claim for royalties and C1 stops ordering",
+    "for_good": false,
+    "why": "The rights holder seeks payment for copies already distributed and the buyer needs proof that new copies are licensed",
+    "question": "Could a dispute over that module bring a royalty claim against you and stop orders from C1?"
+  },
+  {
+    "kind": "K13",
+    "cause": "A chip shortage halts production of the firewalls specified for a network installation, so S1 cannot deliver and you receive a claim for late installation",
+    "for_good": false,
+    "why": "The contract rules out substitutes and makes you responsible for delays in getting the equipment",
+    "question": "Could a buyer claim compensation for late installation if S1 cannot deliver the specified firewalls?"
+  },
+  {
+    "kind": "K14",
+    "cause": null
+  },
+  {
+    "kind": "K15",
+    "cause": "A software publisher raises its licence fees, so S1 charges you more and C1 stops ordering when the new price exceeds its purchasing limit",
+    "for_good": false,
+    "why": "The contract passes licence costs straight through to a buyer with a fixed price ceiling",
+    "question": "Could a licence price increase from S1 automatically push your price above the limit C1 can pay?"
+  },
+  {
+    "kind": "K16",
+    "cause": null
+  },
+  {
+    "kind": "K17",
+    "cause": null
+  }
+]

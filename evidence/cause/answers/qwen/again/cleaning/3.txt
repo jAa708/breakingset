@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The national living-wage rate rises and the firm's cleaning contract with C1 carries a wage-linked clause, so wages rise across the board and C1's contract forces the increase through",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.07, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "A statutory wage increase hits every payroll at once, and the bank sees the thinner margins and reviews the credit line",
+    "question": "Does the contract with C1 contain a clause that passes wage-rate increases through to the price?"
+  },
+  {
+    "pair": "P2",
+    "cause": "C1's finance department changes its payment-processing system, delaying every invoice by weeks, and the bank sees the growing arrears and cuts the credit line",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 30, "days": 90},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The bank monitors outstanding receivables and treats a large customer paying well beyond terms as a sign of growing risk",
+    "question": "Has C1 ever changed its payment system or finance procedures, and how long did the delay last?"
+  },
+  {
+    "pair": "P3",
+    "cause": "C1 puts its hospital cleaning out to a new tender and C2 freezes its facilities budget, so both stop ordering and the bank sees the falling revenue and cuts the credit line",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 0.5, "days": 180},
+      {"type": "demand_fall", "target": "C2", "size": 0.5, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "Both large customers are public-sector bodies whose budgets and contracts can be reviewed at the same time, and the bank reacts to the revenue drop",
+    "question": "Are C1 and C2 both public-sector bodies whose contracts or budgets could be reviewed in the same period?"
+  },
+  {
+    "pair": "P5",
+    "cause": "C1 switches to a competitor for its hospital contract and the firm must hire temporary staff at premium rates to cover C3's offices that pick up the slack, so sales fall and wages rise together",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 0.4, "days": 120},
+      {"type": "staff_cost", "target": null, "size": 0.06, "days": 120}
+    ],
+    "later": 0,
+    "why": "Losing a large contract forces the firm to reassign and expand its workforce to cover remaining customers, raising overtime and temporary-staff costs",
+    "question": "If C1 left, would the firm need to hire extra staff to cover the remaining customers like C3?"
+  }
+]
+```

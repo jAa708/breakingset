@@ -1,0 +1,46 @@
+[
+  {
+    "pair": "P7",
+    "cause": "A public alert links a food poisoning outbreak to the restaurant’s roast chicken, so guests stay away and affected diners claim compensation.",
+    "events": [
+      {"type": "demand_fall", "target": null, "size": 0.6, "days": 180},
+      {"type": "lawsuit", "target": null, "size": 14, "days": 1}
+    ],
+    "later": 14,
+    "why": "The alert gives affected diners grounds to seek compensation and makes other guests reluctant to eat there.",
+    "question": "Do you serve chicken from the same batch to unrelated groups of diners?"
+  },
+  {
+    "pair": "P6",
+    "cause": "The produce market closes for rebuilding, so S1 cannot supply groceries and lunch sales fall as shoppers go elsewhere.",
+    "events": [
+      {"type": "supplier_fails", "target": "S1", "size": 0, "days": 120},
+      {"type": "demand_fall", "target": null, "size": 0.7, "days": 240}
+    ],
+    "later": 0,
+    "why": "The market houses the stalls that supply the kitchen and draws shoppers past the restaurant door.",
+    "question": "Would closing the market leave S1 without a place to trade and take away your lunch crowd?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A fire in the restaurant’s kitchen exhaust duct spreads to the cold room next door, so S2 cannot supply meat and claims repair costs from the restaurant.",
+    "events": [
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 120},
+      {"type": "lawsuit", "target": null, "size": 14, "days": 1}
+    ],
+    "later": 7,
+    "why": "The damaged cold room is essential for storing meat and its repair gives rise to a property damage claim.",
+    "question": "Does S2 depend on a cold room adjoining your kitchen exhaust duct?"
+  },
+  {
+    "pair": "P5",
+    "cause": "A flood washes away the highway bridge, so S2 cannot deliver meat and the restaurant loses passing trade as drivers bypass the town.",
+    "events": [
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 120},
+      {"type": "demand_fall", "target": null, "size": 0.65, "days": 180}
+    ],
+    "later": 0,
+    "why": "The bridge carries the refrigerated delivery van into town and brings passing motorists past the restaurant.",
+    "question": "Does S2 have to cross the same bridge that brings your passing trade into town?"
+  }
+]

@@ -8,6 +8,11 @@ const sales = fetch(new URL('../data/sales/library.json', import.meta.url)).then
 
 /** The referee: the same company, blows, sales and choices as the page. */
 const refereeOf = async (company, context, options = {}) => core.portFromCore(company, context, await sales, options)
+/** The same company asks many times while somebody moves the days: its referee is made once. */
+let last = { key: '', referee: null }
+const sameReferee = async (company, context, options) => { const key = JSON.stringify([company, context, options]); if (last.key !== key) last = { key, referee: await refereeOf(company, context, options) }; return last.referee }
+/** How long the page waits for a model that was asked for one cause. */
+const WAIT = 25_000
 const whole = context => ({ channels: [], in_place: [], ...context })
 
 /** `door`: which model may be used; `allowed`: what the person agreed to send to it. The key is used here and kept nowhere. */
@@ -29,6 +34,25 @@ const recorded = () => (kept ??= fetch(new URL('../data/recorded.json', import.m
 const replay = texts => { let k = 0; return { id: 'recorded', where: 'this-computer', says: '', async ask() { if (k >= texts.length) throw new Error('nothing more was recorded'); return texts[k++] } } }
 
 const sourceOf = s => (s.kind === 'table' ? ai.tableSource(s.id, s.text) : ai.wordsSource(s.text, s.id))
+
+/** The two halves of a cause with the size and the days that the engine plays. */
+const eventsOf = (p, referee) => ai.toExtraBlows(p, referee.library).map(b => ({ type: b.type, target: b.target, size: b.size.bad, duration: b.duration.bad, ...(b.share !== undefined && { share: b.share }) }))
+
+/** A cause as the page draws it. */
+const plainOf = (referee, from) => c => ({ id: c.id, text: c.proposal.story.text, fatal: c.fatal, least: c.least?.days ?? null, late: Boolean(c.least?.late), longest: c.longest, question: c.question, help: c.help ? { text: c.help.text, protection: c.help.protection, what: c.help.what, price: c.help.price } : null, source: c.source, model: c.model ?? null, cause: { proposal: c.proposal, longest: c.longest, reach: c.reach }, events: eventsOf(c.proposal, referee),
+      // it counts, if the owner says so, as often as the rarer of its two blows comes by itself
+      blow: c.fatal ? named({ ...core.oneBlow(ai.toExtraBlows(c.proposal, referee.library), c.proposal.later, c.proposal.fact.text), per_year: Math.min(...c.pair.blows.map(b => from.library[b].per_year)) }) : null })
+
+/** What the strong models wrote beforehand, for each trade: data/causes.json, when the page has it. */
+let shelf = null
+const library = () => (shelf ??= fetch(new URL('../data/causes.json', import.meta.url)).then(r => (r.ok ? r.json() : null), () => null))
+/** The causes of the trade of this company that are about its own pairs, each one played by the engine with its own figures. Nothing leaves the page. */
+async function fromLibrary(company, known, referee, from, tell) {
+  const all = await library(), plain = plainOf(referee, from); let done = 0
+  const out = await ai.causesFor(company, known, referee, from, all, { most: 3, onCause: () => tell({ done: ++done }) })
+  // the ones that need more days than its readers were asked about go after the others, and say it
+  return { causes: [...out.causes.map(plain), ...(out.longer ?? []).map(c => ({ ...plain(c), beyond: all.read_for.days }))], judged: out.judged.map(plain), refused: [], pairs: out.pairs, on: all.written, counts: null, none: null, library: { trade: all.trades[company.sector]?.length ?? 0, played: out.judged.length, fatal: out.judged.filter(c => c.fatal).length, other: out.other_kind ?? 0 } }
+}
 
 const jobs = {
   async sectors() { const all = await sectors; return { sectors: Object.entries(all.sectors).map(([id, s]) => ({ id, label: s.label })), countries: Object.keys(all.outside?.tax_rate?.by_country ?? {}) } },
@@ -60,9 +84,42 @@ const jobs = {
   async whatGoes({ company, context, options, lang }) { const known = whole(context); return ai.whatAdversarySends(company, known, await refereeOf(company, known, options), lang ?? 'en') },
   /** Each attempt is told as soon as the engine has judged it. */
   /** What was recorded for an example: { on, model, blows }, or null. */
-  async whatWasRecorded({ example }) { const r = await recorded(), own = r?.examples[example]; return own ? { on: r.on, model: r.model, blows: own.adversary?.length > 0 } : null },
+  async whatWasRecorded({ example }) { const r = await recorded(), own = r?.examples[example]; return own ? { on: r.on, model: r.model, blows: own.adversary?.length > 0, cause: r.causes?.[example]?.pairs.length > 0 } : null },
   readerHear(_, tell) { hears = tell; return new Promise(() => {}) },
   async readerDo({ type }) { (await smallReader()).postMessage({ type }); return true },
+  /** Is there a library of causes written beforehand? */
+  async hasLibrary() { return Boolean(await library()) },
+  /** What a model would get to look for one cause: the company in labels and the pairs of the engine. */
+  async whatCauseSends({ company, context, options, from }) { const known = whole(context); return ai.whatCauseSends(company, known, await sameReferee(company, known, options), from) },
+  /** One cause that would bring two blows of the engine at once. For an example, the answers that were kept, checked and played again by the engine of today. */
+  async causes({ company, context, options, from, door, example, library: written }, tell) {
+    const known = whole(context), referee = await sameReferee(company, known, options)
+    if (written) return fromLibrary(company, known, referee, from, tell)
+    const kept_ = example ? (await recorded())?.causes?.[example] : null, about = { counts: kept_?.counts ?? null, none: kept_?.none ?? null }
+    if (example && !kept_?.answers.length) return { causes: [], judged: [], refused: [], pairs: kept_?.pairs.length ?? 0, ...about }
+    const stop = new AbortController(), late = kept_ ? null : setTimeout(() => stop.abort(), WAIT)      // the page has said by then that nothing came: nothing more is sent
+    const out = await ai.causes(company, known, referee, from, kept_ ? replay(kept_.answers) : provider(door, ['company']), { signal: stop.signal, turns: kept_?.answers.length ?? 1, ...(kept_ && { pairs: kept_.pairs, known: kept_.known }) }).finally(() => clearTimeout(late))
+    // first the one that ends it for more of the days that it can last
+    const plain = plainOf(referee, from), part = c => (c.longest ? (c.longest - c.least) / c.longest : 1), causes = out.causes.map(plain).sort((a, b) => part(b) - part(a))
+    return { causes, judged: out.judged.map(plain), refused: out.refused.map(({ reason, said }) => ({ reason, text: typeof said?.cause === 'string' ? said.cause : '' })), pairs: out.pairs.length, on: kept_?.on ?? null, ...about }
+  },
+  /** The same cause for so many days: its worst day, and the size and the days of each half. */
+  async causeDay({ company, context, options, cause, days }) {
+    const referee = await sameReferee(company, whole(context), options), p = ai.atDays(cause, days), { day } = referee.judge(ai.toExtraBlows(p, referee.library), p.later, null).alone
+    return { day, later: p.later, events: eventsOf(p, referee) }
+  },
+  /** Where the answer changes, from one day to the longest: { days, how } one after another. And the most that is missing in any of them, for the scale of the chart. */
+  async causeZones({ company, context, options, cause }) {
+    const { longest } = cause, referee = await sameReferee(company, whole(context), options), out = [], step = Math.max(1, Math.round(longest / 60))
+    let deepest = 0
+    for (let from = 1, k = 0; from <= longest; from += step, k++) {
+      const to = Math.min(longest, from + step - 1), p = ai.atDays(cause, to), v = referee.judge(ai.toExtraBlows(p, referee.library), p.later, null).alone, how = v.ran_out !== null ? 'out' : v.missing > 0 ? 'late' : 'fine', days = to - from + 1
+      deepest = Math.max(deepest, v.missing ?? 0)
+      if (out.at(-1)?.how === how) out.at(-1).days += days; else out.push({ how, days })
+      if (k % 4 === 3) await new Promise(ok => setTimeout(ok))      // somebody may be moving the days meanwhile: that goes first
+    }
+    return { zones: out, deepest }
+  },
   async adversary({ company, context, options, door, lang, example }, tell) {
     const known = whole(context), referee = await refereeOf(company, known, options)
     const out = await ai.adversary(company, known, referee, example ? replay((await recorded()).examples[example].adversary) : provider(door, ['company']), { lang: lang ?? 'en', onRound: round => tell({ round }), onFound: (one, round) => tell({ found: one, round }) })

@@ -1,0 +1,109 @@
+[
+  {
+    "kind": "K1",
+    "cause": "Your insurer lowers the cover limit per load, so C1 and C2 stop booking shipments until you restore the required cover.",
+    "for_good": false,
+    "why": "Haulage contracts can bar bookings if the carrier has too little cover for goods in transit.",
+    "question": "Do C1 and C2 each require a minimum level of cover per load?"
+  },
+  {
+    "kind": "K2",
+    "cause": "A lorry carrying goods for C1 and C2 is stolen, so C1 suspends bookings and C2 pays outstanding freight bills late.",
+    "for_good": false,
+    "why": "The theft can trigger a suspension under a security clause and prompt a hold on payments until the loss is settled.",
+    "question": "If a shared load were stolen, would C1 suspend bookings and C2 hold back payment on outstanding bills?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A dispute over waiting charges holds up freight invoices, so C1 pays late and the bank cuts the credit line backed by those invoices.",
+    "for_good": false,
+    "why": "A disputed charge can block payment of the whole invoice and stop the bank from counting it as security.",
+    "question": "Would C1 withhold the whole invoice over waiting charges and the bank exclude it from your credit line?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A bridge closes for rebuilding, so C1 stops booking deliveries and total sales fall as the detour cuts the trips you can make for other customers.",
+    "for_good": false,
+    "why": "The longer route puts a required delivery slot out of reach and leaves less time for other runs.",
+    "question": "Would the detour make you miss the delivery slot for C1 and cost you other trips?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A freight terminal closes loading bays for rebuilding, so C1 pays late over disputed waiting charges and total sales fall as trucks stuck in queues make fewer trips.",
+    "for_good": false,
+    "why": "Queues tie up vehicles and add waiting charges that can hold up payment of entire freight bills.",
+    "question": "Would C1 hold back whole invoices over waiting charges if queues cut your trips?"
+  },
+  {
+    "kind": "K6",
+    "cause": "A new emissions rule bars older lorries from the district around your depot, so S1 cannot deliver and C1 stops booking loads.",
+    "for_good": false,
+    "why": "The restriction blocks incoming deliveries and prevents the vehicles needed for the haulage contract from using the depot.",
+    "question": "Would the rule bar the vehicles S1 needs to reach you and those you need for C1?"
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": "A fire destroys your warehouse loading bays, so S1 cannot deliver and total sales fall as you turn away storage bookings.",
+    "for_good": false,
+    "why": "Without the bays you cannot unload incoming deliveries or take new goods into storage.",
+    "question": "Do you need those bays to receive deliveries from S1 and take in goods for storage?"
+  },
+  {
+    "kind": "K9",
+    "cause": null
+  },
+  {
+    "kind": "K10",
+    "cause": "A new weight limit on the bridge to your depot bars heavy lorries, so S1 and S2 cannot deliver.",
+    "for_good": false,
+    "why": "The bridge is the only way in for vehicles heavy enough to carry the loads.",
+    "question": "Could S1 or S2 reach you by another route or use lighter vehicles?"
+  },
+  {
+    "kind": "K11",
+    "cause": "A crash wrecks a refrigerated lorry and crushes its cargo, so a claim arrives for damaged goods and total sales fall because you can carry fewer loads.",
+    "for_good": false,
+    "why": "The goods were in your care and ordinary lorries cannot take over deliveries that need refrigeration.",
+    "question": "Would you face a cargo claim and have to turn down loads without that refrigerated lorry?"
+  },
+  {
+    "kind": "K12",
+    "cause": "A load for C1 is stolen in transit, so C1 files a claim for the goods and stops booking shipments.",
+    "for_good": false,
+    "why": "The loss can trigger a claim for compensation and a suspension of bookings until the carrier meets new security requirements.",
+    "question": "Would C1 claim for a stolen load and suspend bookings until you change how you secure shipments?"
+  },
+  {
+    "kind": "K13",
+    "cause": "A fire destroys your loading bays and the freight awaiting collection there, so a claim arrives for the lost goods and S1 cannot deliver.",
+    "for_good": false,
+    "why": "The bays hold goods in your care and provide the space needed to unload incoming vehicles.",
+    "question": "Does freight awaiting collection sit in the same bays S1 needs to unload?"
+  },
+  {
+    "kind": "K14",
+    "cause": null
+  },
+  {
+    "kind": "K15",
+    "cause": null
+  },
+  {
+    "kind": "K16",
+    "cause": "The warehouse floor starts sinking under the pallet racks, so the premises close and S1 cannot deliver.",
+    "for_good": false,
+    "why": "The floor can no longer safely support the racks or the forklifts that unload deliveries.",
+    "question": "Could S1 deliver elsewhere if the warehouse closed for floor repairs?"
+  },
+  {
+    "kind": "K17",
+    "cause": "Your warehouse lease ends without renewal, so the premises close and C1 stops booking storage until a replacement site is approved.",
+    "for_good": false,
+    "why": "The storage contract requires approval of the building before goods can move to a replacement site.",
+    "question": "Would C1 have to approve a replacement warehouse before booking storage there?"
+  }
+]

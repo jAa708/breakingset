@@ -3,7 +3,6 @@ import { $, count, el, lower, money, narrow, tidy, word } from './format.js'
 import { MONTH, change, number, originOf } from './company.js'
 import { isPercent, otherCurrency, readNumber } from './numbers.js'
 import { LIMIT, companyProblem } from './limits.js'
-import { HOSTED_AI } from '../config.js'
 import { askAI, canRead, door, hasAI, technical, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 import { FileProblem, cutWords, hiddenWords, monthsIn, readFile, readLabels, squeeze, toCsv } from './files.js'
@@ -28,6 +27,27 @@ const SENT = { letters: 12_000, sheets: 3, rows: 60 }
 
 /** [key of the answer, name, unit, what an empty box means]. The same keys as the questions of the interviewer, in the words and the order in which an owner thinks of them. */
 const USUAL = 'usual', NONE = 'none'
+/** «The rest pay by card on the day»: a way to pay that the reader has no word for. When its sentence speaks of the others it goes to them, with its words beside it; if not, it goes to the list of what was not used, and its owner says of whom it is. */
+const ON_THE_DAY = /\b(?:on the (?:same )?day|by (?:debit |credit )?card|with (?:a )?card|at the (?:till|counter)|over the counter|as they go|there and then|(?:con|por) tarjeta|en (?:el )?mostrador)\b/gi, ANYBODY = /\b(?:the rest|the others?|others|everyone|everybody|walk-?ins?|the public|people|families|small (?:\w+ )?(?:shops|customers|clients)|el resto|los dem[aá]s|las familias|los otros|todos)\b/i
+export function atOnce(words, a, after) {
+  const { read } = a, spots = [...Object.values(read.evidence), ...a.left].filter(e => e.end > e.start), inside = (from, to) => spots.some(e => e.start < to && e.end > from)
+  for (const m of words.matchAll(ON_THE_DAY)) {
+    const start = m.index, end = start + m[0].length, from = Math.max(...['. ', '! ', '? ', '; ', '\n'].map(s => words.lastIndexOf(s, start - 1) + (words.lastIndexOf(s, start - 1) < 0 ? 1 : s.length))), stop = /[.;!?](?=\s|$)|\n/.exec(words.slice(end)), to = stop ? end + stop.index + 1 : words.length, sentence = words.slice(from, to).trim()
+    if (inside(start, end) || !/\b(?:pa(?:y|ys|id|ying)|pagan?|paga(?:mos|do))\b/i.test(sentence) || a.left.some(x => x.once && x.sentence === sentence)) continue
+    const others = ANYBODY.test(sentence) && !/\b(?:we|i) pay\b|\bpagamos\b/i.test(sentence) && !/\d+ (?:days|d[ií]as)/i.test(sentence)
+    if (others && !read.draft.small_customers?.pays_in) {
+      read.draft.small_customers = { ...read.draft.small_customers, pays_in: { v: 0, unit: 'days', quote: sentence } }
+      read.evidence['small_customers.pays_in'] = { source: 'words', start, end, number: m[0], quote: sentence, how: 'words', period: 'none' }
+      spots.push({ start: from, end: to })
+    } else if (read.draft.small_customers?.pays_in?.quote !== sentence) {
+      const x = { id: `left.${a.left.length}`, figure: m[0], sentence, start, end, kind: 'span', v: 0, time: 'day', period: null, periodWords: null, rest: others, hint: null, words: null, name: '', once: true }
+      a.left.push(x); x.places = after.placesNow(x, read, a.left)
+    }
+  }
+  return a
+}
+/** «none» means none, as the help says, in the words that somebody would write. */
+const NOTHING = /^(?:none|no|nothing|nil|zero|ninguno|ninguna|nada|cero)\.?$/i
 const BASIC = [
   ['What comes in', [['sales', 'Sales in a normal month, without VAT', 'money_month', 'needed'], ['share', 'Largest customer, % of sales', 'share', USUAL], ['pays', 'Days it takes to pay you', 'terms', USUAL], ['customers_pay_days', 'Days the others take to pay you', 'terms', USUAL]]],
   ['What goes out', [['inputs', 'Goods and materials, % of sales', 'share', USUAL], ['suppliers_paid_days', 'Days you take to pay suppliers', 'days', USUAL], ['payroll', 'Wages in a month, with taxes', 'money_month', USUAL], ['rent', 'Rent in a month', 'money_month', USUAL], ['other_fixed', 'Other bills in a month', 'money_month', USUAL], ['owner', 'What the owners take in a month', 'money_month', USUAL], ['owner_needs', 'Of that, what they need to live', 'money_month', NONE], ['extra_pay', 'Extra pay in December, for everybody', 'money', NONE]]],
@@ -37,10 +57,12 @@ const MORE = [
   ['taxes_owed', 'VAT and wage tax collected, still owed', 'money', NONE], ['tax_year', 'Tax on profits paid last year', 'money_year', USUAL], ['stock_days', 'Days that goods wait before you sell them', 'days', USUAL],
   ['equipment_year', 'Machines, vehicles and works, last year', 'money_year', USUAL], ['payroll_with_customer', 'Wages that stop if the largest customer leaves, %', 'share', USUAL]
 ]
+/** A second one that buys a lot: among «the others» it would never leave, and half of the sales can hang on it. The same three questions. */
+const SECOND = [['share2', 'What it buys, % of sales', 'share', NONE], ['pays2', 'Days it takes to pay you', 'terms', USUAL], ['wages2', 'Wages that stop if it leaves, %', 'share', USUAL]]
 /** The currency of a country, when the page has it: it can be changed. */
 const COIN = { US: 'USD', GB: 'GBP', CO: 'COP', MX: 'MXN', BR: 'BRL', AR: 'ARS', CL: 'CLP', PE: 'PEN', CA: 'CAD', AU: 'AUD', NZ: 'NZD', IN: 'INR', ID: 'IDR', PH: 'PHP', NG: 'NGN', KE: 'KES', ZA: 'ZAR', EG: 'EGP', TR: 'TRY', PL: 'PLN', CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK', JP: 'JPY', CN: 'CNY', KR: 'KRW', VN: 'VND',
   ...Object.fromEntries('AT BE HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES'.split(' ').map(c => [c, 'EUR'])) }
-const FIELDS = [...BASIC.flatMap(([, rows]) => rows), ...MORE]
+const FIELDS = [...BASIC.flatMap(([, rows]) => rows), ...SECOND, ...MORE]
 /** What is changed by hand on the page answers the question about it. */
 const ANSWERS = [[/^customers\.\d+\.pays_in_days$/, 'customers_pay_days'], [/^suppliers\.\d+\.paid_in_days$/, 'suppliers_paid_days'], [/^suppliers\.\d+\.stock_days$/, 'stock_days'], [/^customers\.\d+\.share$/, 'biggest_customer'], [/^sales_month$/, 'sales'], [/^cash$/, 'cash'], [/^payroll_month$/, 'payroll'], [/^rent_month$/, 'rent'], [/^other_fixed_month$/, 'other_fixed'],
   [/^owner_month$/, 'owner'], [/^purchases$/, 'inputs'], [/^line\.limit$/, 'line_limit'], [/^line\.drawn$/, 'line_drawn'], [/^tax_month$/, 'tax_year'], [/^loans\.0\.payment_month$/, 'loan_payment'], [/^context\.(\w+)$/, null]]
@@ -87,8 +109,9 @@ export async function open(app, way) {
         el('label', {}, el('span', {}, 'Country, for its taxes'), country), el('label', {}, el('span', {}, 'Currency'), currency)),
       el('p', { class: 'small', style: { margin: '10px 0 0' } }, 'Leave empty what you do not know: «usual» takes the usual figure of your trade, and marks it; «none» means none. If customers pay you before, write the days with a minus.'),
       ...BASIC.map(([title, rows], i) => el('div', { class: 'every form' }, el('h3', {}, title), rows.map(row),
-        i ? null : [el('label', {}, el('span', {}, 'Your best month'), pick('best', month)), el('label', {}, el('span', {}, 'Your weakest month'), pick('worst', month))])),
-      el('details', { class: 'all', open: MORE.some(([k]) => f[k]) }, el('summary', {}, 'More, if you know it'), el('div', { class: 'every form' }, MORE.map(row)))]
+        i ? null : [el('details', { class: 'all second_', id: 'second', open: SECOND.some(([k]) => f[k]) }, el('summary', {}, 'Another customer that buys a lot?'), SECOND.map(row)), el('label', {}, el('span', {}, 'Your best month'), pick('best', month)), el('label', {}, el('span', {}, 'Your weakest month'), pick('worst', month))])),
+      el('details', { class: 'all', open: MORE.some(([k]) => f[k]) }, el('summary', {}, 'More, if you know it'), el('div', { class: 'every form' }, MORE.map(row)),
+        el('p', { class: 'small' }, 'Here what you buy counts as bought from several suppliers. In your words, a supplier with a name can stop more of your sales, so the two ways can differ a little. In step 1 you can change it.'))]
   }
   async function fromForm() {
     const f = mine.form, draft = blank(), given = {}
@@ -96,7 +119,7 @@ export async function open(app, way) {
     for (const [key, name, unit] of FIELDS) {
       const text = (f[key] ?? '').trim()
       if (!text) continue
-      const v = readNumber(text), share = unit === 'share', time = unit === 'days' || unit === 'terms' || unit === 'months', low = unit === 'terms' ? -LIMIT.before : 0, high = share ? 100 : unit === 'months' ? 600 : time ? 365 : LIMIT.sales
+      const v = NOTHING.test(text) && key !== 'sales' ? 0 : readNumber(text), share = unit === 'share', time = unit === 'days' || unit === 'terms' || unit === 'months', low = unit === 'terms' ? -LIMIT.before : 0, high = share ? 100 : unit === 'months' ? 600 : time ? 365 : LIMIT.sales
       if (Number.isNaN(v) || (isPercent(text) && !share)) return fail('This cannot be read as a number.', key)
       if (!f.currency && !share && !time) return fail('Choose the currency first: the prices of the protections depend on it.', 'currency')
       if (otherCurrency(text, share || time ? 'none' : f.currency)) return fail(share || time ? 'This is money, and here goes something else.' : `This is not in ${f.currency}. Give all the figures in one currency.`, key)
@@ -109,14 +132,19 @@ export async function open(app, way) {
     if (given.line_drawn && !(given.line_limit?.v >= given.line_drawn.v)) return fail(given.line_limit ? 'This is more than its limit.' : 'Write its limit too.', given.line_limit ? 'line_drawn' : 'line_limit')
     if (given.loan_months && !given.loan_payment) return fail('Write what you pay each month for it.', 'loan_payment')
     if (!given.share && (given.pays || given.payroll_with_customer)) return fail('How much does it buy? Write 0 if there is no large customer.', 'share')
+    if (given.share2?.v && !given.share?.v) return fail('Write first the largest one, above.', 'share')
+    if (given.share2?.v > given.share?.v) return fail('This one buys more: write it above, as the largest.', 'share2')
+    if (given.share2?.v + given.share?.v > 1.0001) return fail('The two together buy more than everything you sell.', 'share2')
+    if (!given.share2?.v && (given.pays2 || given.wages2)) return fail('How much does it buy?', 'share2')
     if (given.owner_needs && !(given.owner?.v >= given.owner_needs.v)) return fail(given.owner ? 'This is more than what they take.' : 'Write what they take too.', given.owner ? 'owner_needs' : 'owner')
     if (f.best && f.best === f.worst) return fail('The best month and the weakest one are the same.', 'worst')
     if (f.sector) draft.sector = f.sector
     if (f.best) draft.best_months = [+f.best]
     if (f.worst) draft.worst_months = [+f.worst]
     draft.currency = f.currency
-    const { share, pays, line_limit, line_drawn, loan_payment, loan_months, owner_needs, extra_pay, ...answers } = given
+    const { share, pays, share2, pays2, wages2, line_limit, line_drawn, loan_payment, loan_months, owner_needs, extra_pay, ...answers } = given
     if (share?.v) draft.customers.push({ name: 'The largest customer', amount: { v: share.v * 100, unit: 'percent', quote: share.quote }, ...(pays && pays.v >= 0 ? { pays_in: { v: pays.v, unit: 'days', quote: pays.quote } } : {}) })
+    if (share2?.v) draft.customers.push({ name: 'The second customer', amount: { v: share2.v * 100, unit: 'percent', quote: share2.quote }, ...(pays2 && pays2.v >= 0 ? { pays_in: { v: pays2.v, unit: 'days', quote: pays2.quote } } : {}) })
     if (share && !share.v) answers.biggest_customer = { v: 0, quote: share.quote }
     if (line_limit?.v || line_drawn?.v) draft.line = { limit: { v: line_limit?.v || line_drawn.v, unit: 'money', quote: (line_limit ?? line_drawn).quote }, ...(line_drawn ? { drawn: { v: line_drawn.v, unit: 'money', quote: line_drawn.quote } } : {}) }
     else answers.line_limit = { v: 0, quote: line_limit?.quote ?? 'none' }                                      // an empty box says «none» there: it is not asked again
@@ -124,8 +152,11 @@ export async function open(app, way) {
     else answers.loan_payment = { v: 0, quote: loan_payment?.quote ?? 'none' }
     const edits = {}
     if (share?.v && pays?.v < 0) edits['customers.0.pays_in_days'] = pays.v
-    // the others can pay before too: a hotel, a school
-    if (answers.customers_pay_days?.v < 0) { edits[`customers.${share?.v ? 1 : 0}.pays_in_days`] = answers.customers_pay_days.v; answers.customers_pay_days = { v: 0, quote: answers.customers_pay_days.quote } }
+    if (share2?.v && pays2?.v < 0) edits['customers.1.pays_in_days'] = pays2.v
+    if (share2?.v && wages2) edits['customers.1.payroll_share'] = wages2.v
+    // the others can pay before too: a hotel, a school. If the two buy everything there are no others
+    if ((share?.v ?? 0) + (share2?.v ?? 0) > .9999) delete answers.customers_pay_days
+    if (answers.customers_pay_days?.v < 0) { edits[`customers.${draft.customers.length}.pays_in_days`] = answers.customers_pay_days.v; answers.customers_pay_days = { v: 0, quote: answers.customers_pay_days.quote } }
     if (owner_needs?.v) edits['context.owner_needs'] = owner_needs.v
     if (extra_pay?.v) edits['context.extra_pay'] = extra_pay.v
     return accept({ draft, source: 'form', name: nameNow(), options: { answers }, edits, country: f.country ?? '' })
@@ -208,7 +239,7 @@ export async function open(app, way) {
 
   /** What goes between the small model and the person: names cut where they end, what the words say of each one, and every figure that no line uses. */
   async function seenAs(words, read) {
-    const [after, { EXAM, OWNER, SAY, WAS }] = await Promise.all([import('../reader/after.js'), sentences()]), a = after.afterReading(read, words)
+    const [after, { EXAM, OWNER, SAY, WAS }] = await Promise.all([import('../reader/after.js'), sentences()]), a = atOnce(words, after.afterReading(read, words), after)
     return { words, read: { ...a.read, lang: read.lang }, sides: a.sides, left: a.left, place: after.place, after, was: WAS, say: SAY, exam: [EXAM[a.language] ?? OWNER.en[0], ...OWNER.en.slice(1)] }
   }
   /** The list of what was read, to be checked. `one`: { words, read, said }, and what is answered in it stays there. */
@@ -217,13 +248,13 @@ export async function open(app, way) {
     one.open = true
     list_(words, read, 'What the AI read in your words', 'Check each line before it is used. Nothing left this computer.', {
       said: one.said, exam, say, sides, left, place, after, was, toForm: () => show('form'),
-      ask: (text, currency) => (otherCurrency(text, currency) ? { ok: false, say: `That is not in ${currency}, the currency that is chosen.` } : askAI('answer', { text, unit: 'money_month', salesPerDay: 0, lang: read.lang, currency: currency || undefined })),
+      ask: (text, currency, unit = 'money_month') => (otherCurrency(text, currency) ? { ok: false, say: `That is not in ${currency}, the currency that is chosen.` } : askAI('answer', { text, unit, salesPerDay: 0, lang: read.lang, currency: currency || undefined })),
       accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', words, name: nameNow(), lang: read.lang, options: { answers } }), back: () => { one.open = false; show('words') }
     })
   }
   /** The words marked, the lines beside them, and one button that runs them: it says how many answers are missing, and which. */
   function list_(words, read, q, how, more, before = []) {
-    const panel = reviewPanel({ read, sectors: known.sectors, currencies: CURRENCIES, changed: () => app.words(), ...more })
+    const panel = reviewPanel({ read, words, sectors: known.sectors, currencies: CURRENCIES, changed: () => app.words(), ...more })
     showWords(words, read, q, how, panel.missing, panel.note, more.left)
     body.replaceChildren(...before, ...panel.nodes)
     useWords = panel.use
@@ -251,7 +282,7 @@ export async function open(app, way) {
     if (turn !== reading) return
     list_(r.words, one.read, 'What the AI reads in the words of an owner', said, {
       exam: READING.exam, say: { ...one.say, ...say }, sides: one.sides, left: one.left, place: one.place, after: one.after, was: one.was, backWords: 'Back',
-      ask: (text, currency) => askAI('answer', { text, unit: 'money_month', salesPerDay: 0, lang: 'en', currency: currency || undefined }),
+      ask: (text, currency, unit = 'money_month') => askAI('answer', { text, unit, salesPerDay: 0, lang: 'en', currency: currency || undefined }),
       accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', name: 'Tidewater Print', lang: 'en', options: { answers }, invented: 'print-shop' }), back: () => show(readerHere || hasAI() || technical ? 'words' : 'form')
     }, [el('p', { class: narrow() ? 'small' : 'unseen', id: 'recorded' }, el('strong', {}, said)), ...(narrow() ? [el('blockquote', { class: 'told_' }, markedText(r.words, one.read, one.left))] : [])])
   }
@@ -573,7 +604,9 @@ export function drawQuestion(app) {
   if (!box || app.example || !mine.draft || app.own?.id !== 'mine') return
   const q = mine.question, checks = mine.checks.map(c => el('div', { class: c.blocking ? 'check must' : 'check' }, el('p', {}, tidy(c.text)), el('div', { class: 'row' }, settle(app, c)))), more = app.history ? null : el('details', { class: 'all' }, el('summary', {}, 'Paste your last twelve months of sales'), el('div', { class: 'in' }, pasteBox(app, history => { mine.history = history; app.useHistory(history); drawQuestion(app) })))
   const rows = (mine.guesses ?? []).filter(g => g.points >= .5 && originOf(app, g.field)?.from !== 'edited').slice(0, 5)
-  const guessed = rows.length ? el('div', { class: 'every guesses' }, el('h3', {}, 'What we guessed that moves it most', el('em', {}, 'of 100 years')), rows.map(g => el('div', { class: 'r' }, el('span', {}, tidy(g.name), el('small', {}, tidy(g.question))), number(app, g.field, /pays_in_days$/.test(g.field) ? 'terms' : KIND[g.unit], tidy(g.name)), el('b', { class: 'moves' }, `±${Math.max(1, Math.round(g.points / 2))}`)))) : null
+  // what the owners need to live is not measured with the others: it is said, with what it does
+  const needs = app.company.owner_month > 0 && originOf(app, 'context.owner_needs')?.from === 'typical' ? el('div', { class: 'r', id: 'needsGuess' }, el('span', {}, 'What the owners need to live', el('small', {}, `You left it empty and we took nothing: in a bad year their ${money(app.company.owner_month)} a month stop whole. How much of it can they not do without?`)), number(app, 'context.owner_needs', 'money', 'What the owners need to live'), el('b', { class: 'moves' }, '')) : null
+  const guessed = rows.length || needs ? el('div', { class: 'every guesses' }, el('h3', {}, 'What we guessed that moves it most', el('em', {}, 'of 100 years')), needs, ...rows.map(g => el('div', { class: 'r' }, el('span', {}, tidy(g.name), el('small', {}, tidy(g.question))), number(app, g.field, /pays_in_days$/.test(g.field) ? 'terms' : KIND[g.unit], tidy(g.name)), el('b', { class: 'moves' }, `±${Math.max(1, Math.round(g.points / 2))}`)))) : null
   const taken = mine.taken ? el('p', { class: 'small taken', role: 'status' }, el('strong', {}, `Taken: ${mine.taken.said}. `), mine.taken.changed) : null
   const put = (...nodes) => box.replaceChildren(...checks, ...[taken, ...nodes, guessed].filter(Boolean))
   if (mine.checks.some(c => c.blocking)) { put(); return }

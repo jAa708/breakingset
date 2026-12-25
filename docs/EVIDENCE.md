@@ -11,6 +11,8 @@
 | [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | The small model of the page got 513 of 644 facts right and missed 107. A large one, 596 and 40 |
 | [4. The reviews](#4-the-reviews) | What did others find? | 563 findings of fifteen AI reviewers, and what was changed |
 | [5. The simulated sales](#5-the-simulated-sales) | Do sales move like real ones? | A little kinder than reality |
+| [6. One cause, two blows](#6-one-cause-two-blows) | Can a strong AI say what would bring two blows at once? | Sometimes. Of 582 causes asked for in 12 trades, 241 were believed by two blind AI readers, and those are the library that is played on your company |
+| [7. Real companies](#7-real-companies) | What do the papers of companies that ran into insolvency say came before? | Of 26 events in twelve companies, the page plays 8, plays 7 only roughly and does not have 11 |
 
 [tests.txt](tests.txt) is the record of the last run of every automatic test. `python -X utf8 docs/run_tests.py --page` writes it again.
 
@@ -124,7 +126,7 @@ python -X utf8 against.py --cases 600 --seed 211
 
 **What was compared.** 60 invented businesses told in messy words, in 12 sectors and six languages. 20 have a table, 15 contradict themselves and 15 leave out something important. An author from another family of models wrote them without seeing the reader's instructions. The files were [sealed](../ai-exam-SEAL.txt) before the reader was adjusted. The reader was then frozen, and the exam ran once. The first two rows use the same open model, Qwen4-35B-A3B, called Qwen4 35B in the page.
 
-Two denominators: the 644 facts that the owners said, and the facts that each reader wrote.
+Two denominators: the 644 facts that the owners said, and the facts that each reader wrote. Of the 644, each one is right, has a wrong value or was missed. The small reader has 513, 24 and 107, the large one with the checks 596, 8 and 40, and the same one alone 519, 78 and 47. The table counts as wrong also what was written where the owner contradicts himself: 1, 0 and 3 more.
 
 | | Right, of the 644 said | Missed, of the 644 | Wrong, of what it wrote | Not said by the owner, of what it wrote | Contradictions noticed |
 |---|---|---|---|---|---|
@@ -139,7 +141,9 @@ Two denominators: the 644 facts that the owners said, and the facts that each re
 
 **The small reader** is the one of the page. I trained it for this from an open model, Qwen3-0.6B. It runs inside the browser, so nothing you write leaves the computer. It weighs 309 MB and is downloaded only if you ask. It took the same exam once, by a plan committed before. The plan had fixed what each result would mean, and this one means a helper. «Use your company» opens on the short form, and the words have their own door beside it. The page always asks you for the trade and the total sales, which it often misses. By language: Spanish 86.9%, Portuguese 83.6%, French 81.8%, English 79.8%, Hindi 75.0% and German 67.1%. Short texts go worse. After the exam a step was added that lists every figure that it did not use, asks who buys and who sells instead of supposing it, and keeps the period that the sentence gives. On 815 amounts of texts kept aside it read the period of 799 right, asked for 16 and got none wrong.
 
-**The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses. The reader was tried with one large model. The exam covers one of the two jobs. The other one has tests on what it may not do, and no exam on how well it does it.
+**Added after the exam, and not measured by it.** An AI that tried the page as a judge wrote in one sentence the money in the bank and the size of the overdraft, and the reader took the first for credit already used. The model was not touched. The page now asks two things: the money in the bank, whenever the reader did not find it, and what a figure is, when the credit used is larger than its limit or no limit was read. A model of your own, connected by its address, does not pass through these questions.
+
+**The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses. The reader was tried with one large model. The exam covers one of the three jobs. The one cause has its own trial, in section 6. The adversary has tests on what it may not do, and no exam on how well it does it.
 
 **Repeat it.** The first command checks the seal. The others grade the saved answers.
 
@@ -187,7 +191,15 @@ node --test "evidence/reviews/repro/[0-9]*.mjs"
 - The technical judge showed that 76 of the 228 years that the credit line saves still miss a payday. Now the two counts go together everywhere.
 - The baker wrote that a café buys from her, and the page took the café for a supplier. Now it never supposes who buys and who sells.
 
-**A last look.** Two more AIs, that had not written it, tried again the 29 gravest findings on page 5. 21 were gone and 8 were gone in part, and they found 4 new ones. The 4 new ones were corrected afterwards, and most of what was left of the 8. Two things stay. The small reader still reads some texts badly, and the page says so when it happens. And for the haulier the page shows no help without a debt. Nobody has judged the page since.
+**A last look.** Two more AIs, that had not written it, tried again the 29 gravest findings on page 5. 21 were gone and 8 were gone in part, and they found 4 new ones. The 4 new ones were corrected afterwards, and most of what was left of the 8. Two things stay. The small reader still reads some texts badly, and the page says so when it happens. And for the haulier the page shows no help without a debt.
+
+**Version 6, on 25 December.** Three more AIs without context tried the page: one as an owner, one as a judge and one as an accountant. They are not among the fifteen nor in the 563, and their notes are not published. The judge's money in the bank had been read as credit already used, and now the page asks. The accountant found three faults that matter:
+
+- Two bills sent to the same line: the second one erased the first. Now they add up. What cannot add up, such as two balances of one loan, is asked before anything runs.
+- A letter told a bank as a fact a figure that nobody had given. Now it is a blank to fill, or it says «to be confirmed».
+- A longer loan was offered without its interest. Now its whole cost is told. The rate comes out of the owner's figures, or it is one of ours and is called a guess.
+
+The three are mended, and the last two have their tests, [letters](../ai/tests/letters.test.ts) and [loan](../ai/tests/loan.test.ts). The short form had room for one large customer, and now it takes two.
 
 The reports are published whole in [evidence/reviews](../evidence/reviews/README.md), with tables that say where each answer is and what was not followed.
 
@@ -208,3 +220,67 @@ The page does not let a month sell more than 1.5 times its normal month. That li
 The simulated years are a little kinder than reality, and the formula comes nearer on this measure. In the exam each business follows its 200 nearest stretches; the page uses 400. Real stretches were kept because over all the months they missed by less.
 
 Seven in ten of the 35,914 stretches come from places of Texas with a permit for mixed drinks. They are mostly bars and restaurants, with some hotels and clubs, and their drinks are counted, not their food. The rest come from listed companies of Taiwan, car services of New York and liquor stores of Oregon. The study is in [evidence/sales](../evidence/sales/resultados.md), without names or addresses.
+
+## 6. One cause, two blows
+
+**What was asked.** The engine finds the pairs of blows that leave a company without cash. Which one thing would bring both? Three models got the same first question, once each, about four of the six examples: Claude Opus 5.6 and GPT-6.3 Astra, through my own plans, and the open Qwen4-35B-A3B on my computer, without thinking. The other two examples have no pair to ask about. The [plan](../evidence/cause/PLAN.md) was written before any model was asked, and what changed later is at its end with the hour.
+
+**What was counted.** A cause counts if the engine finds that it is enough alone, from some number of days on, and if two blind AI readers believe it. They did not know who wrote it. They were asked if a thing like that happens in that trade, and if it would bring both blows for that long.
+
+| Model, first question | Wrote | Refused by the rules | Played | Enough alone | And believed by both |
+|---|---|---|---|---|---|
+| Claude Opus 5.6 | 14 | 2 | 12 | 7 | **3** |
+| GPT-6.3 Astra | 15 | 2 | 13 | 7 | **4** |
+| Qwen4-35B-A3B | 16 | 12 | 4 | 2 | **0** |
+
+Four companies and one answer to each question are too few to rank the models.
+
+**Can the readers be trusted?** Their list also had four things that did happen to somebody, and eight that sound the same and are false. Both readers believed the four and none of the eight.
+
+**Does it help to show the model what the engine said?** We saw no gain, so there is one question. It was tried on one company, with a second question to Claude and to GPT. The causes of that second question are not in the table above.
+
+**What the page shows.** Five causes in three examples, recorded on 25 December 2026, each with its model and a public page about the link. For the haulier: its food safety certificate is suspended, and the supermarket and the fruit cooperative stop buying. From 114 days on, cash runs out on 27 October. It is partly documented. One food-safety scheme suspends a certificate for up to six months after a critical finding, but no haulier was found that it happened to. A public page shows that one thing can bring both blows. It does not prove the days of the engine.
+
+**For the company of a visitor: a library, written beforehand.** Claude Opus 5.6 and GPT-6.3 Astra were asked by trade and by kind of pair, without any company in front, in the 12 trades of the page. The page fills in the names of your customers and suppliers, and the engine plays each cause now with your figures. It shows the ones that empty the cash alone.
+
+| | Asked for | Left blank | Refused by the rules | Not believed by both | Believed by both, in the library |
+|---|---|---|---|---|---|
+| Claude Opus 5.6 | 291 | 47 | 5 | 126 | **113** |
+| GPT-6.3 Astra | 291 | 70 | 7 | 86 | **128** |
+| Both | 582 | 117 | 12 | 212 | **241** |
+
+- **How many companies get something.** In 23 of 48 companies made by program, that nobody had looked at, the page finds at least one cause. In 10 more it finds only one that needs longer than the readers were asked about, and says so. The others get none, and the page says that too. They are not real companies, and of seven written by the reviewers of the project only 2 get one. It depends on the trade. In the 96 companies made by program, 1 of 8 gets one in retail and in professional services, and 7 of 8 in transport and in tourism.
+- They were asked twice. After the first question few companies got a cause, because the kinds of pair with the bank had been left out. The second question had them, with a fourth exception to the rules: a bank that lends on invoices lends less when there are fewer. The other three are the audit of a certificate, a bank that lends nothing on old invoices, and a minimum wage that the law raises.
+- The readers are the same two models, in new conversations, and they did not know who wrote what. 22 false causes were mixed in, four of them in both rounds, and neither model believed any. Of the 10 that did happen in the first round, Claude believed 10 and GPT 6. Of the 6 in the second, Claude 6 and GPT 5.
+- So it is GPT that decides, and it is too hard: some good causes were lost. Claude alone believed 401 of the 453 that they read.
+- 87 serve almost any company of their trade. The other 154 need one kind of company, such as a farm with hens, and are played only for one that says so. That is a match of words, and it can miss.
+- 97 of the 241 have a public page about their link, and for 61 of them it is the same page, the one of the bank. The others say «not checked».
+- No model looked at your company. That is why each cause ends in a question to you, with two buttons: it could happen here, or not here. It counts only with the first, and then as often as the rarer of its two blows comes by itself. That is an assumption, the page says so, and you can change it.
+
+**The bad news.**
+
+- The pair is of the engine, which had it before. What the model adds is a reason that somebody can check.
+- The restaurant has no cause that both readers believed, and the page says so.
+- The rule that lets a minimum wage through was decided after reading the answers. Without it Claude has 2 and GPT 3.
+- The two readers are the same models that wrote most of the causes, and we wrote the eight false ones, that may be easy. Six invented companies.
+- Nobody measured how often these causes come. They count in nothing until the owner says that they could happen there.
+
+**Repeat it.** `node evidence/cause/count.ts` and `node evidence/cause/library/build.ts` make the tables from the answers, which are all [published](../evidence/cause/RESULTS.md).
+
+## 7. Real companies
+
+**Twelve that ran into insolvency**, ten closed and two reorganised: six small ones of the United Kingdom, and six of the United States drawn by lot. An AI read their public papers. What had they said in their last accounts, and what do their papers say came before the end? Ten have no name here, because some of these businesses go on under other owners.
+
+- Four name several later events as the reason and two name one. In six, none was found in the papers that were read, and for four of those the papers of the court were not read.
+- Of 26 events, the page plays 8, plays 7 only roughly and does not have 11.
+- **What it lacks most is a lender that calls in its money or takes over: five of the twelve.** The list has that only roughly, for a credit line.
+- The engine finds the six of the United States out of cash with no blow. It says the same of 1,853 of 5,460 reports of companies that did not fail.
+- Twelve are not a sample, and none of them was tried in the page before it closed.
+
+**A larger count, that is not ours.** 781 businesses that went bankrupt in the United States in 1994 were [asked why](https://web.archive.org/web/20121019084727id_/http://archive.sba.gov/ADVO/research/rs188tot.pdf), and 58% gave two or more reasons. They are their own reasons, only one in four could be reached, and it does not prove that one alone would have been survived.
+
+**One well-known case beside each of the 15 blows.** Its [source](../evidence/real-cases/known.json) was opened again by an AI that had not written the sentence. It shows that the blow happens, and nothing about this page.
+
+**One real haulier, from its published accounts.** We played KNP Logistics, closed in 2023. Whether a bad cyberattack alone leaves it without cash depends on how much of its credit was unused, about £6 to £8 million, and nobody published that. It shows what the page needs to be told, not that it would have warned anybody. So it is not in the page, and [its study](../evidence/real-cases/knp/RESULTS.md) is here.
+
+More: [the results](../evidence/real-cases/RESULTS.md) and [how they were chosen](../evidence/real-cases/PLAN.md).

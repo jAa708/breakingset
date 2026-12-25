@@ -1,4 +1,4 @@
-// The hosted model behind two jobs. The same code runs on Cloudflare and on Vercel; it writes nothing to any log.
+// The hosted model behind two jobs, that never see a word of the owner. The same code runs on Cloudflare and on Vercel; it writes nothing to any log.
 
 import { IDEA_TEMPERATURE } from '../../ai/src/adversary.ts';
 import { ANSWER_TOKENS, messagesOf, SECOND_STEP, secondMessages, secondSize } from '../../ai/src/jobs.ts';
@@ -21,7 +21,7 @@ const count = (x: unknown, normal: number) => (/^\d{1,9}$/.test(str(x)) ? Number
 /** Dollars, as people write them. NaN when it is missing or badly written. */
 const dollars = (x: unknown) => (/^\d{1,6}(?:\.\d{1,6})?$/.test(str(x)) ? Number(str(x)) : NaN);
 
-interface Settings { url: string; model: string; key: string; origins: string[]; extra: object; thinking: number; input: number; limits: Limits; price: { in: number; out: number }; memory: boolean }
+interface Settings { url: string; model: string; key: string; origins: string[]; extra: object; thinking: number; limits: Limits; price: { in: number; out: number }; memory: boolean; timeout: number }
 /** null = switched off, or not whole: a function that is half set up does not answer. */
 function settings(env: Env): Settings | null {
   const url = str(env.MODEL_URL).replace(/\/+$/, ''), model = str(env.MODEL_NAME), key = str(env.MODEL_KEY);
@@ -34,11 +34,17 @@ function settings(env: Env): Settings | null {
   let extra: object = {};
   if (str(env.MODEL_EXTRA)) { try { extra = JSON.parse(str(env.MODEL_EXTRA)); } catch { return null; } if (typeof extra !== 'object' || extra === null || Array.isArray(extra)) return null; }
   return {
-    url, model, key, origins, extra, thinking: Math.min(8000, count(env.THINKING_TOKENS, 0)), input: Math.min(60_000, count(env.MAX_INPUT_CHARS, 16_000)),
-    price, memory: local || /^1$/.test(str(env.COUNT_IN_MEMORY)),
+    url, model, key, origins, extra, thinking: Math.min(8000, count(env.THINKING_TOKENS, 0)),
+    // both questions of the adversary together: the page waits 25 seconds, and has to hear the reason before it gives up
+    price, memory: local || /^1$/.test(str(env.COUNT_IN_MEMORY)), timeout: Math.min(60_000, count(env.MODEL_MS, 22_000)),
     limits: { money: budget * 1e6, visitorMinute: count(env.VISITOR_PER_MINUTE, 12), visitorDay: count(env.VISITOR_PER_DAY, 60), day: count(env.PER_DAY, 600), total: count(env.TOTAL, 5000), ...(/^[\w-]{1,30}$/.test(str(env.COUNT_ROUND)) ? { round: str(env.COUNT_ROUND) } : {}) },
   };
 }
+
+/** The free day of the service is used up (402): nothing was charged. */
+class Spent extends Error {}
+/** A business in labels and figures is far below this. */
+const MOST_BYTES = 60_000;
 
 const SAY: Record<string, [number, string]> = {
   off: [503, 'The hosted model is switched off. The page works without it.'], origin: [403, 'This function only answers its own page.'], method: [405, 'Only POST.'], 'bad-request': [400, 'This is not one of the two jobs.'],
@@ -68,7 +74,7 @@ export async function handle(request: Request, env: Env, around: Around): Promis
     if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) return no('bad-request');
 
     let job;
-    try { job = cleanJob(JSON.parse(await bodyOf(request, s.input * 4 + 60_000)), { input: s.input }); } catch (e) { return no(e instanceof Bad ? e.code : 'bad-request'); }
+    try { job = cleanJob(JSON.parse(await bodyOf(request, MOST_BYTES))); } catch (e) { return no(e instanceof Bad ? e.code : 'bad-request'); }
     const messages = messagesOf(job), most = ANSWER_TOKENS[job.name] + s.thinking, second = SECOND_STEP[job.name];
     // A token is never less than one byte, so the bytes of the question are the most it can cost to read. Millionths of a dollar. The second question is counted at its longest.
     const cost = Math.ceil(sizeOf(messages) * s.price.in + most * s.price.out + (second ? secondSize(job) * s.price.in + (second.tokens + s.thinking) * s.price.out : 0));
@@ -76,17 +82,21 @@ export async function handle(request: Request, env: Env, around: Around): Promis
     if (verdict !== 'ok') return no(verdict);
 
     type Answer = { text: string; tokens: { in: number; out: number } | null };
-    const go = around.fetch ?? ((u: string, i: RequestInit) => fetch(u, i)), until = AbortSignal.timeout(40_000);
-    let answer: Answer, tokens: Answer['tokens'];
+    const go = around.fetch ?? ((u: string, i: RequestInit) => fetch(u, i)), until = AbortSignal.timeout(s.timeout);
+    const paid = (t: { in: number; out: number }) => Math.ceil(t.in * s.price.in + t.out * s.price.out);
+    let answer: Answer, tokens: Answer['tokens'] = null, first = true;
     try {
-      answer = await askModel(s, most, messages, go, until, second ? IDEA_TEMPERATURE : 0); tokens = answer.tokens;
+      answer = await askModel(s, most, messages, go, until, second ? IDEA_TEMPERATURE : 0); tokens = answer.tokens; first = false;
       const next = second ? secondMessages(job, answer.text) : null;
       if (next) {
         answer = await askModel(s, second!.tokens + s.thinking, next, go, until);
         tokens = tokens && answer.tokens ? { in: tokens.in + answer.tokens.in, out: tokens.out + answer.tokens.out } : null;
       } else if (second) answer = { ...answer, text: '[]' };                          // nothing to turn into events: an empty round
-    } catch { return no('model'); }                                                    // it may have been charged: the reservation stays
-    if (tokens) await settle(store, cost, Math.ceil(tokens.in * s.price.in + tokens.out * s.price.out), s.limits.round);
+    } catch (e) {
+      if (!(e instanceof Spent)) return no('model');                                   // it may have been charged: the reservation stays
+      await settle(store, cost, tokens ? paid(tokens) : first ? 0 : cost, s.limits.round); return no('limit-day');      // the service has nothing left for today and charges nothing for saying so
+    }
+    if (tokens) await settle(store, cost, paid(tokens), s.limits.round);
     const out = cleanAnswer(job, answer.text);
     return out === null ? no('unsafe-answer') : reply(out);
   } catch { return no('model'); }                                                   // no detail: it could hold a piece of the text or of the key
@@ -123,7 +133,7 @@ async function askModel(s: Settings, most: number, messages: { role: string; con
     headers: { 'content-type': 'application/json', ...(s.key ? { authorization: `Bearer ${s.key}` } : {}) },
     body: JSON.stringify({ temperature, ...s.extra, ...(s.model ? { model: s.model } : {}), messages: messages.map(({ role, content }) => ({ role, content })), max_tokens: most, stream: false }),
   });
-  if (!res.ok) { void res.body?.cancel(); throw new Error('model'); }
+  if (!res.ok) { void res.body?.cancel(); throw res.status === 402 ? new Spent() : new Error('model'); }
   const body = JSON.parse(await upTo(res.body, 200_000)) as any;                       // stopped while it is read, not after
   const text = body?.choices?.[0]?.message?.content, u = body?.usage;
   if (typeof text !== 'string' || text.trim() === '' || text.length > 40_000) throw new Error('model');

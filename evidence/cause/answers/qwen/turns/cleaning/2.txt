@@ -1,0 +1,49 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The National Living Wage rises and C1's contract carries a wage-protection clause, so the firm must pay its cleaners more and the bank sees thinner margins and cuts the credit line",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.08, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 30,
+    "why": "A statutory wage floor lifts payroll costs across the board, and a lender reading weaker margins tightens the facility",
+    "question": "Does C1's contract have a clause that passes wage increases on to you, and does your bank review the credit line annually?"
+  },
+  {
+    "pair": "P2",
+    "cause": "C1's finance department reorganises its payment run and takes longer to process invoices, so C1 pays late and the bank, seeing older outstanding invoices, cuts the credit line",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 30, "days": 120},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The bank lends against invoices and ages them; when the biggest debtor slows down, the same invoices that should support the line become too old for it",
+    "question": "Does your bank monitor the age of C1's invoices when deciding whether to keep the credit line open?"
+  },
+  {
+    "pair": "P3",
+    "cause": "C1 puts its hospital cleaning out to a new framework tender and C2 consolidates its estates, so both stop ordering and the bank sees falling revenue and cuts the credit line",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 0.5, "days": 180},
+      {"type": "demand_fall", "target": "C2", "size": 0.5, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "Public-sector buyers re-tender on fixed cycles, and a lender reading lower turnover pulls back the facility",
+    "question": "Are C1 and C2 both on framework contracts that could be re-tendered, and does your bank review the credit line when revenue drops?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A wave of flu in the cleaning workforce forces the firm to hire temporary staff at premium rates while C3's offices close for deep decontamination, so wages rise and sales fall together",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.07, "days": 60},
+      {"type": "demand_fall", "target": "C3", "size": 0.4, "days": 60}
+    ],
+    "later": 0,
+    "why": "An outbreak hits the same labour pool the firm needs and the same buildings it cleans, pushing pay up while pushing orders down",
+    "question": "Has a flu outbreak ever forced you to pay overtime or temp rates while C3's offices were shut?"
+  }
+]
+```

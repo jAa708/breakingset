@@ -28,7 +28,7 @@ taken out and marked with [square brackets].
 | [visitors-2.md](visitors-2.md), L | an AI as a bank's loan officer, who worked out the sums by hand | the page in a browser | 43 | |
 | **Five more, of page 4** | | | **158** | |
 
-**563 findings in all.** The scores are of pages 3 and 4, each one before its corrections. Nobody has scored page 5, the last one.
+**563 findings in all.** The scores are of pages 3 and 4, each one before its corrections. Nobody has scored page 5. The three AIs that tried version 6 on 25 December are told in [docs/EVIDENCE.md](../../docs/EVIDENCE.md), section 4, and are not counted here.
 
 **A last look, not counted above:** two AIs that had not written the program tried again the 29 gravest findings on page 5. 21 were gone, 8 were gone in part, and they found 4 new ones. The 4 new ones were corrected afterwards, and most of what was left of the 8: [web/REVIEW.md](../../web/REVIEW.md), «Two more, on page 5».
 

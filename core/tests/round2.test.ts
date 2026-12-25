@@ -25,6 +25,7 @@ test('1. amounts carry their currency, percentages have no space, names read wel
     for (const m of s.matchAll(/(?<![\d,.])\d{1,3}(?:,\d{3})+(?! years)/g)) { amounts++; assert.match(s.slice(Math.max(0, m.index - 4), m.index), e.company.currency === 'EUR' ? /€$/ : /(?:[$£]|[A-Z]{3} )$/, `${path}: ${s}`) }
   }
   assert.ok(amounts > 300, String(amounts))
+  assert.deepEqual([verb('Fábrica de azulejos', 'leaves'), verb('Transportes del Norte', 'leaves'), verb('Café des Amis', 'leaves'), verb('Three print shops', 'leaves')], ['leaves', 'leaves', 'leaves', 'leave'])
   assert.deepEqual([verb('Other suppliers', 'gets'), verb('Your suppliers', 'goes'), verb('The yarn mill', 'gets'), verb('Reynolds', 'pays'), verb('Subcontracted crews', 'gets'), verb('The city lights', 'pays'), verb('Meyer logistics', 'pays')], ['get', 'go', 'gets', 'pays', 'get', 'pays', 'pays'])
   const c = structuredClone(example('transport').company); c.suppliers[0].name = 'Other suppliers'
   const text = JSON.stringify(sentences(runNow(c, example('transport').context, { sales, search: 'first', parts: ['blows'] })))

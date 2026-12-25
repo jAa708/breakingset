@@ -25,12 +25,12 @@ FILES = {
     'WEB': 'web/index.html', 'SALESTEST': 'evidence/sales/resultados.md', 'REAL': 'evidence/real-engine/RESULTS.md',
     'CHECK': 'engine-check/README.md', 'CORE_REVIEW': 'core/REVIEW.md', 'CLEANER': 'data/examples/cleaning.json',
     'REAL1': 'evidence/real-engine/RESULTS_FIRST_RUN.md', 'BROWSER': 'evidence/reader-exam/grade_browser.txt', 'SMALL': 'model/MODEL_CARD.md', 'CODE2': 'evidence/reviews/code-2.md', 'JUDGE': 'evidence/reviews/technical-judge.md', 'VISITORS': 'evidence/reviews/visitors.md', 'VISITORS2': 'evidence/reviews/visitors-2.md', 'LETTERS': 'ai/tests/letters.test.ts', 'WEBREV': 'web/REVIEW.md', 'AIREV': 'ai/REVIEW.md', 'LETTERCODE': 'core/src/run.ts', 'MODELRES': 'model/RESULTS.md', 'GROWTH': 'web/src/company.js', 'POLAND': 'evidence/private-companies/RESULTS.md', 'RULERS': 'evidence/private-companies/scripts/rulers.py', 'PLANPL': 'evidence/private-companies/PLAN.md', 'SAYPL': 'evidence/private-companies/for_page.json', 'REAL2': 'evidence/real-engine/RESULTS_SECOND_RUN.md', 'RECORDED': 'web/recorded.json', 'EXAMPLES': 'data/examples/README.md',
-    'ATTACK': 'evidence/reviews/README.md', 'FINANCE': 'evidence/reviews/finance-director.md', 'STRANGER': 'evidence/reviews/stranger.md', 'PLAN': 'evidence/real-engine/REGISTRO.md',
+    'CAUSE': 'evidence/cause/RESULTS.md', 'CAUSECODE': 'ai/src/cause.ts', 'LIBPLAN': 'evidence/cause/library/PLAN.md', 'LOAN': 'ai/src/loan.ts', 'KEPT': 'evidence/cause/recorded.json', 'REALC': 'evidence/real-cases/RESULTS.md', 'KNOWN': 'evidence/real-cases/known.json', 'KNP': 'evidence/real-cases/knp/RESULTS.md', 'ATTACK': 'evidence/reviews/README.md', 'FINANCE': 'evidence/reviews/finance-director.md', 'STRANGER': 'evidence/reviews/stranger.md', 'PLAN': 'evidence/real-engine/REGISTRO.md',
 }
 EXAMPLE = '''
 import { readFileSync } from 'node:fs'
-import { loadSales, planYears, portFromCore, runNow } from './core/src/index.ts'
-import { adversary, ownKey, toExtraBlows } from './ai/src/index.ts'
+import { dateOf, loadSales, planYears, portFromCore, runNow } from './core/src/index.ts'
+import { adversary, causes, ownKey, toExtraBlows } from './ai/src/index.ts'
 import { lettersFor } from './ai/src/letters.ts'
 const sales = loadSales(readFileSync('data/sales/library.json', 'utf8')), levels = JSON.parse(readFileSync('data/protections.json', 'utf8')).protections.map((p) => p.levels.length)
 console.log(`protections ${levels.length} levels ${Math.min(...levels)} to ${Math.max(...levels)}`)
@@ -53,6 +53,13 @@ for (const name of ['transport', 'cleaning']) {
     const at = p.slider.find((i) => Math.round(p.plans[i].money) === 1100); say('letter:', lettersFor(r_, at).find((x) => x.task === 'bank_credit_line').text.split(String.fromCharCode(10)).join(' '))
     const more = [...p.plans[p.slider.at(-1)].items.map((x) => ({ protection: x.protection, level: x.level })), { protection: 'cash_reserve', level: 3 }]; say('last step with the reserve', planYears(j.company, j.context, { sales, history: j.history, focus: j.about.focus ?? undefined }, more).got_through)
   }
+}
+// the causes that are kept in the page, judged now by the engine
+for (const [name, x] of Object.entries(JSON.parse(readFileSync('evidence/cause/recorded.json', 'utf8')))) if (x.answers.length) {
+  const j = JSON.parse(readFileSync(`data/examples/${name}.json`, 'utf8')), context = { channels: [], in_place: [], ...j.context }, focus = j.about.focus ? { focus: j.about.focus } : {}
+  const kept = { id: 'recorded', where: 'this-computer', says: '', ask: async () => x.answers[0] }, from = runNow(j.company, context, { sales, years: 200, parts: ['average', 'years', 'blows'], ...focus })
+  const out = await causes(j.company, context, portFromCore(j.company, context, sales, focus), from, kept, { pairs: x.pairs, known: x.known })
+  for (const c of out.causes) console.log(`cause ${name}: ${c.model}, fatal ${c.fatal}, from ${c.least?.days} days, cash out ${dateOf(j.company.start_day, c.year.broke)} · ${c.proposal.fact.text} · ${c.source.standing}: ${c.source.says} ${c.source.lasted ?? ''}`)
 }
 '''
 

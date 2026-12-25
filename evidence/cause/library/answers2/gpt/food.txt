@@ -1,0 +1,63 @@
+[
+  {
+    "kind": "K1",
+    "cause": null
+  },
+  {
+    "kind": "K2",
+    "cause": "C1 opens its own kitchen to replace bought-in meals, so C1 stops ordering and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": true,
+    "why": "Cooking on site removes the need for outside catering and the invoices that go with it",
+    "question": "Could C1 bring cooking in house, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K3",
+    "cause": "The shared kitchen cuts the bakery’s reserved oven space, so overall sales fall and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "With less room to bake, the bakery has to turn down orders it would otherwise invoice",
+    "question": "Would losing oven space cost you whole orders, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A fire destroys the only plant approved to make a key ingredient under the kitchen’s catering contracts, so S1 cannot deliver and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "The contracts bar substitutes, leaving the kitchen unable to fill and invoice orders that depend on that ingredient",
+    "question": "Do your contracts restrict S1 to a particular plant, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A fire in the kitchen exhaust duct burns through the roof, so the premises close and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "The kitchen cannot prepare meals under a damaged roof and loses the orders it would otherwise invoice",
+    "question": "Would closing this kitchen stop you filling orders, and does your credit line depend on invoices?"
+  },
+  {
+    "kind": "K6",
+    "cause": "CH1 withdraws from the kitchen’s entire delivery area, so CH1 closes the kitchen’s account and the bank, which lends on the invoices, lends less because there are fewer of them",
+    "for_good": false,
+    "why": "The kitchen loses access to the catering orders that generate invoices it can borrow against",
+    "question": "Does your credit line depend on invoices for orders placed through CH1?"
+  },
+  {
+    "kind": "K7",
+    "cause": "C1 brings meal preparation in house, so C1 stops ordering and S1 cannot deliver because the kitchen’s orders fall below the minimum for delivery",
+    "for_good": true,
+    "why": "The kitchen can no longer use a minimum delivery of fresh ingredients before they spoil",
+    "question": "Without C1, could you use the minimum delivery from S1 before it spoils?"
+  },
+  {
+    "kind": "K8",
+    "cause": null
+  },
+  {
+    "kind": "K9",
+    "cause": "The only road to the restaurant closes to vehicles for rebuilding, so S1 cannot deliver and overall sales fall",
+    "for_good": false,
+    "why": "Delivery vans lose access to the kitchen and diners who depend on their cars go elsewhere",
+    "question": "Do S1 and most of your diners depend on the same access road?"
+  },
+  {
+    "kind": "K10",
+    "cause": null
+  }
+]

@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The national living wage rises, so wages go up across the board and the bank sees thinner margins and cuts the credit line",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.07, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 30,
+    "why": "A cleaning firm with most of its cost in labour absorbs a wage rise directly, and a lender reading lower profits tightens the facility",
+    "question": "Does the bank review the credit line each year against the accounts, and would a wage rise of that size trigger a review?"
+  },
+  {
+    "pair": "P2",
+    "cause": "C1 restructures its accounts-payable process and stretches payment terms, so C1 pays late and the bank, seeing older invoices, cuts the credit line",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 35, "days": 120},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 14,
+    "why": "The bank lends against invoices, so when the biggest debtor pays later the pool of financeable invoices shrinks and the lender acts",
+    "question": "Does the bank monitor the age of C1's invoices as part of its lending decision, and how old would they need to get before it acts?"
+  },
+  {
+    "pair": "P3",
+    "cause": "C1 and C2 both put cleaning contracts out to competitive tender and award less scope, so sales fall and the bank sees lower turnover and cuts the credit line",
+    "events": [
+      {"type": "demand_fall", "target": null, "size": 0.3, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 30,
+    "why": "A large drop in turnover signals weaker business to the lender, who reviews the facility against current revenue",
+    "question": "Do C1 and C2 both re-tender their cleaning contracts on a regular cycle, and could a competitor undercut enough to take a third of the work?"
+  },
+  {
+    "pair": "P5",
+    "cause": "C1 cuts its contracted cleaning hours after a budget review, so sales fall and C1 also stretches its payment terms, delaying cash on what remains",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 0.25, "days": 150},
+      {"type": "customer_late", "target": "C1", "size": 30, "days": 90}
+    ],
+    "later": 0,
+    "why": "A customer under budget pressure both reduces the work it orders and slows the money it pays on the work it keeps",
+    "question": "Has C1 ever cut its cleaning scope and changed payment terms at the same time, and how long would it take before the reduced work was noticed?"
+  }
+]
+```

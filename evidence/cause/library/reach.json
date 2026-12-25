@@ -1,0 +1,3348 @@
+[
+ {
+  "group": "looked at",
+  "id": "food 1",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 17,
+  "first": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 4,
+   "ms": 773,
+   "says": [
+    "Food poisoning is traced to a dish from the kitchen, so Harbour Hotel stops ordering and all the sales fall as the news spreads."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 4,
+   "shown": 1,
+   "longer": 1,
+   "days": [
+    77
+   ],
+   "other_kind": 10,
+   "ms": 651,
+   "says": [
+    "The shared kitchen cuts the bakery’s reserved oven space, so overall sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "Food poisoning is traced to a dish from the kitchen, so Harbour Hotel stops ordering and all the sales fall as the news spreads."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "food 2",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 9,
+  "first": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    null,
+    102
+   ],
+   "other_kind": 5,
+   "ms": 254,
+   "says": [
+    "A dish sent to Harbour Hotel carries an allergen that is missing from its label and somebody falls ill, so a claim arrives and Harbour Hotel stops ordering.",
+    "A toxic algal bloom closes the local shellfish beds, so North Mill and Dairy Farm cannot deliver."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 5,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    null,
+    102,
+    108
+   ],
+   "other_kind": 10,
+   "ms": 495,
+   "says": [
+    "A dish sent to Harbour Hotel carries an allergen that is missing from its label and somebody falls ill, so a claim arrives and Harbour Hotel stops ordering.",
+    "A toxic algal bloom closes the local shellfish beds, so North Mill and Dairy Farm cannot deliver.",
+    "A landslide or a flood cuts the only road into the district, so North Mill cannot deliver and all the sales fall because customers from outside cannot arrive."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "food 3",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 19,
+  "first": {
+   "with_cause": 2,
+   "played": 1,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 4,
+   "ms": 135,
+   "says": [
+    "The kitchen loses its licence to prepare food for sale, so the food delivery platform closes the business’s account and Harbour Hotel stops ordering."
+   ]
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 2,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 10,
+   "ms": 147,
+   "says": [
+    "The kitchen loses its licence to prepare food for sale, so the food delivery platform closes the business’s account and Harbour Hotel stops ordering."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "food 4",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 5,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 2,
+   "says": []
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 3,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 9,
+   "ms": 53,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "retail 1",
+  "trade": "retail",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 2,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "retail 2",
+  "trade": "retail",
+  "out_of_cash": false,
+  "pairs": 11,
+  "first": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 3,
+   "ms": 483,
+   "says": [
+    "Sea containers run short on the route that brings the goods of the main wholesaler, so the main wholesaler cannot deliver full orders and asks more for the goods that do arrive.",
+    "The main wholesaler closes its local depot, so the main wholesaler cannot deliver bulky goods to the shop and charges more to send smaller purchases from farther away."
+   ]
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 6,
+   "ms": 417,
+   "says": [
+    "Sea containers run short on the route that brings the goods of the main wholesaler, so the main wholesaler cannot deliver full orders and asks more for the goods that do arrive.",
+    "The main wholesaler closes its local depot, so the main wholesaler cannot deliver bulky goods to the shop and charges more to send smaller purchases from farther away."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "retail 3",
+  "trade": "retail",
+  "out_of_cash": false,
+  "pairs": 3,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 2,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 2,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "retail 4",
+  "trade": "retail",
+  "out_of_cash": false,
+  "pairs": 7,
+  "first": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 3,
+   "ms": 245,
+   "says": [
+    "Sea containers run short on the route that brings the goods of the main wholesaler, so the main wholesaler cannot deliver full orders and asks more for the goods that do arrive.",
+    "The main wholesaler closes its local depot, so the main wholesaler cannot deliver bulky goods to the shop and charges more to send smaller purchases from farther away."
+   ]
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 6,
+   "ms": 306,
+   "says": [
+    "Sea containers run short on the route that brings the goods of the main wholesaler, so the main wholesaler cannot deliver full orders and asks more for the goods that do arrive.",
+    "The main wholesaler closes its local depot, so the main wholesaler cannot deliver bulky goods to the shop and charges more to send smaller purchases from farther away."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "software 1",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 1,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 2,
+   "ms": 52,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "software 2",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 9,
+  "first": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 42,
+   "says": []
+  },
+  "both": {
+   "with_cause": 6,
+   "played": 5,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    83,
+    87
+   ],
+   "other_kind": 6,
+   "ms": 483,
+   "says": [
+    "A software publisher makes its own hosting mandatory, so the payroll reseller stops ordering from you and sales fall across your business.",
+    "A software publisher requires users to renew licences directly with it, so contract developers cannot fill your orders and the payroll reseller stops ordering from you."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "software 3",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 4,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 2,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 2,
+   "ms": 2,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "software 4",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 9,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 13,
+   "says": []
+  },
+  "both": {
+   "with_cause": 6,
+   "played": 6,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    84,
+    110
+   ],
+   "other_kind": 2,
+   "ms": 388,
+   "says": [
+    "A software publisher requires users to renew licences directly with it, so contract developers cannot fill your orders and the payroll reseller stops ordering from you.",
+    "A software publisher makes its own hosting mandatory, so the payroll reseller stops ordering from you and sales fall across your business."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "manufacturing 1",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 12,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "manufacturing 2",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 1,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 14,
+   "ms": 2,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "manufacturing 3",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 2,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    62
+   ],
+   "other_kind": 12,
+   "ms": 202,
+   "says": [
+    "The roof over the production floor caves in, so the premises close and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "manufacturing 4",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 12,
+   "ms": 2,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "construction 1",
+  "trade": "construction",
+  "out_of_cash": false,
+  "pairs": 9,
+  "first": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 0,
+   "ms": 102,
+   "says": []
+  },
+  "both": {
+   "with_cause": 7,
+   "played": 5,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    112
+   ],
+   "other_kind": 1,
+   "ms": 155,
+   "says": [
+    "A court order over a disputed boundary closes your main building site, so the building materials merchant cannot deliver there and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "construction 2",
+  "trade": "construction",
+  "out_of_cash": false,
+  "pairs": 14,
+  "first": {
+   "with_cause": 7,
+   "played": 5,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    114,
+    115
+   ],
+   "other_kind": 1,
+   "ms": 878,
+   "says": [
+    "A new import quota on metal fills up, so the building materials merchant cannot deliver all the pipe, cable, sheet or rebar ordered and asks more for what is left.",
+    "A new fire test takes away the certificate of an insulation, cable or pipe, so the building materials merchant cannot deliver it and housing developer stops ordering the works that have it in their plans."
+   ]
+  },
+  "both": {
+   "with_cause": 9,
+   "played": 6,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    113,
+    114,
+    115
+   ],
+   "other_kind": 5,
+   "ms": 1139,
+   "says": [
+    "A court order over a disputed boundary closes your main building site, so the building materials merchant cannot deliver there and your overall sales fall.",
+    "A new import quota on metal fills up, so the building materials merchant cannot deliver all the pipe, cable, sheet or rebar ordered and asks more for what is left.",
+    "A new fire test takes away the certificate of an insulation, cable or pipe, so the building materials merchant cannot deliver it and housing developer stops ordering the works that have it in their plans."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "construction 3",
+  "trade": "construction",
+  "out_of_cash": false,
+  "pairs": 3,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 0,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    109
+   ],
+   "other_kind": 1,
+   "ms": 80,
+   "says": [
+    "A court order over a disputed boundary closes your main building site, so the building materials merchant cannot deliver there and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "construction 4",
+  "trade": "construction",
+  "out_of_cash": false,
+  "pairs": 9,
+  "first": {
+   "with_cause": 3,
+   "played": 2,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 1,
+   "ms": 76,
+   "says": [
+    "Cracks appear in a concrete slab you poured for housing developer, so a claim for repair costs arrives and housing developer stops placing orders."
+   ]
+  },
+  "both": {
+   "with_cause": 6,
+   "played": 4,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 2,
+   "ms": 134,
+   "says": [
+    "Cracks appear in a concrete slab you poured for housing developer, so a claim for repair costs arrives and housing developer stops placing orders."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "transport 1",
+  "trade": "transport",
+  "out_of_cash": false,
+  "pairs": 13,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 3,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 5,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    64,
+    118
+   ],
+   "other_kind": 3,
+   "ms": 473,
+   "says": [
+    "A landslide destroys the only road into your valley that lorries can use, so the fuel company cannot deliver, you bill for fewer loads and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "A storm destroys your island's only vehicle ferry ramp, so the fuel company cannot deliver and total sales fall as you lose mainland haulage work."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "transport 2",
+  "trade": "transport",
+  "out_of_cash": false,
+  "pairs": 7,
+  "first": {
+   "with_cause": 3,
+   "played": 4,
+   "shown": 1,
+   "longer": 2,
+   "days": [
+    null
+   ],
+   "other_kind": 3,
+   "ms": 235,
+   "says": [
+    "A load of the supermarket is stolen from a parked vehicle, so a claim arrives for the goods and the supermarket gives its loads to another carrier.",
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A load for the supermarket is stolen in transit, so the supermarket files a claim for the goods and stops booking shipments."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 5,
+   "shown": 1,
+   "longer": 2,
+   "days": [
+    null
+   ],
+   "other_kind": 7,
+   "ms": 339,
+   "says": [
+    "A load of the supermarket is stolen from a parked vehicle, so a claim arrives for the goods and the supermarket gives its loads to another carrier.",
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A load for the supermarket is stolen in transit, so the supermarket files a claim for the goods and stops booking shipments."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "transport 3",
+  "trade": "transport",
+  "out_of_cash": false,
+  "pairs": 8,
+  "first": {
+   "with_cause": 2,
+   "played": 3,
+   "shown": 1,
+   "longer": 2,
+   "days": [
+    34
+   ],
+   "other_kind": 3,
+   "ms": 331,
+   "says": [
+    "A dispute over waiting charges holds up freight invoices, so the supermarket pays late and the bank cuts the credit line backed by those invoices.",
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A bridge closes for rebuilding, so the supermarket stops booking deliveries and total sales fall as the detour cuts the trips you can make for other customers."
+   ]
+  },
+  "both": {
+   "with_cause": 7,
+   "played": 8,
+   "shown": 1,
+   "longer": 2,
+   "days": [
+    34
+   ],
+   "other_kind": 3,
+   "ms": 360,
+   "says": [
+    "A dispute over waiting charges holds up freight invoices, so the supermarket pays late and the bank cuts the credit line backed by those invoices.",
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A bridge closes for rebuilding, so the supermarket stops booking deliveries and total sales fall as the detour cuts the trips you can make for other customers."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "transport 4",
+  "trade": "transport",
+  "out_of_cash": false,
+  "pairs": 13,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 3,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    88,
+    109
+   ],
+   "other_kind": 3,
+   "ms": 404,
+   "says": [
+    "A landslide destroys the only road into your valley that lorries can use, so the fuel company cannot deliver, you bill for fewer loads and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "A storm destroys your island's only vehicle ferry ramp, so the fuel company cannot deliver and total sales fall as you lose mainland haulage work."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "health services 1",
+  "trade": "health services",
+  "out_of_cash": false,
+  "pairs": 4,
+  "first": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    111
+   ],
+   "other_kind": 5,
+   "ms": 154,
+   "says": [
+    "The maker stops producing cartridges for the laboratory’s blood analyser, so neither the medical wholesaler nor the dental laboratory can fill the order."
+   ]
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    111
+   ],
+   "other_kind": 10,
+   "ms": 78,
+   "says": [
+    "The maker stops producing cartridges for the laboratory’s blood analyser, so neither the medical wholesaler nor the dental laboratory can fill the order."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "health services 2",
+  "trade": "health services",
+  "out_of_cash": false,
+  "pairs": 8,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    108
+   ],
+   "other_kind": 5,
+   "ms": 222,
+   "says": [
+    "The factory that makes the anaesthetic or reagent that most appointments use stops after a contamination, so the dental laboratory cannot deliver and all the sales fall as appointments are postponed."
+   ]
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    108
+   ],
+   "other_kind": 12,
+   "ms": 192,
+   "says": [
+    "The factory that makes the anaesthetic or reagent that most appointments use stops after a contamination, so the dental laboratory cannot deliver and all the sales fall as appointments are postponed."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "health services 3",
+  "trade": "health services",
+  "out_of_cash": false,
+  "pairs": 4,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 9,
+   "says": []
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 10,
+   "ms": 71,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "health services 4",
+  "trade": "health services",
+  "out_of_cash": false,
+  "pairs": 6,
+  "first": {
+   "with_cause": 2,
+   "played": 3,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    113,
+    113
+   ],
+   "other_kind": 5,
+   "ms": 183,
+   "says": [
+    "The plant that sterilises disposable instruments for many makers closes, so the dental laboratory and the medical wholesaler cannot deliver until another plant is approved.",
+    "The maker stops producing cartridges for the laboratory’s blood analyser, so neither the dental laboratory nor the medical wholesaler can fill the order."
+   ]
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 4,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    113,
+    113
+   ],
+   "other_kind": 10,
+   "ms": 150,
+   "says": [
+    "The plant that sterilises disposable instruments for many makers closes, so the dental laboratory and the medical wholesaler cannot deliver until another plant is approved.",
+    "The maker stops producing cartridges for the laboratory’s blood analyser, so neither the dental laboratory nor the medical wholesaler can fill the order."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "education 1",
+  "trade": "education",
+  "out_of_cash": false,
+  "pairs": 7,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 4,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 7,
+   "ms": 156,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "education 2",
+  "trade": "education",
+  "out_of_cash": false,
+  "pairs": 29,
+  "first": {
+   "with_cause": 8,
+   "played": 5,
+   "shown": 2,
+   "longer": 1,
+   "days": [
+    null,
+    33
+   ],
+   "other_kind": 2,
+   "ms": 877,
+   "says": [
+    "A learner whose place the city council pays for is badly hurt during a school activity, so a claim arrives and the city council stops ordering places.",
+    "The centre loses approval to offer its main qualification, so learners claim refunds for prepaid courses and overall sales fall.",
+    "Refresher training is dropped from the requirements for licence renewal, so the city council stops booking courses and the book publisher charges more as the centre loses its volume discount."
+   ]
+  },
+  "both": {
+   "with_cause": 12,
+   "played": 7,
+   "shown": 2,
+   "longer": 1,
+   "days": [
+    null,
+    33
+   ],
+   "other_kind": 9,
+   "ms": 955,
+   "says": [
+    "A learner whose place the city council pays for is badly hurt during a school activity, so a claim arrives and the city council stops ordering places.",
+    "The centre loses approval to offer its main qualification, so learners claim refunds for prepaid courses and overall sales fall.",
+    "Refresher training is dropped from the requirements for licence renewal, so the city council stops booking courses and the book publisher charges more as the centre loses its volume discount."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "education 3",
+  "trade": "education",
+  "out_of_cash": false,
+  "pairs": 8,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 12,
+   "says": []
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 5,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 7,
+   "ms": 94,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "education 4",
+  "trade": "education",
+  "out_of_cash": false,
+  "pairs": 19,
+  "first": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 2,
+   "ms": 575,
+   "says": [
+    "Refresher training is dropped from the requirements for licence renewal, so the city council stops booking courses and the school meals caterer charges more as the centre loses its volume discount."
+   ]
+  },
+  "both": {
+   "with_cause": 9,
+   "played": 9,
+   "shown": 1,
+   "longer": 1,
+   "days": [
+    112
+   ],
+   "other_kind": 5,
+   "ms": 688,
+   "says": [
+    "The training centre’s funding contract drops the school meals caterer from its approved list, so the school meals caterer cannot deliver under that contract, the centre cancels courses and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "Refresher training is dropped from the requirements for licence renewal, so the city council stops booking courses and the school meals caterer charges more as the centre loses its volume discount."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "tourism 1",
+  "trade": "tourism",
+  "out_of_cash": false,
+  "pairs": 12,
+  "first": {
+   "with_cause": 6,
+   "played": 3,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    73,
+    88,
+    111
+   ],
+   "other_kind": 5,
+   "ms": 1280,
+   "says": [
+    "The tourist licence of the company lapses, so the booking platform closes the account of the company and the tour operator stops ordering until it is renewed.",
+    "A storm wrecks the roads, the harbour and the power lines of the area, so the laundry company cannot deliver and the tour operator stops ordering until they are rebuilt.",
+    "The flight or ferry that brings most visitors to the area is withdrawn, so the tour operator stops ordering and all the sales fall."
+   ]
+  },
+  "both": {
+   "with_cause": 6,
+   "played": 3,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    73,
+    88,
+    111
+   ],
+   "other_kind": 7,
+   "ms": 1226,
+   "says": [
+    "The tourist licence of the company lapses, so the booking platform closes the account of the company and the tour operator stops ordering until it is renewed.",
+    "A storm wrecks the roads, the harbour and the power lines of the area, so the laundry company cannot deliver and the tour operator stops ordering until they are rebuilt.",
+    "The flight or ferry that brings most visitors to the area is withdrawn, so the tour operator stops ordering and all the sales fall."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "tourism 2",
+  "trade": "tourism",
+  "out_of_cash": false,
+  "pairs": 10,
+  "first": {
+   "with_cause": 5,
+   "played": 5,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    58,
+    95
+   ],
+   "other_kind": 3,
+   "ms": 1168,
+   "says": [
+    "The flight or ferry that brings most visitors to the area is withdrawn, so the tour operator stops ordering and all the sales fall.",
+    "A storm wrecks the roads, the harbour and the power lines of the area, so the food wholesaler cannot deliver and all the sales fall until they are rebuilt."
+   ]
+  },
+  "both": {
+   "with_cause": 7,
+   "played": 8,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    58,
+    70,
+    76
+   ],
+   "other_kind": 9,
+   "ms": 1971,
+   "says": [
+    "The flight or ferry that brings most visitors to the area is withdrawn, so the tour operator stops ordering and all the sales fall.",
+    "The airline that brings the groups drops its route to the region, so the tour operator and the cruise line agency stop ordering rooms and trips until there is another flight.",
+    "A country limits the money that may be sent abroad, so the cruise line agency stops ordering for its travellers and the tour operator pays late because its transfers wait for permission."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "tourism 3",
+  "trade": "tourism",
+  "out_of_cash": false,
+  "pairs": 5,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    121
+   ],
+   "other_kind": 5,
+   "ms": 226,
+   "says": [
+    "A storm wrecks the roads, the harbour and the power lines of the area, so the laundry company cannot deliver and all the sales fall until they are rebuilt."
+   ]
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    121
+   ],
+   "other_kind": 7,
+   "ms": 172,
+   "says": [
+    "A storm wrecks the roads, the harbour and the power lines of the area, so the laundry company cannot deliver and all the sales fall until they are rebuilt."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "tourism 4",
+  "trade": "tourism",
+  "out_of_cash": false,
+  "pairs": 8,
+  "first": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    89,
+    92,
+    92
+   ],
+   "other_kind": 3,
+   "ms": 892,
+   "says": [
+    "The flight or ferry that brings most visitors to the area is withdrawn, so the tour operator stops ordering and all the sales fall.",
+    "A storm wrecks the roads, the harbour and the power lines of the area, so the laundry company cannot deliver and the tour operator stops ordering until they are rebuilt.",
+    "A storm destroys the island’s vehicle ferry ramp, so the tour operator stops booking rooms for coach groups and the laundry company cannot deliver."
+   ]
+  },
+  "both": {
+   "with_cause": 5,
+   "played": 4,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    29,
+    89,
+    92
+   ],
+   "other_kind": 4,
+   "ms": 1417,
+   "says": [
+    "A forest fire burns the woods and the paths around, so visitors go elsewhere, all the sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "The flight or ferry that brings most visitors to the area is withdrawn, so the tour operator stops ordering and all the sales fall.",
+    "A storm wrecks the roads, the harbour and the power lines of the area, so the laundry company cannot deliver and the tour operator stops ordering until they are rebuilt."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "farming 1",
+  "trade": "farming",
+  "out_of_cash": false,
+  "pairs": 4,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    35
+   ],
+   "other_kind": 8,
+   "ms": 143,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 4,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    35,
+    79
+   ],
+   "other_kind": 12,
+   "ms": 222,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old.",
+    "An animal disease or a quarantine pest is found on the farm, so the premises close, nothing may leave the gate and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "farming 2",
+  "trade": "farming",
+  "out_of_cash": false,
+  "pairs": 11,
+  "first": {
+   "with_cause": 4,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 8,
+   "ms": 350,
+   "says": [
+    "An animal or plant disease forces the farm to destroy its animals or plants, so the premises close and the supermarket buyer stops ordering and buys from another grower.",
+    "A delivery with residues of a crop spray or an animal medicine above the legal limit has to be recalled, so a claim arrives for the recall and the fruit packer stops ordering."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 15,
+   "ms": 329,
+   "says": [
+    "An animal or plant disease forces the farm to destroy its animals or plants, so the premises close and the supermarket buyer stops ordering and buys from another grower.",
+    "A delivery with residues of a crop spray or an animal medicine above the legal limit has to be recalled, so a claim arrives for the recall and the fruit packer stops ordering."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "farming 3",
+  "trade": "farming",
+  "out_of_cash": false,
+  "pairs": 5,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    43
+   ],
+   "other_kind": 8,
+   "ms": 51,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 4,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    43,
+    55
+   ],
+   "other_kind": 12,
+   "ms": 228,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old.",
+    "An animal disease or a quarantine pest is found on the farm, so the premises close, nothing may leave the gate and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "farming 4",
+  "trade": "farming",
+  "out_of_cash": false,
+  "pairs": 1,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 8,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 10,
+   "ms": 13,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "professional services 1",
+  "trade": "professional services",
+  "out_of_cash": false,
+  "pairs": 3,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 3,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 105,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "professional services 2",
+  "trade": "professional services",
+  "out_of_cash": false,
+  "pairs": 7,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 1,
+   "longer": 1,
+   "days": [
+    null
+   ],
+   "other_kind": 8,
+   "ms": 169,
+   "says": [
+    "A file with the personal data of the staff of the hospital group goes out to the wrong address, so a claim arrives and the hospital group takes its work elsewhere.",
+    "The hospital group and the firm disagree over which tasks the fixed fee covered, so the hospital group claims a refund for work billed separately and stops ordering until the dispute is settled."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "professional services 3",
+  "trade": "professional services",
+  "out_of_cash": false,
+  "pairs": 5,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 2,
+   "says": []
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 4,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 45,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "professional services 4",
+  "trade": "professional services",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "repairs 1",
+  "trade": "repairs",
+  "out_of_cash": false,
+  "pairs": 4,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 7,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    43
+   ],
+   "other_kind": 12,
+   "ms": 115,
+   "says": [
+    "The taxi fleet starts waiting for insurance payouts before settling repair bills, so the taxi fleet pays late and the bank, which lends on the invoices, lends nothing on those that grow old."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "repairs 2",
+  "trade": "repairs",
+  "out_of_cash": false,
+  "pairs": 18,
+  "first": {
+   "with_cause": 12,
+   "played": 13,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    null,
+    88,
+    120
+   ],
+   "other_kind": 2,
+   "ms": 971,
+   "says": [
+    "Equipment repaired for the insurance company breaks down and injures somebody, so a claim arrives and the insurance company stops ordering.",
+    "A fire guts the workshop and destroys its overhead crane, so the premises close and the parts wholesaler cannot deliver heavy motors.",
+    "A part that the parts wholesaler supplies is recalled as unsafe, so the parts wholesaler cannot deliver it and a claim arrives over the repairs already done with it."
+   ]
+  },
+  "both": {
+   "with_cause": 12,
+   "played": 13,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    null,
+    88,
+    120
+   ],
+   "other_kind": 8,
+   "ms": 1023,
+   "says": [
+    "Equipment repaired for the insurance company breaks down and injures somebody, so a claim arrives and the insurance company stops ordering.",
+    "A fire guts the workshop and destroys its overhead crane, so the premises close and the parts wholesaler cannot deliver heavy motors.",
+    "A part that the parts wholesaler supplies is recalled as unsafe, so the parts wholesaler cannot deliver it and a claim arrives over the repairs already done with it."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "repairs 3",
+  "trade": "repairs",
+  "out_of_cash": false,
+  "pairs": 11,
+  "first": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 7,
+   "ms": 136,
+   "says": [
+    "The manufacturer keeps its parts and repair codes for its own network, so the parts wholesaler cannot deliver them and all the sales fall, because jobs cannot be finished."
+   ]
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 12,
+   "ms": 156,
+   "says": [
+    "The manufacturer keeps its parts and repair codes for its own network, so the parts wholesaler cannot deliver them and all the sales fall, because jobs cannot be finished."
+   ]
+  }
+ },
+ {
+  "group": "looked at",
+  "id": "repairs 4",
+  "trade": "repairs",
+  "out_of_cash": false,
+  "pairs": 6,
+  "first": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    106
+   ],
+   "other_kind": 2,
+   "ms": 117,
+   "says": [
+    "A fire guts the workshop and destroys its overhead crane, so the premises close and the parts wholesaler cannot deliver heavy motors."
+   ]
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    106
+   ],
+   "other_kind": 8,
+   "ms": 80,
+   "says": [
+    "A fire guts the workshop and destroys its overhead crane, so the premises close and the parts wholesaler cannot deliver heavy motors."
+   ]
+  }
+ },
+ {
+  "group": "of the reviewers",
+  "id": "canada",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 6,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "of the reviewers",
+  "id": "japan",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 2,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 9,
+   "ms": 2,
+   "says": []
+  }
+ },
+ {
+  "group": "of the reviewers",
+  "id": "mexico",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 27,
+  "first": {
+   "with_cause": 6,
+   "played": 7,
+   "shown": 2,
+   "longer": 1,
+   "days": [
+    null,
+    35
+   ],
+   "other_kind": 5,
+   "ms": 390,
+   "says": [
+    "A product delivered to the anchor food processor turns out to be unsafe in use, so a claim arrives and the anchor food processor takes its orders to another workshop.",
+    "A dispute arises over the dimensions allowed on a production drawing, so the anchor food processor holds back payment and the bank cuts the credit line by excluding the disputed invoices.",
+    "A fire stops the plant that makes the main material, so Ink cannot deliver it and all the sales fall, because a replacement has to be tested and approved."
+   ]
+  },
+  "both": {
+   "with_cause": 7,
+   "played": 8,
+   "shown": 2,
+   "longer": 1,
+   "days": [
+    null,
+    35
+   ],
+   "other_kind": 12,
+   "ms": 319,
+   "says": [
+    "A product delivered to the anchor food processor turns out to be unsafe in use, so a claim arrives and the anchor food processor takes its orders to another workshop.",
+    "A dispute arises over the dimensions allowed on a production drawing, so the anchor food processor holds back payment and the bank cuts the credit line by excluding the disputed invoices.",
+    "A fire stops the plant that makes the main material, so Ink cannot deliver it and all the sales fall, because a replacement has to be tested and approved."
+   ]
+  }
+ },
+ {
+  "group": "of the reviewers",
+  "id": "bakery_mx",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 1,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 8,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 15,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "of the reviewers",
+  "id": "inn_pt",
+  "trade": "tourism",
+  "out_of_cash": true,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 11,
+   "ms": 2,
+   "says": []
+  }
+ },
+ {
+  "group": "of the reviewers",
+  "id": "studio_ca",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 2,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "of the reviewers",
+  "id": "dental_lab",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 6,
+  "first": {
+   "with_cause": 3,
+   "played": 4,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    null
+   ],
+   "other_kind": 5,
+   "ms": 114,
+   "says": [
+    "A product delivered to Sorriso turns out to be unsafe in use, so a claim arrives and Sorriso takes its orders to another workshop."
+   ]
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 4,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    null
+   ],
+   "other_kind": 12,
+   "ms": 81,
+   "says": [
+    "A product delivered to Sorriso turns out to be unsafe in use, so a claim arrives and Sorriso takes its orders to another workshop."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh food 1",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 7,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 4,
+   "ms": 161,
+   "says": [
+    "The kitchen loses its licence to prepare food for sale, so the food delivery platform closes the business’s account and Harbour Hotel stops ordering."
+   ]
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 10,
+   "ms": 242,
+   "says": [
+    "The shared kitchen cuts the bakery’s reserved oven space, so overall sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "The kitchen loses its licence to prepare food for sale, so the food delivery platform closes the business’s account and Harbour Hotel stops ordering."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh food 2",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 4,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    93,
+    93
+   ],
+   "other_kind": 10,
+   "ms": 313,
+   "says": [
+    "A landslide or a flood cuts the only road into the district, so Dairy Farm cannot deliver and all the sales fall because customers from outside cannot arrive.",
+    "The only road to the restaurant closes to vehicles for rebuilding, so Dairy Farm cannot deliver and overall sales fall."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh food 3",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 18,
+  "first": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 4,
+   "ms": 79,
+   "says": [
+    "Food poisoning is traced to a dish from the kitchen, so Harbour Hotel stops ordering and all the sales fall as the news spreads."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 4,
+   "shown": 1,
+   "longer": 1,
+   "days": [
+    69
+   ],
+   "other_kind": 10,
+   "ms": 404,
+   "says": [
+    "The shared kitchen cuts the bakery’s reserved oven space, so overall sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "Food poisoning is traced to a dish from the kitchen, so Harbour Hotel stops ordering and all the sales fall as the news spreads."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh food 4",
+  "trade": "food",
+  "out_of_cash": false,
+  "pairs": 14,
+  "first": {
+   "with_cause": 4,
+   "played": 4,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    99
+   ],
+   "other_kind": 5,
+   "ms": 120,
+   "says": [
+    "A toxic algal bloom closes the local shellfish beds, so Dairy Farm and North Mill cannot deliver."
+   ]
+  },
+  "both": {
+   "with_cause": 5,
+   "played": 6,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    99,
+    108,
+    108
+   ],
+   "other_kind": 9,
+   "ms": 335,
+   "says": [
+    "A toxic algal bloom closes the local shellfish beds, so Dairy Farm and North Mill cannot deliver.",
+    "A landslide or a flood cuts the only road into the district, so North Mill cannot deliver and all the sales fall because customers from outside cannot arrive.",
+    "The only road to the restaurant closes to vehicles for rebuilding, so North Mill cannot deliver and overall sales fall."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh retail 1",
+  "trade": "retail",
+  "out_of_cash": false,
+  "pairs": 10,
+  "first": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 2,
+   "ms": 319,
+   "says": [
+    "Sea containers run short on the route that brings the goods of the main wholesaler, so the main wholesaler cannot deliver full orders and asks more for the goods that do arrive.",
+    "The main wholesaler closes its local depot, so the main wholesaler cannot deliver bulky goods to the shop and charges more to send smaller purchases from farther away."
+   ]
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 5,
+   "ms": 226,
+   "says": [
+    "Sea containers run short on the route that brings the goods of the main wholesaler, so the main wholesaler cannot deliver full orders and asks more for the goods that do arrive.",
+    "The main wholesaler closes its local depot, so the main wholesaler cannot deliver bulky goods to the shop and charges more to send smaller purchases from farther away."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh retail 2",
+  "trade": "retail",
+  "out_of_cash": false,
+  "pairs": 19,
+  "first": {
+   "with_cause": 3,
+   "played": 6,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    119,
+    119
+   ],
+   "other_kind": 3,
+   "ms": 214,
+   "says": [
+    "A new import rule asks for a safety test on goods that the toy importer and the main wholesaler both bring from abroad, so customs holds the shipments and the toy importer and the main wholesaler cannot deliver.",
+    "The factory supplying the same range through the toy importer and the main wholesaler shuts for repairs, so neither the toy importer nor the main wholesaler can deliver that range."
+   ]
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 6,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    119,
+    119
+   ],
+   "other_kind": 6,
+   "ms": 235,
+   "says": [
+    "A new import rule asks for a safety test on goods that the toy importer and the main wholesaler both bring from abroad, so customs holds the shipments and the toy importer and the main wholesaler cannot deliver.",
+    "The factory supplying the same range through the toy importer and the main wholesaler shuts for repairs, so neither the toy importer nor the main wholesaler can deliver that range."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh retail 3",
+  "trade": "retail",
+  "out_of_cash": false,
+  "pairs": 4,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 2,
+   "ms": 2,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh retail 4",
+  "trade": "retail",
+  "out_of_cash": false,
+  "pairs": 5,
+  "first": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 3,
+   "ms": 13,
+   "says": []
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 6,
+   "ms": 19,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh software 1",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 5,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 59,
+   "says": []
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 5,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 2,
+   "ms": 139,
+   "says": [
+    "A software publisher makes its own hosting mandatory, so the payroll reseller stops ordering from you and sales fall across your business."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh software 2",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 10,
+  "first": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 1,
+   "ms": 91,
+   "says": [
+    "Your information security certificate lapses, so the payroll reseller and the regional bank stop ordering until you pass a fresh audit."
+   ]
+  },
+  "both": {
+   "with_cause": 7,
+   "played": 5,
+   "shown": 2,
+   "longer": 1,
+   "days": [
+    81,
+    86
+   ],
+   "other_kind": 6,
+   "ms": 637,
+   "says": [
+    "A software publisher makes its own hosting mandatory, so the payroll reseller stops ordering from you and sales fall across your business.",
+    "A software publisher requires users to renew licences directly with it, so contract developers cannot fill your orders and the payroll reseller stops ordering from you.",
+    "Your information security certificate lapses, so the payroll reseller and the regional bank stop ordering until you pass a fresh audit."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh software 3",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 7,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 30,
+   "says": []
+  },
+  "both": {
+   "with_cause": 6,
+   "played": 6,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 2,
+   "ms": 320,
+   "says": [
+    "The information-security certificate of the company lapses while a new audit is pending, so the payroll reseller stops ordering and all the sales fall because other buyers ask for it too.",
+    "A software publisher makes its own hosting mandatory, so the payroll reseller stops ordering from you and sales fall across your business."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh software 4",
+  "trade": "software",
+  "out_of_cash": false,
+  "pairs": 5,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 13,
+   "says": []
+  },
+  "both": {
+   "with_cause": 5,
+   "played": 5,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 2,
+   "ms": 182,
+   "says": [
+    "A software publisher makes its own hosting mandatory, so the payroll reseller stops ordering from you and sales fall across your business."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh manufacturing 1",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 2,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    71
+   ],
+   "other_kind": 12,
+   "ms": 152,
+   "says": [
+    "The roof over the production floor caves in, so the premises close and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh manufacturing 2",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 5,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 14,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh manufacturing 3",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 12,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh manufacturing 4",
+  "trade": "manufacturing",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 12,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh construction 1",
+  "trade": "construction",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 0,
+   "ms": 0,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 0,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh construction 2",
+  "trade": "construction",
+  "out_of_cash": false,
+  "pairs": 9,
+  "first": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 0,
+   "longer": 3,
+   "days": [],
+   "other_kind": 1,
+   "ms": 754,
+   "says": [
+    "A new fire test takes away the certificate of an insulation, cable or pipe, so the building materials merchant cannot deliver it, the stage cannot be signed off and housing developer pays late.",
+    "A new import quota on metal fills up, so the building materials merchant cannot deliver all the pipe, cable, sheet or rebar ordered and asks more for what is left.",
+    "Cracks appear in a concrete slab you poured for housing developer, so a claim for repair costs arrives and housing developer stops placing orders."
+   ]
+  },
+  "both": {
+   "with_cause": 5,
+   "played": 4,
+   "shown": 0,
+   "longer": 3,
+   "days": [],
+   "other_kind": 5,
+   "ms": 795,
+   "says": [
+    "A new fire test takes away the certificate of an insulation, cable or pipe, so the building materials merchant cannot deliver it, the stage cannot be signed off and housing developer pays late.",
+    "A new import quota on metal fills up, so the building materials merchant cannot deliver all the pipe, cable, sheet or rebar ordered and asks more for what is left.",
+    "Cracks appear in a concrete slab you poured for housing developer, so a claim for repair costs arrives and housing developer stops placing orders."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh construction 3",
+  "trade": "construction",
+  "out_of_cash": false,
+  "pairs": 3,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 0,
+   "ms": 0,
+   "says": []
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 2,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 27,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh construction 4",
+  "trade": "construction",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 1,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 2,
+   "ms": 0,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh transport 1",
+  "trade": "transport",
+  "out_of_cash": false,
+  "pairs": 12,
+  "first": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 3,
+   "ms": 60,
+   "says": []
+  },
+  "both": {
+   "with_cause": 5,
+   "played": 7,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    78
+   ],
+   "other_kind": 3,
+   "ms": 205,
+   "says": [
+    "A landslide destroys the only road into your valley that lorries can use, so the fuel company cannot deliver, you bill for fewer loads and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh transport 2",
+  "trade": "transport",
+  "out_of_cash": false,
+  "pairs": 8,
+  "first": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    87,
+    87
+   ],
+   "other_kind": 3,
+   "ms": 376,
+   "says": [
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A bridge closes for rebuilding, so the supermarket stops booking deliveries and total sales fall as the detour cuts the trips you can make for other customers."
+   ]
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 3,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    79,
+    87,
+    87
+   ],
+   "other_kind": 7,
+   "ms": 565,
+   "says": [
+    "A storm destroys your island's only vehicle ferry ramp, so the truck workshop cannot deliver and total sales fall as you lose mainland haulage work.",
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A bridge closes for rebuilding, so the supermarket stops booking deliveries and total sales fall as the detour cuts the trips you can make for other customers."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh transport 3",
+  "trade": "transport",
+  "out_of_cash": false,
+  "pairs": 9,
+  "first": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 1,
+   "longer": 2,
+   "days": [
+    47
+   ],
+   "other_kind": 3,
+   "ms": 264,
+   "says": [
+    "A dispute over waiting charges holds up freight invoices, so the supermarket pays late and the bank cuts the credit line backed by those invoices.",
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A bridge closes for rebuilding, so the supermarket stops booking deliveries and total sales fall as the detour cuts the trips you can make for other customers."
+   ]
+  },
+  "both": {
+   "with_cause": 8,
+   "played": 8,
+   "shown": 1,
+   "longer": 2,
+   "days": [
+    47
+   ],
+   "other_kind": 3,
+   "ms": 424,
+   "says": [
+    "A dispute over waiting charges holds up freight invoices, so the supermarket pays late and the bank cuts the credit line backed by those invoices.",
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A storm destroys your island's only vehicle ferry ramp, so the truck workshop cannot deliver and total sales fall as you lose mainland haulage work."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh transport 4",
+  "trade": "transport",
+  "out_of_cash": false,
+  "pairs": 3,
+  "first": {
+   "with_cause": 1,
+   "played": 2,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 3,
+   "ms": 88,
+   "says": [
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A bridge closes for rebuilding, so the supermarket stops booking deliveries and total sales fall as the detour cuts the trips you can make for other customers."
+   ]
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 5,
+   "shown": 0,
+   "longer": 2,
+   "days": [],
+   "other_kind": 3,
+   "ms": 141,
+   "says": [
+    "The main bridge of the area closes after cracks appear, so the supermarket hires a carrier from the other side and all the sales fall because each vehicle makes fewer trips.",
+    "A bridge closes for rebuilding, so the supermarket stops booking deliveries and total sales fall as the detour cuts the trips you can make for other customers."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh health services 1",
+  "trade": "health services",
+  "out_of_cash": false,
+  "pairs": 10,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    80
+   ],
+   "other_kind": 5,
+   "ms": 251,
+   "says": [
+    "The factory that makes the anaesthetic or reagent that most appointments use stops after a contamination, so the dental laboratory cannot deliver and all the sales fall as appointments are postponed."
+   ]
+  },
+  "both": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    80
+   ],
+   "other_kind": 10,
+   "ms": 306,
+   "says": [
+    "The factory that makes the anaesthetic or reagent that most appointments use stops after a contamination, so the dental laboratory cannot deliver and all the sales fall as appointments are postponed."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh health services 2",
+  "trade": "health services",
+  "out_of_cash": false,
+  "pairs": 12,
+  "first": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    95,
+    110
+   ],
+   "other_kind": 5,
+   "ms": 307,
+   "says": [
+    "The maker stops producing cartridges for the laboratory’s blood analyser, so neither the medical wholesaler nor the dental laboratory can fill the order.",
+    "The factory that makes the anaesthetic or reagent that most appointments use stops after a contamination, so the medical wholesaler cannot deliver and all the sales fall as appointments are postponed."
+   ]
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    95,
+    110
+   ],
+   "other_kind": 12,
+   "ms": 320,
+   "says": [
+    "The maker stops producing cartridges for the laboratory’s blood analyser, so neither the medical wholesaler nor the dental laboratory can fill the order.",
+    "The factory that makes the anaesthetic or reagent that most appointments use stops after a contamination, so the medical wholesaler cannot deliver and all the sales fall as appointments are postponed."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh health services 3",
+  "trade": "health services",
+  "out_of_cash": false,
+  "pairs": 11,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 10,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh health services 4",
+  "trade": "health services",
+  "out_of_cash": false,
+  "pairs": 6,
+  "first": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    82
+   ],
+   "other_kind": 5,
+   "ms": 221,
+   "says": [
+    "The factory that makes the anaesthetic or reagent that most appointments use stops after a contamination, so the dental laboratory cannot deliver and all the sales fall as appointments are postponed."
+   ]
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    82
+   ],
+   "other_kind": 10,
+   "ms": 255,
+   "says": [
+    "The factory that makes the anaesthetic or reagent that most appointments use stops after a contamination, so the dental laboratory cannot deliver and all the sales fall as appointments are postponed."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh education 1",
+  "trade": "education",
+  "out_of_cash": false,
+  "pairs": 14,
+  "first": {
+   "with_cause": 3,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    83
+   ],
+   "other_kind": 4,
+   "ms": 96,
+   "says": [
+    "The building does not pass its fire-safety inspection and needs a new emergency staircase, so the premises close until it is built and car factory staff courses stops ordering and moves its learners to another school."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    83
+   ],
+   "other_kind": 7,
+   "ms": 91,
+   "says": [
+    "The building does not pass its fire-safety inspection and needs a new emergency staircase, so the premises close until it is built and car factory staff courses stops ordering and moves its learners to another school."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh education 2",
+  "trade": "education",
+  "out_of_cash": false,
+  "pairs": 8,
+  "first": {
+   "with_cause": 3,
+   "played": 2,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 2,
+   "ms": 373,
+   "says": [
+    "Qualified nursery teachers become scarce locally, so wages rise and overall sales fall as the nursery cuts places."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 9,
+   "ms": 305,
+   "says": [
+    "Qualified nursery teachers become scarce locally, so wages rise and overall sales fall as the nursery cuts places."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh education 3",
+  "trade": "education",
+  "out_of_cash": false,
+  "pairs": 12,
+  "first": {
+   "with_cause": 3,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    76
+   ],
+   "other_kind": 4,
+   "ms": 82,
+   "says": [
+    "The building does not pass its fire-safety inspection and needs a new emergency staircase, so the premises close until it is built and the city council stops ordering and moves its learners to another school."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    76
+   ],
+   "other_kind": 7,
+   "ms": 77,
+   "says": [
+    "The building does not pass its fire-safety inspection and needs a new emergency staircase, so the premises close until it is built and the city council stops ordering and moves its learners to another school."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh education 4",
+  "trade": "education",
+  "out_of_cash": false,
+  "pairs": 11,
+  "first": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 1,
+   "longer": 1,
+   "days": [
+    null
+   ],
+   "other_kind": 2,
+   "ms": 80,
+   "says": [
+    "A learner whose place the city council pays for is badly hurt during a school activity, so a claim arrives and the city council stops ordering places.",
+    "The centre loses approval to offer its main qualification, so learners claim refunds for prepaid courses and overall sales fall."
+   ]
+  },
+  "both": {
+   "with_cause": 5,
+   "played": 6,
+   "shown": 1,
+   "longer": 1,
+   "days": [
+    null
+   ],
+   "other_kind": 5,
+   "ms": 181,
+   "says": [
+    "A learner whose place the city council pays for is badly hurt during a school activity, so a claim arrives and the city council stops ordering places.",
+    "The centre loses approval to offer its main qualification, so learners claim refunds for prepaid courses and overall sales fall."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh tourism 1",
+  "trade": "tourism",
+  "out_of_cash": false,
+  "pairs": 3,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    72
+   ],
+   "other_kind": 7,
+   "ms": 335,
+   "says": [
+    "A forest fire burns the woods and the paths around, so visitors go elsewhere, all the sales fall and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh tourism 2",
+  "trade": "tourism",
+  "out_of_cash": false,
+  "pairs": 4,
+  "first": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 3,
+   "ms": 29,
+   "says": []
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 9,
+   "ms": 44,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh tourism 3",
+  "trade": "tourism",
+  "out_of_cash": false,
+  "pairs": 9,
+  "first": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    95,
+    103,
+    114
+   ],
+   "other_kind": 5,
+   "ms": 834,
+   "says": [
+    "A storm wrecks the roads, the harbour and the power lines of the area, so the laundry company cannot deliver and the tour operator stops ordering until they are rebuilt.",
+    "The tourist licence of the company lapses, so the booking platform closes the account of the company and the tour operator stops ordering until it is renewed.",
+    "The flight or ferry that brings most visitors to the area is withdrawn, so the tour operator stops ordering and all the sales fall."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 3,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    95,
+    103,
+    114
+   ],
+   "other_kind": 7,
+   "ms": 920,
+   "says": [
+    "A storm wrecks the roads, the harbour and the power lines of the area, so the laundry company cannot deliver and the tour operator stops ordering until they are rebuilt.",
+    "The tourist licence of the company lapses, so the booking platform closes the account of the company and the tour operator stops ordering until it is renewed.",
+    "The flight or ferry that brings most visitors to the area is withdrawn, so the tour operator stops ordering and all the sales fall."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh tourism 4",
+  "trade": "tourism",
+  "out_of_cash": false,
+  "pairs": 3,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 3,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 2,
+   "played": 3,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    57
+   ],
+   "other_kind": 4,
+   "ms": 389,
+   "says": [
+    "A forest fire burns the woods and the paths around, so visitors go elsewhere, all the sales fall and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh farming 1",
+  "trade": "farming",
+  "out_of_cash": false,
+  "pairs": 14,
+  "first": {
+   "with_cause": 4,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    8
+   ],
+   "other_kind": 8,
+   "ms": 260,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old."
+   ]
+  },
+  "both": {
+   "with_cause": 8,
+   "played": 5,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    8,
+    17,
+    46
+   ],
+   "other_kind": 12,
+   "ms": 809,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old.",
+    "A late frost or a hailstorm destroys the crop, so there is little to harvest, all the sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "An animal disease or a quarantine pest is found on the farm, so the premises close, nothing may leave the gate and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh farming 2",
+  "trade": "farming",
+  "out_of_cash": false,
+  "pairs": 13,
+  "first": {
+   "with_cause": 4,
+   "played": 2,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 8,
+   "ms": 114,
+   "says": [
+    "A delivery with residues of a crop spray or an animal medicine above the legal limit has to be recalled, so a claim arrives for the recall and the fruit packer stops ordering."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 2,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 15,
+   "ms": 127,
+   "says": [
+    "A delivery with residues of a crop spray or an animal medicine above the legal limit has to be recalled, so a claim arrives for the recall and the fruit packer stops ordering."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh farming 3",
+  "trade": "farming",
+  "out_of_cash": false,
+  "pairs": 8,
+  "first": {
+   "with_cause": 2,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    28
+   ],
+   "other_kind": 8,
+   "ms": 129,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old."
+   ]
+  },
+  "both": {
+   "with_cause": 5,
+   "played": 5,
+   "shown": 2,
+   "longer": 0,
+   "days": [
+    28,
+    65
+   ],
+   "other_kind": 12,
+   "ms": 269,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old.",
+    "An animal disease or a quarantine pest is found on the farm, so the premises close, nothing may leave the gate and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh farming 4",
+  "trade": "farming",
+  "out_of_cash": false,
+  "pairs": 15,
+  "first": {
+   "with_cause": 4,
+   "played": 2,
+   "shown": 1,
+   "longer": 0,
+   "days": [
+    6
+   ],
+   "other_kind": 8,
+   "ms": 189,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old."
+   ]
+  },
+  "both": {
+   "with_cause": 8,
+   "played": 7,
+   "shown": 3,
+   "longer": 0,
+   "days": [
+    6,
+    14,
+    24
+   ],
+   "other_kind": 10,
+   "ms": 867,
+   "says": [
+    "The fruit packer disputes the grade of a large delivery, so the fruit packer pays late and the bank lends nothing on invoices that old.",
+    "A late frost or a hailstorm destroys the crop, so there is little to harvest, all the sales fall and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "An animal disease or a quarantine pest is found on the farm, so the premises close, nothing may leave the gate and the bank, which lends on the invoices, lends less because there are fewer of them."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh professional services 1",
+  "trade": "professional services",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 2,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh professional services 2",
+  "trade": "professional services",
+  "out_of_cash": false,
+  "pairs": 1,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 1,
+   "says": []
+  },
+  "both": {
+   "with_cause": 1,
+   "played": 1,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 8,
+   "ms": 51,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh professional services 3",
+  "trade": "professional services",
+  "out_of_cash": false,
+  "pairs": 0,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 0,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh professional services 4",
+  "trade": "professional services",
+  "out_of_cash": false,
+  "pairs": 1,
+  "first": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 4,
+   "ms": 2,
+   "says": []
+  },
+  "both": {
+   "with_cause": 0,
+   "played": 0,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 5,
+   "ms": 1,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh repairs 1",
+  "trade": "repairs",
+  "out_of_cash": false,
+  "pairs": 12,
+  "first": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 7,
+   "ms": 89,
+   "says": []
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 4,
+   "shown": 0,
+   "longer": 0,
+   "days": [],
+   "other_kind": 12,
+   "ms": 62,
+   "says": []
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh repairs 2",
+  "trade": "repairs",
+  "out_of_cash": false,
+  "pairs": 13,
+  "first": {
+   "with_cause": 9,
+   "played": 8,
+   "shown": 2,
+   "longer": 1,
+   "days": [
+    89,
+    118
+   ],
+   "other_kind": 2,
+   "ms": 421,
+   "says": [
+    "A fire guts the workshop and destroys its overhead crane, so the premises close and the parts wholesaler cannot deliver heavy motors.",
+    "The manufacturer withdraws the authorisation to repair its brand, so the parts wholesaler cannot deliver the original parts and the taxi fleet stops ordering, because its warranties demand an authorised repairer.",
+    "The manufacturer keeps its parts and repair codes for its own network, so the parts wholesaler cannot deliver them and all the sales fall, because jobs cannot be finished."
+   ]
+  },
+  "both": {
+   "with_cause": 9,
+   "played": 8,
+   "shown": 2,
+   "longer": 1,
+   "days": [
+    89,
+    118
+   ],
+   "other_kind": 8,
+   "ms": 434,
+   "says": [
+    "A fire guts the workshop and destroys its overhead crane, so the premises close and the parts wholesaler cannot deliver heavy motors.",
+    "The manufacturer withdraws the authorisation to repair its brand, so the parts wholesaler cannot deliver the original parts and the taxi fleet stops ordering, because its warranties demand an authorised repairer.",
+    "The manufacturer keeps its parts and repair codes for its own network, so the parts wholesaler cannot deliver them and all the sales fall, because jobs cannot be finished."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh repairs 3",
+  "trade": "repairs",
+  "out_of_cash": false,
+  "pairs": 13,
+  "first": {
+   "with_cause": 3,
+   "played": 3,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 7,
+   "ms": 172,
+   "says": [
+    "The manufacturer keeps its parts and repair codes for its own network, so the parts wholesaler cannot deliver them and all the sales fall, because jobs cannot be finished."
+   ]
+  },
+  "both": {
+   "with_cause": 4,
+   "played": 4,
+   "shown": 0,
+   "longer": 1,
+   "days": [],
+   "other_kind": 12,
+   "ms": 206,
+   "says": [
+    "The manufacturer keeps its parts and repair codes for its own network, so the parts wholesaler cannot deliver them and all the sales fall, because jobs cannot be finished."
+   ]
+  }
+ },
+ {
+  "group": "not looked at",
+  "id": "fresh repairs 4",
+  "trade": "repairs",
+  "out_of_cash": false,
+  "pairs": 11,
+  "first": {
+   "with_cause": 6,
+   "played": 6,
+   "shown": 1,
+   "longer": 2,
+   "days": [
+    96
+   ],
+   "other_kind": 2,
+   "ms": 662,
+   "says": [
+    "A fire guts the workshop and destroys its overhead crane, so the premises close and the parts wholesaler cannot deliver heavy motors.",
+    "The manufacturer stops making the parts of older models, so the parts wholesaler cannot deliver many of them and asks more for those that remain.",
+    "The manufacturer keeps its parts and repair codes for its own network, so the parts wholesaler cannot deliver them and all the sales fall, because jobs cannot be finished."
+   ]
+  },
+  "both": {
+   "with_cause": 6,
+   "played": 6,
+   "shown": 1,
+   "longer": 2,
+   "days": [
+    96
+   ],
+   "other_kind": 7,
+   "ms": 764,
+   "says": [
+    "A fire guts the workshop and destroys its overhead crane, so the premises close and the parts wholesaler cannot deliver heavy motors.",
+    "The manufacturer stops making the parts of older models, so the parts wholesaler cannot deliver many of them and asks more for those that remain.",
+    "The manufacturer keeps its parts and repair codes for its own network, so the parts wholesaler cannot deliver them and all the sales fall, because jobs cannot be finished."
+   ]
+  }
+ }
+]

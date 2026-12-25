@@ -87,7 +87,7 @@ let news = null
 // in provider(door): if (door?.kind === 'browser') return ai.browserModel(reader(), { timeoutMs: 180_000 })
 // new jobs, each answers through `tell`: { type: 'check' } · { type: 'load' } · { type: 'pause' } · { type: 'free' } · { type: 'forget' }
 ```
-Only the reader job may use this door. It was trained for that alone: do not give it the interviewer, the adversary or the letters.
+Only the reader job may use this door. It was trained for that alone: do not give it the interviewer, the adversary, the one cause or the letters.
 
 ## What you send and what comes back
 `reader.postMessage(…)`, `reader.addEventListener('message', ({ data }) => …)`:

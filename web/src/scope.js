@@ -147,8 +147,8 @@ export class Scope {
   get base() { return this.wide?.cloud ?? this.cloud }
   /** What has to be on the screen in this step: the light of the plan belongs to step 4. */
   arrange() {
-    // a hole has the scale of the money above it: the zero line goes up until its whole depth fits
-    const { g } = this, { flat } = g, deep = this.set?.hole && !g.small ? Math.min(.75, this.set.hole.deepest / this.scale * 1.12) : 0, all = flat.H + flat.under
+    // a hole has the scale of the money above it: the zero line goes up until its whole depth fits. `room`: the deepest that somebody can reach by moving the days, so that nothing jumps
+    const { g } = this, { flat } = g, hole = Math.max(this.set?.hole?.deepest ?? 0, this.set?.room ?? 0), deep = hole && !g.small ? Math.min(.75, hole / this.scale * 1.12) : 0, all = flat.H + flat.under
     g.H = Math.min(flat.H, all / (1 + deep)); g.under = all - g.H; g.zero = g.y0 + g.H
     this.cloudCanvas.style.height = g.H + 'px'
     const want = this.mode === 'protect' ? (this.plan ? this.lightOf(this.plan) : this.base) : this.set?.plan ? this.base : this.cloud
@@ -441,13 +441,17 @@ export class Scope {
     this.trace(s.money, end, colour, 3.2)
     // it goes on after the hole, in another colour: what comes back is not what ended
     if (again !== null && day > again) this.trace(s.money, day, css(ink), 3.2, [], again)
+    // on a phone the buttons lie over the chart: a name that would fall under them goes below
+    const x_ = b => this.x(b.day) + this.ix.measureText(b.label).width + 12; this.ix.font = `700 ${size}px B612, sans-serif`
+    const down = small && s.blows.some(b => this.x(b.day) < x1 && x_(b) > x1 - 88) ? (s.fill ? 88 : 48) : 0
     let row = 0, free = -1
+    this.under = down ? y0 + 9 + down + (s.blows.length - 1) * 19 + 17 : 0      // and the names of the other lines begin after them
     for (const b of s.blows) {
       if (day < b.day) continue
       const x = this.x(b.day)
       const align = x > x1 - 150 ? 'right' : 'left'; this.ix.font = `700 ${size}px B612, sans-serif`
       if ((align === 'right' ? x - this.ix.measureText(b.label).width - 11 : x) < free) row++; else row = 0      // one that is written towards the left can also reach the one before
-      const y = y0 + 9 + row * (small ? 19 : 23)
+      const y = y0 + 9 + down + row * (small ? 19 : 23)
       this.line(x, row ? y - 6 : y0 - 4, x, zero, css(ink, .7))
       free = Math.max(free, this.label(b.label, x, y, { size, align }).right)
     }
@@ -562,6 +566,8 @@ export class Scope {
       const ends = s.only.map(o => ({ at: this.y(o.money[LAST]) - 6, name: 'only ' + lower(o.names.slice(1).join(' ')) })).sort((a, b) => a.at - b.at)
       ends.forEach((e, i) => { e.at = Math.max(y0 + 60, i ? Math.max(e.at, ends[i - 1].at + 17) : e.at) })
       let roof = s.ran_out === null ? Infinity : zero - 26       // the day on which cash runs out is written over the line
+      let top = this.under ?? 0
+      for (const e of ends) { e.at = Math.max(e.at, top); top = top && e.at + 17 }
       for (const e of ends.toReversed()) { e.at = Math.min(e.at, roof); roof = e.at - 17; this.label(e.name, x1, e.at, { size: 10.5, align: 'right' }) }
       return
     }

@@ -1,0 +1,44 @@
+[
+ {
+  "trade": "transport",
+  "business": "a haulier that works in one large city, with a credit line secured by its invoices",
+  "cause": "An attack shuts down the city where it does much of its work, so its sales fall and it can borrow less on its line, because it has fewer invoices.",
+  "source": "https://www2.ca3.uscourts.gov/opinarch/071050p.pdf",
+  "does_not_show": "It had other troubles before, and it does not say for how many months."
+ },
+ {
+  "trade": "food",
+  "business": "a processor of eggs that buys part of them from farms",
+  "cause": "A disease spreads among laying hens, so its suppliers cannot deliver all the eggs that it ordered and it pays more for the rest.",
+  "source": "https://www.sec.gov/Archives/edgar/data/0001530950/000153095015000278/postfy201510-k.htm",
+  "does_not_show": "It gives no start or end month. It does not separate eggs that outside farms failed to deliver from eggs lost in its own flocks. It raised its own prices, and the egg business's result improved that year, so this was not a loss overall."
+ },
+ {
+  "trade": "construction",
+  "business": "a contractor that installs insulation in new homes",
+  "cause": "The factories of insulation cannot keep up with their orders, so its suppliers cannot deliver for some of its jobs and it pays more to find the material elsewhere.",
+  "source": "https://www.sec.gov/Archives/edgar/data/1580905/000158090522000004/ibp-20211231.htm",
+  "does_not_show": "The cause has two roots in the source: unexpected demand and factory cutbacks linked to the pandemic. It does not say how many jobs were left incomplete or whether any customer left. The extra cost is the company's own estimate (about 8.8 million dollars)."
+ },
+ {
+  "trade": "retail",
+  "business": "a chain of shops of party goods",
+  "cause": "The gas that fills balloons runs short all over the world, so its supplier asks more for it and its shops sell less.",
+  "source": "https://www.sec.gov/Archives/edgar/data/1592058/000119312519286588/d827873dex991.htm",
+  "does_not_show": "The fall in shop sales was small (1.7% in the quarter) and the source says it was mainly, not only, due to the gas; shop closures and a weak Halloween also appear. The extra cost is shown as an effect on the group's margin (180 basis points), not as a price per unit. It names no supplier."
+ },
+ {
+  "trade": "software",
+  "business": "a firm that runs marketing software for banks",
+  "cause": "Somebody breaks into its servers and takes data of its clients, so some clients end their contracts and many claims arrive.",
+  "source": "https://storage.courtlistener.com/recap/gov.uscourts.txed.244005/gov.uscourts.txed.244005.1.0.pdf",
+  "does_not_show": "These are the firm's own allegations in a lawsuit against its firewall supplier, not findings of a court. It gives no number of lost clients and no revenue figure. The group claims are in paragraphs 5 and 60, the lost clients in paragraphs 12 and 61. Whether the supplier was at fault is in dispute, so the sentence leaves that out."
+ },
+ {
+  "trade": "professional services",
+  "business": "a consultancy that runs aid projects for a public agency",
+  "cause": "The public agency that it works for is closed down, so contracts are cancelled and bills already sent are paid late.",
+  "source": "https://oig.usaid.gov/sites/default/files/2026-05/USAID%20OIG%20Management%20Advisory%20-%20USAID%27s%20Interest%20Payments%20to%20Vendors%20in%20Calendar%20Year%202025%20%281U100226%29.pdf",
+  "does_not_show": "It speaks of 'vendors' in general, of goods and of services, so 'consulting contractor' is my narrowing; the only firm it names is a development consultancy. It does not show that every vendor suffered both effects, or how many days late the payments were. It gives several reasons for the late payments: staff shortages, fewer people allowed to approve, and priority given to terminations. The closing of the agency was heavily covered in the press."
+ }
+]

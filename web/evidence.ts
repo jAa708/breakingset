@@ -1,4 +1,5 @@
 // The evidence page, made from the files of evidence/ and data/ when the site is built. Here the words are those of the trade.
+import type { Known, smallReal } from './real.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import type { Figures } from './figures.ts'
@@ -50,12 +51,12 @@ function markdown(text: string): string {
 const KIND: Record<string, string> = { measured: 'measured', survey: 'from surveys', assumption: 'assumption', chosen: 'chosen among its sources' }
 const chance = (p: number, per?: string) => `${(p * 100).toFixed(p < .1 ? 1 : 0)} of 100 years${per ? ', ' + safe(per) : ''}`   // «9.9 of 100 years, each customer»
 
-function blows(root: string): string {
+function blows(root: string, known: Record<string, Known> = {}): string {
   const file = join(root, 'data/blows.json')
   if (!existsSync(file)) return ''
   const all = JSON.parse(readFileSync(file, 'utf8')).blows as any[]
   return `<section id="blows"><h2>The ${all.length} blows</h2><p>How often each one happens and how hard it hits, with its source. The page uses the typical chance unless the sector, the size or the kind of economy points to another one. Every figure can be changed on the page.</p>` + all.map(b => `<details><summary><strong>${safe(b.name)}</strong> <span>${chance(b.per_year.typical, b.per_year.per)} · ${KIND[b.confidence.per_year]}</span></summary>
-<p>Chance of one year: low ${chance(b.per_year.low)}, typical ${chance(b.per_year.typical)}, high ${chance(b.per_year.high, b.per_year.per)}. ${safe(b.per_year.basis ?? '')}</p>
+${known[b.id] ? `<p><strong>It happened to ${safe(known[b.id].who)}, ${safe(known[b.id].when)}.</strong> ${safe(known[b.id].sentence)} <a href="${safe(known[b.id].url)}">${safe(known[b.id].publisher)}</a></p>\n` : ''}<p>Chance of one year: low ${chance(b.per_year.low)}, typical ${chance(b.per_year.typical)}, high ${chance(b.per_year.high, b.per_year.per)}. ${safe(b.per_year.basis ?? '')}</p>
 <p>Size: ${KIND[b.confidence.size]}. Duration: ${KIND[b.confidence.duration]}, ${b.duration.median >= 3650 ? 'it does not end' : `usually ${b.duration.median === 1 ? 'one day' : `${b.duration.median} days`}, ${b.duration.bad >= 3650 ? 'and in the bad case it does not end' : `${b.duration.bad} in the bad case`}`}.</p>
 ${b.assumptions?.length ? `<p>Assumptions: ${b.assumptions.map(safe).join(' ')}</p>` : ''}
 <ul>${b.sources.map((s: any) => `<li><a href="${safe(s.url)}">${safe(s.publisher)}, ${safe(s.year)}</a> (${safe(s.geography)}). ${safe(s.says)}</li>`).join('')}</ul></details>`).join('\n') + '</section>'
@@ -75,7 +76,8 @@ function protections(root: string): string {
 export const FILES_OF_EVIDENCE = [
   ['evidence/real-engine/REGISTRO.md', 'real-engine-plan.html', 'the plan of the first run'], ['evidence/real-engine/SECOND_RUN.md', 'real-engine-second-plan.html', 'the plan of the second run'], ['evidence/real-engine/RESULTS_FIRST_RUN.md', 'real-engine-first-run.html', 'the results of the first run'], ['evidence/real-engine/CHECKS.md', 'real-engine-checks.html', 'the checks before scoring'], ['evidence/real-engine/for_page.json', 'real-engine-figures.json', 'the figures of this page'],
   ['evidence/real-engine/THIRD_RUN.md', 'real-engine-third-plan.html', 'the plan of the third run'], ['evidence/real-engine/RESULTS_SECOND_RUN.md', 'real-engine-second-run.html', 'the results of the second run'], ['evidence/private-companies/PLAN.md', 'small-companies-plan.html', 'the plan of the test on small companies'], ['evidence/private-companies/CHECKS.md', 'small-companies-checks.html', 'its checks before scoring'], ['evidence/private-companies/for_page.json', 'small-companies-figures.json', 'the figures of this page'],
-  ['evidence/failures/resultados.md', 'first-program-results.html', 'the results of the first program'], ['evidence/failures/notas.md', 'first-program-notes.html', 'its working notes'], ['evidence/failures/casos.json', 'closed-cases.json', 'eight closed cases, day by day'], ['evidence/sales/resultados.md', 'sales-results.html', 'the study of sales'], ['evidence/sales/notas.md', 'sales-notes.html', 'its working notes'], ['evidence/reader-exam/RESULTS.md', 'reader-exam.html', 'the exam of the reader']
+  ['evidence/failures/resultados.md', 'first-program-results.html', 'the results of the first program'], ['evidence/failures/notas.md', 'first-program-notes.html', 'its working notes'], ['evidence/failures/casos.json', 'closed-cases.json', 'eight closed cases, day by day'], ['evidence/sales/resultados.md', 'sales-results.html', 'the study of sales'], ['evidence/sales/notas.md', 'sales-notes.html', 'its working notes'], ['evidence/reader-exam/RESULTS.md', 'reader-exam.html', 'the exam of the reader'],
+  ['evidence/real-cases/RESULTS.md', 'real-cases.html', 'the study of the real companies'], ['evidence/real-cases/PLAN.md', 'real-cases-plan.html', 'the plan of the study of real companies'], ['evidence/real-cases/check_quotes.py', 'check_quotes.py', 'the program that checks the quotes'], ['evidence/real-cases/knp/RESULTS.md', 'real-haulier.html', 'one real haulier, from its published accounts'], ['evidence/real-cases/knp/PLAN.md', 'real-haulier-plan.html', 'the plan of the real haulier'], ['evidence/cause/PLAN.md', 'one-cause-plan.html', 'the plan of one cause'], ['evidence/cause/RESULTS.md', 'one-cause.html', 'the results of one cause'], ['evidence/cause/library/PLAN.md', 'cause-library-plan.html', 'the plan of the library of causes'], ['evidence/cause/library/RESULTS.md', 'cause-library.html', 'the library of causes, with what was refused']
 ] as const
 /** One of those files as a page of its own, with the style of this one. */
 export function evidenceFile(root: string, from: string, title: string): string {
@@ -113,7 +115,17 @@ function reviews(root: string): string {
 /** Our own files, without the names of the scripts that wrote them: nobody who reads this has them. */
 const told = (file: string, text: string) => { here = file; return markdown(text.replace(/, and chosen by `scripts\/say\.py`:/g, ':').replace(/\[\.\.\/[^\]]*\]\(/g, '[the first program](')) }
 
-export function evidencePage(root: string, F: Figures): string {
+/** The third job of the AI, in one item: what was asked, and what was left at each step. */
+function causes(root: string): string {
+  const file = join(root, 'evidence/cause/recorded.json')
+  if (!existsSync(file) || !existsSync(join(root, 'evidence/cause/RESULTS.md'))) return ''
+  const all = Object.values(JSON.parse(readFileSync(file, 'utf8'))) as { counts: Record<string, number> }[], n = (k: string) => all.reduce((s, x) => s + x.counts[k], 0)
+  const written = join(root, 'evidence/cause/library/library.json'), trades = existsSync(written) ? Object.values(JSON.parse(readFileSync(written, 'utf8')).trades) as unknown[][] : null, shelf = trades && { n: trades.reduce((s, t) => s + t.length, 0), trades: trades.filter(t => t.length).length }
+  // how many companies get one: only in the group that nobody had looked at while it was written
+  const tried = join(root, 'evidence/cause/library/reach.json'), unseen = existsSync(tried) ? (JSON.parse(readFileSync(tried, 'utf8')) as { group: string; both: { shown: number } }[]).filter(x => x.group === 'not looked at') : []
+  return `<li><b>One cause, two blows.</b> Three models wrote ${n('written')} causes; ${n('shown')} are on the page. <a href="evidence/one-cause.html">Every question and answer</a><details><summary>How it was tried</summary><p>The engine finds the pairs of blows that leave a company without cash. The models were asked, ${n('questions')} times, which one thing would bring two of them at once. Of their ${n('written')} causes, ${n('fatal')} leave the company without cash alone, ${n('believed_by_both')} of these were believed by two readers that did not know who wrote them, and ${n('shown')} are on the page. We saw no gain from showing them what the engine had said.</p>${shelf ? `<p>For the company of anybody, two of them wrote beforehand a library of causes by trade: it has ${shelf.n} that both readers believed, in ${shelf.trades} trades. ${unseen.length ? `Of ${unseen.length} companies made by program, that nobody had looked at, ${unseen.filter(x => x.both.shown > 0).length} get at least one.` : ''}</p>` : ''}</details></li>\n`
+}
+export function evidencePage(root: string, F: Figures & { real?: ReturnType<typeof smallReal> | null; known?: Record<string, Known> | null }): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%NAME%: evidence and sources</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles/evidence.css"></head>
@@ -123,7 +135,7 @@ export function evidencePage(root: string, F: Figures): string {
 <ul class="short">
 <li><b>What it is good for.</b> Seeing what would hurt a company, on what date and by how much, and what a measure changes. One average year tells you if you are weak. The 10,000 tell you when, why, and what a measure changes.</li>
 <li><b>What it is not for.</b> Telling whether a company will go bankrupt. A formula trained on past bankruptcies does that better: ${F.tried.small.ways.formula} times in 100 against ${F.tried.small.ways.us} on small companies, ${F.tried.listed.ways.formula} against ${F.tried.listed.ways.us} on listed ones. Tossing a coin gets 50.</li>
-<li><b>Tried on small and medium companies.</b> ${safe(F.tried.small.sample)} ${safe(F.tried.small.says)}</li>
+${F.real ? `<li><b>${F.real.title.split(':')[0].replace(' that ran into insolvency', '')}, by their own papers.</b> <a href="real-companies.html">${F.real.title.split(': ')[1].replace(/^./, x => x.toUpperCase())}</a><details><summary>How many reasons they give</summary><p>${F.real.says}</p></details></li>\n` : ''}${causes(root)}<li><b>Tried on small and medium companies.</b> ${safe(F.tried.small.sample)} ${safe(F.tried.small.says)}</li>
 <li><b>Tried on listed companies.</b> ${safe(F.tried.listed.sample)} ${safe(F.tried.listed.says)}</li>
 <li><b>Its sales and its sums.</b> Against ${F.sales.businesses} businesses never seen, ${F.sales.ours}% of the simulated years go down more than 30%, and ${F.sales.real}% of the real ones. Two programs, written apart, give the same cash every day in ${F.said.programs} random companies.</li>
 <li><b>What was not tried.</b> What the page is about: large customers, key suppliers and credit lines. Neither set has them. And no owner has used it yet, so nobody knows whether it helps to decide better.</li>
@@ -140,7 +152,7 @@ ${part(root, 'reader', 'evidence/reader-exam/RESULTS.md', '<!--unless READER_FIL
 <p>Each simulated year takes its sales from one of ${F.said.stretches} stretches that real businesses lived: seven of every ten, the drinks sold by bars and restaurants of Texas; the rest, listed firms of Taiwan, car services of New York and liquor stores of Oregon. On ${F.sales.businesses} businesses never seen, ${F.sales.ours}% of the simulated years go down more than 30%, against ${F.sales.real}% in reality: a little kinder than reality. A month never sells more than 1.5 times the normal month: an assumption of ours. ${F.sales.limit.over}% of the real months of that exam do, and with a higher limit, or none, its error is ${F.sales.limit.worse} smaller. A formula with 12 numbers says ${F.sales.formula}%; supposing that next year repeats this one says ${F.sales.repeat}%. It is not a forecast.</p></section>
 ${reviews(root)}
 <section id="technical"><h2>For technical people: your own model</h2><p>The page works without any key. Whoever wants to try the reader and the search of blows with a model of their own opens <a href="index.html?model=own">the page with that door</a>: any service that speaks the common chat format, or a model on the same computer. The address, the name of the model and the key stay in the memory of the page and are gone when it is closed. Before each use it says what is sent, letter by letter.</p></section>
-${blows(root)}
+${blows(root, F.known ?? {})}
 ${protections(root)}
 <section id="first"><h2>History: the first program that was tested</h2><p>Before the engine of this page, an earlier and simpler program was tried on the same bankruptcies: it worked month by month, had seven blows and called a company out of cash when a month ended with none. The page showed its result until the page's own engine was run. Both put the companies in nearly the same order. This is what was written then.</p></section>
 ${part(root, 'failures', 'evidence/failures/resultados.md', '<p><a href="evidence/first-program-notes.html">Working notes, written while it was done</a> · <a href="evidence/closed-cases.json">Eight closed cases, day by day</a></p>')}

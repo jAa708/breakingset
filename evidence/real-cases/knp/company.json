@@ -1,0 +1,142 @@
+{
+ "invented": false,
+ "about": {
+  "tab": "A real one, closed",
+  "line": "715 people, haulage and storage",
+  "place": "Kettering, United Kingdom",
+  "people": 715,
+  "shows": "See RESULTS.md. Not one of the examples of the page.",
+  "note": "A real group, closed since September 2023, as in its last published accounts, of 31 May 2022. Told afterwards. Which figures are published and which are assumed: evidence/real-cases/knp/PLAN.md.",
+  "chosen": [
+   "Limit of the credit: not published. Taken: what was used.",
+   "Payments of the bank loans: what the accounts say falls due within a year.",
+   "The part of its bills that moves with sales is that of the sector.",
+   "Its customers are not named in the accounts."
+  ]
+ },
+ "company": {
+  "name": "KNP Logistics Group (closed)",
+  "sector": "transport",
+  "currency": "GBP",
+  "start_day": 151,
+  "revenue_per_day": 258895.4,
+  "season": [
+   0.937,
+   0.942,
+   1.048,
+   1.014,
+   1.007,
+   0.994,
+   0.987,
+   0.954,
+   1.008,
+   1.054,
+   1.025,
+   1.03
+  ],
+  "cash": 541111,
+  "customers": [
+   {
+    "id": "all",
+    "name": "All its customers",
+    "share": 1,
+    "pays_in_days": 65,
+    "crowd": true
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "fuel",
+    "name": "The fuel company",
+    "cost_rate": 0.1327,
+    "paid_in_days": 59,
+    "stops_share": 0,
+    "buffer_days": 0,
+    "stock_days": 0,
+    "replace_days": 5
+   },
+   {
+    "id": "others",
+    "name": "Other hauliers and workshops",
+    "cost_rate": 0.312,
+    "paid_in_days": 59,
+    "stops_share": 0,
+    "buffer_days": 0,
+    "stock_days": 0,
+    "replace_days": 30
+   }
+  ],
+  "other_variable_rate": 0,
+  "payroll_month": 2728199,
+  "rent_month": 401361,
+  "other_fixed_month": 1011220,
+  "owner_month": 0,
+  "tax_month": 0,
+  "loans": [
+   {
+    "id": "bank",
+    "balance": 7712663,
+    "payment_month": 183263,
+    "months_left": 45
+   },
+   {
+    "id": "hire_purchase",
+    "payment_month": 65687,
+    "months_left": 39,
+    "balance": 2345465
+   }
+  ],
+  "line": {
+   "limit": 9505982,
+   "drawn": 9505982,
+   "rate_year": 0.0457
+  },
+  "can_cut": {
+   "payroll": 0.2,
+   "other": 0.3,
+   "lag_days": 30
+  },
+  "insurance": {
+   "credit_cover": 0,
+   "interruption_cover": 0,
+   "interruption_wait_days": 3,
+   "cyber_cover": 0
+  }
+ },
+ "context": {
+  "people": 715,
+  "country": "GB",
+  "equipment_year": 570041,
+  "taxes_owed": 0,
+  "buys": {
+   "fuel": "diesel",
+   "others": "haulage by others, repairs and spare parts"
+  },
+  "in_place": [
+   "cyber_cover"
+  ]
+ },
+ "kind": {
+  "note": "The kind reading of PLAN.md: only these two change.",
+  "limit": 15851960,
+  "loan": {
+   "payment_month": 92215,
+   "months_left": 94
+  }
+ },
+ "other": {
+  "limit_90": 17833455,
+  "costs_low": {
+   "others": 0.1836,
+   "fixed": 2022440
+  },
+  "costs_high": {
+   "others": 0.3891,
+   "fixed": 404488
+  },
+  "taxes_owed": 2460386,
+  "rate_high": 0.0875,
+  "equipment_high": 1108893,
+  "cash_before": 2409735
+ }
+}

@@ -38,13 +38,59 @@ export function bundle(entry: string): string {
   return `// Made by api/build.ts. Do not edit: change api/src or ai/src and build again.\n${code.join('\n\n')}\n\nexport default ${id(main)}.default;\n${others.map((n) => `export const ${n} = ${id(main)}.${n};\n`).join('')}`;
 }
 
+/** Off by default: without `HOSTED_AI` in web/config.js nobody calls it. On the free plan Cloudflare stops at 10,000 neurons a day; the limits here stop one visitor before that, and the money (dollars of its price list) is a wall in case the account is ever on the paid plan. */
+const WRANGLER = `name = "breakingset-ai"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Counts the free answers and the money, one at a time
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "Counter"
+
+# Asks the model and checks its answer
+[[durable_objects.bindings]]
+name = "DESK"
+class_name = "Desk"
+
+[exports.Counter]
+type = "durable-object"
+storage = "sqlite"
+
+[exports.Desk]
+type = "durable-object"
+storage = "sqlite"
+
+# The models of Cloudflare, without a key
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGINS = "https://jaa708.github.io"
+MODEL_NAME = "@cf/google/gemma-4-26b-a4b-it"
+MODEL_EXTRA = '{"chat_template_kwargs":{"enable_thinking":false}}'
+PRICE_IN = "0.10"
+PRICE_OUT = "0.30"
+BUDGET_USD = "3"
+VISITOR_PER_DAY = "40"
+PER_DAY = "160"
+TOTAL = "5000"
+
+# The other model to try: put these five in the place of the four above
+# MODEL_NAME = "@cf/openai/gpt-oss-120b"
+# MODEL_EXTRA = '{"reasoning_effort":"low"}'
+# THINKING_TOKENS = "1500"
+# PRICE_IN = "0.35"
+# PRICE_OUT = "0.75"
+`;
+
 if (import.meta.main) {
   const at = (p: string) => join(root, 'api/dist', p);
   rmSync(at(''), { recursive: true, force: true });
   mkdirSync(at('cloudflare'), { recursive: true }); mkdirSync(at('vercel/api'), { recursive: true });
   const worker = bundle('api/src/cloudflare.ts'), vercel = bundle('api/src/vercel.ts');
   writeFileSync(at('cloudflare/worker.js'), worker);
-  writeFileSync(at('cloudflare/wrangler.toml'), 'name = "stress-ai"\nmain = "worker.js"\ncompatibility_date = "2026-12-01"\n\n# The object that counts the free answers and the money, one at a time\n[[durable_objects.bindings]]\nname = "COUNTER"\nclass_name = "Counter"\n\n[exports.Counter]\ntype = "durable-object"\nstorage = "sqlite"\n');
+  writeFileSync(at('cloudflare/wrangler.toml'), WRANGLER);
   // Vercel reads this line without running the file: it has to be written out
   writeFileSync(at('vercel/api/ask.js'), vercel.replace(/^export const config = .*$/m, 'export const config = { maxDuration: 60 };'));
   writeFileSync(at('vercel/package.json'), '{ "private": true, "type": "module" }\n');

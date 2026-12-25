@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The cold-chain accreditation lapses after an audit, so C1 suspends orders until it is renewed and S2 cannot source certified refrigeration parts",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 120},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 60}
+    ],
+    "later": 0,
+    "why": "The same accreditation governs both the goods the trucks carry and the certified parts the workshop needs to keep them running",
+    "question": "Does C1 require that cold-chain accreditation, and does S2 need it to supply certified refrigeration parts?"
+  },
+  {
+    "pair": "P3",
+    "cause": "A carbon levy on diesel raises fuel prices sharply, so S1 costs more per litre and C1 demands a lower transport rate to protect its own margins",
+    "events": [
+      {"type": "input_price", "target": "S1", "size": 0.22, "days": 180},
+      {"type": "demand_fall", "target": "C1", "size": 0.5, "days": 180}
+    ],
+    "later": 0,
+    "why": "A fuel tax raises the carrier's cost base and gives large customers a reason to renegotiate rates downward",
+    "question": "Would C1 push for lower rates if fuel costs rose, and how much of its volume could it shift?"
+  },
+  {
+    "pair": "P5",
+    "cause": "The depot's refrigeration plant breaks down and cannot be repaired, so the premises cannot operate and S2 cannot complete pending repairs on the fleet",
+    "events": [
+      {"type": "premises_stop", "target": null, "size": 0, "days": 45},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 45}
+    ],
+    "later": 0,
+    "why": "With the depot out of action there is no site for S2 to carry out workshop work, so repairs stall and the premises stay shut",
+    "question": "If the depot went down, would S2 be unable to complete repairs until it reopened?"
+  },
+  {
+    "pair": "P11",
+    "cause": "A new animal-and-plant health rule on imported produce cuts the volume moving through the depot, so C1 shifts volume to another carrier and all sales fall",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 150},
+      {"type": "demand_fall", "target": null, "size": 0.4, "days": 150}
+    ],
+    "later": 0,
+    "why": "A health rule that reduces the flow of produce through the depot hits every customer who ships through it, C1 first",
+    "question": "Do C1 and C2 both depend on the same volume of imported produce passing through the depot?"
+  }
+]
+```

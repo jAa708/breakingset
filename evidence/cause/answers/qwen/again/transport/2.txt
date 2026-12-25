@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "A food-safety audit at C1 finds cold-chain gaps in the transport records, so C1 drops the company as a carrier and S2 cannot order the replacement cooling units the trucks need",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 45}
+    ],
+    "later": 0,
+    "why": "The audit forces both a contract review by the customer and a mandatory equipment upgrade that the workshop must supply",
+    "question": "Could a food-safety audit at C1 require cooling-equipment changes that only S2 can carry out?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A new national food-safety regulation raises cold-chain standards for all produce transport, so C1 and C2 both drop the company until its fleet is certified to the new rules",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "customer_lost", "target": "C2", "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "Both customers require carriers to hold the same certification and will not use one that lacks it",
+    "question": "Do C1 and C2 both require the same cold-chain certification from their transport providers?"
+  },
+  {
+    "pair": "P10",
+    "cause": "Heavy flooding blocks the road to the depot and damages the yard, so C1 moves its contracts elsewhere and the premises cannot operate until repairs are done",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "premises_stop", "target": null, "size": 0, "days": 30}
+    ],
+    "later": 0,
+    "why": "The same flood that makes the depot unusable also stops the company from serving its largest customer reliably",
+    "question": "Is the depot on a road or low-lying site that could be cut off or flooded?"
+  },
+  {
+    "pair": "P11",
+    "cause": "A border control post that the company depends on for export consignments is closed for renovation, so C1 shifts volume to another carrier and all remaining customers see less produce moving",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "demand_fall", "target": null, "size": 0.3, "days": 90}
+    ],
+    "later": 0,
+    "why": "The closure cuts the flow of exportable goods that the whole fleet carries, hitting every customer at once",
+    "question": "Does the company rely on a single border control post or crossing point for a large share of its loads?"
+  }
+]
+```

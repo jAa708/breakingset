@@ -1,0 +1,81 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "A seasonal outbreak of a livestock disease forces the butcher S2 to raise prices sharply, and the health authority fines the kitchen for a temperature breach during the disruption",
+    "events": [
+      {"type": "input_price", "target": "S2", "size": 0.22, "days": 90},
+      {"type": "lawsuit", "target": null, "size": 1.5, "days": 1}
+    ],
+    "later": 14,
+    "why": "A disease outbreak raises meat prices and forces rushed handling that can breach temperature rules",
+    "question": "Has the kitchen ever been fined after a busy period when deliveries were disrupted?"
+  },
+  {
+    "pair": "P2",
+    "cause": "A drought hits the vegetable region and the market supplier S1 raises prices, while a customer reports a foreign object and the health authority opens a fine",
+    "events": [
+      {"type": "input_price", "target": "S1", "size": 0.20, "days": 120},
+      {"type": "lawsuit", "target": null, "size": 1.2, "days": 1}
+    ],
+    "later": 30,
+    "why": "Stressed suppliers cut quality corners that can lead to contamination complaints and fines",
+    "question": "Do C1 guests ever complain about food quality after the kitchen has changed suppliers or ingredients?"
+  },
+  {
+    "pair": "P3",
+    "cause": "A guest falls ill and sues, and the health authority closes the kitchen for a deep inspection while the market supplier S1 cannot deliver because its own supply route is blocked",
+    "events": [
+      {"type": "lawsuit", "target": null, "size": 3, "days": 1},
+      {"type": "supplier_fails", "target": "S1", "size": 0, "days": 21}
+    ],
+    "later": 0,
+    "why": "A food-safety incident triggers both a legal claim and a regulatory closure that disrupts the supply chain",
+    "question": "If the health authority closed the kitchen, could S1 still reach you during the closure?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A guest falls ill and sues, and the health authority closes the kitchen for a deep inspection while the butcher S2 cannot deliver because its own plant is shut down",
+    "events": [
+      {"type": "lawsuit", "target": null, "size": 3, "days": 1},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 21}
+    ],
+    "later": 0,
+    "why": "A food-safety incident triggers both a legal claim and a regulatory closure that disrupts the supply chain",
+    "question": "If the health authority closed the kitchen, could S2 still reach you during the closure?"
+  },
+  {
+    "pair": "P5",
+    "cause": "A health inspection finds serious hygiene faults and C1 guests stop coming, while the butcher S2 cannot deliver because its own plant is shut down for the same disease outbreak",
+    "events": [
+      {"type": "demand_fall", "target": null, "size": 0.6, "days": 60},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 30}
+    ],
+    "later": 0,
+    "why": "A disease outbreak in livestock can close both the butcher's plant and scare away guests who hear about it",
+    "question": "If news of a meat problem spread in the area, would C1 guests stop coming?"
+  },
+  {
+    "pair": "P6",
+    "cause": "A health inspection finds serious hygiene faults and C1 guests stop coming, while the market supplier S1 cannot deliver because its own supply route is blocked by the same contamination scare",
+    "events": [
+      {"type": "demand_fall", "target": null, "size": 0.6, "days": 60},
+      {"type": "supplier_fails", "target": "S1", "size": 0, "days": 30}
+    ],
+    "later": 0,
+    "why": "A contamination scare can close market routes and drive away guests who hear about it",
+    "question": "If a food scare hit the market, could S1 still bring goods to you?"
+  },
+  {
+    "pair": "P7",
+    "cause": "A guest falls ill and sues, and word of the claim spreads so C1 guests stop coming for months",
+    "events": [
+      {"type": "lawsuit", "target": null, "size": 3, "days": 1},
+      {"type": "demand_fall", "target": null, "size": 0.5, "days": 90}
+    ],
+    "later": 7,
+    "why": "A public food-safety claim drives away the guests who would eat there",
+    "question": "If a guest claimed to have fallen ill, would C1 guests hear about it and stop coming?"
+  }
+]
+```

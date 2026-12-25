@@ -1,0 +1,57 @@
+[
+  {
+    "kind": "K1",
+    "cause": null
+  },
+  {
+    "kind": "K2",
+    "cause": "The hotel closes a wing for structural repairs, so C1 stops booking because its groups no longer fit and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Groups that need to stay together move elsewhere, leaving the hotel with fewer stays to invoice.",
+    "question": "Would closing a wing rule out all groups booked by C1, and does your credit line depend on those invoices?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A wildfire closes the national park to visitors, so sales fall across the business and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "When the park is the main attraction, cancellations across all booking channels leave fewer visits to invoice.",
+    "question": "Does the park draw most of your visitors, and does your credit line depend on invoices for their bookings?"
+  },
+  {
+    "kind": "K4",
+    "cause": "A landslide cuts the only road to the mountain lodge, so S1 cannot deliver, guests cancel their stays and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "The blocked road keeps deliveries out and costs the lodge bookings it would otherwise invoice.",
+    "question": "Do S1 and your guests rely on the same access road, and does your credit line depend on invoices for stays?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A fire destroys the roof of the guesthouse, so the guesthouse closes and the bank, which lends on the invoices, lends less because there are fewer of them.",
+    "for_good": false,
+    "why": "Without a roof the guesthouse cannot accommodate guests and has no new stays to invoice.",
+    "question": "Would losing the roof force you to close, and does your credit line depend on invoices for stays?"
+  },
+  {
+    "kind": "K6",
+    "cause": null
+  },
+  {
+    "kind": "K7",
+    "cause": null
+  },
+  {
+    "kind": "K8",
+    "cause": null
+  },
+  {
+    "kind": "K9",
+    "cause": "A storm destroys the island's only landing pier, so C1 and C2 stop booking boat trips to the island.",
+    "for_good": false,
+    "why": "Both buyers require a stop ashore, and the pier is the only place passengers can land.",
+    "question": "Would C1 and C2 both stop booking if you could no longer land passengers on the island?"
+  },
+  {
+    "kind": "K10",
+    "cause": null
+  }
+]

@@ -6,9 +6,10 @@ import { drawCompany, drawGrowth, originWords, refreshCompany } from './company.
 import { drawResult, yearAsSet } from './result.js'
 import { aloneAsPlayed, averageAsPlayed, drawBlows, inPlan, keysOf, progress, lightStory, setAsPlayed, tellSet } from './blows.js'
 import { drawAdversary } from './adversary.js'
+import { drawCause } from './cause.js'
 import { canRead } from './ai-port.js'
 import { drawProtect, goTo, planFor, refreshProtect } from './protect.js'
-import { PROOF_DIAL, PROOF_NOTE, drawProof, drawProofChart } from './proof.js'
+import { CAUSE_STUDY, KNOWN, PROOF_DIAL, PROOF_NOTE, drawProof, drawProofChart } from './proof.js'
 import * as dials from './dials.js'
 import { shareOf } from './limits.js'
 import { LinkProblem, companyFromLink, isExample, linkOf } from './link.js'
@@ -116,12 +117,14 @@ app.edited = (done, path, value) => {
 }
 /** «My company» is what is on the screen, not what it was when it was read. */
 /** An example that is as it was at the start is not «changed», however many things were tried in between. */
-const asGiven = () => {
+const asGiven = (counted = false) => {
   const e = app.example && app.core.examples.find(x => x.id === app.example)
   if (!e) return false
   const c = structuredClone(e.company), { edits, accepted, crisis, regain } = app.options; c.customers.map(k => [k, shareOf(c, k)]).forEach(([k, part]) => { k.share = part })
-  return !edits && !accepted?.length && !crisis && !regain && !app.history && JSON.stringify(c) === JSON.stringify(app.company) && JSON.stringify(e.context ?? {}) === JSON.stringify(app.context)
+  return !edits && (counted || !accepted?.length) && !crisis && !regain && !app.history && JSON.stringify(c) === JSON.stringify(app.company) && JSON.stringify(e.context ?? {}) === JSON.stringify(app.context)
 }
+/** The same, also when one more blow was counted: its figures are still the ones that the models saw. */
+app.isGiven = () => asGiven(true)
 app.keep = () => { if (app.own && !app.example) app.own = { ...app.own, company: structuredClone(app.company), context: structuredClone(app.context), origins: app.origins, history: app.history, options: structuredClone(app.options), checks: app.checks } }
 async function spin() {
   busy = true
@@ -308,6 +311,13 @@ app.tryProposed = async () => {
   app.result.proposed = { library: found.library, sets: found.blows.sets.filter(s => s.blows.some(b => found.library[b].proposed_by_ai && !app.options.accepted?.includes(found.library[b].id))) }
   panels(3)
 }
+/** The same blow, with how often the owner says that it comes. */
+app.recount = blow => app.change({ extra_blows: (app.options.extra_blows ?? []).map(b => (b.id === blow.id ? blow : b)) })
+/** A cause that the owner knows to be possible: it counts like any other blow, or it stops counting. */
+app.countCause = blow => {
+  const { extra_blows = [], accepted = [] } = app.options, others = extra_blows.filter(b => b.id !== blow.id), on = accepted.includes(blow.id)
+  app.change(on ? { extra_blows: others, accepted: accepted.filter(id => id !== blow.id) } : { extra_blows: [...others, blow], accepted: [...accepted, blow.id] })
+}
 app.acceptBlows = ids => { const now = app.options.accepted ?? [], all = ids.every(id => now.includes(id)); app.change({ accepted: all ? now.filter(x => !ids.includes(x)) : [...new Set([...now, ...ids])] }) }
 
 // ---- choices inside a step ----------------------------------------------------------------------------------------------
@@ -317,6 +327,13 @@ app.openSet = (set, byHand) => {
   if (app.result.blows.sets.includes(set)) app.set = app.result.blows.sets.indexOf(set); else { app.proposedSet = set; app.proposedIn = app.result.proposed.library }   // a second search brings another library
   drawBlows(app); playSet(); words()
   if (byHand && narrow()) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' })
+}
+/** One cause on the chart. Its two halves are not in any list: their names come with it. */
+app.openCause = (set, play_) => {
+  app.set = null; app.alone = null; app.now = null; app.bridged = false; app.proposedSet = set; app.withPlan = false      // it is played on the company as it is today, and the page says so
+  app.proposedIn = [...app.result.library]; set.names.forEach((name, i) => { app.proposedIn[set.first + i] = { name, key: `ai_cause_${i}` } })
+  if (play_) { drawBlows(app); playSet(); if (narrow()) scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) } else { stop(); app.scope.set = setAsPlayed(app, set); app.scope.play = 1; app.scope.draw(); after() }
+  words()
 }
 app.openAlone = a => { app.alone = a; app.set = null; app.proposedSet = null; app.now = null; drawBlows(app); playSet(); words() }
 /** The set on the screen and the library in which its blows are positions. */
@@ -348,7 +365,7 @@ async function playSet() {
   drawBlows(app); words(); play(setAsPlayed(app, now), from)
 }
 /** Step 3 as the company is today, or with the plan of step 4: the person says which. */
-app.lookWith = on => { app.withPlan = on; app.now = null; if (app.step !== 3) { go(3); return } drawBlows(app); words(); playSet() }
+app.lookWith = on => { app.withPlan = on; app.now = null; if (on && app.proposedSet?.cause) { app.proposedSet = null; app.set = app.result.blows.main ?? 0 } if (app.step !== 3) { go(3); return } drawBlows(app); words(); playSet() }
 app.lookAt = k => {
   app.single = k
   drawResult(app); words()
@@ -358,7 +375,7 @@ app.lookAt = k => {
 let playing = 0
 const stop = () => { playing++; $('again').hidden = $('fill').hidden = true }
 /** At the end of a year: play it again, and close its hole if there is a way. */
-const after = () => { $('again').hidden = false; $('fill').hidden = !(app.step === 3 && !app.bridged && !app.now && app.shown().set?.bridge) }
+const after = () => { $('again').hidden = false; $('fill').hidden = !(app.step === 3 && !app.bridged && !app.now && app.shown().set?.bridge && !(narrow() && app.shown().set.cause)) }
 function play(shape, from) {
   const mine = ++playing, { scope } = app
   scope.set = shape; $('again').hidden = $('fill').hidden = true
@@ -518,7 +535,8 @@ function next() {
   else if (app.step === 3 && app.withPlan) go(4)
   else go(app.step + 1)
 }
-$('go').onclick = next
+// the button changes under the finger: the second half of a double click is not a second step
+$('go').onclick = e => { if (!(e?.detail > 1)) next() }
 $('mine').onclick = () => app.openOwn()
 $('tellAI').onclick = () => app.openOwn('words')
 /** Whose this is, in every step; and the buttons of the step, under the panel and out of its fade. */
@@ -532,6 +550,8 @@ function around() {
   if (app.typing && app.step === 1) { if (narrow()) out.push(button('go', 'runMine', nextWords(), next)); if (!app.reading_) out.push(button('plain', 'buildForm', 'See it first', () => app.submit?.(false))) }
   else if (plan && app.plan?.items.length) out.push(button('go', 'letters', 'Get the letters', () => app.letters()))
   if (!app.typing && app.example && app.state === 'done' && app.step < 5) out.push(button('plain own', 'mineToo', 'Use your company', () => app.openOwn()))
+  // after a run the large reading takes the place of that door: it stays here, in step 1
+  if (!app.typing && app.step === 1 && app.state === 'done' && canRead()) out.push(button('quiet', 'tellAgain', 'Describe it in your own words', () => app.openOwn('words')))
   if (!app.typing && app.state !== 'run') out.push(button('go again_', 'next', nextWords(), next))
   const key = out.map(b => b.id + b.textContent).join('|')
   if ($('foot').key !== key) { $('foot').key = key; $('foot').replaceChildren(...out) }
@@ -631,6 +651,8 @@ $('print').onclick = async () => {
 }
 app.letters = async about => (await import('./letters.js')).open(app, about)
 app.drawAdversary = () => drawAdversary(app)
+app.drawCause = () => drawCause(app)
+app.known = KNOWN; app.causeStudy = CAUSE_STUDY
 app.openOwn = async way => (await import('./own.js')).open(app, way)
 import('./own.js').then(own => { app.askAgain = key => { go(1); own.askAgain(app, key); $('question')?.scrollIntoView({ block: 'center' }) }; app.nameMonths = (a, b) => own.nameMonths(app, a, b); app.monthsSaid = () => (app.own?.id === 'mine' && !app.example ? own.monthsSaid() : [0, 0, false]) })
 /** To the number that a story rests on, open to be corrected. */

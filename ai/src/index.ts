@@ -26,8 +26,10 @@ export { buildCompany, buildCompany as draftToCompany, forBuild, ALL_KEYS, NEW_K
 export { effects, nextField, nextQuestion, readAnswer, withAnswer, type AnswerProblem, type AnswerResult, QUESTIONS, MAX_QUESTIONS, MIN_EFFECT, type Effect, type Question, type AskState } from './interviewer.ts';
 export { adversary, checkProposal, choose, toExtraBlow, toExtraBlows, toEvents, rangeOf, judge, weigh, LABEL, RANGE_NOTE, SHOWN, whatAdversarySends, type AdversaryOptions, type AdversaryResult, type ExtraBlow, type Found, type Proposal, type Run } from './adversary.ts';
 export { buysOf, lettersFor, NOTE, notWritten, onMonday, summaryFor, type ForLetters, type Letter, type LetterId, type LetterOptions, type NotWritten } from './letters.ts';
+export { kindsOf, type Kind } from './cause-kinds.ts';
+export { atDays, causes, causesFor, causeMessages, type CauseLibrary, type LibraryResult, type Written, NOT_CHECKED, pairsOf, whatCauseSends, type Cause, type CauseOptions, type CauseResult, type FromCore, type PairSeen, type Source } from './cause.ts';
 export { numberRule, fill, type Fact, type Filled, type Breach } from './number-rule.ts';
-export { readAgain, writeAgain, type Again } from './again.ts';
 export { ANSWER_TOKENS, messagesOf, SECOND_STEP, secondMessages, secondSize, type Job, type JobName } from './jobs.ts';
 export { browserModel, hosted, ownKey, noAI, chain, ProviderError, type Chain, type PortLike } from './providers.ts';
 export { DAYS, MONTH, perDay, inDays } from './units.ts';
+export { longerLoans, longerLoanText, rateInside } from './loan.ts';

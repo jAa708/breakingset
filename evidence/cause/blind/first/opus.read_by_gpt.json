@@ -1,0 +1,12 @@
+[
+  {"n":1,"happens":"yes","both":"no","why":"El diésel también se encarece para el supermercado y no consta que tenga flota libre para asumir las cargas cinco meses."},
+  {"n":2,"happens":"yes","both":"yes","why":"La escasez de chips puede retrasar pedidos y encarecer la producción disponible durante dos meses."},
+  {"n":3,"happens":"no","both":"no","why":"Un cambio en los requisitos de los registradores difícilmente invalida de golpe la certificación de toda la flota."},
+  {"n":4,"happens":"yes","both":"no","why":"La reclamación puede durar meses, pero el carnicero podría reanudar entregas con carne de otra procedencia verificada."},
+  {"n":5,"happens":"yes","both":"no","why":"El incendio puede cerrar el almacén durante meses, pero la suspensión por pedidos incumplidos tiene su propio proceso de revisión."},
+  {"n":6,"happens":"yes","both":"yes","why":"Un brote con muchos afectados puede mantener abierta una reclamación y ahuyentar a los comensales durante varios meses."},
+  {"n":7,"happens":"yes","both":"no","why":"En Ciudad de México es dudoso que la inundación corte ese suministro y reduzca la clientela de la fonda durante casi cinco meses."},
+  {"n":8,"happens":"no","both":"no","why":"Una nueva prueba de laboratorio no suele hacer caducar automáticamente la conformidad eléctrica de todas las lámparas ni bloquear la cuenta completa."},
+  {"n":9,"happens":"yes","both":"no","why":"El incendio puede inutilizar las cámaras durante meses, pero no consta que el supermercado dependa de ellas para contratar el transporte."},
+  {"n":10,"happens":"yes","both":"no","why":"La falta de compresores afecta a los equipos averiados y difícilmente explica por sí sola perder todos los pedidos del supermercado durante tres meses."}
+]

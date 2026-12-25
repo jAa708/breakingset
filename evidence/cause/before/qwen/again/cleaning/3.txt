@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The national joint council raises the minimum wage for care and cleaning workers, so the firm must pay its cleaners more and the bank sees its wage bill climb against falling margins and cuts the credit line",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.08, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "A statutory wage floor lifts every employer's payroll at once, and the bank reads the higher fixed cost as a weaker business",
+    "question": "Does the firm employ care-qualified cleaners whose pay is set by a national pay review?"
+  },
+  {
+    "pair": "P2",
+    "cause": "C1 reopens its procurement system and moves all cleaning invoices to a new payment portal, so C1 pays weeks late while the bank, seeing the overdue balance grow, cuts the credit line",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 35, "days": 90},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The same system change that delays one customer's payments also shows the bank a growing pile of unpaid invoices",
+    "question": "Has C1 recently changed its invoicing or payment system, and did the firm's credit line shrink at the same time?"
+  },
+  {
+    "pair": "P3",
+    "cause": "C1 puts its cleaning contract out to competitive tender and a lower-priced firm wins it, so C1 stops ordering and the bank, seeing the firm's largest revenue source disappear, cuts the credit line",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "Losing the biggest contract removes the revenue the bank relies on when it reviews the credit line",
+    "question": "Is C1's cleaning contract up for open tender, and could a cheaper competitor win it?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A new national cleaning-accreditation scheme becomes a condition in every public-sector contract, so C1, C2 and C3 all cut back while the firm pays for the upgrade and the bank cuts the credit line",
+    "events": [
+      {"type": "demand_fall", "target": null, "size": 0.3, "days": 120},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "A new accreditation requirement forces every client to pause contracts while the firm proves compliance, and the bank sees the revenue gap and the cost of upgrading",
+    "question": "Do C1, C2 and C3 all require the same cleaning accreditation, and could a new one be imposed?"
+  }
+]
+```

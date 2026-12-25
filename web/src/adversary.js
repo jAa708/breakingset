@@ -1,11 +1,12 @@
 // A model proposes blows that only this company could suffer, and the engine judges each one in front of the person. What leaves it without
 // cash is shown apart: it changes neither the figures nor the triangle until the person counts it in.
 import { $, about, calm, count, date, el, list, lower, rich, tidy, upper } from './format.js'
-import { askAI, door, hasAI, recordedFor, recordedWords, technical, whereItGoes } from './ai-port.js'
+import { askable, askAI, recordedFor, recordedWords, technical, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 
 /** Why an idea was put aside before it was played, in plain words. */
-const WHY = {
+export const WHY = {
+  'no-pair': 'it is of a pair that the engine did not find', 'not-the-pair': 'it does not bring the two blows of its pair',
   'bad-shape': 'it was badly written', 'unknown-type': 'it is not a kind of event that the engine plays', 'no-like': 'this business does not have that', 'no-target': 'it does not say who', 'in-library': 'the list already has it', 'common-cause': 'any company could suffer it', 'not-about-it': 'it is not about this business',
   'says-figures': 'it gives figures that it cannot know', accuses: 'it accuses somebody', 'names-somebody': 'it names a real firm or authority', words: 'it is not one clear sentence', opposite: 'it says the opposite of what it plays', 'says-more': 'it tells more than what would be played', 'not-told': 'what would be played is not in the story',
   repeated: 'it is another one again', 'wrong-date': 'it cannot fall on the date that it tells', contained: 'one half already holds the other'
@@ -20,18 +21,18 @@ export function drawAdversary(app) {
     now = fresh(); of = app.company
     // without a model the examples still show this step, with ideas that were kept
     // (until they are here there is no button: it would open the door to connect a model, which is not what this example offers)
-    const mine = now; mine.bringing = Boolean(app.example) && !hasAI()
+    const mine = now; mine.bringing = Boolean(app.example) && !askable(app)
     recordedFor(app).catch(() => null).then(kept => { mine.bringing = false; if (now === mine && now.state === 'closed') { if (kept?.blows) now.kept = kept; drawAdversary(app) } })
   }
-  if (now.kept && hasAI() && now.state === 'closed') now.kept = null
-  const out = [el('h3', {}, 'A reason nobody listed', now.kept ? el('em', {}, recordedWords(now.kept)) : now.state === 'running' ? el('em', {}, `round ${Math.max(1, now.round)} of 4`) : null)], another = text => !technical ? '' : el('button', { class: 'quiet', onclick: async () => { await chooseDoor(); if (hasAI()) { now = fresh(); drawAdversary(app) } } }, text)
+  if (now.kept && askable(app) && now.state === 'closed') now.kept = null
+  const out = [el('h3', {}, 'A reason nobody listed', now.kept ? el('em', {}, recordedWords(now.kept)) : now.state === 'running' ? el('em', {}, `round ${Math.max(1, now.round)} of 4`) : null)], another = text => !technical ? '' : el('button', { class: 'quiet', onclick: async () => { await chooseDoor(); if (askable(app)) { now = fresh(); drawAdversary(app) } } }, text)
   // with somebody's own company nothing disappears in silence: it is said what does not run here
-  if (!hasAI() && !now.kept && !now.bringing && !technical && now.state === 'closed') { box.replaceChildren(el('h3', {}, 'A reason nobody listed'), el('p', { class: 'small', id: 'noIdeas' }, 'The model that proposes blows does not run in this page: here it works only for the six examples, with recorded answers.')); return }
+  if (!askable(app) && !now.kept && !now.bringing && !technical && now.state === 'closed') { box.replaceChildren(el('h3', {}, 'A reason nobody listed'), el('p', { class: 'small', id: 'noIdeas' }, 'The model that proposes blows does not run in this page: here it works only for the six examples, with recorded answers.')); return }
   if (now.bringing && now.state === 'closed') out.push(el('p', { class: 'small pending', id: 'bringing' }, 'Bringing the ideas that were kept for this example'))
   else if (now.state === 'closed' || now.state === 'failed') {
-    out.push(el('button', { class: 'plain', id: 'seek', onclick: async () => { if (!hasAI() && !now.kept) { await chooseDoor(); drawAdversary(app); return } run(app) } }, now.kept ? 'Judge its ideas now' : hasAI() ? 'Look for it' : 'Connect a model to look for one'),
-      el('p', { class: 'small', style: { marginTop: '6px' } }, hasAI() ? whereItGoes('the kind of business and its country, how many people work in it, its sales of a month and its cash, what it buys, what kind of customers and suppliers it has with their shares and days, and how much it depends on its premises and its machines. No name travels') : now.kept ? [`An AI, ${now.kept.model}, was asked for blows that only this business could suffer. Its answers were kept on ${now.kept.on}; the engine judges them now, on this device. `, another('Connect a model')] : 'A model that knows this kind of business proposes; the engine judges.'),
-      hasAI() ? el('details', { class: 'all', ontoggle: async e => { if (!e.target.open || now.goes) return; const mine = now; mine.goes = await askAI('whatGoes', { company: app.company, context: app.context, options: app.question().options }).catch(() => 'It could not be shown.'); if (now === mine) $('goes').textContent = mine.goes } }, el('summary', {}, 'See exactly what is sent'), el('pre', { id: 'goes' }, now.goes)) : null)
+    out.push(el('button', { class: 'plain', id: 'seek', onclick: async () => { if (!askable(app) && !now.kept) { await chooseDoor(); drawAdversary(app); return } run(app) } }, now.kept ? 'Judge its ideas now' : askable(app) ? 'Look for it' : 'Connect a model to look for one'),
+      el('p', { class: 'small', style: { marginTop: '6px' } }, askable(app) ? whereItGoes('the kind of business and its country, how many people work in it, its sales of a month and its cash, what it buys, what kind of customers and suppliers it has with their shares and days, and how much it depends on its premises and its machines. No name travels', askable(app)) : now.kept ? [`An AI, ${now.kept.model}, was asked for blows that only this business could suffer. Its answers were kept on ${now.kept.on}; the engine judges them now, on this device. `, another('Connect a model')] : 'A model that knows this kind of business proposes; the engine judges.'),
+      askable(app) ? el('details', { class: 'all', ontoggle: async e => { if (!e.target.open || now.goes) return; const mine = now; mine.goes = await askAI('whatGoes', { company: app.company, context: app.context, options: app.question().options }).catch(() => 'It could not be shown.'); if (now === mine) $('goes').textContent = mine.goes } }, el('summary', {}, 'See exactly what is sent'), el('pre', { id: 'goes' }, now.goes)) : null)
     if (now.problem) out.push(el('p', { class: 'problem' }, now.problem))
   }
   if (now.tried.length) out.push(el('p', { class: 'small' }, 'Size and days proposed by the AI, inside the range of the library. Judged by the engine.'), el('ul', { class: 'tries' }, now.tried.map(t => attempt(app, t))))
@@ -50,7 +51,7 @@ export function drawAdversary(app) {
   for (const id of open) if ($(id)) $(id).open = true
 }
 /** The model never saw a name: only «C1» or «S2». Here they are the ones of the company. */
-const withNames = (app, text) => text.replace(/\b([CS])(\d+)\b/g, (all, kind, n) => { const k = (kind === 'C' ? app.company.customers : app.company.suppliers)[n - 1]; return k ? lower(k.name) : all })
+export const withNames = (app, text) => text.replace(/\b([CS])(\d+)\b/g, (all, kind, n) => { const k = (kind === 'C' ? app.company.customers : app.company.suppliers)[n - 1]; return k ? lower(k.name) : all })
 /** Their worst years, to be played on the chart like the others. */
 function years(app) {
   const p = app.result.proposed
@@ -77,12 +78,12 @@ function attempt(app, { found, blows }) {
 }
 
 async function run(app) {
-  const mine = now = { ...fresh(), state: 'running', kept: hasAI() ? null : now.kept }
+  const mine = now = { ...fresh(), state: 'running', kept: askable(app) ? null : now.kept }
   drawAdversary(app)
   const company = app.company, still = () => app.company === company && now === mine
   const add = found => { if (!mine.tried.some(t => t.found.proposal.id === found.proposal.id)) mine.tried.push({ found, blows: null }) }
   try {
-    const { options } = app.question(), result = await askAI('adversary', { company, context: app.context, options, door: { ...door }, example: mine.kept ? app.example : undefined }, news => {
+    const { options } = app.question(), result = await askAI('adversary', { company, context: app.context, options, door: askable(app) ?? { kind: 'none' }, example: mine.kept ? app.example : undefined }, news => {
       if (!still()) return
       if (news.round) mine.round = news.round
       if (news.found) add(news.found)

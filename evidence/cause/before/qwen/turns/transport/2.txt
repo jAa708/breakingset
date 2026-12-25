@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "A food-safety audit at the depot finds a breach in cold-chain records, so C1 suspends all orders pending re-certification and S2 cannot enter the sealed premises to service trucks",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 120},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 120}
+    ],
+    "later": 0,
+    "why": "A sealed premises under audit bars both incoming deliveries and outgoing orders until the breach is cleared",
+    "question": "If a food-safety audit sealed the depot, would S2 be unable to reach the trucks for repairs?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A new national rule on refrigeration-gas leakage times takes effect, so C1 and C2 both shift their contracts to a competitor that already holds the upgraded certification",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "customer_lost", "target": "C2", "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "Both buyers require the same certification and switch to a provider that already holds it",
+    "question": "Do C1 and C2 both require the same refrigeration certification, and could they switch to a certified competitor?"
+  },
+  {
+    "pair": "P9",
+    "cause": "A long strike at the fuel refinery pushes pump prices up and delays tanker deliveries, so S1 charges more and C1, facing its own cost squeeze, stretches its payment terms",
+    "events": [
+      {"type": "input_price", "target": "S1", "size": 0.26, "days": 90},
+      {"type": "customer_late", "target": "C1", "size": 47, "days": 90}
+    ],
+    "later": 0,
+    "why": "A refinery disruption raises fuel costs and squeezes buyer margins at the same time",
+    "question": "Would C1 delay payment if fuel costs rose sharply for a sustained period?"
+  },
+  {
+    "pair": "P11",
+    "cause": "A border control change adds hours of delay at the port, so fresh-goods orders from C1 are rejected for spoilage and C2 and C3 cut volumes on slower routes",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "demand_fall", "target": null, "size": 0.5, "days": 365}
+    ],
+    "later": 0,
+    "why": "Longer border delays spoil refrigerated loads, so the largest buyer drops the route and the rest reduce volumes",
+    "question": "If border checks added several hours of delay, would C1 stop using this route for chilled goods?"
+  }
+]
+```

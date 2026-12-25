@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The food-safety certificate for the refrigerated depot lapses after an inspection, so C1 suspends orders until it is renewed and S2 cannot enter the site to service trucks",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 120},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 120}
+    ],
+    "later": 0,
+    "why": "A lapsed food-safety certificate closes the depot to all visitors, including delivery and repair crews",
+    "question": "Would S2 need depot access to service the trucks, and would C1 stop ordering if the food-safety certificate lapsed?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A new national rule on refrigeration transport temperatures requires equipment upgrades the fleet cannot meet, so C1 and C2 both suspend contracts until the vehicles are certified",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 180},
+      {"type": "demand_fall", "target": "C2", "size": 1, "days": 180}
+    ],
+    "later": 0,
+    "why": "Both customers require vehicles to hold current temperature-compliance certification before they will accept loads",
+    "question": "Do C1 and C2 both require proof of temperature compliance, and how long would they wait for upgraded vehicles?"
+  },
+  {
+    "pair": "P6",
+    "cause": "A fire in the depot workshop wing forces the site closed, so C1 withholds payment on goods already in dispute and S2 cannot reach the trucks to carry out repairs",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 47, "days": 90},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 90}
+    ],
+    "later": 0,
+    "why": "A fire closes the depot to everyone, blocking repair access and giving C1 grounds to withhold payment on disputed goods",
+    "question": "Would S2 need to come to the depot for repairs, and could C1 delay payment if the depot closed unexpectedly?"
+  },
+  {
+    "pair": "P11",
+    "cause": "A border control change adds hours to every crossing, so C1 shifts volume to a competitor and all remaining customers reduce orders while the fleet sits idle",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 200},
+      {"type": "demand_fall", "target": null, "size": 0.5, "days": 200}
+    ],
+    "later": 0,
+    "why": "Longer border delays make the whole operation uncompetitive, so the largest customer leaves and the rest cut volumes",
+    "question": "Does C1 have an alternative carrier it could switch to, and would other customers also cut orders if border delays grew?"
+  }
+]
+```

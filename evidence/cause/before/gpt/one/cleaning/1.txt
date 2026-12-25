@@ -1,0 +1,35 @@
+[
+  {
+    "pair": "P3",
+    "cause": "C1 takes cleaning in house, so C1 ends the cleaning contract and the bank cuts the credit line as the last invoices are paid.",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 60,
+    "why": "The bank sets the credit limit against unpaid cleaning invoices and no fresh invoices replace those it collects.",
+    "question": "Would the bank cut your credit line if you stopped invoicing C1?"
+  },
+  {
+    "pair": "P2",
+    "cause": "C1 introduces separate approval of cleaning records by each ward, so C1 pays late and the bank stops lending against invoices that pass its age limit.",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 47, "days": 365},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 30,
+    "why": "Payment waits for the ward managers to check cleaning records while the bank counts invoice age from the date of issue.",
+    "question": "Could waiting for ward approval push C1 invoices past the bank’s lending age limit?"
+  },
+  {
+    "pair": "P5",
+    "cause": "The minimum wage rises, so the firm pays cleaners more and gives up cleaning contracts where the fixed fee no longer covers wages.",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.1, "days": 365},
+      {"type": "demand_fall", "target": null, "size": 0.1, "days": 365}
+    ],
+    "later": 90,
+    "why": "Contracts can require fixed cleaning hours without allowing the firm to pass higher wages on to buyers.",
+    "question": "Which cleaning contracts would you have to give up if minimum pay rose and fees stayed fixed?"
+  }
+]

@@ -67,6 +67,7 @@ export function valueOf(app, path) {
   if (path === 'purchases') return sum(company.suppliers, 'cost_rate')
   const inContext = path.startsWith('context.'), own = inContext ? at(context, path.slice(8)) : at(company, path)
   if (own !== undefined && own !== null) return own
+  if (path === 'context.owner_needs') return 0                                  // nobody said it: in a bad year all their pay stops, and that is a guess like the others
   if (DEPENDS[path]) return supposed(app, path)?.share?.typical ?? null
   return at(inContext ? app.run?.context : app.run?.company, inContext ? path.slice(8) : path) ?? null
 }
@@ -78,6 +79,7 @@ export function originOf(app, path) {
   if (path === 'purchases' && !app.origins?.purchases) { const guess = app.company.suppliers.map((_, i) => app.origins?.[`suppliers.${i}.cost_rate`]).find((o, i) => o?.from === 'typical' && app.company.suppliers[i].cost_rate > 0); if (guess) return { ...guess, note: 'only a part of it: the rest is what you said' } }
   const own = app.origins?.[path] ?? app.origins?.[ORIGIN_OF[path]]
   if (own) return own
+  if (path === 'context.owner_needs' && !(at(app.context, 'owner_needs') >= 0) && !app.example) return { from: 'typical', source: 'nobody said it: we took nothing, so in a bad year all the pay of the owners stops', assumption: true }
   const filled = app.run?.filled?.find(f => f.field === path)
   if (filled) return { from: 'typical', source: filled.why, assumption: filled.assumption, publisher: filled.source ? `${filled.source.publisher}, ${filled.source.year}` : '' }
   const inContext = path.startsWith('context.'), given = inContext ? at(app.context, path.slice(8)) : at(app.company, path)
@@ -181,7 +183,7 @@ export function number(app, path, kind, name) {
 // ---- the paragraph -------------------------------------------------------------------------------------------------
 
 /** «The growers buy», «the hotel buys». */
-const many = name => /[^s]s$|people|men$/i.test(name.trim()) && /^(the|our|my|your|its|their|other|small|many|some|\d|one|two|three|four|five|six|seven|eight|nine|ten|[a-z]+ty) ?/i.test(name)      // «Marrow Books» is one company
+export const many = name => /[^s]s$|people|men$/i.test(name.trim()) && /^(the|our|my|your|its|their|other|small|many|some|\d|one|two|three|four|five|six|seven|eight|nine|ten|[a-z]+ty) ?/i.test(name)      // «Marrow Books» is one company
 const verb = (name, one, more) => (many(name) ? more : one)
 /** The same sign is used by many countries. */
 const ambiguous = code => ['MXN', 'CAD', 'AUD', 'NZD', 'COP', 'CLP', 'ARS', 'SGD', 'HKD', 'CNY'].includes(code)
@@ -246,7 +248,8 @@ function every(app) {
     row('Taxes already collected and still owed today', 'context.taxes_owed', 'money'),
     row('Sales that need the premises', 'context.premises_share', 'share'), row('Sales that need the computers', 'context.systems_share', 'share'), row('Sales that need one key person', 'context.key_person_share', 'share'),
     ...c.loans.flatMap((l, i) => [i ? row(`Loan ${i + 1}: payment in a month`, `loans.${i}.payment_month`, 'money') : null, row(c.loans.length > 1 ? `Loan ${i + 1}: months left` : 'Loan: months left', `loans.${i}.months_left`, 'months')]),
-    c.line.limit > 0 ? null : row('Limit of a credit line', 'line.limit', 'money'), row('Yearly interest of the credit line', 'line.rate_year', 'share'),
+    c.line.limit > 0 ? null : row('Limit of a credit line', 'line.limit', 'money'), c.line.limit > 0 ? row('Yearly interest of the credit line', 'line.rate_year', 'share') : null,      // without a line it changes nothing: the price of a new one is in step 4
+    c.owner_month > 0 ? row('Of what the owners take, what they need to live', 'context.owner_needs', 'money') : null,
     row('Wages that can be cut in a bad year', 'can_cut.payroll', 'share'), row('Other bills that can be cut', 'can_cut.other', 'share'), row('Time to decide it and do it', 'can_cut.lag_days', 'days')
   ].filter(Boolean)
   return el('details', { class: 'all', id: 'others' }, el('summary', {}, 'All its other numbers'), el('p', { class: 'small' }, 'Dots under a number: nobody gave it, it is our guess. Correct it.'), el('div', { class: 'every' }, rows))
@@ -269,14 +272,15 @@ function account(app) {
   const now = app.result.average ?? app.average, a = now?.accounts, box = (...x) => el('div', { class: 'account', id: 'match' }, ...x)
   if (!a) return box()
   const rows = a.lines?.map(l => ({ name: l.label, value: l.year })) ?? [['Sales', a.sales], ['Goods and materials', -a.purchases], ['Wages', -a.wages], ['Rent, bills, other costs', -a.other_costs], ['Loans and their interest', -(a.sales - a.purchases - a.wages - a.other_costs - a.tax - a.equipment - a.owner - a.left)], ['Machines and works', -a.equipment], ['Tax on profits', -a.tax], ['For the owner', -a.owner], ['Left at the end', a.left]].filter(([, v], i) => !i || Math.abs(v) >= 1).map(([name, value]) => ({ name, value }))
-  const last = rows.at(-1), said = !app.example && !app.invented ? tidy(a.text ?? '').replace(/^.*?\. (?=Does it)/, '') : '', bank = now.bank
+  // without a balance nobody has said the interest of a loan, and it is not taken off
+  const last = rows.at(-1), said = !app.example && !app.invented ? ' Does it match your last accounts? If not, correct the number that is wrong.' : '', loans = app.company.loans.filter(l => l.payment_month > 0), unsaid = loans.some(l => l.balance >= .995 * l.payment_month * l.months_left), borrowed = !loans.length ? '' : unsaid ? ` and before the payments of ${app.example ? 'its' : 'your'} ${loans.length > 1 ? 'loans' : 'loan'}` : ' and before paying back what it borrowed', bank = now.bank
   return box(el('h3', {}, app.example ? 'What a normal year leaves' : 'Your normal year, if this is right'),
     el('div', { class: 'sums' }, rows.map((r, i) => el('p', { class: r === last ? 'total' : '' }, el('span', {}, r.name), el('b', {}, i && r.value > 0 && r !== last ? `+${money(r.value)}` : money(r.value))))),
     // from what is left to what there is in the bank: every step has its name, and they add up to the unit
     now.to_bank ? el('div', { class: 'sums bridge_', id: 'toBank' }, now.to_bank.cuts ? el('p', { class: 'small cuts' }, 'Costs were cut in this normal year: without that it would run short.') : null, now.to_bank.lines.slice(1).map(l => el('p', {}, el('span', {}, tidy(l.label)), el('b', {}, `${l.amount > 0 ? '+' : ''}${money(l.amount)}`))), el('p', { class: 'total' }, el('span', {}, `In the bank: ${money(now.to_bank.start)} today, a year later`), el('b', {}, money(now.to_bank.end))))
       : bank ? el('p', { class: 'small' }, `In the bank: ${money(bank.start)} today, ${money(bank.end)} a year later.`) : null,
     app.touch?.was && app.whatChanged && !app.rough ? el('p', { class: 'small changed_', id: 'changed', role: 'status' }, tidy(app.whatChanged(app.touch.was, now, app.touch.path, undefined, app.company.currency).text)) : null,
-    now.line_text ? el('details', { class: 'all', id: 'lineText' }, el('summary', {}, 'Why the line of the chart ends somewhere else'), el('div', { class: 'in' }, el('p', {}, tidy(now.line_text)))) : null, said ? el('p', { class: 'small' }, `${said} If not, correct the number that is wrong.`) : null)
+    now.line_text ? el('details', { class: 'all', id: 'lineText' }, el('summary', {}, 'Why the line of the chart ends somewhere else'), el('div', { class: 'in' }, el('p', {}, tidy(now.line_text)))) : null, Number.isFinite(a.profit) ? el('p', { class: 'small', id: 'profit' }, `Before tax${borrowed} it ${a.profit < 0 ? 'loses' : 'earns'} about ${about(Math.abs(a.profit))} a year.${said}`) : null)
 }
 /** What the months that were pasted say: whether they rise so evenly that it can be growth, and whether they add up to the normal month that is used. */
 export function drawGrowth(app) {

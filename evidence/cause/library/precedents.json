@@ -1,0 +1,102 @@
+{
+ "old_invoices": {
+  "standing": "rule",
+  "says": "Bank supervisors in the United States say that an invoice normally stops counting for the bank when it is past due by three times its payment terms.",
+  "but": "How many days your own bank allows is written in the contract of your credit line.",
+  "title": "Office of the Comptroller of the Currency, handbook on asset-based lending",
+  "url": "https://www.occ.treas.gov/publications-and-resources/publications/comptrollers-handbook/files/asset-based-lending/pub-ch-asset-based-lending.pdf"
+ },
+ "certificate": {
+  "standing": "partly",
+  "says": "Under one food-safety scheme, a critical finding suspends the certificate for up to six months, and most large food buyers are said to ask for a certificate like it.",
+  "but": "The nearest case that we found is a poultry plant in 2017: four supermarkets stopped its deliveries together, over hygiene, for some weeks.",
+  "title": "TÜV NORD, rules of the FSSC 22000 scheme",
+  "url": "https://www.tuev-nord.de/fileadmin/Content/TUEV_NORD_DE/zertifizierung/service_description/tuev-nord-cert-fssc-22000-version-6-service-description.pdf",
+  "also": [
+   {
+    "title": "Just Food, the poultry plant",
+    "url": "https://www.just-food.com/news/under-scrutiny-2-sisters-poultry-plant-to-resume-production"
+   }
+  ]
+ },
+ "outbreak": {
+  "standing": "happened",
+  "says": "After an outbreak of food poisoning, a large chain of restaurants lost sales for five quarters in a row, and many people who had fallen ill made claims.",
+  "lasted": "Sales were below those of the year before from the end of 2015 to the end of 2016.",
+  "but": "It was a chain of thousands of restaurants, and not a small one.",
+  "title": "Its yearly report for 2016, filed with the regulator of the United States",
+  "url": "https://www.sec.gov/Archives/edgar/data/1058090/000105809017000009/cmg-20161231x10k.htm"
+ },
+ "short_part": {
+  "standing": "happened",
+  "says": "After the floods of 2011 in Thailand stopped its factories, a large maker of hard drives sold 45 % fewer than a year before, and its average price went from 47 to 69 dollars.",
+  "lasted": "It expected the shortage to go on through the next year.",
+  "title": "Its report for the last quarter of 2011, filed with the regulator of the United States",
+  "url": "https://www.sec.gov/Archives/edgar/data/0000106040/000119312512026854/d275388d10q.htm"
+ },
+ "closed_site": {
+  "standing": "happened",
+  "says": "After the floods of 2011 in Thailand, a maker of parts for other companies closed one of its sites for good, and some of its customers took their work to other makers or did it themselves.",
+  "but": "It does not say for how long, and it was a large company.",
+  "title": "Its yearly report for 2012, filed with the regulator of the United States",
+  "url": "https://www.sec.gov/Archives/edgar/data/1408710/000119312512371844/d360256d10k.htm"
+ },
+ "short_material": {
+  "standing": "happened",
+  "says": "In 2021 the factories of insulation could not keep up with their orders: a large installer in the United States could not finish the work of some customers, and paid more for what it found in shops.",
+  "lasted": "It speaks of the whole year.",
+  "but": "It was insulation, and a large company.",
+  "title": "Its yearly report for 2021, filed with the regulator of the United States",
+  "url": "https://www.sec.gov/Archives/edgar/data/1580905/000158090522000004/ibp-20211231.htm"
+ },
+ "import_duty": {
+  "standing": "happened",
+  "says": "After a duty on imported steel in June 2018, a maker of nails that buys its wire abroad went from 9,000 tons sold in a month to 5,500.",
+  "but": "It is what a senator said in a public hearing, and the duty made its own material dearer: it was not a quota.",
+  "title": "United States Senate, hearing of 20 June 2018",
+  "url": "https://www.govinfo.gov/content/pkg/CHRG-115shrg38578/pdf/CHRG-115shrg38578.pdf"
+ },
+ "recalled_product": {
+  "standing": "happened",
+  "says": "After the maker of some breathing machines recalled them in 2021, a company that supplies them to patients could not buy enough, and it was named in lawsuits over the recall.",
+  "lasted": "The shortage went on in 2022.",
+  "but": "It was a large company, and it does not say how the lawsuits ended.",
+  "title": "Its yearly report for 2022, filed with the regulator of the United States",
+  "url": "https://www.sec.gov/Archives/edgar/data/1725255/000162828023005590/ahco-20221231.htm"
+ },
+ "client_data": {
+  "standing": "happened",
+  "says": "After a break-in in August 2025, a firm of software for banks says that clients ended their contracts early, and it faces more than thirty group claims.",
+  "but": "It is what the firm itself says in a lawsuit, and there it was an attack and not a wrong setting.",
+  "title": "United States District Court, Eastern District of Texas, complaint of 23 February 2026",
+  "url": "https://storage.courtlistener.com/recap/gov.uscourts.txed.244005/gov.uscourts.txed.244005.1.0.pdf"
+ },
+ "stopped_course": {
+  "standing": "partly",
+  "says": "In 2022 a regulator stopped the admissions of one course of a private university. New students of the whole university were 14 % fewer that year, and students of the course made a group claim.",
+  "but": "The halt was one of three reasons that it gives for the fall, and the claim was about how the course had been sold to them.",
+  "title": "Its yearly report to April 2022, filed with the regulator of the United States",
+  "url": "https://www.sec.gov/Archives/edgar/data/1487198/000148719822000008/aspu-20220430.htm"
+ },
+ "public_money": {
+  "standing": "partly",
+  "says": "In March 2025 a public agency of the United States ended more than five thousand contracts and grants, and that year it paid 8.9 million dollars of interest for paying its suppliers late, against 1.3 million in the ten years before.",
+  "but": "It does not say that the same company suffered both things.",
+  "title": "Inspector General of the agency, 5 May 2026",
+  "url": "https://oig.usaid.gov/sites/default/files/2026-05/USAID%20OIG%20Management%20Advisory%20-%20USAID%27s%20Interest%20Payments%20to%20Vendors%20in%20Calendar%20Year%202025%20%281U100226%29.pdf"
+ },
+ "bird_flu": {
+  "standing": "happened",
+  "says": "In the spring of 2015 bird flu took from a large maker of egg products about a quarter of the eggs that it had promised to its customers, and it paid higher prices for the ones that it found on the market.",
+  "lasted": "It still sold fewer eggs in the yearly report of that autumn.",
+  "title": "Its yearly report for 2015, filed with the regulator of the United States",
+  "url": "https://www.sec.gov/Archives/edgar/data/0001530950/000153095015000278/postfy201510-k.htm"
+ },
+ "fewer_invoices": {
+  "standing": "happened",
+  "says": "In the autumn of 2001 the revenue of a haulier in the United States fell by 30 %, and as it had fewer invoices, it could borrow less on the line that they secured.",
+  "but": "Its line was large, and it had other troubles before. What the decision shows is how the two things are tied.",
+  "title": "United States Court of Appeals for the Third Circuit, decision 07-1050",
+  "url": "https://www2.ca3.uscourts.gov/opinarch/071050p.pdf"
+ }
+}

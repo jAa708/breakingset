@@ -22,21 +22,24 @@ export function askAI(op, message = {}, tell) {
 }
 
 /** What the large model answered for this example and was kept, when no model is connected: { on, model, blows }, else null. */
-export const recordedFor = async app => (hasAI() || !app.example ? null : askAI('whatWasRecorded', { example: app.example }).catch(() => null))
+export const recordedFor = async app => (askable(app) || !app.example ? null : askAI('whatWasRecorded', { example: app.example }).catch(() => null))
 /** «recorded on 23 December with Qwen4 35B» */
 export const recordedWords = kept => `recorded on ${kept.on} with ${kept.model}`
 
 // ---- which model may be used: chosen by the person, kept in the memory of the page ----------------------------------
 
-export const door = { kind: HOSTED_AI ? 'hosted' : 'none', address: HOSTED_AI, model: '', key: '' }
+export const door = { kind: 'none', address: '', model: '', key: '' }
+/** Who may be asked about the company in labels. The hosted model, when the page has one, gets that and nothing else: never the words or the files of an owner, so it is
+ *  not a door for them. An example never asks it: its answers are kept. */
+export const askable = app => (door.kind !== 'none' ? { ...door } : HOSTED_AI && !app.example ? { kind: 'hosted', address: HOSTED_AI } : null)
 export const hasAI = () => door.kind !== 'none'
 /** Address, model and key are for technical people, who find the way in the evidence page: nobody else is shown them. */
 export const technical = typeof location !== 'undefined' && new URLSearchParams(location.search).get('model') === 'own'
 /** Is there somebody here who can read words, or at least a reading that was kept? Without either that door is not shown. */
 export const canRead = () => hasAI() || Boolean(READER_FILES) || Boolean(READING) || technical
 /** Where it goes and what exactly goes: `what` names it whole. */
-export function whereItGoes(what) {
-  if (door.kind === 'hosted') return `Sent to a hosted model: ${what}.`
-  if (door.kind === 'own') { let host = door.address; try { host = new URL(door.address).hostname } catch { /* shown as written */ } const here = ['127.0.0.1', 'localhost'].includes(host); return here ? `Sent to the model of this computer: ${what}.` : `Sent to ${host}${door.key ? ', with your key' : ''}: ${what}.` }
+export function whereItGoes(what, to = door) {
+  if (to.kind === 'hosted') return `Sent to a hosted model: ${what}.`
+  if (to.kind === 'own') { let host = to.address; try { host = new URL(to.address).hostname } catch { /* shown as written */ } const here = ['127.0.0.1', 'localhost'].includes(host); return here ? `Sent to the model of this computer: ${what}.` : `Sent to ${host}${door.key ? ', with your key' : ''}: ${what}.` }
   return 'No AI is connected.'
 }

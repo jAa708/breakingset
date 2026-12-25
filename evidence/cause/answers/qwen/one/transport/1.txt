@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "A food-safety audit of the premises fails, so C1 suspends orders pending re-certification and S2 halts maintenance work until the facility reopens",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 120},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 60}
+    ],
+    "later": 0,
+    "why": "A failed audit closes the loading bay, so no goods move and no maintenance is booked",
+    "question": "Does C1 require a current food-safety audit before accepting deliveries from this depot?"
+  },
+  {
+    "pair": "P2",
+    "cause": "A cross-border diesel shortage drives up fuel prices and forces S2 to ration spare parts and repair slots to its own priority clients",
+    "events": [
+      {"type": "input_price", "target": "S1", "size": 0.22, "days": 90},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 45}
+    ],
+    "later": 0,
+    "why": "A fuel supply crisis raises diesel costs and strains workshop parts inventories at the same time",
+    "question": "Could a fuel shortage in Ireland raise S1's price and also delay S2's spare-parts deliveries?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A border inspection post closes for an extended period, so C1 and C2 both divert their volume to a competitor with a different route",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "customer_lost", "target": "C2", "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "Both customers depend on the same crossing and switch to an operator that uses an alternative route",
+    "question": "Do C1 and C2 both ship through the same border inspection post?"
+  },
+  {
+    "pair": "P6",
+    "cause": "A major accident at the depot triggers a safety stand-down, so C1 withholds payment on goods in dispute and S2 cannot access the site to repair trucks",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 30, "days": 60},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 45}
+    ],
+    "later": 0,
+    "why": "An accident closes the yard, blocking both delivery paperwork and vehicle access for repairs",
+    "question": "If the depot had to close after an incident, would C1 delay payment and would S2 be unable to reach the trucks?"
+  }
+]
+```

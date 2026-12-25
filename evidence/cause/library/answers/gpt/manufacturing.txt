@@ -1,0 +1,112 @@
+[
+  {
+    "kind": "K1",
+    "cause": "The factory’s quality certificate lapses and a fresh audit is required, so C1 and C2 stop ordering until the certificate is renewed.",
+    "for_good": false,
+    "why": "Buyers that require a certified production site cannot place orders while its certificate is out of date.",
+    "question": "Do C1 and C2 both require a valid factory quality certificate?"
+  },
+  {
+    "kind": "K2",
+    "cause": "Parts from a production batch crack in use, so C1 stops ordering pending fresh production trials and C2 holds back payment for parts from that batch.",
+    "for_good": false,
+    "why": "The cracks call into question the durability of delivered parts and those still to be made.",
+    "question": "Could cracks in a shared batch stop orders from C1 and delay payment from C2?"
+  },
+  {
+    "kind": "K3",
+    "cause": "A dispute arises over the dimensions allowed on a production drawing, so C1 holds back payment and the bank cuts the credit line by excluding the disputed invoices.",
+    "for_good": false,
+    "why": "The buyer can withhold acceptance of the parts and the bank lends nothing against invoices under dispute.",
+    "question": "Would a dispute over part dimensions with C1 reduce what your bank lends against invoices?"
+  },
+  {
+    "kind": "K4",
+    "cause": "The cutting machine used across the workshop’s range breaks beyond repair, so C1 stops ordering and sales to other buyers fall across the range.",
+    "for_good": false,
+    "why": "Every product needs cutting and buyers that cannot wait for a replacement machine must look elsewhere.",
+    "question": "Would losing your cutting machine stop orders from C1 and restrict production across your range?"
+  },
+  {
+    "kind": "K5",
+    "cause": "A fault in the factory’s test bench invalidates safety reports across the range, so C1 delays payment on delivered goods and sales fall across the range.",
+    "for_good": false,
+    "why": "Valid test reports are needed for buyers to accept deliveries and for the factory to release finished goods.",
+    "question": "Would invalid test reports let C1 withhold payment and block shipments across your range?"
+  },
+  {
+    "kind": "K6",
+    "cause": "The maker discontinues a material specified on the production drawing, so S1 cannot deliver it and C1 stops ordering until a substitute is approved.",
+    "for_good": false,
+    "why": "The drawing ties production to a particular material and changing it requires the buyer’s approval.",
+    "question": "Would C1 suspend orders if S1 could no longer obtain a material specified on the drawing?"
+  },
+  {
+    "kind": "K7",
+    "cause": "A component is withdrawn over concerns about its durability, so S1 cannot deliver it and C1 holds back payment for finished goods containing it.",
+    "for_good": false,
+    "why": "The withdrawal cuts off fresh supplies and puts acceptance of goods already delivered on hold.",
+    "question": "Could C1 withhold payment if a component obtained through S1 were withdrawn?"
+  },
+  {
+    "kind": "K8",
+    "cause": "A fire destroys the mould needed for a part common to every model, so S1 cannot deliver and sales fall across the range as stocks run out.",
+    "for_good": false,
+    "why": "The part cannot be made without the mould and no model can be finished without the part.",
+    "question": "Does every model depend on a part that S1 can obtain only from the same mould?"
+  },
+  {
+    "kind": "K9",
+    "cause": null
+  },
+  {
+    "kind": "K10",
+    "cause": "The bridge on the only truck route into the industrial estate closes for reconstruction, so S1 and S2 cannot deliver.",
+    "for_good": false,
+    "why": "Loaded trucks cannot reach the workshop by any other road.",
+    "question": "Must deliveries from S1 and S2 cross the same bridge to reach your workshop?"
+  },
+  {
+    "kind": "K11",
+    "cause": "A safety recall covers every model fitted with a faulty switch, so buyers claim replacement costs and sales fall across the range.",
+    "for_good": false,
+    "why": "The switch needs replacing in goods already sold and in finished stock awaiting shipment.",
+    "question": "Could recalling a switch shared across your range stop sales and bring replacement claims?"
+  },
+  {
+    "kind": "K12",
+    "cause": "Parts from a production batch crack in use, so C1 claims the cost of replacing them and stops ordering pending fresh production trials.",
+    "for_good": false,
+    "why": "The cracks make installed parts costly to replace and cast doubt on the durability of future deliveries.",
+    "question": "Could C1 claim replacement costs and suspend orders until fresh trials confirm the parts are sound?"
+  },
+  {
+    "kind": "K13",
+    "cause": "A component is withdrawn because it cracks in use, so S1 cannot deliver it and buyers claim the cost of replacing it in finished goods.",
+    "for_good": false,
+    "why": "The withdrawal stops fresh deliveries while the cracks make replacement necessary in goods already sold.",
+    "question": "Could the withdrawal of a component obtained through S1 bring claims for replacement costs?"
+  },
+  {
+    "kind": "K14",
+    "cause": null
+  },
+  {
+    "kind": "K15",
+    "cause": null
+  },
+  {
+    "kind": "K16",
+    "cause": "A fire leaves the factory building unsafe to enter, so the premises close and S1 cannot deliver to the fixed storage tanks inside.",
+    "for_good": false,
+    "why": "Production and unloading both require access to the damaged building.",
+    "question": "Can S1 unload anywhere else if your factory building closes?"
+  },
+  {
+    "kind": "K17",
+    "cause": "A fire damages the workshop’s roof supports, so the premises close for rebuilding and C1 stops ordering until production resumes.",
+    "for_good": false,
+    "why": "The machinery cannot be operated safely under the damaged roof and the buyer needs uninterrupted deliveries.",
+    "question": "Would C1 stop ordering if you had to close your workshop for rebuilding?"
+  }
+]

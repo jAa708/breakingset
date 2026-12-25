@@ -1,0 +1,35 @@
+[
+  {
+    "pair": "P2",
+    "cause": "C1 starts requiring signatures from every ward manager on the cleaning bill, so C1 pays late and the bank cuts the credit line when invoices get too old.",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 47, "days": 365},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 31,
+    "why": "A missing signature holds up the whole bill while the bank counts from the invoice date.",
+    "question": "Could waiting for ward signatures push C1 invoices past the bank’s age limit?"
+  },
+  {
+    "pair": "P3",
+    "cause": "Office tenants give up floors as staff work from home, so total cleaning sales fall and the bank cuts the credit line as smaller invoices replace larger ones.",
+    "events": [
+      {"type": "demand_fall", "target": null, "size": 0.3, "days": 365},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 32,
+    "why": "The bank lends a share of outstanding invoices whose value depends on how much floor space clients pay to have cleaned.",
+    "question": "Does your credit limit fall automatically when you bill less for office cleaning?"
+  },
+  {
+    "pair": "P4",
+    "cause": "The minimum wage rises, so cleaners cost more per hour and total cleaning orders fall as clients drop visits to cover higher rates.",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.1, "days": 365},
+      {"type": "demand_fall", "target": null, "size": 0.1, "days": 365}
+    ],
+    "later": 30,
+    "why": "Cleaning contracts can pass wage increases through to clients who can trim their cleaning schedules to stay within budget.",
+    "question": "Can clients cut visits when you pass on a minimum wage increase?"
+  }
+]

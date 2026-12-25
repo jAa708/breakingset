@@ -1,5 +1,6 @@
 // Step 4: what would help, and for how much. One slider: the money of the first year. The chart gives back the years, the list says what to ask on Monday.
 import { progress } from './blows.js'
+import { termDays } from './says.js'
 import { $, about, calm, count, credit, days, el, large, list, lower, money, narrow, short, tidy, upper, word, lasts } from './format.js'
 
 const NS = 'http://www.w3.org/2000/svg'
@@ -91,7 +92,7 @@ function decision(app, plan, all) {
   const free = !c ? null : all.filter(p => p.items.length && !p.credit).sort((a, b) => b.got_through - a.got_through)[0]
   return [
     // a measure without a debt goes before the debt, with what it reaches
-    free ? el('p', { class: 'free' }, el('strong', {}, `Without a debt: ${lower(list(free.items.map(i => tidy(i.name))))}.`), ` ${count(free.got_through - app.result.years.got_through)} more years of 10,000 get through, for ${money(free.price)}. `, el('button', { class: 'quiet', id: 'noDebt', onclick: () => goTo(app, free) }, 'See it')) : null,
+    free ? el('p', { class: 'free' }, el('strong', {}, `Without a debt: ${lower(list(free.items.map(i => tidy(i.name) + (termDays(i) ? `, ${termDays(i)} days more` : ''))))}.`), ` ${count(free.got_through - app.result.years.got_through)} more years of 10,000 get through, for ${money(free.price)} in the first year. `, el('button', { class: 'quiet', id: 'noDebt', onclick: () => goTo(app, free) }, 'See it')) : null,
     c ? el('h2', { class: 'large_' }, el('b', {}, about(c.more)), ` more credit${others.length ? `, and ${list(others)}` : ''}`) : el('h2', { class: 'large_' }, upper(list(plan.items.map(i => lower(tidy(i.name)))))),
     el('p', { class: 'cost' }, `${money(plan.price)} the first year${plan.price_next && plan.price_next !== plan.price ? `, then ${money(plan.price_next)} a year` : c ? ' and every year, to have it' : ''}.`,
       c?.owed > 0 ? [` If it is used, about ${about(c.interest_year)} a year of interest. `, el('span', { class: 'debt' }, `${count(c.owed_years)} of the ${count(plan.back)} years that it saves end owing ${about(c.owed)} on average.`)] : c ? ' Interest only on what is used.' : ''),

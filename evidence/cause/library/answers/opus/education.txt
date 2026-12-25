@@ -1,0 +1,19 @@
+[
+{"kind":"K1","cause":"The accreditation of the school lapses after an inspection asks for changes, so C1 and C2 stop ordering places until it is renewed","for_good":false,"why":"Large buyers of places may often only pay for them in a school that holds it","question":"Do C1 and C2 both ask for that accreditation, and how long would they wait?"},
+{"kind":"K2","cause":"The public grant for learners' places is frozen, so C1 stops ordering new places and C2 pays late for the places already taken","for_good":false,"why":"Both count on the same grant to pay for the places","question":"Do C1 and C2 both pay for your places out of the same public grant?"},
+{"kind":"K3","cause":"The attendance registers of the learners are sent back for a new check, so C1 pays late until they are accepted and the bank lends nothing on invoices that old","for_good":false,"why":"The invoice is only paid once the registers are accepted, and the bank stops counting it as it ages","question":"Does C1 wait for the attendance registers before it pays, and does your bank lend on those invoices?"},
+{"kind":"K4","cause":"The school gets a lower grade in its public inspection report, so C1 stops ordering places and new learners enrol elsewhere: all the sales fall","for_good":false,"why":"Large buyers and families read the same report before they choose a school","question":"Is your inspection report public, and does C1 look at the grade before ordering?"},
+{"kind":"K5","cause":"The public grant for learners' places is frozen, so C1 pays late for places already taken, and learners who counted on it stop enrolling: all the sales fall","for_good":false,"why":"The same grant pays the large buyer back and helps the other learners with their fees","question":"Does C1 wait for a public grant to pay you, and do your other learners use that same grant?"},
+{"kind":"K6","cause":null},
+{"kind":"K7","cause":null},
+{"kind":"K8","cause":null},
+{"kind":"K9","cause":null},
+{"kind":"K10","cause":null},
+{"kind":"K11","cause":"A learner is badly hurt during a school activity, so a claim arrives and families and new learners enrol elsewhere: all the sales fall","for_good":false,"why":"The injury brings the claim, and the news of it travels among the people who choose the school","question":"If a learner were badly hurt with you, would the others hear of it and enrol elsewhere?"},
+{"kind":"K12","cause":"A learner whose place C1 pays for is badly hurt during a school activity, so a claim arrives and C1 stops ordering places","for_good":true,"why":"Whoever pays for the place has to answer for sending the learner there, and will not send more","question":"Would C1 stop ordering places if one of its learners were badly hurt with you?"},
+{"kind":"K13","cause":null},
+{"kind":"K14","cause":"The law starts to ask every teacher for a higher qualification, so wages rise for those who hold it, and groups without one close: all the sales fall","for_good":false,"why":"Teachers who hold the qualification become scarce, and no group may run without one","question":"How many of your teachers already hold a higher qualification than the law asks for today?"},
+{"kind":"K15","cause":null},
+{"kind":"K16","cause":null},
+{"kind":"K17","cause":"The building does not pass its fire-safety inspection and needs a new emergency staircase, so the premises close until it is built and C1 stops ordering and moves its learners to another school","for_good":true,"why":"Learners cannot wait for the works, and once they are settled in another school they are seldom moved back","question":"If your building closed for works, do you have other rooms where C1 would keep its learners with you?"}
+]

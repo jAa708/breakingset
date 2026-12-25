@@ -1,9 +1,11 @@
 // Numbers, files, links and the company that is edited: everything that can be checked without a browser.
 //   node --test web/tests/units.test.ts            WEB=<another copy of web/> tries the same tests on it
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
 import { test } from 'node:test'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const web = process.env.WEB ? pathToFileURL(process.env.WEB.replace(/\/?$/, '/')) : new URL('../', import.meta.url)
 const root = new URL('../../', import.meta.url)
@@ -124,4 +126,67 @@ test('every name that a module asks for is given by the other one, and used', ()
     if (!(name === '$' ? /\$\(/ : new RegExp(`\\b${name}\\b`)).test(text.replace(/^import .+$/gm, ''))) wrong.push(`${file} does not use ${name}`)
   }
   assert.deepEqual(wrong, [])
+})
+
+// ---- the real companies, the known cases and the one cause -------------------------------------------------------------
+
+const real = await import(new URL('real.ts', web).href), at = (file: string) => fileURLToPath(new URL(file, root))
+/** The real file with something changed, read as the build reads it. */
+function told(change: (r: any) => void) {
+  const all = JSON.parse(readFileSync(new URL('evidence/real-cases/cases.json', root), 'utf8')); change(all)
+  const folder = mkdtempSync(join(tmpdir(), 'stress-real-')), file = join(folder, 'cases.json'); writeFileSync(file, JSON.stringify(all))
+  try { return real.readReal(at('./'), relative(at('./'), file)) } finally { rmSync(folder, { recursive: true, force: true }) }
+}
+test('real companies: what is counted here is what the other program counted, and nothing is a part of a hundred', () => {
+  const small = real.smallReal(at('./')), file = JSON.parse(readFileSync(new URL('evidence/real-cases/cases.json', root), 'utf8'))
+  assert.equal(small.rows.length, file.counts.companies); assert.equal(small.came, file.counts.events); assert.equal(small.ours + small.roughly + small.not, small.came)
+  assert.equal(small.title, file.title); assert.doesNotMatch(small.says + small.lacks + small.read, /%|undefined|usually|chance|probab/); assert.match(small.says, /^Four of them .* two name one, and in six we found none in the papers that we read/)
+  for (const r of small.rows) { const at_ = r.places.map((p: any) => p.at); assert.deepEqual(at_, [...at_].sort((a: number, b: number) => a - b), 'in the order in which it happened'); if (at_.length) assert.equal(at_.at(-1), 100); assert.ok(at_.every((v: number, i: number) => !i || v - at_[i - 1] >= 3.2), 'no mark hides another one') }
+})
+test('real companies: one without a name cannot be found from the page', () => {
+  const page = real.realPage(at('./')), file = JSON.parse(readFileSync(new URL('evidence/real-cases/cases.json', root), 'utf8'))
+  for (const c of file.cases.filter((c: any) => !c.named)) {
+    const from = page.indexOf(`<section id="${c.id}"`), its = page.slice(from, page.indexOf('</section>', from)); assert.ok(from > 0)
+    assert.doesNotMatch(its, /href=|<blockquote>|\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) /, c.id)
+  }
+  assert.ok(page.includes(file.no_names)); assert.match(page, /1,853 of 5,460/); assert.doesNotMatch(page, /%NAME%[^:<]*undefined|>undefined|>null|NaN/)
+  const find = (r: any) => r.cases.find((c: any) => !c.named && c.line.length > 2), wrong: [string, (r: any) => void][] = [
+    ['leads to it', r => { find(r).line[0].url = 'https://example.org' }], ['leads to it', r => { find(r).name = 'Somebody Ltd' }], ['leads to it', r => { find(r).line[0].quote = 'a sentence that can be searched' }], ['leads to it', r => { find(r).line[0].date = '2017-03-31' }],
+    ['ended for good', r => { r.cases.find((c: any) => c.named).closed = null }], ['the date', r => { r.cases.find((c: any) => c.named).line[0].date = 'soon' }], ['a link', r => { delete r.cases.find((c: any) => c.named).line[1].url }],
+    ['one of ours', r => { find(r).line[1].fit = 'maybe' }], ['which blow', r => { const e = r.cases.flatMap((c: any) => c.line).find((e: any) => e.fit === 'ours'); e.blow = 'meteor' }], ['one end', r => { find(r).line.pop() }], ['counts', r => { r.counts.several += 1 }], ['more than 15 words', r => { r.cases.find((c: any) => c.named).line[0].quote = 'word '.repeat(16).trim() }]]
+  for (const [why, change] of wrong) assert.throws(() => told(change), new RegExp(why), why)
+  assert.ok(told(() => {}).cases.length)
+})
+test('known cases: one for each blow of the list, each with its link', () => {
+  const known = real.readKnown(at('./')), blows = json('blows.json').blows.map((b: any) => b.id); assert.deepEqual(Object.keys(known).sort(), [...blows].sort())
+  for (const k of Object.values(known) as any[]) { assert.match(k.url, /^https:/); assert.ok(k.sentence.endsWith('.') && k.sentence.length < 200, k.sentence) }
+})
+test('one cause: what the page plays day by day is what the engine judged, for every cause that was kept', async () => {
+  const core = await import(new URL('core/src/index.ts', root).href), run = await import(new URL('core/src/run.ts', root).href), ai = await import(new URL('ai/src/index.ts', root).href), sales = core.loadSales(readFileSync(new URL('data/sales/library.json', root), 'utf8'))
+  const kept = JSON.parse(readFileSync(new URL('evidence/cause/recorded.json', root), 'utf8')); let seen = 0
+  for (const [name, r] of Object.entries(kept) as [string, any][]) {
+    if (!r.answers.length) continue
+    const own = json(`examples/${name}.json`), context = { channels: [], in_place: [], ...own.context }, found = core.runNow(own.company, context, { years: 50, parts: ['blows'], sales }), port = core.portFromCore(own.company, context, sales)
+    let k = 0; const out = await ai.causes(own.company, context, port, { blows: found.blows, library: found.library }, { id: 'kept', where: 'this-computer', says: '', async ask() { return r.answers[k++] } }, { pairs: r.pairs, known: r.known })
+    assert.equal(out.causes.length, r.counts.shown, name); assert.equal(out.refused.length, 0, name)
+    for (const c of out.causes) {
+      seen++; assert.ok(c.model && c.source?.url, 'who wrote it, and the page behind it')
+      // counted by the owner, it travels in a link whole
+      const blow = { ...core.oneBlow(ai.toExtraBlows(c.proposal, port.library), c.proposal.later, c.proposal.fact.text), id: 'ai_cause_x', per_year: .05 }
+      const sent = await link.linkOf({ company: own.company, context, options: { extra_blows: [blow], accepted: [blow.id] }, origins: {}, about: {} }), back = await link.companyFromLink('#' + sent.split('#')[1]); assert.deepEqual(JSON.parse(JSON.stringify(back.options.extra_blows)), JSON.parse(JSON.stringify([blow])), name); assert.deepEqual(back.options.accepted, [blow.id])
+      for (const days of c.longest ? [c.least.days - 1, c.least.days, c.longest] : [0]) {
+        const p = c.longest ? ai.atDays(c, days) : c.proposal, parts = ai.toExtraBlows(p, port.library), { alone } = port.judge(parts, p.later, null), L = found.library.length
+        const halves = parts.map((b: any, i: number) => ({ ...b, id: `ai_cause_${i}`, per_year: .02, size: { median: b.size.bad, bad: b.size.bad, max: b.size.bad }, duration: { median: b.duration.bad, bad: b.duration.bad } }))
+        const set = run.oneSet(own.company, context, { sales, extra_blows: halves }, halves.map((_: any, i: number) => ({ blow: L + i, day: alone.day + (i ? p.later : 0) })))
+        assert.equal(set.ran_out < 0 ? null : set.ran_out, alone.ran_out, `${name}, ${days} days`); assert.equal(alone.ran_out !== null, !c.longest || days >= c.least.days, `${name}, ${days} days`)
+      }
+    }
+  }
+  assert.ok(seen >= 5, `only ${seen}`)
+})
+test('one cause: a hosted model is asked only about the company in labels, and never for an example nor for the words of an owner', async () => {
+  const port = readFileSync(new URL('src/ai-port.js', web), 'utf8').replace(/import .*config\.js'/, "const HOSTED_AI = 'https://hosted.invalid', READER_FILES = ''").replace(/import .*reading\.js'/, 'const READING = null')
+  const m = await import('data:text/javascript,' + encodeURIComponent(port))
+  assert.equal(m.hasAI(), false, 'it is not a door for words and files'); assert.equal(m.askable({ example: 'transport' }), null); assert.deepEqual(m.askable({ example: null }), { kind: 'hosted', address: 'https://hosted.invalid' })
+  m.door.kind = 'own'; m.door.address = 'http://127.0.0.1:1'; assert.equal(m.askable({ example: null }).kind, 'own', 'a model of their own goes first')
 })
