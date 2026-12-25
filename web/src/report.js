@@ -2,10 +2,11 @@
 import { $, about, cashPays, count, credit, el, list, lower, monthBands, MONTHS, money, percent, short, tidy, upper } from './format.js'
 import { figuresOf } from './company.js'
 import { summaryOf } from './letters.js'
+import { oftenSays, remedySays } from './says.js'
 import { ofHundred } from './result.js'
 import { isExample, linkOf } from './link.js'
 import { roundTop } from './scope.js'
-import { LEFT_OUT, TRIED } from './proof.js'
+import { LEFT_OUT, NO_BALANCE, TRIED } from './proof.js'
 import { shareOf } from './limits.js'
 import { CODE_URL, LINE, NAME } from '../config.js'
 
@@ -75,8 +76,8 @@ async function fit(pages) {
 }
 
 /** The debt, on the first page: it is the first thing that whoever lends looks for. */
-function owes(c, x) {
-  const out = [...c.loans.filter(l => l.balance > 0).map(l => `${money(l.balance)} of a loan, ${money(l.payment_month)} a month for ${count(l.months_left)} months`), c.line.drawn > 0 ? `${money(c.line.drawn)} of its ${credit()}, of ${money(c.line.limit)}` : '', x?.taxes_owed > 0 ? `${money(x.taxes_owed)} of tax collected` : ''].filter(Boolean)
+function owes(c, x, whose) {
+  const out = [...c.loans.map((l, i) => [l, i]).filter(([l]) => l.balance > 0).map(([l, i]) => `${money(l.balance)} of a loan, ${money(l.payment_month)} a month for ${count(l.months_left)} months${whose(`loans.${i}.months_left`)}`), c.line.drawn > 0 ? `${money(c.line.drawn)} of its ${credit()}, of ${money(c.line.limit)}` : '', x?.taxes_owed > 0 ? `${money(x.taxes_owed)} of tax collected` : ''].filter(Boolean)
   return out.length ? upper(list(out)) : c.line.limit > 0 ? `Nothing. It has ${money(c.line.limit)} of ${credit()} that it does not use` : 'Nothing that was told'
 }
 export async function print(app) {
@@ -91,7 +92,9 @@ export async function print(app) {
     area(b.p5, b.p95, '#e4eae7'); area(b.p25, b.p75, '#c5d1cd'); add(svg('path', { d: path(x, y, b.p50, 364, 4), fill: 'none', stroke: INK, 'stroke-width': 1.6 }))
   })
   const year = v => money(Math.round(v)), lines = a.lines ?? [], sold = lines[0]?.year ?? a.sales
-  const facts = [['Sales in a year', year(sold)], [a.profit < 0 ? 'Lost before tax' : 'Earned before tax', year(Math.abs(a.profit))], ['Cash today', money(c.cash)], ['Cash pays', cashPays(a.cash_days, 'all its bills')], ['What it owes today', owes(c, app.run.context)], ...large.slice(0, 1).map(k => [k.name, `${Math.round(shareOf(c, k) * 100)}% of sales, ${k.pays_in_days < 0 ? `pays ${-k.pays_in_days} days before` : `pays in ${k.pays_in_days} days`}`])]
+  // a guess of ours is never told as a fact, here either
+  const ours = path => !app.example && app.origins?.[path]?.from === 'typical', whose = (...paths) => (paths.some(ours) ? ' (our guess)' : ''), who = large[0] ? c.customers.indexOf(large[0]) : -1
+  const facts = [['Sales in a year', year(sold)], [a.profit < 0 ? 'Lost before tax' : 'Earned before tax', year(Math.abs(a.profit))], ['Cash today', money(c.cash) + whose('cash')], ['Cash pays', cashPays(a.cash_days, 'all its bills')], ['What it owes today', owes(c, app.run.context, whose)], ...large.slice(0, 1).map(k => [k.name, `${Math.round(shareOf(c, k) * 100)}% of sales${whose(`customers.${who}.share`)}, ${k.pays_in_days < 0 ? `pays ${-k.pays_in_days} days before` : `pays in ${k.pays_in_days} days`}${whose(`customers.${who}.pays_in_days`)}`])]
   const table = rows => el('table', {}, rows.map(([l, r]) => el('tr', {}, el('th', {}, l), el('td', {}, r))))
   // the figures of some companies and the words about them do not fit in one page that can be read: then the words have one of their own
   let last = plan ? 4 : 3
@@ -107,11 +110,11 @@ export async function print(app) {
     told ? el('div', { class: 'inwords' }, tidy(told.text).split(/\n+/).filter(t => t && !/^(As it is today, your company gets through|What is most often behind|With the plan)/.test(t) && !(app.example && /^Look first at the figures that we guessed/.test(t))).slice(0, 2).map(t => p(t))) : null,
     el('div', { class: 'two' }, el('div', {}, el('h2', {}, 'The company'), table(facts)),
       el('div', {}, el('h2', {}, 'Money left, day by day'), bands, el('p', { class: 'tiny' }, `Cash and unused ${credit()}, less the bills waiting to be paid. Line: the year in the middle of the 10,000, not the normal year. Dark band: half of the years. Light band: nine of every ten.`))),
-    why?.ran_out ? el('div', {}, el('h2', {}, 'The years that ran out of cash'), p(`${count(years.n - years.got_through)} of ${count(years.n)}; ${count(years.passing)} of them had money again before the year ended. Of every 100 of them, ${ofHundred(why.need).map((n, i) => `${n} needed ${['no blow', 'one blow', 'two blows', 'three blows or more'][i]}`).filter(t => !t.startsWith('0 ')).join(', ')}.`), p('Most often behind them: ', list(why.behind.slice(0, 4).map(b => `${lower(b.name)} (${Math.round(b.share * 100)} of 100)`)), '.')) : null), foot())
+    why?.ran_out ? el('div', {}, el('h2', {}, 'The years that ran out of cash'), p(`${count(years.n - years.got_through)} of ${count(years.n)}; ${count(years.passing)} of them could pay again before the year ended. Of every 100 of them, ${ofHundred(why.need).map((n, i) => `${n} needed ${['no blow', 'one blow', 'two blows', 'three blows or more'][i]}`).filter(t => !t.startsWith('0 ')).join(', ')}.`), p('Most often behind them: ', list(why.behind.slice(0, 4).map(b => `${lower(b.name)} (${Math.round(b.share * 100)} of 100)`)), '.')) : null), foot())
 
   const used = set ? set.blows.map(b => library[b]) : [], both = set?.blows.length === 2 && counts ? [counts.pair_came, counts.pair_ran_out].map(m => m[set.blows[0] * library.length + set.blows[1]]) : null, again = set?.hole.recovers ?? null
   const two = el('section', { class: 'sheetTwo' }, el('div', { class: 'content' }, head(2),
-    repair ? el('div', {}, el('h2', {}, tidy(repair.text).replace(/\.$/, '')), el('ul', { class: 'src' }, repair.remedies.map(m => el('li', {}, `${m.name}. ${tidy(m.text)}${m.enough ? ' Enough by itself.' : ''}`)))) : null,
+    repair ? el('div', {}, el('h2', {}, tidy(repair.text).replace(/\.$/, '')), el('ul', { class: 'src' }, repair.remedies.map(m => [m, remedySays(app.run.company, repair, m)]).map(([m, s]) => el('li', {}, `${m.name}. ${s.text}${s.enough ? ' Enough by itself.' : ''}`)))) : null,
     set ? el('div', {}, el('h2', {}, set.blows.length === 1 ? 'The blow that is enough' : `${upper(['', '', 'Two', 'Three'][set.blows.length])} blows that together leave it without cash`),
       chart(680, 190, roundTop(Math.max(...set.money, ...set.only.flatMap(o => [...o.money])) * 1.02), (x, y, add) => {
         const ends = set.only.length > 1 ? set.only.map((o, i) => ({ at: y(o.money[364]) + 3, name: `only ${lower(library[o.blow].name)}`, dash: i ? '7 4' : '2 3', o })) : []
@@ -127,7 +130,7 @@ export async function print(app) {
       set.bridge ? p(el('b', {}, 'First, the size of the hole. '), tidy(set.bridge.text)) : null,
       set.hole.waits?.tax_note ? p(tidy(set.hole.waits.tax_note)) : null,
       p('Each blow comes strong here: nine of every ten are weaker.', set.came_text ? ` ${tidy(set.came_text)}` : both ? ` Both came, of any size, in ${count(both[0])} of the ${count(counts.n)} simulated years; ${count(both[1])} of those ran out of cash.` : '', set.guess ? ` ${tidy(set.guess.text)}` : ''),
-      el('ul', { class: 'src' }, used.map(b => el('li', {}, `${b.name}: ${tidy(b.bad_case)}. ${b.often ? tidy(b.often.text) : `${upper(b.once_in)}.`} `, b.sources.length ? `Source: ${[...new Set(b.sources.map(s => `${s.publisher}, ${s.year}`))].slice(0, 3).join('; ')}.` : 'An assumption.', b.edited ? ' Changed by hand.' : '')))) : null,
+      el('ul', { class: 'src' }, used.map(b => el('li', {}, `${b.name}: ${tidy(b.bad_case)}. ${oftenSays(app, b).few} `, b.sources.length ? `Source: ${[...new Set(b.sources.map(s => `${s.publisher}, ${s.year}`))].slice(0, 3).join('; ')}.` : 'An assumption.', b.edited ? ' Changed by hand.' : '')))) : null,
     el('h2', {}, 'The twelve months'), months(average, set),
     plan ? null : el('div', {}, el('h2', {}, 'What would help'), p(starts ? tidy(plans.first_step.plan_text) : tidy(plans.text)), p('No plan was chosen on the page.'))), foot())
   const third = plan && el('section', { class: 'sheetPlan' }, el('div', { class: 'content' }, head(3), el('h2', {}, plan.credit ? `The plan: ${about(plan.credit.more)} more credit${plan.items.length > 1 ? ', and what goes with it' : ''}` : 'The plan'),
@@ -140,7 +143,7 @@ export async function print(app) {
   const capital = a.profit - a.tax - a.left, block = (title, ...x) => el('div', { class: 'part' }, el('h3', {}, title), ...x)
   // two columns that the printer fills by itself: neither of them ends over the foot
   const again_ = await address(app), notes = () => [block('What was supposed', p([settings.sales_note, settings.sales_cap_note, settings.crisis_per_year ? '' : settings.crisis_note, settings.costs_note].filter(Boolean).map(tidy).join(' '))),
-    block('What it leaves out', p(LEFT_OUT(app.run.context))),
+    block('What it leaves out', p(LEFT_OUT(app.run.context), ` ${NO_BALANCE}`)),
     block('How far to trust it', p('It does not predict bankruptcy. ', TRIED, ' Most chances and sizes of the blows come from published surveys and statistics, averages of many companies; the rest are assumptions, marked on the page.'))]
   const three = (apart, end = true) => el('section', { class: 'sheetThree' }, el('div', { class: 'content' }, head(plan ? 4 : 3), el('h2', {}, 'The figures it was made with'),
     el('div', { class: 'columns' }, el('h3', {}, app.example ? 'Of this invented company' : 'Given by the owner'), el('table', {}, rows(given_)), el('h3', {}, 'Our guesses: correct them'), guessed.length ? el('table', {}, rows(guessed)) : p('None.'),

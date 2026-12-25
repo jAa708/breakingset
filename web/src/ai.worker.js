@@ -39,7 +39,7 @@ const sourceOf = s => (s.kind === 'table' ? ai.tableSource(s.id, s.text) : ai.wo
 const eventsOf = (p, referee) => ai.toExtraBlows(p, referee.library).map(b => ({ type: b.type, target: b.target, size: b.size.bad, duration: b.duration.bad, ...(b.share !== undefined && { share: b.share }) }))
 
 /** A cause as the page draws it. */
-const plainOf = (referee, from) => c => ({ id: c.id, text: c.proposal.story.text, fatal: c.fatal, least: c.least?.days ?? null, late: Boolean(c.least?.late), longest: c.longest, question: c.question, help: c.help?.text ?? null, source: c.source, model: c.model ?? null, cause: { proposal: c.proposal, longest: c.longest, reach: c.reach }, events: eventsOf(c.proposal, referee),
+const plainOf = (referee, from) => c => ({ id: c.id, text: c.proposal.story.text, fatal: c.fatal, least: c.least?.days ?? null, late: Boolean(c.least?.late), longest: c.longest, question: c.question, help: c.help ? { text: c.help.text, protection: c.help.protection, what: c.help.what, price: c.help.price } : null, source: c.source, model: c.model ?? null, cause: { proposal: c.proposal, longest: c.longest, reach: c.reach }, events: eventsOf(c.proposal, referee),
       // it counts, if the owner says so, as often as the rarer of its two blows comes by itself
       blow: c.fatal ? named({ ...core.oneBlow(ai.toExtraBlows(c.proposal, referee.library), c.proposal.later, c.proposal.fact.text), per_year: Math.min(...c.pair.blows.map(b => from.library[b].per_year)) }) : null })
 

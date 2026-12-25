@@ -183,7 +183,7 @@ export function number(app, path, kind, name) {
 // ---- the paragraph -------------------------------------------------------------------------------------------------
 
 /** «The growers buy», «the hotel buys». */
-const many = name => /[^s]s$|people|men$/i.test(name.trim()) && /^(the|our|my|your|its|their|other|small|many|some|\d|one|two|three|four|five|six|seven|eight|nine|ten|[a-z]+ty) ?/i.test(name)      // «Marrow Books» is one company
+export const many = name => /[^s]s$|people|men$/i.test(name.trim()) && /^(the|our|my|your|its|their|other|small|many|some|\d|one|two|three|four|five|six|seven|eight|nine|ten|[a-z]+ty) ?/i.test(name)      // «Marrow Books» is one company
 const verb = (name, one, more) => (many(name) ? more : one)
 /** The same sign is used by many countries. */
 const ambiguous = code => ['MXN', 'CAD', 'AUD', 'NZD', 'COP', 'CLP', 'ARS', 'SGD', 'HKD', 'CNY'].includes(code)
@@ -272,7 +272,8 @@ function account(app) {
   const now = app.result.average ?? app.average, a = now?.accounts, box = (...x) => el('div', { class: 'account', id: 'match' }, ...x)
   if (!a) return box()
   const rows = a.lines?.map(l => ({ name: l.label, value: l.year })) ?? [['Sales', a.sales], ['Goods and materials', -a.purchases], ['Wages', -a.wages], ['Rent, bills, other costs', -a.other_costs], ['Loans and their interest', -(a.sales - a.purchases - a.wages - a.other_costs - a.tax - a.equipment - a.owner - a.left)], ['Machines and works', -a.equipment], ['Tax on profits', -a.tax], ['For the owner', -a.owner], ['Left at the end', a.left]].filter(([, v], i) => !i || Math.abs(v) >= 1).map(([name, value]) => ({ name, value }))
-  const last = rows.at(-1), said = !app.example && !app.invented ? ' Does it match your last accounts? If not, correct the number that is wrong.' : '', borrowed = app.company.loans.some(l => l.payment_month > 0) ? ' and before paying back what it borrowed' : '', bank = now.bank
+  // without a balance nobody has said the interest of a loan, and it is not taken off
+  const last = rows.at(-1), said = !app.example && !app.invented ? ' Does it match your last accounts? If not, correct the number that is wrong.' : '', loans = app.company.loans.filter(l => l.payment_month > 0), unsaid = loans.some(l => l.balance >= .995 * l.payment_month * l.months_left), borrowed = !loans.length ? '' : unsaid ? ` and before the payments of ${app.example ? 'its' : 'your'} ${loans.length > 1 ? 'loans' : 'loan'}` : ' and before paying back what it borrowed', bank = now.bank
   return box(el('h3', {}, app.example ? 'What a normal year leaves' : 'Your normal year, if this is right'),
     el('div', { class: 'sums' }, rows.map((r, i) => el('p', { class: r === last ? 'total' : '' }, el('span', {}, r.name), el('b', {}, i && r.value > 0 && r !== last ? `+${money(r.value)}` : money(r.value))))),
     // from what is left to what there is in the bank: every step has its name, and they add up to the unit

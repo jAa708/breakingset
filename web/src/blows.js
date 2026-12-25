@@ -1,6 +1,7 @@
 // Step 3: what leaves it without cash. The triangle of pairs, the year of the chosen set day by day, and where each figure comes from.
-import { $, about, count, days, el, list, lower, money, narrow, outcomeOf, rich, tidy, upper, word, lasts } from './format.js'
+import { $, about, count, credit, days, el, list, lower, money, narrow, outcomeOf, rich, tidy, upper, word, lasts } from './format.js'
 import { month } from './company.js'
+import { oftenSays, remedySays } from './says.js'
 import { PARTS } from './limits.js'
 import { isPercent, otherCurrency, readNumber } from './numbers.js'
 
@@ -37,7 +38,7 @@ export function drawBlows(app) {
   // on a phone it is under the number; on a wide screen here, where it always fits, whatever the number is
   if (set && !app.now && !narrow() && set.guess) out.push(restsOn(app, set))
   if (set && !app.now && !app.proposedSet && set === blows.sets[blows.main] && !blows.focus_note) out.push(oftenBehind(app, set))
-  if (average?.repair || blows.needed === 0) out.push(...repair(average))
+  if (average?.repair || blows.needed === 0) out.push(...repair(average, app.run?.company ?? app.company))
   if (blows.needed === 0) out.push(month(app))
   if (singles.length) out.push(el('h3', {}, 'Enough on its own', el('em', {}, MISSING)), setList(app, singles.slice(0, 5)), pairs.length ? null : happened(app), singles.length > 5 ? el('details', { class: 'all', id: 'moreSingles' }, el('summary', {}, `${upper(word(singles.length - 5))} more`), setList(app, singles.slice(5))) : null)
   if (final && openedAlone(app).length) out.push(el('p', { class: 'small' }, `With this plan, ${list(openedAlone(app).map(b => lower(app.result.library[b].name)))} would now be enough on its own.`))
@@ -86,11 +87,11 @@ function oftenBehind(app, set) {
   return el('p', { class: 'small', id: 'oftenBehind' }, `Most often behind the years that ran out: ${lower(library[first.blow].name)}, ${Math.round(first.share * 100)} of 100${blows.alone[first.blow]?.breaks ? '' : ', but alone it is not enough'}.`)
 }
 /** No protection mends a company that loses money every month: these do. */
-function repair(average) {
+function repair(average, company) {
   const r = average?.repair
   // it earns over the year and still runs short before its season: that is a hole to bridge, not a gap to close
   if (!r) return average?.hole ? [el('h3', {}, 'A hole in the year, not a loss'), el('p', {}, tidy(average.hole.text)), average.bridge ? el('p', { class: 'bridge' }, tidy(average.bridge.text)) : null] : []
-  return [r.urgent ? el('p', { class: 'urgent' }, tidy(r.urgent)) : null, el('h3', {}, tidy(r.text).replace(/\.$/, '')), el('ul', { class: 'repair' }, r.remedies.map(m => el('li', { class: m.enough ? 'enough' : '' }, el('b', {}, m.name), el('span', {}, tidy(m.text)), m.enough ? el('em', {}, 'Enough by itself: cash lasts three years.') : null)))]
+  return [r.urgent ? el('p', { class: 'urgent' }, tidy(r.urgent)) : null, el('h3', {}, tidy(r.text).replace(/\.$/, '')), el('ul', { class: 'repair' }, r.remedies.map(m => [m, remedySays(company, r, m)]).map(([m, s]) => el('li', { class: s.enough ? 'enough' : '' }, el('b', {}, m.name), el('span', {}, s.text), s.enough ? el('em', {}, 'Enough by itself: cash lasts three years.') : null)))]
 }
 /** When no single blow and no pair is enough, what each one leaves on its worst day. */
 function oneByOne(app) {
@@ -103,7 +104,7 @@ function oneByOne(app) {
 const MISSING = 'missing, worst day'
 const ends = set => set.hole?.recovers == null              // short and it does not recover: the only strong red of this step
 const chosen = app => app.result.blows.sets[app.set] ?? null
-const waits = s => (ends(s) ? 'it does not recover this year' : `short for ${lasts(s.hole)}, then it recovers`)
+const waits = s => (ends(s) ? 'it does not recover this year' : `short for ${lasts(s.hole)}, then it can pay again`)
 
 /** «Cash ends 209 days after the first blow»: from the blow, and not from January. With a plan, of the year that was lived with it. */
 /** The same days with the plan: a pair can still fail on others. */
@@ -197,7 +198,7 @@ function triangle(app, pairs) {
   point(box.now ?? null)
   const left = pairs.length - shown
   const lit = pairs.filter(s => !heldBy(app, s))
-  return el('div', {}, reading, box, el('div', { class: 'key' }, lit.length && (plan || lit.some(ends)) ? el('span', {}, el('i', { class: 'lit' }), plan ? 'still leaves it without cash' : 'does not recover this year') : null, !plan && lit.some(s => !ends(s)) ? el('span', {}, el('i', { class: 'passes' }), 'short for a time, then recovers') : null, plan ? el('span', {}, el('i', { class: 'saved' }), 'no longer ten days without money') : null, el('span', {}, el('i', { class: 'ok' }), 'no failure found'), counts && lit.length ? el('span', {}, el('i', { class: 'line_' }), 'how often the two come together') : null, blows.pairs.some(p => p.state === 'impossible' && uses.has(p.a) && uses.has(p.b)) ? el('span', {}, el('i', { class: 'never' }), 'cannot happen together') : null),
+  return el('div', {}, reading, box, el('div', { class: 'key' }, lit.length && (plan || lit.some(ends)) ? el('span', {}, el('i', { class: 'lit' }), plan ? 'still leaves it without cash' : 'does not recover this year') : null, !plan && lit.some(s => !ends(s)) ? el('span', {}, el('i', { class: 'passes' }), 'short for a time, then it can pay again') : null, plan ? el('span', {}, el('i', { class: 'saved' }), 'no longer ten days without money') : null, el('span', {}, el('i', { class: 'ok' }), 'no failure found'), counts && lit.length ? el('span', {}, el('i', { class: 'line_' }), 'how often the two come together') : null, blows.pairs.some(p => p.state === 'impossible' && uses.has(p.a) && uses.has(p.b)) ? el('span', {}, el('i', { class: 'never' }), 'cannot happen together') : null),
     left ? el('details', { class: 'all', id: 'morePairs' }, el('summary', {}, `${upper(word(left))} more ${left === 1 ? 'pair' : 'pairs'}`), setList(app, pairs.filter(s => !s.blows.every(b => rows.includes(b))))) : null)
 }
 
@@ -212,10 +213,10 @@ function story(app, now, set) {
     now === set && set.behind_text && !note ? el('p', { class: 'small' }, lookedAt(app, tidy(set.behind_text))) : null,
     // an example can open with a pair that we chose: it is said, with the way to the one that is behind more years
     now === set && note && !app.proposedSet && set === app.result.blows.sets[app.result.blows.main] ? el('p', { class: 'small focus' }, tidy(note.text), ' ', el('button', { class: 'quiet', id: 'otherSet', onclick: () => app.openSet(app.result.blows.sets[note.set], true) }, 'See that one')) : null,
-    app.proposedSet ? null : set.came_text ? el('p', { class: 'small came' }, tidy(set.came_text)) : one ? el('p', { class: 'small came' }, `It came, of any size, in ${count(counts.came[set.blows[0]])} of ${count(counts.n)} years, almost always weaker than here. ${count(counts.ran_out[set.blows[0]])} of those ran out.`) : counts && set.blows.length === 2 ? el('p', { class: 'small came' }, `Both came, of any size, in ${count(cameOf(app, set))} of ${count(counts.n)} years, almost always weaker than here. ${count(counts.pair_ran_out[set.blows[0] * app.result.library.length + set.blows[1]])} of those ran out.`) : null,
-    el('ul', { class: 'days', id: 'story' }, facts.map(f => el('li', { class: { blow: 'blow', 'ran-out': 'end', short: 'end', deepest: 'end', recovers: 'safe', lowest: 'safe' }[f.kind] ?? '', 'data-day': f.day }, el('b', {}, shortOf(f.date)), el('span', {}, tidy(f.text).replace('the other bills of the month come', f.day > cut ? 'the bills that are still paid come' : 'the other bills of the month, with the loan, the owner and taxes, come'))))),
+    app.proposedSet ? null : set.came_text ? el('p', { class: 'small came' }, tidy(set.came_text), one && oftenSays(app, app.result.library[set.blows[0]]).note ? ` By itself it comes ${tidy(app.result.library[set.blows[0]].once_in)}: here other blows and bad times for everybody bring it too.` : '') : one ? el('p', { class: 'small came' }, `It came, of any size, in ${count(counts.came[set.blows[0]])} of ${count(counts.n)} years, almost always weaker than here. ${count(counts.ran_out[set.blows[0]])} of those ran out.`) : counts && set.blows.length === 2 ? el('p', { class: 'small came' }, `Both came, of any size, in ${count(cameOf(app, set))} of ${count(counts.n)} years, almost always weaker than here. ${count(counts.pair_ran_out[set.blows[0] * app.result.library.length + set.blows[1]])} of those ran out.`) : null,
+    el('ul', { class: 'days', id: 'story' }, facts.map(f => el('li', { class: { blow: 'blow', 'ran-out': 'end', short: 'end', deepest: 'end', recovers: 'safe', lowest: 'safe' }[f.kind] ?? '', 'data-day': f.day }, el('b', {}, shortOf(f.date)), el('span', {}, tidy(f.text).replace('the other bills of the month come', f.day > cut ? 'the bills that are still paid come' : 'the other bills of the month, with the loan, the owner and taxes, come'), f.kind === 'recovers' && now.ends?.owed >= 1 ? ` On the last day of the year it still owes ${about(now.ends.owed)} of its ${credit()}: what came back is not all its own.` : '')))),
     // what was still not paid when the year ended is told with the year, not left out of it
-    // what was not paid is told once: here, or in the line of the day on which there is money again
+    // what was not paid is told once: here, or in the line of the day on which it can pay again
     price ? el('div', { class: 'waits' }, now.story.some(f => f.text.includes(price.text)) ? null : el('p', {}, tidy(price.text)), price.tax_note || price.dismissals_note ? el('p', { class: 'small' }, tidy([price.tax_note, price.dismissals_note && `${price.dismissals_note} How much of the wages can be cut is one of the numbers of step 1.`].filter(Boolean).join(' '))) : null) : null,
     now.ran_out !== null && now.ran_out !== undefined ? el('p', { class: 'small duty' }, 'If it were real: speak to your accountant before the first payday you cannot pay. Who directs a company in that place has duties, and dates to meet.') : null,
     now === set && set.bridge ? el('p', { class: 'bridge' }, tidy(set.bridge.text)) : null)
@@ -252,9 +253,9 @@ function source(app, b) {
   // how often the sales fall is counted in the sales of real businesses, where the years come from: it is told, and there is nothing to set
   const often = `How often, in 100 years, ${whose(b)}`, counted = b.per_year_from === 'sales'
   return el('details', { class: 'blow' },
-    el('summary', {}, b.name, el('em', {}, b.edited ? `${b.once_in}, changed` : b.often?.strong_text ? tidy(b.often.strong_text) : b.once_in)),
+    el('summary', {}, b.name, el('em', {}, b.edited ? `${b.once_in}, changed` : oftenSays(app, b).short)),
     el('div', { class: 'in' },
-      el('p', { class: 'case' }, b.proposed_by_ai ? tidy(b.sentence) : `${tidy(b.sentence)} Here, a strong one: ${tidy(b.bad_case)}.`), b.often ? el('p', {}, tidy(b.often.text), b.often.changed ? ` ${tidy(b.often.changed)}` : '') : null,
+      el('p', { class: 'case' }, b.proposed_by_ai ? tidy(b.sentence) : `${tidy(b.sentence)} Here, a strong one: ${tidy(b.bad_case)}.`), b.often ? el('p', {}, oftenSays(app, b).text, b.often.changed ? ` ${tidy(b.often.changed)}` : '') : null,
       b.proposed_by_ai ? null : el('div', { class: 'set' }, el('span', {}, often), counted ? el('b', { class: 'fixed' }, String(Math.round(b.per_year * 100))) : box(b.per_year, often, 'per_year', 100, 1), el('span', { class: `kind ${b.confidence.per_year}` }, counted ? 'counted in the sales' : KIND[b.confidence.per_year]),
         ...(unit ? [el('span', {}, `Strong case, ${unit}`), box(b.bad_value, `Strong case, ${unit}`, 'size_bad', scale, part ? 1 : scale === 1 ? 3650 : b.bad_unit === 'points of interest' ? 1 : 20), el('span', { class: `kind ${b.confidence.size}` }, KIND[b.confidence.size])] : []),
         el('span', {}, 'Strong case, days it goes on'), box(b.days.bad, 'Strong case, days it goes on', 'days_bad', 1, 3650), el('span', { class: `kind ${b.confidence.duration}` }, KIND[b.confidence.duration])),
@@ -270,7 +271,7 @@ function source(app, b) {
 // ---- the words beside the large figure, and the shape the chart plays --------------------------------------------------
 
 /** «Short of £49,100 at worst, for 53 days. Then it recovers.» */
-const holeWords = hole => hole.recovers === null ? `up to ${about(hole.deepest)} is missing, and it does not recover within the year` : `${about(hole.deepest)} short at worst, for ${lasts(hole)}. Then it recovers`
+const holeWords = hole => hole.recovers === null ? `up to ${about(hole.deepest)} is missing, and it does not recover within the year` : `${about(hole.deepest)} short at worst, for ${lasts(hole)}. Then it can pay again`
 
 export function tellSet(app, set, now, bridge) {
   // on a phone what the story rests on goes under the red number; on a wide screen it is under the headline of the panel, and is never dropped
@@ -285,7 +286,7 @@ function told(app, set, now, bridge) {
   if (bridge) return [...names_, el('p', {}, rich(`From ${tidy(bridge.from_date)} to ${tidy(bridge.to_date)}. **Agree it before.**`))]
   if (set.cause && outcomeOf(set) === 'gets-through') return [...names_, el('p', {}, `On its worst day it has ${about(Math.min(...set.money))} left, in cash and unused credit.`)]
   const { first_short: first_, ten_days: ten } = set.hole.dates ?? {}
-  if (!first_) return [...names_, el('p', {}, rich(`**Cash runs out on ${tidy(set.ran_out_date)}.**${set.hole.recovers === null ? '' : ` There is money again from ${tidy(set.hole.recovers_date)}.`}`))]
+  if (!first_) return [...names_, el('p', {}, rich(`**Cash runs out on ${tidy(set.ran_out_date)}.**${set.hole.recovers === null ? '' : ` It can pay again from ${tidy(set.hole.recovers_date)}.`}`))]
   // the first one is the date that matters to who pays the wages; the second is the rule that the page counts with
   const same = !ten || ten.day === first_.day
   return [...names_, el('p', {}, rich(`**${tidy(first_.date)}:** ${first_.payday ? 'first payday it cannot pay in full' : 'the money runs out for the first time'}, ${about(first_.missing)} missing.${same ? '' : ` **${tidy(ten.date)}:** ten days in a row without money.`}`))]

@@ -8,16 +8,18 @@ const LANGS = { en: 'English', es: 'Español' }
 let lang = 'en', whose = null
 const maker = () => import('../ai/letters.js')
 
+/** Which figures nobody gave: a letter leaves a blank there, and never writes a guess of ours as if its owner had said it. An example is an invented company, and its figures are given. */
+const guessed = app => (!app.example ? { guessed: Object.entries(app.origins ?? {}).filter(([, o]) => o?.from === 'typical').map(([path]) => path) } : {})
 /** The result as the letters want it, with the plan on the screen, also when the person put it together. */
 function given(app) {
   const { plans } = app.result, plan = app.plan?.items.length ? app.plan : null, at = plan ? plans.plans.indexOf(plan) : -1
-  const r = { ...app.result, company: app.run.company, context: app.run.context, ...(plan && at < 0 ? { plans: { ...plans, plans: [...plans.plans, plan] } } : {}) }
+  const r = { ...app.result, company: app.run.company, context: app.run.context, ...guessed(app), ...(plan && at < 0 ? { plans: { ...plans, plans: [...plans.plans, plan] } } : {}) }
   return { r, at: plan ? (at < 0 ? plans.plans.length : at) : null }
 }
 /** The result in the words of an owner, for step 2 and for the report. It can be told before there are plans. */
 export async function summaryOf(app, withPlan = true) {
   const { onMonday, summaryFor } = await maker(); app.onMonday = onMonday      // step 4 says one free thing to do under each fear
-  const { r, at } = app.result.plans ? given(app) : { r: { ...app.result, company: app.run.company, context: app.run.context }, at: null }
+  const { r, at } = app.result.plans ? given(app) : { r: { ...app.result, company: app.run.company, context: app.run.context, ...guessed(app) }, at: null }
   return summaryFor(r, withPlan ? at : null, { lang: 'en' })
 }
 

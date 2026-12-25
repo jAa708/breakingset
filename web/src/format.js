@@ -129,7 +129,9 @@ export function el(tag, props = {}, ...children) {
 /** Sentences of the core: the same percent sign as the rest of the page. */
 /** An owner in the United Kingdom or Ireland has an overdraft, not a credit line. */
 export const credit = () => (british ? 'overdraft' : 'credit line')
-export const tidy = text => { const s = dated(String(text ?? '').replace(/(\d) %/g, '$1%').replace(/(^|[\s(])-(?=(?:[A-Z]{0,2}[$€£¥]|[A-Z]{3} )\d)/g, '$1−')).replace(dollars ? /(?<![A-Z])\$(?=\d)/g : /(?!)/g, symbol); return british ? s.replace(/\b([Cc])redit line(s?)\b/g, (_, c, many) => (c === 'C' ? 'Overdraft' : 'overdraft') + many).replace(/\ba overdraft/g, 'an overdraft').replace(/\bA overdraft/g, 'An overdraft') : s }
+/** What comes back can be the credit line and not money of its own: it can pay, and that is what is said. */
+const again = s => s.replace(/There is money again/g, 'It can pay again').replace(/\b([Ii])t has money again from/g, '$1t can pay again from').replace(/had money again/g, 'could pay again').replace(/it ends the year with ((?:[A-Z]{3} )?\S*\d)(?=[.\s]|$)/g, 'it ends the year with $1 that it can still use')
+export const tidy = text => { const s = dated(again(String(text ?? '')).replace(/(\d) %/g, '$1%').replace(/(^|[\s(])-(?=(?:[A-Z]{0,2}[$€£¥]|[A-Z]{3} )\d)/g, '$1−')).replace(dollars ? /(?<![A-Z])\$(?=\d)/g : /(?!)/g, symbol); return british ? s.replace(/\b([Cc])redit line(s?)\b/g, (_, c, many) => (c === 'C' ? 'Overdraft' : 'overdraft') + many).replace(/\ba overdraft/g, 'an overdraft').replace(/\bA overdraft/g, 'An overdraft') : s }
 /** `Together, **on 31 March** it cannot pay` -> text with <strong>. */
 export function rich(text) {
   return text.split('**').map((piece, i) => (i % 2 ? el('strong', {}, piece) : piece)).filter(p => p !== '')

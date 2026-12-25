@@ -2,6 +2,8 @@
 // engine plays it here, for as many days as the person wants, and says from how many it is fatal. No figure on this screen is of the AI.
 import { $, MONTHS, about, calm, count, days, el, narrow, outcomeOf, percent, tidy, upper, word } from './format.js'
 import { askable, askAI } from './ai-port.js'
+import { many } from './company.js'
+import { helpSays } from './says.js'
 import { shareOf } from './limits.js'
 import { WHY, withNames } from './adversary.js'
 
@@ -16,7 +18,7 @@ let now = fresh(), of = '', turn = 0
 
 /** One half of a cause in few words: from what the engine plays, not from what the model wrote. */
 function half(app, e) {
-  const c = app.company, buyer = c.customers.find(k => k.id === e.target), seller = c.suppliers.find(k => k.id === e.target), name = (buyer ?? seller)?.name ?? '', s = /[^s]s$/.test(name) ? '' : 's', part = percent(e.size), sales = buyer ? `${percent(shareOf(c, buyer))} of its sales` : ''
+  const c = app.company, buyer = c.customers.find(k => k.id === e.target), seller = c.suppliers.find(k => k.id === e.target), name = (buyer ?? seller)?.name ?? '', s = many(name) ? '' : 's', part = percent(e.size), sales = buyer ? `${percent(shareOf(c, buyer))} of its sales` : ''
   const say = (text, note = '') => ({ ...e, text, note, name: upper(text.replace(/^The /, '')) })
   switch (e.type) {
     case 'demand_fall': return buyer ? say(e.size > .95 ? `${name} stop${s} buying` : `${name} buy${s} ${part} less`, sales) : say(`Sales fall ${part}`)
@@ -73,7 +75,7 @@ export function drawCause(app) {
       : el('div', { class: 'ask1 owner_', id: 'causeAnswer' }, el('p', { class: 'small' }, 'Could this happen to this company? To decide, think of this:'), el('p', { class: 'q' }, tidy(c.question)), el('div', { class: 'row two_' },
         el('button', { class: 'plain', id: 'causeYes', onclick: () => { c.before = app.result.years; answer(app, c) } }, 'It could happen here: count it in the 10,000 years'), el('button', { class: 'plain', id: 'causeNo', onclick: () => refuse(app, c) }, others(1).length ? 'Not here: another cause' : 'Not here'))),
     ...from_(c.source),
-    c.help ? el('p', { class: 'small', id: 'causeHelp' }, el('strong', {}, 'The cheapest help we found: '), tidy(c.help).replace(/^What there is for this: /, '')) : null,
+    c.help ? el('p', { class: 'small', id: 'causeHelp' }, el('strong', {}, 'The cheapest help we found: '), helpSays(typeof c.help === 'string' ? { text: c.help } : c.help)) : null,
     el('details', { class: 'all', id: 'causeWork', open: Boolean(was) }, el('summary', {}, library ? `The library of this trade: ${count(library.fatal)} of the ${count(library.played)} played ${library.fatal === 1 ? 'leaves' : 'leave'} it without cash` : counts ? `The AI wrote ${count(counts.written)} causes: ${counts.shown === 1 ? 'one is' : `${word(counts.shown)} are`} shown` : `The AI wrote ${count(all)}: ${count(fatal)} ${fatal === 1 ? 'leaves' : 'leave'} it without cash, ${count(through)} ${through === 1 ? 'does' : 'do'} not${refused.length ? `, ${count(refused.length)} refused` : ''}`), el('div', { class: 'in' },
       library ? el('p', {}, shelf(library), ` This one is of ${c.model}. `, app.causeStudy ? el('a', { href: app.causeStudy }, 'The whole test') : null) : counts ? el('p', {}, asked(counts), ` Shown: the ones with a public page behind them. This one is of ${c.model}, recorded on ${day(now.found.on)}. `, app.causeStudy ? el('a', { href: app.causeStudy }, 'The whole test') : null) : null,
       el('p', {}, library ? 'It was written for the trade, with «the largest customer» and «the main supplier» where you read names, and it does not know this company. It gave no figure that is used here: the days, the dates and the money are of the engine, played now.' : 'It got the pairs that the engine had found, with labels and no names, and looked for what could bring both. It gave no figure that is used here: the days, the dates and the money are of the engine, played now.'),

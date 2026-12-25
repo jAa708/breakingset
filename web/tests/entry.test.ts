@@ -18,7 +18,7 @@ const json = (file: string) => JSON.parse(readFileSync(new URL(file, root), 'utf
 // ---- a page that is only what these modules touch ------------------------------------------------------------------------
 
 // the page loads these two by the name that they have in dist/
-registerHooks({ resolve: (spec, ctx, next) => (spec === '../core/guesses.js' ? { shortCircuit: true, url: new URL('core/src/guesses.ts', root).href } : spec.startsWith('../reader/') ? { shortCircuit: true, url: new URL('model/src/' + spec.slice(10), root).href } : next(spec, ctx)) })
+registerHooks({ resolve: (spec, ctx, next) => (spec === '../core/guesses.js' ? { shortCircuit: true, url: new URL('core/src/guesses.ts', root).href } : spec.startsWith('../ai/') && !(ctx.parentURL ?? '').includes('/tests/') ? { shortCircuit: true, url: new URL('ai/src/' + spec.slice(6).replace(/js$/, 'ts'), root).href } : spec.startsWith('../reader/') ? { shortCircuit: true, url: new URL('model/src/' + spec.slice(10), root).href } : next(spec, ctx)) })
 const nodes: Record<string, any> = {}
 class Node_ {
   children: any[] = []; on: Record<string, any> = {}; style = {}; dataset: any = {}; classList = { add() {}, remove() {}, toggle() {} }; value = ''; checked = false; disabled = false; open = false; _text = ''; tag: string; [k: string]: any
@@ -251,7 +251,7 @@ test('25 a company that cannot be run is refused at both ends of a link, with wo
   assert.ok(await link.companyFromLink(await packed({ company: tiny(), options: { extra_blows: [blow], accepted: ['ai_x'] } })))
 })
 test('45 and 44 the report has the shares that the engine uses, and says in words that there are no bills', async () => {
-  const hook = registerHooks({ resolve: (spec, ctx, next) => (spec === './proof.js' ? { shortCircuit: true, url: 'data:text/javascript,export const TRIED="",LEFT_OUT=()=>""' } : next(spec, ctx)) }), { print } = await load('report.js'); hook.deregister()
+  const hook = registerHooks({ resolve: (spec, ctx, next) => (spec === './proof.js' ? { shortCircuit: true, url: 'data:text/javascript,export const TRIED="",NO_BALANCE="",LEFT_OUT=()=>""' } : next(spec, ctx)) }), { print } = await load('report.js'); hook.deregister()
   g.window.print = () => {}
   const text = async (c: any) => { const result: any = runNow(c, { equipment_year: 0, taxes_owed: 0 }, { years: 100, parts: ['average', 'years', 'blows'] }); result.plans = { plans: [{ items: [] }], slider: [0], text: 'No plan' }; await print({ result, company: c, context: {}, run: { company: c }, scope: { top: 5e5 } }); return nodes.report.textContent.replace(/\s+/g, ' ') }
   const free = { suppliers: [], loans: [], line: { limit: 0, drawn: 0, rate_year: 0 }, rent_month: 0, payroll_month: 0, other_variable_rate: 0, other_fixed_month: 0, owner_month: 0, tax_month: 0 }
@@ -404,6 +404,61 @@ test('K4 the days of a customer that is placed from the list can go to that cust
   const choice = all(nodes['r_' + days.id], n => n.tag === 'option').find(o => /Sorriso/.test(o.textContent)); assert.ok(choice, 'when Sorriso pays me: ' + nodes['r_' + days.id].textContent)
   nodes['r_' + days.id].value = choice.value; nodes['r_' + days.id].on.change({ target: { value: choice.value } }); nodes.r_sales.value = '38,000 a month'; nodes.r_sales.on.input({ target: nodes.r_sales }); const g = await p.run()
   assert.ok(g, p.list.missing()); assert.equal(g.read.draft.customers.find((k: any) => /Sorriso/.test(k.name)).pays_in.v, 75)
+})
+test('two figures that go to the same line add up, each with its words', here, async () => {
+  const built = (g: any) => buildCompany(g.read.draft, { sectors: sectors as any, answers: g.answers, read: g.read } as any)
+  // the accountant's courier: 4,100 a month and 12,000 a year, both «my other bills»
+  const bills = await placed('We are couriers. We bill 62,000 a month. Insurance, phones and software add 4,100. Every year we replace one van, about 12,000.', [['62,000', 'sales'], ['4,100', 'other_fixed', 'month'], ['12,000', 'other_fixed', 'year']]), g = await bills.run(), b = built(g)
+  assert.equal(Math.round(b.company.other_fixed_month), 5100, '4,100 + 12,000 / 12'); assert.match(b.origins.other_fixed_month.quote, /4,100.*» \+ «.*12,000/, 'with the words of both')
+  // the van has its own line: a year of machines and vehicles, and not a bill on top of our guess
+  const van = await (await placed('We are couriers. We bill 62,000 a month. Insurance, phones and software add 4,100. Every year we replace one van, about 12,000.', [['62,000', 'sales'], ['4,100', 'other_fixed', 'month'], ['12,000', 'equipment', 'year']])).run(), v = built(van)
+  assert.equal(v.context.equipment_year, 12000); assert.equal(Math.round(v.company.other_fixed_month), 4100); assert.match(JSON.stringify(v.origins['context.equipment_year']), /we replace one van/)
+  // one customer who buys two things, and two customers without a name
+  const words = 'We bake. We sell 40,000 a month. The hotel takes 9,000 of bread. Then 3,000 more of cakes. Someone buys 2,000.', same = await (await placed(words, [['40,000', 'sales'], ['9,000', 'customer', 'month', 'The hotel'], ['3,000', 'customer', 'month', 'the Hotel'], ['2,000', 'cash']])).run()
+  assert.deepEqual(same.read.draft.customers.map((k: any) => [k.name, k.amount.v]), [['The hotel', 12000]]); assert.match(same.read.draft.customers[0].amount.quote, /bread.*» \+ «.*cakes/)
+  const flour = await (await placed(words, [['40,000', 'sales'], ['9,000', 'supplier', 'month', 'Mill'], ['3,000', 'supplier', 'year', 'mill']])).run(); assert.equal(flour.read.draft.suppliers[0].amount.v, 9250); assert.equal(flour.read.draft.suppliers.length, 1)
+  const loans = await (await placed(words, [['40,000', 'sales'], ['9,000', 'loan', 'month', 'Bank'], ['3,000', 'loan', 'month', 'Bank']])).run(); assert.deepEqual(loans.read.draft.loans.map((l: any) => l.payment.v), [9000, 3000], 'two loans are two loans')
+  const bank = await (await placed(words, [['40,000', 'sales'], ['9,000', 'line.limit'], ['3,000', 'line.limit'], ['2,000', 'cash']])).run(); assert.equal(bank.read.draft.line.limit.v, 12000); assert.equal(bank.read.draft.cash.v, 2000)
+  const sold = await placed(words, [['40,000', 'sales'], ['9,000', 'sales', 'month'], ['3,000', 'sales', 'year']]); assert.match(sold.sales(), /^49250 a month$/); assert.equal(Math.round((await sold.run()).answers.sales.v), 49250)
+  // of the days of one customer only one figure can be true: it is asked which
+  const days = await placed('We sell 40,000 a month. The hotel buys 40% and pays in 30 days. Lately in 75 days.', [['40,000', 'sales'], ['40%', 'customer', undefined, 'The hotel']]), to = all(nodes['r_' + days.item('30').id], n => n.tag === 'option').find(o => /hotel/i.test(o.textContent)).value
+  for (const f of ['30', '75']) { const id = 'r_' + days.item(f).id; nodes[id].value = to; nodes[id].on.change({ target: { value: to } }) }
+  assert.match(days.list.missing(), /which of two figures is the right one/); assert.equal(await days.run(), null)
+})
+test('a line that was read already can take another figure on top, and one that was taken out does not come back', here, async () => {
+  const { placeAll } = await load('review.js'), { place } = await import(new URL('model/src/after.js', root).href)
+  const read_ = { draft: { customers: [], suppliers: [], channels: [], loans: [], other_fixed: money(1000, 'phones, 1,000 a month') }, evidence: { other_fixed: { source: 'words', start: 0, end: 1 } } }, left = [{ id: 'left.0', figure: '12,000', sentence: 'a van, 12,000 a year', kind: 'money', v: 12000, period: 'year' }], to = { 'left.0': { as: 'other_fixed', period: 'year' } }
+  const on = placeAll(read_, left, to, place, 40000, {}).read.draft.other_fixed; assert.equal(on.v, 2000); assert.equal(on.quote, 'phones, 1,000 a month» + «a van, 12,000 a year')
+  const out = placeAll(read_, left, to, place, 40000, { other_fixed: { out: true } }); assert.deepEqual(out.read.draft.other_fixed, { v: 12000, unit: 'year', quote: 'a van, 12,000 a year' }); assert.equal(out.lines.other_fixed.out, false); assert.equal(read_.draft.other_fixed.v, 1000, 'the reading itself is not touched')
+})
+test('a second customer that buys a lot goes in the short form, and it can leave', async () => {
+  const base = { currency: 'GBP', sales: 95000, share: 55, pays: 60, inputs: 38, payroll: 29000 }
+  const one = (await form({ ...base, customers_pay_days: 45 })).company, two = (await form({ ...base, share2: 45, pays2: 45, wages2: 20, customers_pay_days: 10 })).company
+  assert.deepEqual(one.customers.map((k: any) => Boolean(k.crowd)), [false, true]); assert.deepEqual(two.customers.map((k: any) => [k.name, Boolean(k.crowd), Math.round(k.share * 100), k.pays_in_days]), [['The largest customer', false, 55, 60], ['The second customer', false, 45, 45]]); assert.equal(two.customers[1].payroll_share, .2)
+  const three = (await form({ ...base, share2: 20, pays2: -30, customers_pay_days: -7 })).company; assert.deepEqual(three.customers.map((k: any) => k.pays_in_days), [60, -30, -7])
+  for (const [more, why] of [[{ share2: 60 }, /buys more: write it above/], [{ share: '', pays: '', share2: 20 }, /largest one, above/], [{ share: 60, share2: 45 }, /more than everything you sell/], [{ pays2: 30 }, /How much does it buy/]] as [any, RegExp][]) { const r = await form({ ...base, ...more }); assert.equal(r.company, null, JSON.stringify(more)); assert.match(r.why, why) }
+  await form({ currency: 'GBP', sales: 1000 })                                // the boxes are left empty for the next test
+})
+test('«pay by card on the day» is read by code, and what is not sure of whom it is stays in the list', here, async () => {
+  const after = await import(new URL('model/src/after.js', root).href), got = async (words: string) => own.atOnce(words, after.afterReading(await read([wordsSource(words, 'words')], { id: 'kept', where: 'this-computer', says: '', ask: async () => '{}' } as any), words), after)
+  const a = await got('We bill 62,000 a month. The rest are small local shops that pay by card on the day. We pay the garage after two weeks.')
+  assert.deepEqual(a.read.draft.small_customers.pays_in, { v: 0, unit: 'days', quote: 'The rest are small local shops that pay by card on the day.' }); assert.ok(a.read.evidence['small_customers.pays_in'], 'and it is marked in the words'); assert.ok(!a.left.some((x: any) => /card|day$/.test(x.figure)))
+  const es = await got('Vendemos 20.000 al mes. El resto son familias que pagan con tarjeta.'); assert.equal(es.read.draft.small_customers.pays_in.v, 0)
+  // whose it is cannot be told: it is not lost, and nothing is written for anybody
+  const b = await got('We bill 62,000 a month. The hotel pays by card.'); assert.equal(b.read.draft.small_customers?.pays_in, undefined); const x = b.left.find((x: any) => x.figure === 'by card'); assert.ok(x, 'it is in the list'); assert.ok(x.places.some(([v]: any) => v === 'small_customers.pays_in'))
+  const c = await got('We bill 62,000 a month. We pay the rest of our suppliers by card.'); assert.equal(c.read.draft.small_customers?.pays_in, undefined); assert.ok(c.left.some((x: any) => x.figure === 'by card'))
+  const d = await got('We bill 62,000 a month. We sell shoes over the counter. We have a card machine.'); assert.ok(!d.left.some((x: any) => /counter|card/.test(x.figure)), 'nobody pays there')
+})
+test('how often a blow comes agrees with how often it came', async () => {
+  const { oftenSays, helpSays, remedySays } = await load('says.js'), core = await import(new URL('core/src/index.ts', root).href), sales = core.loadSales(readFileSync(new URL('data/sales/library.json', root), 'utf8')), e = json('data/examples/transport.json'), result = core.runNow(e.company, e.context, { years: 2000, sales }), app = { result }
+  for (const [i, b] of result.library.entries()) {
+    const { short, text } = oftenSays(app, b), came = result.counts.came[i], alone = 2000 * (1 - Math.exp(-b.per_year)), hard = result.blows.sets.find((x: any) => x.blows.length === 1 && x.blows[0] === i)
+    if (came > 1.15 * alone) assert.match(text, new RegExp(`By itself it comes .* it came in ${came.toLocaleString('en-US')}, because`), b.name); else assert.doesNotMatch(text, /By itself/, b.name)
+    if (hard && hard.came_as_hard === 0) assert.doesNotMatch(`${short} ${text}`, /One this strong: about once/, `${b.name}: none of the years is as strong as this one`)
+  }
+  assert.match(helpSays({ protection: 'supplier_terms', what: 'to pay 15 days later: £11,800 stays with you once', price: 96, text: 'What there is for this: longer payment terms with suppliers. Once in place, in about 30 days, that year gets through on every date we tried, short of up to £7,040 on some days and never ten in a row. £96 in the first year.' }), /^longer payment terms with suppliers, 15 days more\. .* On the worst of those dates it is still short on some days, up to £7,040, and never ten in a row\. About £96 in the first year, for the days beyond the usual term\.$/)
+  assert.match(helpSays({ protection: 'supplier_terms', what: 'to pay 7 days later: £5,000 stays with you once', price: 0, text: 'What there is for this: longer payment terms with suppliers. Once in place, in about 30 days, that year gets through on every date we tried. It has no price of its own.' }), /7 days more\. .* It costs nothing: still inside the usual term\.$/)
+  const tight = { currency: 'USD', loans: [{ payment_month: 3900, months_left: 60, balance: 200000 }] }; assert.equal(remedySays(tight, { gap_month: 7600 }, { id: 'longer_loan', text: 'x', enough: true, amount: 0 }).enough, false)
 })
 test('B22 what the owner denies is not asked, and a debt beside a line is not a denial', () => {
   for (const yes of ['Vendemos pan. No tengo línea de crédito.', 'We have no overdraft.', 'We do not have a credit line and no loans.', 'Sin sobregiro ni préstamos.', 'Não temos linha de crédito.', "Nous n'avons pas de ligne de crédit.", 'Wir haben keinen Kreditrahmen.']) assert.ok(own.noLine(yes), yes)

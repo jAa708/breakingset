@@ -58,7 +58,7 @@ function sure(app, average, years, range) {
   const out_of = years.n - years.got_through, line = app.company.line.limit - app.company.line.drawn
   return el('details', { class: 'all', id: 'normal' }, el('summary', {}, 'How sure is this figure'), el('div', { class: 'in' },
     range ? el('p', {}, range.of_100[0] < range.of_100[1] ? `${range.of_100[0]} of 100 if blows were more frequent, as far as the sources allow, and ${range.of_100[1]} if they were rarer.` : `The same ${range.of_100[0]} of 100 with more or fewer blows.`) : null,
-    out_of ? el('p', {}, years.passing ? `${count(years.passing)} of the ${count(out_of)} years that ran out had money again before they ended.` : 'None of the years that ran out had money again before it ended.') : null,
+    out_of ? el('p', {}, years.passing ? `${count(years.passing)} of the ${count(out_of)} years that ran out could pay again before they ended.` : 'None of the years that ran out could pay again before it ended.') : null,
     average ? el('p', {}, average.ran_out === null
       ? [line > 0 ? `What it has on its lowest day counts the ${about(line)} of ${credit()} that is not used.` : '', average.later ? ` Going on like this, cash would run out in about ${Math.round(average.later / 30.4)} months.` : '']
       : 'A normal year runs out before any blow: only its sales, its bills and its payment terms.') : null))

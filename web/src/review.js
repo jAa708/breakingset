@@ -42,12 +42,59 @@ export function selfSaid(words, sectors, currencies) {
   const coins = [...COINS.map(([id, re]) => ({ id, said: re.exec(words ?? '')?.[0] })), ...currencies.map(id => ({ id, said: new RegExp(`\\b${id}\\b`).exec(words ?? '')?.[0] }))].filter((x, i, all) => x.said && currencies.includes(x.id) && all.findIndex(y => y.id === x.id && y.said) === i)
   return { trade: own.length === 1 ? own[0] : null, coin: coins.length === 1 ? coins[0] : null }
 }
+/** Machines and vehicles have their own line in the company, of a year, and the list of the small reader has no place for them: without it a van would be counted twice, once as a bill and once as our guess. */
+const YEARLY = 'equipment', yearly = (left, chosen) => { const all = left.filter(x => chosen[x.id]?.as === YEARLY); return all.length ? { v: Math.round(all.reduce((s, x) => { const p = chosen[x.id].period; return s + 12 * (p === 'fortnight' ? x.v * x.fortnights / 12 : monthOf({ v: x.v, unit: p }, 0)) }, 0)), quote: [...new Set(all.map(x => x.sentence))].join('» + «') } : null }
+const OVER = { other_fixed: 'my other bills', payroll: 'the wages', rent: 'my rent', owner: 'what I take for myself', cash: 'the cash that I have' }
 /** How often a figure comes: money of a company does not go in without it. */
 const EVERY = { day: 'a day', week: 'a week', fortnight: 'every two weeks', month: 'a month', quarter: 'a quarter', year: 'a year' }
+/** What can be on two lines of the same words: both count. Of the days of somebody, or of a part of the sales, only one can be true. */
+const ADDS = ['payroll', 'rent', 'other_fixed', 'owner', 'cash', 'line.limit', 'people'], ONE = /(?:pays_in|paid_in|replace_in|months_left|balance|small_customers\.amount|premises_share|systems_share|key_person\.share)$/
+const LISTS = { customer: ['customers', 'amount', 'A customer'], supplier: ['suppliers', 'amount', 'A supplier'], channel: ['channels', 'share', 'A place where it sells'], loan: ['loans', 'payment', 'Loan'] }
+const same_ = text => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
+/** An amount for a month: a percentage is of the sales. */
+const monthOf = (n, sales) => (n.unit === 'percent' ? n.v / 100 * sales : n.v * ({ day: MONTH, week: MONTH / 7, quarter: 1 / 3, year: 1 / 12 }[n.unit] ?? 1))
+/** Two amounts of the same line, with the words of both. */
+export function both(a, b, sales = 0) {
+  const quote = [a.quote, b.quote].filter((q, i, all) => q && all.indexOf(q) === i).join('» + «')
+  return a.unit === b.unit ? { ...a, v: a.v + b.v, quote } : { v: monthOf(a, sales) + monthOf(b, sales), unit: 'month', quote }
+}
+/** Every figure where the person put it. `place` writes one in each line, so the second one that goes to the same line would take the place of the first without a word: here they add up. `sales`: of a month. */
+export function placeAll(read, left, choices, place, sales = 0, lines = {}) {
+  const from = { ...read, draft: structuredClone(read.draft), evidence: { ...read.evidence } }, chosen = { ...choices }, kept = { ...lines }, more = [], taken = new Map(), sent = new Map(), names = new Set()
+  const empty = () => ({ draft: { customers: [], suppliers: [], channels: [], loans: [] }, evidence: {} })
+  for (const list of ['customers', 'suppliers', 'channels', 'loans']) (from.draft[list] ?? []).forEach((x, i) => { if (x.name) { names.add(`${list}:${same_(x.name)}`); if (x.amount ?? x.share ?? x.payment) taken.set(`${list}:${same_(x.name)}`, `${list}.${i}`) } })
+  for (const x of left) {
+    const c = chosen[x.id], as = c?.as; if (!as || as === 'out' || x.v === null) continue
+    if (ADDS.includes(as)) {
+      // a line that was taken out does not come back with the new figure
+      if (kept[as]?.out) { const [a, b] = as.split('.'); if (b) delete from.draft[a]?.[b]; else delete from.draft[a]; delete from.evidence[as]; kept[as] = { ...kept[as], out: false } }
+      if (taken.has(as) || at(from.draft, as) || (as === 'people' && from.people)) { more.push([as, x]); delete chosen[x.id] } else taken.set(as, x.id)
+      continue
+    }
+    const kind = LISTS[as]; if (!kind) continue
+    const [list, , nobody] = kind, said = c.name?.trim() || x.name || '', key = name => `${list}:${same_(name)}`
+    if (as === 'loan' || !said) {                                          // two loans are two loans, and two customers without a name are two customers
+      let name = said || (as === 'loan' ? '' : nobody); for (let n = 2; name && names.has(key(name)); n++) name = `${said || nobody} ${n}`
+      if (name) names.add(key(name)); chosen[x.id] = { ...c, name }
+    } else if (taken.has(key(said))) { more.push([kind, x, taken.get(key(said))]); delete chosen[x.id]; sent.set(x.id, taken.get(key(said))) }
+    else { taken.set(key(said), x.id); names.add(key(said)) }
+  }
+  // the days that were given to a figure that is now part of another line go to that line
+  for (const [id, c] of Object.entries(chosen)) { const [, of, key] = /^(left\.\d+)\.(\w+)$/.exec(c?.as ?? '') ?? []; if (sent.has(of)) chosen[id] = { ...c, as: `${sent.get(of)}.${key}` } }
+  const got = place(from, left, chosen), { draft } = got
+  for (const [where, x, of] of more) {
+    const alone = place(empty(), left, { [x.id]: choices[x.id] })
+    if (where === 'people') { got.people = { v: (got.people?.v ?? 0) + x.v, quote: [got.people?.quote, x.sentence].filter(Boolean).join('» + «') }; continue }
+    if (typeof where === 'string') { const parts = where.split('.'), key = parts.pop(), o = parts.reduce((o, k) => o[k], draft); o[key] = both(o[key], at(alone.draft, where), sales); continue }
+    const [list, key] = where, name = of.startsWith('left.') ? same_(choices[of]?.name?.trim() || left.find(y => y.id === of).name) : same_(draft[list][+of.split('.')[1]].name), row = draft[list].find(r => same_(r.name) === name)
+    row[key] = both(row[key], alone.draft[list][0][key], sales)
+  }
+  return { read: got, lines: kept }
+}
 const fill = (text, o) => text.replace(/\{(\w+)\}/g, (all, k) => o[k] ?? all)
 /** The reading as the person leaves it: { read, answers }. `said`: { sector, currency, sales: { v, quote } (of a month), lines: { id: { out, side, name } } }. Whoever changes sides takes its figures and the words they come from. */
 export function applyReview(read, said) {
-  const { draft: was } = read, of = id => said.lines[id] ?? {}, moved = new Map(), draft = structuredClone(was), monthly = n => (n.unit === 'percent' ? n.v / 100 * said.sales.v : n.v * ({ day: MONTH, week: MONTH / 7, quarter: 1 / 3, year: 1 / 12 }[n.unit] ?? 1))
+  const { draft: was } = read, of = id => said.lines[id] ?? {}, moved = new Map(), draft = structuredClone(was)
   for (const list of ['customers', 'suppliers', 'loans', 'channels', 'existing_protections']) draft[list] = []
   draft.sector = said.sector; draft.currency = said.currency || was.currency
   if (!draft.sector) delete draft.sector
@@ -78,7 +125,7 @@ export function applyReview(read, said) {
     else if (side === 'rent' || side === 'other') {
       const field = side === 'rent' ? 'rent' : 'other_fixed', had = draft[field]
       if (!had) { draft[field] = x.payment; moved.set(`${id}.payment`, field) }
-      else if (!(had.v === x.payment.v && had.unit === x.payment.unit)) { draft[field] = { v: monthly(had) + monthly(x.payment), unit: 'month', quote: `${had.quote} + ${x.payment.quote}` }; moved.set(field, null) }      // the same figure twice is one bill
+      else if (!(had.v === x.payment.v && had.unit === x.payment.unit)) { draft[field] = both(had, x.payment, said.sales.v); moved.set(field, null) }      // the same figure twice is one bill
     } else if (side === 'buys' || side === 'sells') party({ name: x.name || (side === 'buys' ? 'A customer' : 'A supplier'), amount: x.payment }, id, of(id), side, 'pays_in')
   })
   for (const list of ['channels', 'existing_protections']) was[list].forEach((x, i) => { const id = `${list}.${i}`, { side } = of(id); if (side === 'buys' || side === 'sells') { const { share, ...rest } = x; party({ ...rest, ...(share && { amount: share }) }, id, of(id), side, 'pays_in') } else if (of(id).out) moved.set(id, null); else { moved.set(id, `${list}.${draft[list].length}`); draft[list].push(structuredClone(x)) } })
@@ -87,7 +134,7 @@ export function applyReview(read, said) {
   const evidence = Object.fromEntries(Object.entries(read.evidence).map(([k, e]) => [now(k), e]).filter(([k]) => k !== null))
   const keep = (list, key) => (list ?? []).map(x => ({ ...x, [key]: now(x[key]) })).filter(x => x[key] !== null)
   const doubts = (read.doubts ?? []).map(d => ({ ...d, ...(d.path ? { path: now(d.path) } : {}), field: now(d.field) })).filter(d => d.field !== null && d.path !== null)
-  return { read: { ...read, draft, evidence, conflicts: keep(read.conflicts, 'field'), doubts }, answers: { sales: said.sales, ...(said.cash && { cash: said.cash }) } }
+  return { read: { ...read, draft, evidence, conflicts: keep(read.conflicts, 'field'), doubts }, answers: { sales: said.sales, ...(said.cash && { cash: said.cash }), ...(said.equipment && { equipment_year: said.equipment }) } }
 }
 
 /** The lines on the page: { nodes, use, missing }. `ask(text)` reads a figure of a month as the rest of the page does: { ok, answer } or { ok: false, say }. `said`: what the person has answered already, when the list is opened again.
@@ -125,16 +172,20 @@ export function reviewPanel({ read, words = '', sectors, currencies, exam, say, 
       : l.kind === 'loan' ? (boxes[l.id] = pick(`r_${l.id}`, say.loan, [['', 'What is it?'], ['loan', 'a loan we pay back'], ['rent', 'the rent'], ['other', 'another bill'], ['buys', 'a customer who pays us'], ['sells', 'a supplier we pay'], ['out', 'leave it out']], line(l.id).side ?? '', v => { line(l.id).side = v || undefined }))
         : el('button', { class: 'quiet', 'aria-pressed': String(Boolean(line(l.id).out)), onclick: e => { const x = line(l.id); x.out = !x.out; e.target.textContent = x.out ? 'Put it back' : 'Take it out'; e.target.setAttribute('aria-pressed', String(x.out)); e.target.closest('.line2')?.classList.toggle('out', x.out); settle() } }, line(l.id).out ? 'Put it back' : 'Take it out'), sign(l), quote(l))
   /** A figure that no line uses: it says so, and it has a list with the places where it can go. Nothing is chosen by itself. */
-  const where = {}, days = [], needs = x => Boolean(after.needsPeriod?.(x, said.left[x.id]?.as ?? ''))
+  const where = {}, days = [], needs = x => said.left[x.id]?.as === YEARLY || Boolean(after.needsPeriod?.(x, said.left[x.id]?.as ?? ''))
+  /** Two figures that are both sales: the box says what they add up to. */
+  const soldBy = (x, c) => { const all = left.filter(y => said.left[y.id]?.as === 'sales' && said.left[y.id].period); return all.length < 2 ? after.written(x, c.period) : `${Math.round(all.reduce((s, y) => { const p = said.left[y.id].period; return s + (p === 'fortnight' ? y.v * y.fortnights / 12 : monthOf({ v: y.v, unit: p }, 0)) }, 0))} a month` }
+  /** A line that has a figure already can take another one, on top of it. */
+  const onTop = x => { if (x.kind !== 'money' && x.kind !== 'count') return x.places; const own = [YEARLY, 'machines, vehicles and works'], at_ = x.places.findIndex(([v]) => v === 'other_fixed'), has = Object.entries(OVER).filter(([k]) => isNum(at(draft, k)) && !x.places.some(([v]) => v === k)); return [...x.places.filter(([v]) => v !== 'out').flatMap((p, i) => (i === at_ ? [p, own] : [p])), ...(at_ < 0 ? [own] : []), ...has.map(([k, name]) => [k, `${name}, on top of the ${figure(at(draft, k))}`]), ...x.places.filter(([v]) => v === 'out')] }
   const leftRow = x => {
     const now = () => said.left[x.id]?.as ?? '', set = more => { said.left[x.id] = { ...said.left[x.id], ...more } }, options = (box, all) => box.replaceChildren(...all.map(([v, n]) => el('option', { value: v }, n)))
     // the period of its own sentence is chosen; if the sentence does not say it, it is asked, and the run waits
     const every = boxes[x.id] = el('select', { id: `r_${x.id}_every`, 'aria-label': `${x.figure}: a month or a year?`, onchange: e => { set({ period: e.target.value || undefined }); if (e.target.value) calmed(every); else every.classList.add('unsure'); again() } })
     options(every, [['', 'a month or a year?'], ...Object.entries(EVERY).filter(([k]) => k === 'month' || k === 'year' || k === x.period)]); every.value = said.left[x.id]?.period ?? x.period ?? ''; if (!every.value) every.classList.add('unsure')
     const name = el('input', { class: 'wide', maxlength: 60, autocomplete: 'off', value: said.left[x.id]?.name ?? x.name ?? '', placeholder: 'Its name', 'aria-label': `Name for ${x.figure}`, oninput: e => { set({ name: e.target.value }); renew() } })
-    const again = () => { const c = said.left[x.id]; if (c?.as === 'sales' && c.period) { sales.value = said.salesText = after.written(x, c.period); calmed(sales) } name.hidden = !['customer', 'supplier', 'channel', 'loan'].includes(now()); every.hidden = !needs(x); changed() }
+    const again = () => { const c = said.left[x.id]; if (c?.as === 'sales' && c.period) { sales.value = said.salesText = soldBy(x, c); calmed(sales) } name.hidden = !['customer', 'supplier', 'channel', 'loan'].includes(now()); every.hidden = !needs(x); changed() }
     const place_ = x.places?.length ? where[x.id] = el('select', { id: `r_${x.id}`, 'aria-label': `Where ${x.figure} goes`, onchange: e => { set({ as: e.target.value, period: every.value || undefined }); calmed(where[x.id]); again(); renew(); settle() } }) : null
-    if (place_) { options(place_, x.places); place_.value = now() }
+    if (place_) { options(place_, onTop(x)); place_.value = now() }
     // the days of somebody can go in only when that somebody is there: their list changes with the other choices
     if (place_ && x.kind === 'span' && after.placesNow) days.push(() => { const kept = now(), all = after.placesNow(x, read, left, said.left); options(place_, all); place_.value = all.some(([v]) => v === kept) ? kept : ''; if (place_.value !== kept) set({ as: '' }) })
     again()
@@ -153,7 +204,9 @@ export function reviewPanel({ read, words = '', sectors, currencies, exam, say, 
     ...parties.filter(l => !line(l.id).side && !line(l.id).out).map(l => ({ box: boxes[l.id], short: `who «${l.label}» is`, say: 'Does it buy from you, or do you buy from it?' })), ...untimed()
   ].filter(Boolean)
 const ofWhom = id => { const of = /^(left\.\d+)\./.exec(said.left[id]?.as ?? '')?.[1]; return said.left[of]?.name?.trim() || left.find(x => x.id === of)?.name || left.find(x => x.id === of)?.figure || 'this customer' }
-  const untimed = () => [...left.filter(x => needs(x) && !said.left[x.id].period).map(x => ({ box: boxes[x.id], short: `whether the ${x.figure} is of a month or of a year`, say: 'Is it of a month or of a year?' })),
+  /** Two figures for one thing that can only be one of them: one takes the place of the other, so it is asked which. */
+  const twice = () => { const seen = new Set(); return left.filter(x => { const as = said.left[x.id]?.as; if (!as || !ONE.test(as)) return false; if (seen.has(as)) return true; seen.add(as); return false }).map(x => ({ box: where[x.id], short: `which of two figures is the right one («${x.figure}»)`, say: 'Another figure of the list says this same thing, and only one can be right. Leave one of them out.' })) }
+  const untimed = () => [...twice(), ...left.filter(x => needs(x) && !said.left[x.id].period).map(x => ({ box: boxes[x.id], short: `whether the ${x.figure} is of a month or of a year`, say: 'Is it of a month or of a year?' })),
     ...(after.waiting?.(left, said.left) ?? []).map(id => ({ box: where[id], short: `what ${ofWhom(id)} buys`, say: fill(say.leftFirst ?? 'Say first what {name} buys from you.', { name: ofWhom(id) }) }))]
   /** Goes to the box, marks it and writes beside it what is wrong. */
   const mark = (box, text) => {
@@ -175,9 +228,9 @@ const ofWhom = id => { const of = /^(left\.\d+)\./.exec(said.left[id]?.as ?? '')
       money[k] = m.answer
     }
     // the figures that the person has placed go in as if the reader had put them there; a loan that was placed is one because somebody has said it
-    const placed = place(read, left, said.left), lines_ = { ...said.lines }
+    const { read: placed, lines: lines_ } = placeAll(read, left, Object.fromEntries(Object.entries(said.left).filter(([, c]) => c?.as !== YEARLY)), place, r.answer.v, said.lines)
     placed.draft.loans.forEach((_, i) => { if (i >= draft.loans.length) lines_[`loans.${i}`] = { side: 'loan' } })
-    const wrong = await accept(applyReview(placed, { ...said, drawnIs: clash() ? said.drawnIs : undefined, ...money, lines: lines_, sales: r.answer }))
+    const wrong = await accept(applyReview(placed, { ...said, drawnIs: clash() ? said.drawnIs : undefined, equipment: yearly(left, said.left), ...money, lines: lines_, sales: r.answer }))
     if (wrong) { problem.textContent = wrong; problem.scrollIntoView({ block: 'center' }) }
     return !wrong
   }

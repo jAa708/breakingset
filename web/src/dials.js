@@ -53,5 +53,5 @@ export function setDial(now, set, bridge = null) {
   if (now !== set && how === 'gets-through') return { before: ['That same year,', 'with the plan, it'], n: 'gets through', tone: 'good' }
   if (bridge) return { before: ['That same year,', 'with a bridge of'], n: about(bridge.amount), after: ['it does not run', 'out of cash'], tone: 'good hole' }
   const { hole } = now, many = ['', 'One blow', 'Two blows', 'Three blows'][set.blows.length]
-  return { before: [now === set ? many : 'Even with the plan,', now !== set ? 'it is' : set.blows.length === 1 ? 'leaves it' : 'leave it'], n: about(hole.deepest), after: hole.recovers === null ? ['short, and it does', 'not recover this year'] : [`short, for ${lasts(hole)}.`, 'Then it recovers'], tone: hole.recovers === null ? 'bad hole' : 'passing hole' }
+  return { before: [now === set ? many : 'Even with the plan,', now !== set ? 'it is' : set.blows.length === 1 ? 'leaves it' : 'leave it'], n: about(hole.deepest), after: hole.recovers === null ? ['short, and it does', 'not recover this year'] : [`short, for ${lasts(hole)}.`, 'Then it can pay again'], tone: hole.recovers === null ? 'bad hole' : 'passing hole' }
 }

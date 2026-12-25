@@ -25,6 +25,7 @@ const exam = () => {
     el('p', { class: 'small' }, `60 invented businesses, sealed. Of what this page’s wrote, ${one(us.wrong)} was wrong and ${one(us.invented)} the owner never said: you see each line first.`))
 }
 
+export const NO_BALANCE = 'When you do not give the balance of a loan, its interest is not counted in the year.'
 export function drawProof(app) {
   $('p5').replaceChildren(...[
     el('h2', { class: 'answer' }, 'Good for seeing what would hurt, and when. Not for telling whether you will go bankrupt'),
@@ -42,6 +43,7 @@ export function drawProof(app) {
     roomy() ? null : exam(),
     el('div', { class: 'more' },
       el('details', { class: 'all', id: 'scores' }, el('summary', {}, 'The scores, for your accountant'), el('div', { class: 'in' },
+        el('p', {}, NO_BALANCE),
         el('p', {}, 'One average year tells you if you are weak. The 10,000 tell you when, why, and what a measure changes.'),
         el('p', {}, `On the small and medium ones: ${lower(tidy(small.chance))} On the listed ones: ${lower(tidy(listed.chance))}`),
         el('p', {}, `Of the listed companies already on course to run out of cash, ${pc(not.ran_out_and_did_not)} did not go bankrupt within a year. The share of simulated years is not the chance of going bankrupt.`))),
