@@ -191,7 +191,15 @@ node --test "evidence/reviews/repro/[0-9]*.mjs"
 - The technical judge showed that 76 of the 228 years that the credit line saves still miss a payday. Now the two counts go together everywhere.
 - The baker wrote that a café buys from her, and the page took the café for a supplier. Now it never supposes who buys and who sells.
 
-**A last look.** Two more AIs, that had not written it, tried again the 29 gravest findings on page 5. 21 were gone and 8 were gone in part, and they found 4 new ones. The 4 new ones were corrected afterwards, and most of what was left of the 8. Two things stay. The small reader still reads some texts badly, and the page says so when it happens. And for the haulier the page shows no help without a debt. Nobody has judged the page since.
+**A last look.** Two more AIs, that had not written it, tried again the 29 gravest findings on page 5. 21 were gone and 8 were gone in part, and they found 4 new ones. The 4 new ones were corrected afterwards, and most of what was left of the 8. Two things stay. The small reader still reads some texts badly, and the page says so when it happens. And for the haulier the page shows no help without a debt.
+
+**Version 6, on 25 December.** Three more AIs without context tried the page: one as an owner, one as a judge and one as an accountant. They are not among the fifteen nor in the 563, and their notes are not published. The judge's money in the bank had been read as credit already used, and now the page asks. The accountant found three faults that matter:
+
+- Two bills sent to the same line: the second one erased the first. Now they add up. What cannot add up, such as two balances of one loan, is asked before anything runs.
+- A letter told a bank as a fact a figure that nobody had given. Now it is a blank to fill, or it says «to be confirmed».
+- A longer loan was offered without its interest. Now its whole cost is told. The rate comes out of the owner's figures, or it is one of ours and is called a guess.
+
+The three are mended, and the last two have their tests, [letters](../ai/tests/letters.test.ts) and [loan](../ai/tests/loan.test.ts). The short form had room for one large customer, and now it takes two.
 
 The reports are published whole in [evidence/reviews](../evidence/reviews/README.md), with tables that say where each answer is and what was not followed.
 

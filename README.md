@@ -48,7 +48,7 @@ Of a company that went bankrupt within a year and one that did not, how many tim
 - **It does not predict bankruptcy.** Of the companies of the United States already on course to run out of cash, 95.5% did not go bankrupt within the year.
 - **No owner has tried it yet**, and no person has reviewed it.
 
-More: [docs/EVIDENCE.md](docs/EVIDENCE.md).
+[More](docs/EVIDENCE.md).
 
 ## Real companies
 
@@ -59,10 +59,10 @@ Each of the 15 blows has [one well-known case](evidence/real-cases/known.json) b
 ## How it was attacked before publishing
 
 - **Two programs**, written from the same text by two AI agents, give the same cash, every day, in 3,600 of 3,600 random companies.
-- **Fifteen AI reviewers, in new conversations,** left 563 findings.
+- **Fifteen AI reviewers, in new conversations,** left 563 findings on 23 December.
 - **One of them,** in the role of a bank's loan officer, found a letter that asked for €206,000 for a year in which, even with that money, the company still ran out. Now [a test](ai/tests/letters.test.ts) plays the year of the letter again.
 
-More: [evidence/reviews](evidence/reviews/README.md).
+[More](evidence/reviews/README.md).
 
 ## What the AI does, and what it may not do
 
@@ -76,7 +76,7 @@ The engine gives every result and chooses each question, and the letters are fix
 
 **A small open model, Qwen3-0.6B, that I trained reads inside the browser**, so your words never leave the computer. It is 309 MB, only if you ask. Where it cannot run, a recorded reading is shown.
 
-A sealed exam: 60 invented businesses in six languages, with 644 facts. Two questions that the page asks now came after it.
+A sealed exam: 60 invented businesses in six languages, with 644 facts. After that exam I added two questions to the page.
 
 | | Right | Wrong value | Missed | Also wrote, not said by the owner |
 |---|---|---|---|---|

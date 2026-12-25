@@ -59,6 +59,7 @@ There are 15 protections with three levels each. A protection changes the compan
 Some rules keep the answer honest. The reasons are in [core/SANITY.md](../core/SANITY.md).
 
 - A reserve is the company's own savings. It fills on each payday with part of what the owners take, and nothing is borrowed to keep in an account.
+- A longer loan is told with its interest to the end. The rate is the one inside the figures of the owner. When the balance was not given it is 6% a year, and it is called our guess.
 - A credit line has a ceiling. The headline is the money that is asked for. Under it go the fee, the interest, and how many of the years that it saves end owing, and how much on average.
 - A plan can also lose years, because it has a price and because with more money at hand costs are cut later. For each step the page gives the years saved, the years lost and the difference, and how many of the saved ones still miss a payday.
 - With a plan, pairs can appear that had not been found before. A larger credit line has some, because there is more for the bank to cut. For each step the page says which stay, which go and which had not been found. «New» is not said: one of them already failed without the plan, on days that the first search does not try.
@@ -82,6 +83,7 @@ Some rules keep the answer honest. The reasons are in [core/SANITY.md](../core/S
 - Growth. Twelve months of sales are read as a season. If they rise all year, the page says so and does not run until you answer that it is your season, because it would not count the money that growth ties up.
 - The quarterly payment of VAT and of the taxes on wages. Sales are asked without VAT.
 - Small customers who never pay, extra pays in some months, and the conditions that a bank writes in a loan.
+- The interest of a loan, when you do not give its balance. The whole payment does leave the cash on its day. What is not taken out is the interest, as a cost, from what the company earns in the year.
 
 ## 7. How it was checked
 
