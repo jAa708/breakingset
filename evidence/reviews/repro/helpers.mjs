@@ -125,6 +125,8 @@ const proof=readFileSync(new URL('../../../web/src/proof.js',import.meta.url),'u
 const standIn='data:text/javascript,'+encodeURIComponent('export const '+names.split(',').map(n=>n.trim()+(new RegExp('const '+n.trim()+' = \\(?\\w*\\)? =>').test(proof)?'=()=>""':'=""')).join())
 async function reportText(company){
  const hook=registerHooks({resolve(spec,ctx,next){
+   // The build puts ai/src beside the page; here the page is read from its sources.
+   if(spec.startsWith('../ai/')&&/\/web\/src\//.test(ctx.parentURL??''))return next(new URL('../../../ai/src/'+spec.slice(6).replace(/js$/,'ts'),import.meta.url).href,ctx)
    return spec==='./proof.js'?{shortCircuit:true,url:standIn}:next(spec,ctx)
  }})
  const {print}=await import('../../../web/src/report.js')
