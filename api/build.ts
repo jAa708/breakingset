@@ -17,9 +17,13 @@ export function bundle(entry: string): string {
     open.push(file);
     const out: string[] = [];
     const from = (path: string) => { const f = resolve(dirname(file), path); visit(f); return id(f); };
+    // a name that a file asks for and the other one does not give would be undefined in the published file, without a word: the build stops
+    const asks = (path: string, list: [string, string?][]) => { from(path); const given = exported.get(resolve(dirname(file), path))!; for (const [a] of list) if (!given.includes(a)) throw new Error(`${relative(root, file)} asks ${path} for ${a}, and the published file would not have it`); };
     let js = stripTypeScriptTypes(readFileSync(file, 'utf8'));
-    js = js.replace(/^import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"];?/gm, (_, list, path) => `const { ${names(list).map(([a, b]) => (b ? `${a}: ${b}` : a)).join(', ')} } = ${from(path)};`);
-    js = js.replace(/^export\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"];?/gm, (_, list, path) => { const m = from(path); for (const [a, b] of names(list)) out.push(`${b ?? a}: ${m}.${a}`); return ''; });
+    // «export const A = 1, B = 2;» gives two names: one line each
+    js = js.replace(/^export\s+(const|let)\s+((?:[A-Za-z_$][\w$]*\s*=\s*[\w.'"]+\s*,\s*)+[A-Za-z_$][\w$]*\s*=\s*[\w.'"]+)\s*;/gm, (_, kind, list) => list.split(',').map((x: string) => `export ${kind} ${x.trim()};`).join('\n'));
+    js = js.replace(/^import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"];?/gm, (_, list, path) => { asks(path, names(list)); return `const { ${names(list).map(([a, b]) => (b ? `${a}: ${b}` : a)).join(', ')} } = ${from(path)};`; });
+    js = js.replace(/^export\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"];?/gm, (_, list, path) => { asks(path, names(list)); const m = from(path); for (const [a, b] of names(list)) out.push(`${b ?? a}: ${m}.${a}`); return ''; });
     js = js.replace(/^export\s*\{([^}]*)\};?/gm, (_, list) => { for (const [a, b] of names(list)) out.push(b ? `${b}: ${a}` : a); return ''; });
     js = js.replace(/^export\s+default\s+/gm, () => { out.push('default: $default'); return 'const $default = '; });
     js = js.replace(/^export\s+((?:async\s+)?function\*?|class|const|let)\s+([A-Za-z_$][\w$]*)/gm, (_, kind, name) => { out.push(name); return `${kind} ${name}`; });
