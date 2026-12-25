@@ -197,14 +197,20 @@ const ASK_LINE = { en: 'Could you tell us what it costs to have it and to use it
 const theRest = (plan: PlanOf, lang: WriteLang): string => { const all = plan.items.filter((i) => i.protection !== 'credit_line').map((i) => holds(i, lang)).filter((x) => x !== null).map((x) => ofOurs(x, lang)); return all.length === 0 ? '' : lang === 'en' ? ` and the other steps that we want to take (${all.join('; ')}),` : ` y las otras medidas que queremos tomar (${all.join('; ')}),`; };
 
 /** From the first day without money, the days until this credit could be paid back: a day on which the money of that year pays it with no more of the line in use than today. null: there is none in the year, or it is not known, and then no letter promises it. */
-function paidBack(r: ForLetters, hole: Hole, money: ArrayLike<number> | undefined): number | null {
-  const { limit, drawn } = r.company.line, today = Math.max(0, limit - drawn);
+function paidBack(r: ForLetters, hole: Hole, money: ArrayLike<number> | undefined, year: Year | null): number | null {
+  // in a year in which the bank cuts the line, what it takes away is not in `money` any more: there, what is left is the company's own that much sooner
+  const { limit, drawn } = r.company.line, cuts = year ? eventsOf(r, year).filter((e) => e.type === 'credit_cut') : [], today = (d: number) => Math.max(0, limit * (1 - Math.min(1, Math.max(0, ...cuts.filter((e) => e.day <= d).map((e) => e.size)))) - drawn);
   if (!money || hole.recovers == null || hole.from === undefined) return null;
   // `money` is what is in the bank and what is left of the line: it has to be the second, whole, before the first is of the company
-  for (let d = hole.recovers; d < money.length; d++) if (money[d] >= today - 1e-6) return d - hole.from;
+  for (let d = hole.recovers; d < money.length; d++) if (money[d] >= today(d) - 1e-6) return d - hole.from;
   return null;
 }
 
+/** The length of a credit, that is counted from the day on which it is taken: never «the rest of the year», which is what lasting() says of a long blow. */
+function span(days: number, lang: WriteLang): string {
+  const en = lang === 'en', months = days >= 60, n = Math.max(1, Math.round(months ? days / 30.4375 : days));
+  return months ? (en ? `about ${n} months` : `unos ${n} meses`) : en ? `${n} day${n === 1 ? '' : 's'}` : `${n} ${n === 1 ? 'día' : 'días'}`;
+}
 const WRITE: Record<LetterId, (a: About) => Written> = {
   bank_credit_line(a) {
     const { r, plan, item, lang, en, cash } = a, { limit: now, drawn } = r.company.line, uses = isGuess(r, 'line.drawn') ? how('much', lang) : cash(drawn), some = drawn > 0 || isGuess(r, 'line.drawn'), wanted = item?.amount ?? 0, y = plan?.closes;
@@ -223,7 +229,7 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
   bridge_bank(a) {
     const { r, lang, en, cash, set } = a, normal = !!r.average?.hole, b = (normal ? r.average!.bridge : set?.bridge) ?? null;
     if (!b || (b.ask && !b.ask.includes('bank') && !b.ask.includes('another-bank'))) return null;
-    const cut = !!set && !normal && eventsOf(r, set).some((e) => e.type === 'credit_cut'), other = b.ask ? !b.ask.includes('bank') : cut, hole = normal ? r.average!.hole! : set!.hole, back = paidBack(r, hole, normal ? r.average!.money : set!.money), long = back === null ? '' : ` ${lasting(back, lang)}`, ends = normal ? undefined : set!.ends, line = r.company.line.limit > 0 && ends && ends.owed > 0;
+    const cut = !!set && !normal && eventsOf(r, set).some((e) => e.type === 'credit_cut'), other = b.ask ? !b.ask.includes('bank') : cut, hole = normal ? r.average!.hole! : set!.hole, back = paidBack(r, hole, normal ? r.average!.money : set!.money, normal ? null : set!), long = back === null ? '' : ` ${en ? 'for' : 'durante'} ${span(back, lang)}`, ends = normal ? undefined : set!.ends, line = r.company.line.limit > 0 && ends && ends.owed > 0;
     // The amount covers every day of that year with the cuts of that year. A company that has the money and waits to cut would need more: the bank is told.
     const estimate = hole.waits ? (en ? 'The amount counts on us cutting our own costs as early as in that test, and it is our estimate, before your fees and interest.' : 'El monto cuenta con que recortemos nuestros propios costos tan pronto como en esa prueba, y es nuestra estimación, sin sus comisiones ni sus intereses.') : en ? 'The amount is our estimate, before your fees and interest.' : 'El monto es nuestra estimación, sin sus comisiones ni sus intereses.';
     return {
@@ -232,7 +238,7 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
         whoWeAre(a, !other, normal ? null : bigOf(r, set!)?.id ?? null),
         normal ? (en ? `We would like to ask about a credit of ${cash(b.amount)}${long}, for the slow months of the year.` : `Queremos preguntar por un crédito de ${cash(b.amount)}${long}, para los meses flojos del año.`)
           : en ? `We would like to ask whether you could agree beforehand a credit of ${cash(b.amount)}${long}, to use only if it were ever needed.` : `Queremos preguntar si podrían acordar de antemano un crédito de ${cash(b.amount)}${long}, para usarlo solo si alguna vez hiciera falta.`,
-        `${normal ? normalYear(a) : hardYear(a, set!, b.days)} ${back !== null ? (en ? `We could pay it back with money of our own ${lasting(back, lang).replace(/^for (?:about )?/, 'about ')} after taking it, without using more of any credit line than today.` : `Podríamos devolverlo con dinero propio ${lasting(back, lang).replace(/^durante (?:unos )?/, 'unos ')} después de tomarlo, sin usar más línea de crédito que hoy.`)
+        `${normal ? normalYear(a) : hardYear(a, set!, b.days)} ${back !== null ? (en ? `We could pay it back with money of our own ${span(back, lang)} after taking it, without using more of any credit line than today.` : `Podríamos devolverlo con dinero propio ${span(back, lang)} después de tomarlo, sin usar más línea de crédito que hoy.`)
           : (en ? `After that time we could pay our bills again, but not pay this credit back with money of our own before the end of that year${line ? `, when we would owe ${cash(ends!.owed)} on our ${lineName(r, lang, false)}, with ${cash(Math.max(0, ends!.cash))} in the bank` : ''}. We would need [how long you would need] to pay it back.` : `Pasado ese tiempo podríamos volver a pagar nuestras cuentas, pero no devolver este crédito con dinero propio antes del final de ese año${line ? `, cuando deberíamos ${cash(ends!.owed)} de la línea de crédito, con ${cash(Math.max(0, ends!.cash))} en el banco` : ''}. Para devolverlo necesitaríamos [cuánto tiempo necesitaría].`)} ${estimate}`,
         whatIsOwed(a, !other), en ? 'Could you tell us whether you would agree it, what it costs to have it ready and to use it, what you would ask as security, and which papers you need?' : '¿Nos podrían indicar si lo acordarían, cuánto cuesta tenerlo listo y usarlo, qué respaldo pedirían y qué papeles necesitan?',
       ],
@@ -298,7 +304,7 @@ const WRITE: Record<LetterId, (a: About) => Written> = {
   },
   bridge_supplier(a) {
     const { r, lang, en, cash, set } = a, normal = !!r.average?.hole, b = normal ? r.average!.bridge : set?.bridge, events = set && !normal ? eventsOf(r, set) : [], s = mainSupplier(a);
-    const back = b ? paidBack(r, normal ? r.average!.hole! : set!.hole, normal ? r.average!.money : set!.money) : null, backIn = back === null ? (en ? 'for [how long you would need]' : 'durante [cuánto tiempo necesitaría]') : lasting(back, lang);
+    const back = b ? paidBack(r, normal ? r.average!.hole! : set!.hole, normal ? r.average!.money : set!.money, normal ? null : set!) : null, backIn = back === null ? (en ? 'for [how long you would need]' : 'durante [cuánto tiempo necesitaría]') : `${en ? 'for' : 'durante'} ${span(back, lang)}`;
     const stops = events.some((e) => ['premises_stop', 'cyberattack', 'channel_closed', 'key_person', 'supplier_fails'].includes(e.type));
     // of a supplier that stands for several, nobody knows whether it sells enough for the bridge
     if (!b || !s?.known || (b.ask ? !b.ask.includes('supplier') : stops) || events.some((e) => e.target === s.who.id) || (s.buys / 30.4375) * b.days < b.amount) return null;
