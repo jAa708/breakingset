@@ -1,14 +1,14 @@
 // Step 5: how right is it. The good and the bad results, in the words of CLAIMS.md. Every figure comes from evidence/ through web/figures.ts, at build time.
 import F from './figures.js'
-import { CODE_URL, HOSTED_AI } from '../config.js'
-import { $, count, el, lower, rich, tidy } from './format.js'
+import { CODE_URL } from '../config.js'
+import { $, count, el, lower, narrow, rich, tidy, upper, word } from './format.js'
 
 const pc = share => +(share * 100).toFixed(1) + '%', one = v => v.toFixed(1).replace(/\.0$/, v % 1 ? '.0' : '') + '%'
 const { tried, not, sales, reader, said, caught, missed } = F, { small, listed } = tried
 
 export const PROOF_DIAL = { before: ['Tried', 'on'], n: count(small.companies + listed.companies), after: ['real', 'companies'], tone: '' }
 export const PROOF_NOTE = () => [
-  el('p', {}, `${count(small.companies)} of Poland, most of them small or medium: ${count(small.bankrupt)} went bankrupt. ${count(listed.companies)} listed in the United States: ${count(listed.bankrupt)}.`),
+  el('p', {}, `${count(small.companies)} of Poland, most of them small or medium: ${count(small.bankrupt)} went bankrupt. ${count(listed.companies)} in the United States, most of them listed: ${count(listed.bankrupt)}.`),
   el('p', {}, rich('**A historical test of order.** It does not check dates, amounts or advice.'))]
 /** What is not counted, here and on paper. The extra pay of December counts when somebody gives it. */
 export const LEFT_OUT = x => `It leaves out the quarterly payment of VAT and wage taxes${x?.extra_pay ? '' : ', extra pays'} and small customers who never pay.`
@@ -18,9 +18,9 @@ export const TRIED = `${small.sample} ${small.says} On companies of the stock ma
 const measure = (name, value, shown, of = 7, us = false) => el('div', { class: us ? 'measure us' : 'measure' }, el('span', { title: name }, name), el('i', { style: { '--w': value / of * 100 + '%' } }), el('b', {}, shown))
 /** Is there room for the exam under the two tests? */
 const roomy = () => $('scope').clientWidth >= 800 && $('scope').clientHeight >= 480
-/** The exam of the reader that this page offers, first and whole: the small one of the browser, or the large one when it is hosted. The others are beside it, with their name. */
+/** The exam of the reader that this page offers, the small one of the browser, first and whole. The others are beside it, with their name. */
 const exam = () => {
-  const { ours, alone, browser } = reader, us = HOSTED_AI ? ours : browser, rows = HOSTED_AI ? [['This page’s', ours], ['The same, no checks', alone]] : [['This page’s, small', browser], ['Large, with checks', ours], ['Large, no checks', alone]]
+  const { ours, alone, browser: us } = reader, rows = [['This page’s, small', us], ['Large, with checks', ours], ['Large, no checks', alone]]
   return el('div', { class: 'exam' }, el('h3', {}, 'The AI that reads your words', el('em', {}, 'facts read right')), rows.map(([name, r], i) => measure(name, r.right, one(r.right), 100, !i)),
     el('p', { class: 'small' }, `60 invented businesses, sealed. Of what this page’s wrote, ${one(us.wrong)} was wrong and ${one(us.invented)} the owner never said: you see each line first.`))
 }
@@ -66,8 +66,27 @@ const block = (title, where, t) => {
     el('div', { class: 'took' }, t.steps.map((s, i) => el('div', {}, el('div', { class: 'col' }, el('i', { style: { '--h': `${s.share / tallest * 100}%` } }), el('b', { style: { '--t': `${Math.max(s.share, s.cash) / tallest * 100}%` } }, pc(s.share)), el('u', { style: { '--m': `${s.cash / tallest * 100}%` }, title: `Counting only months of cash: ${pc(s.cash)}` })), el('strong', {}, ['Falls with none', 'Needs one', 'Needs two or more'][i]), el('small', {}, `${count(s.bankruptcies)} of ${count(s.of)}`)))),
     el('p', { class: 'small key_' }, el('u', {}), `counting only months of cash: ${t.steps.map(s => pc(s.cash)).join(', ')}`), el('p', { class: 'small' }, t.one_in ? `A set with one bankrupt in ${t.one_in}: look at the steps, not at the size.` : `Of the ones that fall with none, ${pc(1 - t.steps[0].share)} did not go bankrupt.`))
 }
-/** The chart of this step: the two tests, of the same size and with the same scale, and the exam of the reader where there is room. */
+const REAL = F.real
+/** One real case for each kind of blow, by its id. */
+export const KNOWN = F.known ?? {}
+/** The test of the causes, with every answer, when it is written. */
+export const CAUSE_STUDY = F.cause_study ?? ''
+/** The real companies, one line each, all of them ending on the day they fell: what they had said, what came after, and what is not in our list. Their papers are in a page of their own. */
+const realChart = () => el('section', { class: 'real_', id: 'realOnes' }, el('div', { class: 'rows_' }, REAL.rows.map(r => el('a', { href: `real-companies.html#${r.id}` },
+  el('span', { class: 'who_' }, el('b', { title: r.name }, r.brief), el('small', {}, [r.size, r.what].filter(Boolean).join(', '))),
+  el('span', { class: `strip ${r.line}`, 'aria-hidden': 'true' }, r.places.map(p => el('i', { class: `${p.kind} ${p.fit}`, style: { left: `${p.at}%` } }))),
+  el('span', { class: 'hit_' }, r.hit.length ? r.hit.map((h, i) => el('em', { class: `${h.fit}${h.reason ? '' : ' dated'}` }, `${i ? h.text : upper(h.text)}${i < r.hit.length - 1 ? ' · ' : ''}`)) : el('em', { class: 'dated' }, 'Nothing later in its papers')))),
+  el('p', { class: 'axis_', 'aria-hidden': 'true' }, el('span', {}), el('span', { class: 'strip' }, [['0', '3 years'], ['33.3', '2 years'], ['66.7', '1 year'], ['100', 'the end']].map(([at, t]) => el('b', { style: { left: `${at}%` } }, t))), el('span', {}))),
+  el('p', { class: 'small keys', 'aria-hidden': 'true' }, [['said', 'what it said before'], ['came ours', 'a later event: this page plays it'], ['came roughly', 'only roughly'], ['came not', 'not in our list'], ['closed', 'the end']].map(([c, t]) => el('span', {}, el('i', { class: c }), t))),
+  el('div', { class: 'under_' }, el('p', { class: 'small' }, `${REAL.lacks} Dotted lines: only the order. In grey, not given as the reason in the papers that we read. It is not a test of this page.`), el('a', { class: 'plain', id: 'papers', href: 'real-companies.html' }, 'See each one')))
+const realTitle = () => el('h2', {}, REAL.title, el('span', { class: 'said_' }, REAL.says))
+
+let view = 'tests'
+/** The chart of this step: the two tests, of the same size and with the same scale, and the exam of the reader where there is room. The real companies take the same place when they are asked for; on a phone they come after. */
 export function drawProofChart() {
-  $('proof').replaceChildren(...[el('h2', {}, 'Of two companies, one that went bankrupt and one that did not: ', el('span', {}, 'times in 100 that each way finds the first')),
-    el('div', { class: 'both_' }, block('Mostly small or medium', `${count(small.companies)} companies of Poland`, small), block('Listed companies', `${count(listed.reports)} yearly reports of ${count(listed.companies)}`, listed)), roomy() ? exam() : null].filter(Boolean))
+  const tests = () => [el('div', { class: 'both_' }, block('Mostly small or medium', `${count(small.companies)} companies of Poland`, small), block('Listed companies', `${count(listed.reports)} yearly reports of ${count(listed.companies)}`, listed)), roomy() ? exam() : null], title = el('h2', {}, 'Of two companies, which one went bankrupt? ', el('span', {}, 'Times in 100 that each way finds it'))
+  if (!REAL) { $('proof').replaceChildren(...[title, ...tests()].filter(Boolean)); return }
+  if (narrow()) { $('proof').replaceChildren(...[title, ...tests(), realTitle(), realChart()].filter(Boolean)); return }
+  const other = el('button', { class: 'plain', id: 'otherView', onclick: () => { view = view === 'tests' ? 'real' : 'tests'; drawProofChart(); $('otherView').focus() } }, view === 'tests' ? `What came before in ${word(REAL.cases)} real ones` : 'Back to the two tests')
+  $('proof').replaceChildren(...[el('div', { class: 'views_' }, view === 'tests' ? title : realTitle(), other), ...(view === 'tests' ? tests() : [realChart()])].filter(Boolean))
 }

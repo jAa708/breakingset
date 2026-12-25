@@ -27,6 +27,21 @@ export function linesOf({ draft }) {
   return out
 }
 
+/** What a trade calls itself. It is looked for only where the owner says what they are («We are a small bakery in Leeds»), so that a hotel that buys from them is not taken for them. */
+const TRADES = {
+  food: /\b(?:baker(?:y|ies|s)?|restaurants?|caf[eé]s?|coffee (?:shops?|house)|bars?|pubs?|kitchens?|catering|caterers?|pizzeria|panader[ií]a|restaurante|cafeter[ií]a)\b/i, manufacturing: /\b(?:workshops?|factor(?:y|ies)|manufactur\w+|print(?:ing)? (?:shop|house)|printers?|f[aá]brica|imprenta)\b/i,
+  construction: /\b(?:construction|builders?|roof(?:ers?|ing)|plumb(?:ers?|ing)|electricians?|constructora)\b/i, transport: /\b(?:haul(?:iers?|age)|transport(?:es)?|truck(?:ing|ers?)|couriers?|freight|warehous\w+)\b/i, 'health services': /\b(?:clinics?|dentists?|dental|physiotherap\w+|cl[ií]nica)\b/i,
+  education: /\b(?:schools?|academy|academies|kindergarten|tutor(?:s|ing)|colegio|academia)\b/i, tourism: /\b(?:hotels?|hostels?|guest ?houses?|travel agency|campsite|hostal)\b/i, farming: /\b(?:farms?|farmers?|orchards?|vineyards?|granja|finca)\b/i, software: /\b(?:software|web (?:agency|studio)|app developers?)\b/i,
+  'professional services': /\b(?:consultan(?:cy|ts?)|consulting|accountan(?:cy|ts?)|law firm|lawyers?|architects?|notary|consultor[ií]a)\b/i, repairs: /\b(?:repair(?:s| shop)?|garage|mechanics?|taller)\b/i, retail: /\b(?:shops?|stores?|boutiques?|grocer(?:s|y)|florists?|tienda)\b/i
+}
+const COINS = [['GBP', /£|\bpounds?\b|\bsterling\b/i], ['EUR', /€|\beuros?\b/i], ['USD', /\bUS ?\$|\bUS dollars?\b/i]]
+/** The trade and the currency that the words name, to be proposed and never chosen: { id, said }, or null when there is none, or more than one. */
+export function selfSaid(words, sectors, currencies) {
+  const self = /(?:\bwe are|\bwe're|\bwe run|\bwe own|\bi run|\bi own|\bi have|\bi am|\bi'm|\bsomos|\btenemos|\btengo|\bsoy)\s+([^.;\n]{0,70})/i.exec(words ?? '')?.[1]?.split(/,| (?:that|which|who|and we|in) /)[0] ?? ''
+  const trades = Object.entries(TRADES).map(([id, re]) => ({ id, said: re.exec(self)?.[0] })).filter(x => x.said && sectors.some(s => s.id === x.id)), own = trades.length > 1 ? trades.filter(x => x.id !== 'retail') : trades
+  const coins = [...COINS.map(([id, re]) => ({ id, said: re.exec(words ?? '')?.[0] })), ...currencies.map(id => ({ id, said: new RegExp(`\\b${id}\\b`).exec(words ?? '')?.[0] }))].filter((x, i, all) => x.said && currencies.includes(x.id) && all.findIndex(y => y.id === x.id && y.said) === i)
+  return { trade: own.length === 1 ? own[0] : null, coin: coins.length === 1 ? coins[0] : null }
+}
 /** How often a figure comes: money of a company does not go in without it. */
 const EVERY = { day: 'a day', week: 'a week', fortnight: 'every two weeks', month: 'a month', quarter: 'a quarter', year: 'a year' }
 const fill = (text, o) => text.replace(/\{(\w+)\}/g, (all, k) => o[k] ?? all)
@@ -52,6 +67,9 @@ export function applyReview(read, said) {
   was.customers.forEach((x, i) => { const id = `customers.${i}`, line = of(id); if (line.out) moved.set(id, null); else if (line.side === 'through') through(x, id); else party(x, id, line, line.side ?? 'buys', 'pays_in') })
   was.suppliers.forEach((x, i) => { const id = `suppliers.${i}`, line = of(id); if (line.out) moved.set(id, null); else if (line.side === 'through') through(x, id); else party(x, id, line, line.side ?? 'sells', 'paid_in') })
   for (const id of Object.keys(SINGLE)) if (of(id).out && at(draft, id)) { const [a, b] = id.split('.'); if (b) delete draft[a][b]; else delete draft[a]; moved.set(id, null) }
+  // what could not be true was asked: the figure goes where its owner says
+  if (said.drawnIs === 'bank' && draft.line?.drawn) { draft.cash = draft.line.drawn; delete draft.line.drawn; moved.set('line.drawn', 'cash') }
+  if (said.limit && draft.line) { draft.line.limit = { v: said.limit.v, unit: 'money', quote: said.limit.quote }; moved.set('line.limit', null) }
   for (const id of ['best_months', 'worst_months']) if (of(id).out) { delete draft[id]; moved.set(id, null) }
   was.loans.forEach((x, i) => {
     const id = `loans.${i}`, { side } = of(id)
@@ -69,15 +87,16 @@ export function applyReview(read, said) {
   const evidence = Object.fromEntries(Object.entries(read.evidence).map(([k, e]) => [now(k), e]).filter(([k]) => k !== null))
   const keep = (list, key) => (list ?? []).map(x => ({ ...x, [key]: now(x[key]) })).filter(x => x[key] !== null)
   const doubts = (read.doubts ?? []).map(d => ({ ...d, ...(d.path ? { path: now(d.path) } : {}), field: now(d.field) })).filter(d => d.field !== null && d.path !== null)
-  return { read: { ...read, draft, evidence, conflicts: keep(read.conflicts, 'field'), doubts }, answers: { sales: said.sales } }
+  return { read: { ...read, draft, evidence, conflicts: keep(read.conflicts, 'field'), doubts }, answers: { sales: said.sales, ...(said.cash && { cash: said.cash }) } }
 }
 
 /** The lines on the page: { nodes, use, missing }. `ask(text)` reads a figure of a month as the rest of the page does: { ok, answer } or { ok: false, say }. `said`: what the person has answered already, when the list is opened again.
  *  `sides`: what the words of the owner say of each name, to be read beside the choice, that is never made for anybody. `left`: every figure that no line uses, with the places where it can go; `place(read, left, choices)` puts them there.
  *  `after`: what the small reader's side knows of those places: which ones need a period, how a figure is written with it, and the places as they are after each choice.
  *  `missing()`: what has to be answered before it can run, in the words that go beside the button. `changed()` is called when that changes. */
-export function reviewPanel({ read, sectors, currencies, exam, say, ask, accept, back, said = {}, changed = () => {}, sides = {}, left = [], place = r => r, after = {}, was = {}, toForm = null, backWords = 'Back to my words' }) {
+export function reviewPanel({ read, words = '', sectors, currencies, exam, say, ask, accept, back, said = {}, changed = () => {}, sides = {}, left = [], place = r => r, after = {}, was = {}, toForm = null, backWords = 'Back to my words' }) {
   said.left ??= {}
+  const offer = selfSaid(words, sectors, currencies), use_ = (id, text, act) => [' ', el('button', { class: 'quiet', id, type: 'button', onclick: e => { e.preventDefault(); act() } }, text)]
   const { draft } = read, line = id => (said.lines[id] ??= {}), problem = el('p', { class: 'problem', role: 'alert' }), boxes = {}
   said.lines ??= {}
   const calmed = box => { box.classList.remove('unsure'); box.removeAttribute('aria-invalid'); box.closest('label, .line2')?.querySelector('.problem')?.remove() }
@@ -86,6 +105,16 @@ export function reviewPanel({ read, sectors, currencies, exam, say, ask, accept,
   const sector = pick('r_sector', 'What the business does', [['', 'Choose it'], ...sectors.map(s => [s.id, s.label])], said.sector ?? '', v => { said.sector = v }), currency = pick('r_currency', 'Currency', [['', 'Choose it'], ...currencies.map(c => [c, c])], said.currency ?? (currencies.includes(draft.currency) ? draft.currency : ''), v => { said.currency = v })
   said.currency = currency.value
   const sales = el('input', { id: 'r_sales', class: `box${said.salesText ? '' : ' unsure'}`, value: said.salesText ?? '', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Everything you sell in a month', oninput: e => { said.salesText = e.target.value; if (e.target.value.trim()) calmed(sales); changed() } }), read_ = isNum(draft.sales) ? draft.sales : null
+  // two that cannot both be true: more used than its limit. The figure is put before its owner; and money in the bank is never guessed here: it was read, or it is asked
+  const drawn = at(draft, 'line.drawn'), limitNow = () => (line('line.limit').out ? 0 : at(draft, 'line.limit')?.v ?? 0), clash = () => isNum(drawn) && !line('line.drawn').out && !(limitNow() >= drawn.v)
+  const cashKnown = () => (isNum(draft.cash) && !line('cash').out) || Object.values(said.left).some(x => x?.as === 'cash') || (clash() && said.drawnIs === 'bank')
+  const cash = el('input', { id: 'r_cash', class: `box${said.cashText ? '' : ' unsure'}`, value: said.cashText ?? '', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Money in the bank today', oninput: e => { said.cashText = e.target.value; if (e.target.value.trim()) calmed(cash); changed() } })
+  const cashRow = el('label', { class: 'tall', id: 'r_cashRow' }, el('span', {}, 'Money in the bank today', el('small', {}, 'It did not find it, and we never guess it. Write 0 if there is none.')), cash)
+  const limit_ = el('input', { id: 'r_limit', class: 'box unsure', value: said.limitText ?? '', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Limit of the credit line', oninput: e => { said.limitText = e.target.value; if (e.target.value.trim()) calmed(limit_); changed() } })
+  const which = [['bank', 'Money in the bank'], ['used', 'Credit already used']].map(([v, name]) => el('button', { class: 'plain', id: `r_${v}`, type: 'button', 'aria-pressed': String(said.drawnIs === v), onclick: () => { said.drawnIs = v; settle() } }, name))
+  const limitRow = el('label', { class: 'tall' }, el('span', {}, 'Then its limit is larger. How much is it?'), limit_)
+  const clashRow = isNum(drawn) ? el('div', { class: 'line2 clash_', id: 'r_clash' }, el('b', {}, `${count(drawn.v)}: is it money in the bank, or credit already used?`), el('small', {}, `${limitNow() ? `The credit line that was read is of ${count(limitNow())}, and nobody can use more than its limit.` : 'No limit of a credit line was read.'} «${drawn.quote}»`), el('div', { class: 'row' }, which), limitRow) : null
+  const settle = () => { cashRow.hidden = cashKnown(); if (clashRow) { clashRow.hidden = !clash(); limitRow.hidden = said.drawnIs !== 'used'; which.forEach((b, i) => b.setAttribute('aria-pressed', String(said.drawnIs === ['bank', 'used'][i]))); if (said.drawnIs) calmed(which[0]) } changed() }
   const lines = linesOf(read).map(l => (sides[l.id]?.channel ? { ...l, kind: 'party', through: true, ...(l.id.startsWith('channels.') && { label: draft.channels[l.id.split('.')[1]].name }) } : l)), single = lines.filter(l => l.kind === 'single'), parties = lines.filter(l => l.kind === 'party'), loans = lines.filter(l => l.kind === 'loan')
   /** What the words say of this name. It is shown beside the choice, and it is not the choice. */
   const sign = l => { const s = sides[l.id]; return !s || !say.sign ? null : el('small', { class: 'sign' }, s.words && s.said ? `${fill(say.sign[s.said], { words: s.words })}${s.agrees || s.channel || l.kind === 'loan' ? '' : ` ${say.sign.other}`}` : say.sign.none) }
@@ -94,7 +123,7 @@ export function reviewPanel({ read, sectors, currencies, exam, say, ask, accept,
     // who buys and who sells is never supposed: the small model turns one into the other, and the whole result turns with it
     l.kind === 'party' ? (boxes[l.id] = pick(`r_${l.id}`, `${l.label}: ${say.who}`, [['', 'Choose'], ['buys', 'buys from us'], ['sells', 'we buy from it'], ...(l.through ? [['through', 'we sell through it']] : []), ['out', 'leave it out']], line(l.id).out ? 'out' : line(l.id).side ?? '', v => { Object.assign(line(l.id), v === 'out' ? { out: true, side: undefined } : { out: false, side: v || undefined }) }))
       : l.kind === 'loan' ? (boxes[l.id] = pick(`r_${l.id}`, say.loan, [['', 'What is it?'], ['loan', 'a loan we pay back'], ['rent', 'the rent'], ['other', 'another bill'], ['buys', 'a customer who pays us'], ['sells', 'a supplier we pay'], ['out', 'leave it out']], line(l.id).side ?? '', v => { line(l.id).side = v || undefined }))
-        : el('button', { class: 'quiet', 'aria-pressed': String(Boolean(line(l.id).out)), onclick: e => { const x = line(l.id); x.out = !x.out; e.target.textContent = x.out ? 'Put it back' : 'Take it out'; e.target.setAttribute('aria-pressed', String(x.out)); e.target.closest('.line2')?.classList.toggle('out', x.out) } }, line(l.id).out ? 'Put it back' : 'Take it out'), sign(l), quote(l))
+        : el('button', { class: 'quiet', 'aria-pressed': String(Boolean(line(l.id).out)), onclick: e => { const x = line(l.id); x.out = !x.out; e.target.textContent = x.out ? 'Put it back' : 'Take it out'; e.target.setAttribute('aria-pressed', String(x.out)); e.target.closest('.line2')?.classList.toggle('out', x.out); settle() } }, line(l.id).out ? 'Put it back' : 'Take it out'), sign(l), quote(l))
   /** A figure that no line uses: it says so, and it has a list with the places where it can go. Nothing is chosen by itself. */
   const where = {}, days = [], needs = x => Boolean(after.needsPeriod?.(x, said.left[x.id]?.as ?? ''))
   const leftRow = x => {
@@ -104,7 +133,7 @@ export function reviewPanel({ read, sectors, currencies, exam, say, ask, accept,
     options(every, [['', 'a month or a year?'], ...Object.entries(EVERY).filter(([k]) => k === 'month' || k === 'year' || k === x.period)]); every.value = said.left[x.id]?.period ?? x.period ?? ''; if (!every.value) every.classList.add('unsure')
     const name = el('input', { class: 'wide', maxlength: 60, autocomplete: 'off', value: said.left[x.id]?.name ?? x.name ?? '', placeholder: 'Its name', 'aria-label': `Name for ${x.figure}`, oninput: e => { set({ name: e.target.value }); renew() } })
     const again = () => { const c = said.left[x.id]; if (c?.as === 'sales' && c.period) { sales.value = said.salesText = after.written(x, c.period); calmed(sales) } name.hidden = !['customer', 'supplier', 'channel', 'loan'].includes(now()); every.hidden = !needs(x); changed() }
-    const place_ = x.places?.length ? where[x.id] = el('select', { id: `r_${x.id}`, 'aria-label': `Where ${x.figure} goes`, onchange: e => { set({ as: e.target.value, period: every.value || undefined }); calmed(where[x.id]); again(); renew() } }) : null
+    const place_ = x.places?.length ? where[x.id] = el('select', { id: `r_${x.id}`, 'aria-label': `Where ${x.figure} goes`, onchange: e => { set({ as: e.target.value, period: every.value || undefined }); calmed(where[x.id]); again(); renew(); settle() } }) : null
     if (place_) { options(place_, x.places); place_.value = now() }
     // the days of somebody can go in only when that somebody is there: their list changes with the other choices
     if (place_ && x.kind === 'span' && after.placesNow) days.push(() => { const kept = now(), all = after.placesNow(x, read, left, said.left); options(place_, all); place_.value = all.some(([v]) => v === kept) ? kept : ''; if (place_.value !== kept) set({ as: '' }) })
@@ -117,6 +146,9 @@ export function reviewPanel({ read, sectors, currencies, exam, say, ask, accept,
     !said.sector && { box: sector, short: 'the trade', say: 'Choose what the business does.' },
     !sales.value.trim() && { box: sales, short: 'the sales', say: 'Write everything you sell in a normal month.' },
     !said.currency && { box: currency, short: 'the currency', say: 'Choose the currency.' },
+    clash() && !said.drawnIs && { box: which[0], short: `what the ${count(drawn.v)} is`, say: 'Say which of the two it is.' },
+    clash() && said.drawnIs === 'used' && !limit_.value.trim() && { box: limit_, short: 'the limit of the credit line', say: 'Write its limit.' },
+    !cashKnown() && !cash.value.trim() && { box: cash, short: 'the money in the bank', say: 'Write what it has in the bank today, or 0.' },
     ...loans.filter(l => !line(l.id).side).map(l => ({ box: boxes[l.id], short: `what the ${l.short} is`, say: 'Say what this payment is.' })),
     ...parties.filter(l => !line(l.id).side && !line(l.id).out).map(l => ({ box: boxes[l.id], short: `who «${l.label}» is`, say: 'Does it buy from you, or do you buy from it?' })), ...untimed()
   ].filter(Boolean)
@@ -136,20 +168,27 @@ const ofWhom = id => { const of = /^(left\.\d+)\./.exec(said.left[id]?.as ?? '')
     if (open.length) { for (const o of open) mark(o.box, o.say); goTo(open[0].box); return false }
     const r = await ask(sales.value.trim(), said.currency)
     if (!r.ok || !(r.answer.v > 0)) { mark(sales, r.ok ? 'Without sales there is nothing to test.' : upper(r.say)); goTo(sales); return false }
+    const money = {}
+    for (const [k, box, on, least] of [['cash', cash, !cashKnown(), 0], ['limit', limit_, clash() && said.drawnIs === 'used', drawn?.v ?? 0]]) if (on) {
+      const m = await ask(box.value.trim(), said.currency, 'money')
+      if (!m.ok || !(m.answer.v >= least)) { mark(box, m.ok ? `It has to be ${count(least)} or more.` : upper(m.say)); goTo(box); return false }
+      money[k] = m.answer
+    }
     // the figures that the person has placed go in as if the reader had put them there; a loan that was placed is one because somebody has said it
     const placed = place(read, left, said.left), lines_ = { ...said.lines }
     placed.draft.loans.forEach((_, i) => { if (i >= draft.loans.length) lines_[`loans.${i}`] = { side: 'loan' } })
-    const wrong = await accept(applyReview(placed, { ...said, lines: lines_, sales: r.answer }))
+    const wrong = await accept(applyReview(placed, { ...said, drawnIs: clash() ? said.drawnIs : undefined, ...money, lines: lines_, sales: r.answer }))
     if (wrong) { problem.textContent = wrong; problem.scrollIntoView({ block: 'center' }) }
     return !wrong
   }
+  settle()
   // most of its figures without a place: whoever goes on from here has to know that it is not a good reading
   const lost = left.filter(x => x.places?.length && !x.same).length, badly = lost >= 4 && lost >= lines.length
   return { use, missing: () => { const all = missing(); return all.length ? `${upper(word(all.length))} ${all.length === 1 ? 'answer' : 'answers'} missing: ${list(all.map(o => o.short))}.` : '' }, note: () => { const n = unused(); return n && say.leftCount ? fill(n === 1 ? say.leftCount.one : say.leftCount.many, { n }) + '.' : '' }, nodes: [
     badly ? el('p', { class: 'problem', id: 'badReading' }, `It placed few of your figures: ${count(lost)} are without a place. This reading went badly, and the short form is safer. `, toForm ? el('button', { class: 'quiet', onclick: toForm }, 'Use the short form') : '') : null, el('h2', {}, 'Check what it filled in'), ...exam.map(t => el('p', { class: 'small' }, t)),
-    el('div', { class: 'every form' }, el('label', { class: 'tall' }, el('span', {}, 'What your business does', el('small', {}, say.sector)), sector),
+    el('div', { class: 'every form' }, el('label', { class: 'tall' }, el('span', {}, 'What your business does', el('small', {}, say.sector, offer.trade ? use_('r_sectorYes', `Use «${sectors.find(s => s.id === offer.trade.id).label}»: you wrote «${offer.trade.said}»`, () => { sector.value = said.sector = offer.trade.id; calmed(sector); changed() }) : '')), sector),
       el('label', { class: 'tall' }, el('span', {}, 'Everything you sell in a normal month', el('small', {}, read_ ? [`It read ${figure(read_)}. ${say.sales} `, el('button', { class: 'quiet', id: 'r_salesYes', type: 'button', onclick: e => { e.preventDefault(); sales.value = said.salesText = read_.quote; calmed(sales); changed() } }, `Use «${read_.quote}»`)] : 'It found no total. Write it.')), sales),
-      el('label', {}, el('span', {}, 'Currency'), currency)),
+      el('label', offer.coin && !said.currency ? { class: 'tall' } : {}, el('span', {}, 'Currency', offer.coin && !said.currency ? el('small', {}, use_('r_currencyYes', `Use ${offer.coin.id}: you wrote «${offer.coin.said}»`, () => { currency.value = said.currency = offer.coin.id; calmed(currency); changed() })) : ''), currency), cashRow), clashRow,
     loans.length ? el('h3', {}, 'Is this a loan?', el('em', {}, 'a rent, a fee or a customer can land here')) : null, ...loans.map(rowOf),
     parties.length ? el('h3', {}, 'Who buys and who sells', el('em', {}, 'the names can be corrected')) : null, ...parties.map(rowOf),
     single.length ? el('h3', {}, 'The rest', el('em', {}, 'with your words beside each one')) : null, ...single.map(rowOf),

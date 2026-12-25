@@ -355,20 +355,20 @@ test('the review: every line with its words, and the trade, the sales and the lo
   const { company } = buildCompany(left.draft, { sectors: sectors as any, answers, read: left } as any); assert.equal(Math.round(company.revenue_per_day * 30.4375), 62000); assert.equal(company.loans.length, 1)
 
   let given: any = null
-  const panel = new Node_(), list = reviewPanel({ read: read_, sectors: [{ id: 'food', label: 'Food' }], currencies: ['CAD', 'USD'], exam: ['80 right and 2 wrong'], say: { sales: '?', loan: '?', who: '?', sector: '?' }, ask: async (t: string) => readAnswer(t, 'money_month', NaN, 'en', 'CAD'), accept: async (x: any) => { given = x; return null }, back() {} })
+  const panel = new Node_(), list = reviewPanel({ read: read_, sectors: [{ id: 'food', label: 'Food' }], currencies: ['CAD', 'USD'], exam: ['80 right and 2 wrong'], say: { sales: '?', loan: '?', who: '?', sector: '?' }, ask: async (t: string, _: string, unit: any = 'money_month') => readAnswer(t, unit, NaN, 'en', 'CAD'), accept: async (x: any) => { given = x; return null }, back() {} })
   panel.append(...list.nodes)
   const said = () => all(panel, n => n.is('.problem')).map(n => n.textContent).join(' ')
-  assert.equal(nodes.r_sector.value, ''); assert.equal(nodes.r_sales.value, ''); assert.match(list.missing(), /^Seven answers missing: the trade, the sales, what the 4,200 is, .* who «The hotel» is and who «Flour» is\.$/)
+  assert.equal(nodes.r_sector.value, ''); assert.equal(nodes.r_sales.value, ''); assert.match(list.missing(), /^Eight answers missing: the trade, the sales, the money in the bank, what the 4,200 is, .* who «The hotel» is and who «Flour» is\.$/)
   assert.equal(await list.use(), false); assert.match(said(), /what the business does.*everything you sell.*what this payment is.*Does it buy from you/, 'every box that is missing says so at once'); assert.equal(given, null)
   const pick = (id: string, v: string) => { nodes[id].value = v; nodes[id].on.change({ target: { value: v } }) }
-  pick('r_sector', 'food'); nodes.r_sales.value = '62,000 a month'; nodes.r_sales.on.input({ target: nodes.r_sales }); for (const [id, v] of [['loans.0', 'out'], ['loans.1', 'out'], ['loans.2', 'loan'], ['customers.0', 'buys'], ['customers.1', 'sells']]) pick('r_' + id, v)
-  assert.equal(list.missing(), ''); assert.equal(said(), ''); assert.equal(await list.use(), true); assert.equal(given.answers.sales.v, 62000); assert.equal(given.read.draft.loans.length, 1); assert.deepEqual(given.read.draft.suppliers.map((k: any) => k.name), ['Flour']); assert.ok(words)
+  pick('r_sector', 'food'); nodes.r_sales.value = '62,000 a month'; nodes.r_sales.on.input({ target: nodes.r_sales }); nodes.r_cash.value = '21,000'; nodes.r_cash.on.input({ target: nodes.r_cash }); for (const [id, v] of [['loans.0', 'out'], ['loans.1', 'out'], ['loans.2', 'loan'], ['customers.0', 'buys'], ['customers.1', 'sells']]) pick('r_' + id, v)
+  assert.equal(list.missing(), ''); assert.equal(said(), ''); assert.equal(await list.use(), true); assert.equal(given.answers.sales.v, 62000); assert.equal(given.answers.cash.v, 21000); assert.equal(given.read.draft.loans.length, 1); assert.deepEqual(given.read.draft.suppliers.map((k: any) => k.name), ['Flour']); assert.ok(words)
 })
 test('what the small reader could not place has a list with its places, and goes where the person says', { skip: !existsSync(new URL('model/src/after.js', root)) }, async () => {
   const { reviewPanel } = await load('review.js'), after = await import(new URL('model/src/after.js', root).href), { afterReading, place } = after, { SAY, WAS } = await import(new URL('model/src/texts.js', root).href), { words, answers } = json('model/recorded/print-shop.json')
   const got = await read([wordsSource(words, 'words')], (n => ({ id: 'kept', where: 'this-computer', says: '', ask: async () => answers[n++] ?? '{}' }))(0) as any), a = afterReading(got, words), said: any = {}
   let given: any = null
-  const list = reviewPanel({ read: a.read, sides: a.sides, left: a.left, place, after, was: WAS, said, sectors: [{ id: 'manufacturing', label: 'Workshops' }], currencies: ['GBP'], exam: [], say: SAY, ask: async (t: string) => readAnswer(t, 'money_month', NaN, 'en', 'GBP'), accept: async (x: any) => { given = x; return null }, back() {} }), panel = new Node_(); panel.append(...list.nodes)
+  const list = reviewPanel({ read: a.read, sides: a.sides, left: a.left, place, after, was: WAS, said, sectors: [{ id: 'manufacturing', label: 'Workshops' }], currencies: ['GBP'], exam: [], say: SAY, ask: async (t: string, _: string, unit: any = 'money_month') => readAnswer(t, unit, NaN, 'en', 'GBP'), accept: async (x: any) => { given = x; return null }, back() {} }), panel = new Node_(); panel.append(...list.nodes)
   assert.match(panel.textContent, /You wrote «[^»]*Harbour Press[^»]*»: that sounds like somebody who buys from you/); assert.match(panel.textContent, /The paper mill takes 14,000 a month/)
   const pick = (id: string, v: string) => { nodes[id].value = v; nodes[id].on.change({ target: { value: v } }) }
   pick('r_sector', 'manufacturing'); pick('r_currency', 'GBP'); nodes.r_sales.value = '62,000'; pick('r_loans.0', 'loan'); pick('r_customers.0', 'buys'); assert.equal(list.missing(), ''); assert.match(list.note(), /1 figure of your text is not used/)
@@ -382,8 +382,9 @@ async function placed(words: string, picks: [string, string, string?, string?][]
   const { reviewPanel } = await load('review.js'), after = await import(new URL('model/src/after.js', root).href), { SAY, WAS } = await import(new URL('model/src/texts.js', root).href)
   const got = await read([wordsSource(words, 'words')], { id: 'kept', where: 'this-computer', says: '', ask: async () => '{}' } as any), a = after.afterReading(got, words), said: any = {}
   let given: any = null
-  const list = reviewPanel({ read: a.read, sides: a.sides, left: a.left, place: after.place, after, was: WAS, said, sectors: [{ id: 'personal', label: 'Repairs' }], currencies: ['EUR'], exam: [], say: SAY, ask: async (t: string) => readAnswer(t, 'money_month', NaN, 'en', 'EUR'), accept: async (x: any) => { given = x; return null }, back() {} }), panel = new Node_(); panel.append(...list.nodes)
+  const list = reviewPanel({ read: a.read, sides: a.sides, left: a.left, place: after.place, after, was: WAS, said, sectors: [{ id: 'personal', label: 'Repairs' }], currencies: ['EUR'], exam: [], say: SAY, ask: async (t: string, _: string, unit: any = 'money_month') => readAnswer(t, unit, NaN, 'en', 'EUR'), accept: async (x: any) => { given = x; return null }, back() {} }), panel = new Node_(); panel.append(...list.nodes)
   const pick = (id: string, v: string) => { assert.ok(all(nodes[id], n => n.tag === 'option').some(o => o.value === v), `${v} is not in the list of ${id}: ${nodes[id].textContent}`); nodes[id].value = v; nodes[id].on.change({ target: { value: v } }) }
+  if (!a.read.draft.cash && !picks.some(([, as]) => as === 'cash')) { nodes.r_cash.value = 'none'; nodes.r_cash.on.input({ target: nodes.r_cash }) }
   const item = (figure: string) => a.left.find((x: any) => x.figure.startsWith(figure))
   nodes.r_sector.value = 'personal'; nodes.r_sector.on.change({ target: { value: 'personal' } }); nodes.r_currency.value = 'EUR'; nodes.r_currency.on.change({ target: { value: 'EUR' } })
   for (const [f, as, period, name] of picks) { const x = item(f); assert.ok(x, `${f} is not among the ones without a place`); pick('r_' + x.id, as); if (name) { const box = all(panel, n => n['aria-label'] === `Name for ${x.figure}`)[0]; box.value = name; box.on.input({ target: { value: name } }) } if (period) pick(`r_${x.id}_every`, period) }
@@ -412,4 +413,39 @@ test('K4 a reading that placed few of the figures says so on top', async () => {
   const { reviewPanel } = await load('review.js'), left = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `left.${i}`, figure: String(1000 + i), sentence: 'x', kind: 'money', period: null, places: [['', 'It is…'], ['cash', 'cash']] }))
   const text = (n: number) => { const p = new Node_(); p.append(...reviewPanel({ read: { ...seen(), draft: { ...seen().draft, customers: [], loans: [], payroll: undefined } }, left: left(n), sectors: [], currencies: ['CAD'], exam: [], say: { sales: '?', loan: '?', who: '?', sector: '?' }, ask: async () => null, accept: async () => null, back() {}, toForm() {} }).nodes); return p.textContent }
   assert.match(text(6), /It placed few of your figures: 6 are without a place\. This reading went badly, and the short form is safer/); assert.doesNotMatch(text(2), /went badly/)
+})
+
+// ---- what the judge of version 6 found: the net after the reader -----------------------------------------------------------------------------------
+
+/** What the small reader did with «We have 9,000 in the bank and an overdraft of 5,000»: the money of the bank went to the credit line, as used. */
+const misread = (words: string, cash: string, limit: string | null) => { const v = (q: string) => +q.replace(/[^\d]/g, ''), of = (q: string) => ({ v: v(q), unit: 'money', quote: q }); return { by: 'browser', lang: 'en', orders: [], unused: [], refused: [], mentioned: [], conflicts: [], doubts: [], draft: { customers: [], suppliers: [], loans: [], channels: [], existing_protections: [], payroll: { v: 14000, unit: 'month', quote: '14,000' }, line: { ...(limit && { limit: of(limit) }), drawn: of(cash) } },
+  evidence: { 'line.drawn': { source: 'words', start: words.indexOf(cash), end: words.indexOf(cash) + cash.length, number: cash, quote: cash, how: 'digits' } } } }
+test('J1 money in the bank that was read as credit already used is put before its owner, and nothing runs until it is answered', async () => {
+  const { reviewPanel } = await load('review.js')
+  for (const [words, cash, limit] of [['We are a small bakery in Leeds. We sell about 42,000 pounds a month. Wages are 14,000. We have 9,000 in the bank and an overdraft of 5,000.', '9,000', '5,000'], ['We are a small bakery. Sales are £42,000 a month, wages 14,000. There is 9,000 in our account and the overdraft is 5,000.', '9,000', '5,000'],
+    ['I run a bakery. We sell 42,000 pounds a month and pay 14,000 in wages. Cash in the bank: 9,000. Overdraft limit: 5,000.', '9,000', '5,000'], ['We run a bakery that sells 42,000 pounds a month. 14,000 go in wages. The bank has 9,000 of ours and lets us go 5,000 under.', '9,000', null]] as [string, string, string | null][]) {
+    const open = (said: any = {}) => { let given: any = null; const read = misread(words, cash, limit), list = reviewPanel({ read, words, said, sectors: Object.entries(sectors.sectors ?? sectors).map(([id, s]: any) => ({ id, label: s.label })), currencies: ['EUR', 'GBP', 'USD'], exam: [], say: { sales: '?', loan: '?', who: '?', sector: '?' }, ask: async (t: string, _: string, unit: any = 'money_month') => readAnswer(t, unit, NaN, 'en', 'GBP'), accept: async (x: any) => { given = x; return null }, back() {} }), panel = new Node_(); panel.append(...list.nodes); return { list, panel, run: async () => { await list.use(); return given } } }
+    let p = open()
+    // the trade and the currency are in the words: they are proposed, and nothing is chosen until one click
+    assert.equal(nodes.r_sector.value, ''); assert.equal(nodes.r_currency.value, ''); assert.match(nodes.r_sectorYes.textContent, /bakeries.*you wrote «bakery»/); assert.match(nodes.r_currencyYes.textContent, /Use GBP: you wrote «(?:pounds|£)»/)
+    nodes.r_sectorYes.on.click({ preventDefault() {} }); nodes.r_currencyYes.on.click({ preventDefault() {} }); assert.equal(nodes.r_sector.value, 'food'); assert.equal(nodes.r_currency.value, 'GBP')
+    nodes.r_sales.value = '42,000'; nodes.r_sales.on.input({ target: nodes.r_sales })
+    assert.match(p.panel.textContent, /9,000: is it money in the bank, or credit already used\?/); assert.match(p.list.missing(), /what the 9,000 is/); assert.equal(await p.run(), null, 'it does not run')
+    nodes.r_bank.on.click(); assert.equal(nodes.r_cashRow.hidden, true); assert.equal(p.list.missing(), ''); let g = await p.run(); assert.equal(g.read.draft.cash.v, 9000); assert.equal(g.read.draft.line.drawn, undefined); assert.equal(g.read.evidence.cash.number, '9,000', 'with its own words')
+    let { company } = buildCompany(g.read.draft, { sectors: sectors as any, answers: g.answers, read: g.read } as any); assert.equal(company.cash, 9000); assert.equal(company.line.drawn, 0)
+    // or it was credit: then its limit is larger, and the money in the bank is asked, never guessed
+    p = open(); for (const [id, v] of [['r_sector', 'food'], ['r_currency', 'GBP']]) { nodes[id].value = v; nodes[id].on.change({ target: { value: v } }) } nodes.r_sales.value = '42,000'; nodes.r_sales.on.input({ target: nodes.r_sales }); nodes.r_used.on.click()
+    assert.match(p.list.missing(), /the limit of the credit line and the money in the bank/); nodes.r_limit.value = '6,000'; nodes.r_limit.on.input({ target: nodes.r_limit }); nodes.r_cash.value = '0'; nodes.r_cash.on.input({ target: nodes.r_cash }); assert.equal(await p.run(), null); assert.match(p.panel.textContent, /It has to be 9,000 or more/)
+    nodes.r_limit.value = '12,000'; nodes.r_limit.on.input({ target: nodes.r_limit }); g = await p.run(); assert.equal(g.read.draft.line.limit.v, 12000); assert.equal(g.read.draft.line.drawn.v, 9000); assert.equal(g.answers.cash.v, 0)
+  }
+})
+test('J1 what a business says of itself is proposed, and not what it says of its customers', async () => {
+  const { selfSaid } = await load('review.js'), all_ = Object.keys(sectors.sectors ?? sectors).map(id => ({ id })), of = (t: string) => selfSaid(t, all_, ['EUR', 'GBP', 'USD', 'CAD'])
+  assert.equal(of('We are a small bakery in Leeds. A hotel group buys 40%.').trade.id, 'food'); assert.equal(of('We are a print shop. We sell to two hotels.').trade.id, 'manufacturing'); assert.equal(of('I run a coffee shop in Porto, all in euros.').trade.id, 'food'); assert.equal(of('I run a coffee shop in Porto, all in euros.').coin.id, 'EUR')
+  for (const none of ['A hotel buys half of what we sell.', 'We sell 42,000 a month.', 'We are nine people.', 'We are a hotel with a restaurant.']) assert.equal(of(none).trade, null, none)
+  for (const none of ['We sell $42,000 a month.', 'We sell 42,000.', 'We sell in pounds and in euros.']) assert.equal(of(none).coin, null, none)
+})
+test('O12 «none» means none in the form, as its help says', async () => {
+  await own.open(app, 'form'); const f = (k: string, v: string) => nodes['f_' + k].on.input({ target: { value: v } }); nodes.f_currency.on.change({ target: { value: 'EUR' } }); f('sales', '38,000'); f('line_limit', 'none'); f('loan_payment', 'None.'); f('cash', '12,000')
+  assert.ok(await app.submit(false) !== false); assert.equal(problem(), ''); f('sales', 'none'); await app.submit(false); assert.match(problem(), /cannot be read as a number|needed/); f('sales', '')
 })

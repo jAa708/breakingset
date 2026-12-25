@@ -1,5 +1,5 @@
 // Step 2: what the ten thousand years say, and one of them at a time.
-import { $, about, cashPays, count, credit, date, el, lower, narrow, tidy, word } from './format.js'
+import { $, about, cashPays, count, credit, date, days, el, lower, narrow, percent, tidy, word } from './format.js'
 import { pastedMonths } from './files.js'
 
 const NEEDED = ['no blow', 'one blow', 'two blows', 'three or more']
@@ -32,7 +32,7 @@ export function drawResult(app) {
       el('p', { style: { marginTop: '8px' } }, why.own ? 'This company runs short in a normal year, so none is needed.' : 'Of every 100, how many blows it took. Weak sales can be enough.'),
       el('div', { class: 'stack', 'aria-hidden': 'true' }, parts.map(p => el('i', { style: { flex: `${p} 0 0` }, hidden: !p }))), el('div', { class: 'stackNames' }, parts.map((p, i) => (p ? el('span', {}, el('b', {}, String(p)), NEEDED[i]) : null))))))
   }
-  if (average) out.push(el('h3', { class: 'large' }, 'A normal year'), el('p', {}, tidy(average.text)), average.ran_out === null ? el('p', { id: 'daysOfCash' }, Number.isFinite(average.accounts.cash_days) ? `Its cash today pays ${cashPays(average.accounts.cash_days, 'all its bills, suppliers included')}. ` : 'It has no bills to pay. ', `Its lowest day is ${date(average.lowest_day)}, with ${about(average.lowest)} to pay with.`) : null, average.waits ? el('p', { class: 'small waits' }, tidy(average.waits.text)) : null)
+  if (average) out.push(el('h3', { class: 'large' }, 'A normal year'), el('p', {}, tidy(average.text)), average.ran_out === null ? el('p', { id: 'daysOfCash' }, Number.isFinite(average.accounts.cash_days) ? `Its cash today pays ${cashPays(average.accounts.cash_days, 'all its bills, suppliers included')}. ` : 'It has no bills to pay. ', `Its lowest day is ${date(average.lowest_day)}, with ${about(average.lowest)} to pay with.`) : null, average.waits ? el('p', { class: 'small waits' }, average.text.includes(average.waits.text) ? '' : `${tidy(average.waits.text)} `, `Costs are cut ${days(app.company.can_cut.lag_days)} after the money left, with the unused ${credit()}, goes under half of what it has today, or under a month of its fixed bills if that is less: the rule is ours. That it can cut ${percent(app.company.can_cut.payroll)} of its wages and ${percent(app.company.can_cut.other)} of its other bills is ${app.example ? 'part of this example' : app.origins?.['can_cut.payroll']?.from === 'typical' ? 'our guess: it is in «All its other numbers» of step 1' : 'what you gave'}.`) : null)
   if (years) {
     const taken = app.question().options.extra_blows?.length ?? 0
     if (taken) out.push(el('p', { class: 'small', style: { marginTop: '10px' } }, `These years count ${taken === 1 ? 'one blow' : `${count(taken)} blows`} proposed by the AI, because you added ${taken === 1 ? 'it' : 'them'} in step 3.`))

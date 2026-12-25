@@ -7,6 +7,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as own from './config.js'
 import { evidenceFile, evidencePage, FILES_OF_EVIDENCE } from './evidence.ts'
+import { readKnown, realPage, smallReal } from './real.ts'
 import { checkReader, figures } from './figures.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -71,9 +72,16 @@ cpSync(at('web/src'), join(out, 'app'), { recursive: true })
 const list = JSON.parse(readFileSync(at('data/examples/index.json'), 'utf8'))
 writeFileSync(join(out, 'data/examples/all.json'), JSON.stringify({ examples: list.examples.map((entry: { file: string }) => ({ entry, example: JSON.parse(readFileSync(at('data/examples', entry.file), 'utf8')) })) }))
 // what the large model answered for the examples, for a page without a model: made by tests/record.ts
-if (existsSync(at('web/recorded.json'))) writeFileSync(join(out, 'data/recorded.json'), JSON.stringify(JSON.parse(readFileSync(at('web/recorded.json'), 'utf8'))))
+// the causes that were written beforehand for each trade, when they are here. LIBRARY: another file, to draw with
+const shelf = process.env.LIBRARY ?? 'evidence/cause/library/library.json'
+if (existsSync(at(shelf))) writeFileSync(join(out, 'data/causes.json'), JSON.stringify(JSON.parse(readFileSync(at(shelf), 'utf8'))))
+// what the models answered for the examples: the blows that they proposed, and the causes that passed the blind readers (made by evidence/cause/record.ts)
+if (existsSync(at('web/recorded.json'))) writeFileSync(join(out, 'data/recorded.json'), JSON.stringify({ ...JSON.parse(readFileSync(at('web/recorded.json'), 'utf8')), ...(existsSync(at('evidence/cause/recorded.json')) && { causes: JSON.parse(readFileSync(at('evidence/cause/recorded.json'), 'utf8')) }) }))
 const F = figures(root)
-writeFileSync(join(out, 'app/figures.js'), `// made by web/figures.ts from evidence/\nexport default ${JSON.stringify(F, null, 1)}\n`)
+// the real companies, when their papers are here. REAL: another file, to draw with
+const papers = process.env.REAL ?? 'evidence/real-cases/cases.json', real = existsSync(at(papers)) ? smallReal(root, papers) : null
+const cases = process.env.KNOWN ?? 'evidence/real-cases/known.json', known = existsSync(at(cases)) ? readKnown(root, cases) : null
+writeFileSync(join(out, 'app/figures.js'), `// made by web/figures.ts from evidence/\nexport default ${JSON.stringify({ ...F, real, known, cause_study: existsSync(at('evidence/cause/RESULTS.md')) ? 'evidence/one-cause.html' : '' }, null, 1)}\n`)
 cpSync(at('web/styles'), join(out, 'styles'), { recursive: true })
 cpSync(at('web/fonts'), join(out, 'fonts'), { recursive: true })
 // a reading of the small reader that was kept, for whoever cannot run it, with the sentences of its author
@@ -87,7 +95,8 @@ if (reader) checkReader(F, reader.SAY)
 writeFileSync(join(out, '404.html'), fill(readFileSync(at('web/404.html'), 'utf8')))
 writeFileSync(join(out, 'app/sizes.js'), `// made by web/build.ts\nexport const SALES = ${statSync(join(out, 'data/sales/library.json')).size}\n`)
 writeFileSync(join(out, 'index.html'), fill(readFileSync(at('web/index.html'), 'utf8').replace('%MODULES%', needed('app/main.js').map(f => `<link rel="modulepreload" href="${f}">`).join('\n'))))
-writeFileSync(join(out, 'evidence.html'), fill(evidencePage(root, F)))
+writeFileSync(join(out, 'evidence.html'), fill(evidencePage(root, { ...F, real, known })))
+if (real) writeFileSync(join(out, 'real-companies.html'), fill(realPage(root, papers)))
 // the working notes and the cases behind the evidence page, as they are
 mkdirSync(join(out, 'evidence'), { recursive: true })
 for (const [from, to, title] of FILES_OF_EVIDENCE) if (existsSync(at(from))) { if (to.endsWith('.html')) writeFileSync(join(out, 'evidence', to), fill(evidenceFile(root, from, title))); else cpSync(at(from), join(out, 'evidence', to)) }

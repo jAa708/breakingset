@@ -94,6 +94,14 @@ export class Core {
       .then(set => ({ ...set, ran_out: set.ran_out >= 0 ? set.ran_out : null }))
   }
 
+  /** One cause that brings two things: both are played from its worst day. Each half is an event of its own, so the chart also has the year with only one of them. `L`: how many blows the library of this question has. */
+  async oneCause(question, cause, L) {
+    const { company, context, options } = question, had = options.extra_blows ?? []
+    const halves = cause.events.map((e, i) => ({ id: `ai_cause_${i}`, name: e.name, sentence: e.text, type: e.type, target: e.target ?? null, per_year: .02, size: { median: e.size, bad: e.size, max: e.size }, duration: { median: e.duration, bad: e.duration }, ...(e.share !== undefined && { share: e.share }) }))
+    const set = await this.oneSet({ company, context, options: { ...options, extra_blows: [...had, ...halves] } }, halves.map((_, i) => ({ blow: L + i, day: cause.day + (i ? cause.later ?? 0 : 0) })))
+    return Object.assign(set, { names: halves.map(h => h.name), first: L })
+  }
+
   /** Any plan, also one that a person puts together: its years, its price and its pairs, on every date. */
   planOf(question, items, tell) {
     const turn = this.turn

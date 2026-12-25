@@ -3,7 +3,6 @@ import { $, count, el, lower, money, narrow, tidy, word } from './format.js'
 import { MONTH, change, number, originOf } from './company.js'
 import { isPercent, otherCurrency, readNumber } from './numbers.js'
 import { LIMIT, companyProblem } from './limits.js'
-import { HOSTED_AI } from '../config.js'
 import { askAI, canRead, door, hasAI, technical, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 import { FileProblem, cutWords, hiddenWords, monthsIn, readFile, readLabels, squeeze, toCsv } from './files.js'
@@ -28,6 +27,8 @@ const SENT = { letters: 12_000, sheets: 3, rows: 60 }
 
 /** [key of the answer, name, unit, what an empty box means]. The same keys as the questions of the interviewer, in the words and the order in which an owner thinks of them. */
 const USUAL = 'usual', NONE = 'none'
+/** «none» means none, as the help says, in the words that somebody would write. */
+const NOTHING = /^(?:none|no|nothing|nil|zero|ninguno|ninguna|nada|cero)\.?$/i
 const BASIC = [
   ['What comes in', [['sales', 'Sales in a normal month, without VAT', 'money_month', 'needed'], ['share', 'Largest customer, % of sales', 'share', USUAL], ['pays', 'Days it takes to pay you', 'terms', USUAL], ['customers_pay_days', 'Days the others take to pay you', 'terms', USUAL]]],
   ['What goes out', [['inputs', 'Goods and materials, % of sales', 'share', USUAL], ['suppliers_paid_days', 'Days you take to pay suppliers', 'days', USUAL], ['payroll', 'Wages in a month, with taxes', 'money_month', USUAL], ['rent', 'Rent in a month', 'money_month', USUAL], ['other_fixed', 'Other bills in a month', 'money_month', USUAL], ['owner', 'What the owners take in a month', 'money_month', USUAL], ['owner_needs', 'Of that, what they need to live', 'money_month', NONE], ['extra_pay', 'Extra pay in December, for everybody', 'money', NONE]]],
@@ -96,7 +97,7 @@ export async function open(app, way) {
     for (const [key, name, unit] of FIELDS) {
       const text = (f[key] ?? '').trim()
       if (!text) continue
-      const v = readNumber(text), share = unit === 'share', time = unit === 'days' || unit === 'terms' || unit === 'months', low = unit === 'terms' ? -LIMIT.before : 0, high = share ? 100 : unit === 'months' ? 600 : time ? 365 : LIMIT.sales
+      const v = NOTHING.test(text) && key !== 'sales' ? 0 : readNumber(text), share = unit === 'share', time = unit === 'days' || unit === 'terms' || unit === 'months', low = unit === 'terms' ? -LIMIT.before : 0, high = share ? 100 : unit === 'months' ? 600 : time ? 365 : LIMIT.sales
       if (Number.isNaN(v) || (isPercent(text) && !share)) return fail('This cannot be read as a number.', key)
       if (!f.currency && !share && !time) return fail('Choose the currency first: the prices of the protections depend on it.', 'currency')
       if (otherCurrency(text, share || time ? 'none' : f.currency)) return fail(share || time ? 'This is money, and here goes something else.' : `This is not in ${f.currency}. Give all the figures in one currency.`, key)
@@ -217,13 +218,13 @@ export async function open(app, way) {
     one.open = true
     list_(words, read, 'What the AI read in your words', 'Check each line before it is used. Nothing left this computer.', {
       said: one.said, exam, say, sides, left, place, after, was, toForm: () => show('form'),
-      ask: (text, currency) => (otherCurrency(text, currency) ? { ok: false, say: `That is not in ${currency}, the currency that is chosen.` } : askAI('answer', { text, unit: 'money_month', salesPerDay: 0, lang: read.lang, currency: currency || undefined })),
+      ask: (text, currency, unit = 'money_month') => (otherCurrency(text, currency) ? { ok: false, say: `That is not in ${currency}, the currency that is chosen.` } : askAI('answer', { text, unit, salesPerDay: 0, lang: read.lang, currency: currency || undefined })),
       accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', words, name: nameNow(), lang: read.lang, options: { answers } }), back: () => { one.open = false; show('words') }
     })
   }
   /** The words marked, the lines beside them, and one button that runs them: it says how many answers are missing, and which. */
   function list_(words, read, q, how, more, before = []) {
-    const panel = reviewPanel({ read, sectors: known.sectors, currencies: CURRENCIES, changed: () => app.words(), ...more })
+    const panel = reviewPanel({ read, words, sectors: known.sectors, currencies: CURRENCIES, changed: () => app.words(), ...more })
     showWords(words, read, q, how, panel.missing, panel.note, more.left)
     body.replaceChildren(...before, ...panel.nodes)
     useWords = panel.use
@@ -251,7 +252,7 @@ export async function open(app, way) {
     if (turn !== reading) return
     list_(r.words, one.read, 'What the AI reads in the words of an owner', said, {
       exam: READING.exam, say: { ...one.say, ...say }, sides: one.sides, left: one.left, place: one.place, after: one.after, was: one.was, backWords: 'Back',
-      ask: (text, currency) => askAI('answer', { text, unit: 'money_month', salesPerDay: 0, lang: 'en', currency: currency || undefined }),
+      ask: (text, currency, unit = 'money_month') => askAI('answer', { text, unit, salesPerDay: 0, lang: 'en', currency: currency || undefined }),
       accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', name: 'Tidewater Print', lang: 'en', options: { answers }, invented: 'print-shop' }), back: () => show(readerHere || hasAI() || technical ? 'words' : 'form')
     }, [el('p', { class: narrow() ? 'small' : 'unseen', id: 'recorded' }, el('strong', {}, said)), ...(narrow() ? [el('blockquote', { class: 'told_' }, markedText(r.words, one.read, one.left))] : [])])
   }
@@ -573,7 +574,9 @@ export function drawQuestion(app) {
   if (!box || app.example || !mine.draft || app.own?.id !== 'mine') return
   const q = mine.question, checks = mine.checks.map(c => el('div', { class: c.blocking ? 'check must' : 'check' }, el('p', {}, tidy(c.text)), el('div', { class: 'row' }, settle(app, c)))), more = app.history ? null : el('details', { class: 'all' }, el('summary', {}, 'Paste your last twelve months of sales'), el('div', { class: 'in' }, pasteBox(app, history => { mine.history = history; app.useHistory(history); drawQuestion(app) })))
   const rows = (mine.guesses ?? []).filter(g => g.points >= .5 && originOf(app, g.field)?.from !== 'edited').slice(0, 5)
-  const guessed = rows.length ? el('div', { class: 'every guesses' }, el('h3', {}, 'What we guessed that moves it most', el('em', {}, 'of 100 years')), rows.map(g => el('div', { class: 'r' }, el('span', {}, tidy(g.name), el('small', {}, tidy(g.question))), number(app, g.field, /pays_in_days$/.test(g.field) ? 'terms' : KIND[g.unit], tidy(g.name)), el('b', { class: 'moves' }, `±${Math.max(1, Math.round(g.points / 2))}`)))) : null
+  // what the owners need to live is not measured with the others: it is said, with what it does
+  const needs = app.company.owner_month > 0 && originOf(app, 'context.owner_needs')?.from === 'typical' ? el('div', { class: 'r', id: 'needsGuess' }, el('span', {}, 'What the owners need to live', el('small', {}, `You left it empty and we took nothing: in a bad year their ${money(app.company.owner_month)} a month stop whole. How much of it can they not do without?`)), number(app, 'context.owner_needs', 'money', 'What the owners need to live'), el('b', { class: 'moves' }, '')) : null
+  const guessed = rows.length || needs ? el('div', { class: 'every guesses' }, el('h3', {}, 'What we guessed that moves it most', el('em', {}, 'of 100 years')), needs, ...rows.map(g => el('div', { class: 'r' }, el('span', {}, tidy(g.name), el('small', {}, tidy(g.question))), number(app, g.field, /pays_in_days$/.test(g.field) ? 'terms' : KIND[g.unit], tidy(g.name)), el('b', { class: 'moves' }, `±${Math.max(1, Math.round(g.points / 2))}`)))) : null
   const taken = mine.taken ? el('p', { class: 'small taken', role: 'status' }, el('strong', {}, `Taken: ${mine.taken.said}. `), mine.taken.changed) : null
   const put = (...nodes) => box.replaceChildren(...checks, ...[taken, ...nodes, guessed].filter(Boolean))
   if (mine.checks.some(c => c.blocking)) { put(); return }

@@ -39,24 +39,24 @@ export function drawBlows(app) {
   if (set && !app.now && !app.proposedSet && set === blows.sets[blows.main] && !blows.focus_note) out.push(oftenBehind(app, set))
   if (average?.repair || blows.needed === 0) out.push(...repair(average))
   if (blows.needed === 0) out.push(month(app))
-  if (singles.length) out.push(el('h3', {}, 'Enough on its own', el('em', {}, MISSING)), setList(app, singles.slice(0, 5)), singles.length > 5 ? el('details', { class: 'all', id: 'moreSingles' }, el('summary', {}, `${upper(word(singles.length - 5))} more`), setList(app, singles.slice(5))) : null)
+  if (singles.length) out.push(el('h3', {}, 'Enough on its own', el('em', {}, MISSING)), setList(app, singles.slice(0, 5)), pairs.length ? null : happened(app), singles.length > 5 ? el('details', { class: 'all', id: 'moreSingles' }, el('summary', {}, `${upper(word(singles.length - 5))} more`), setList(app, singles.slice(5))) : null)
   if (final && openedAlone(app).length) out.push(el('p', { class: 'small' }, `With this plan, ${list(openedAlone(app).map(b => lower(app.result.library[b].name)))} would now be enough on its own.`))
   if (pairs.length) out.push(el('h3', {}, singles.length ? 'Not alone, but two together' : pairs.length > 2 ? 'This pair, and the two worst' : 'Two together', el('em', {}, MISSING)), final ? null : el('div', { class: 'over' }, progress('pairs', app.looking.pairs)), ...inWords(app, pairs, final))
   else if (!final) out.push(progress('pairs', app.looking.pairs))
-  if (app.example) out.push(el('button', { class: 'quiet', id: 'toIdeas', onclick: () => { $('adversary').scrollIntoView({ block: 'start', behavior: 'smooth' }) } }, 'See the ideas of an AI, judged by the engine'))
+  if (app.example) out.push(el('button', { class: 'quiet', id: 'toIdeas', onclick: () => { $('adversary').scrollIntoView({ block: 'start', behavior: 'smooth' }) } }, 'See the blows that an AI proposed'))
   if (triples.length && !pairs.length) out.push(el('h3', {}, 'Three at once', el('em', {}, MISSING)), setList(app, triples.slice(0, 6)))
   if (final && blows.needed >= 3) out.push(...oneByOne(app))
   if (set) out.push(story(app, app.now ?? set, set))
   out.push(el('div', { id: 'adversary' }))
   const mine = set ? set.blows : [], rest = app.result.library.filter(b => !mine.some(i => library[i].key === b.key))
-  if (set) out.push(el('h3', {}, 'How often, and from where'), ...mine.map(b => source(app, library[b])))
+  if (set && !set.cause) out.push(el('h3', {}, 'How often, and from where'), ...mine.map(b => source(app, library[b])))
   out.push(el('div', { class: 'more' }, el('details', { class: 'all', id: 'catalogue' }, el('summary', {}, set ? `The other ${count(rest.length)} blows of the list` : `The ${count(rest.length)} blows of the list`), rest.map(b => source(app, b))), leftOut(app), final && pairs.length ? quiet(app, pairs) : null,
     blows.how ? el('details', { class: 'all', id: 'how' }, el('summary', {}, 'How this was searched'), el('div', { class: 'in' }, [...new Set([blows.how, app.result.settings?.dates_note, app.result.settings?.costs_note].filter(Boolean))].map(t => el('p', {}, tidy(t))))) : null))
   const open = [...panel.querySelectorAll('.more > details[open], #moreSingles[open]')].map(d => d.id)
   panel.replaceChildren(...out.filter(Boolean))
   for (const id of open) if (id && $(id)) $(id).open = true
   if (app.scope.set) lightStory(app.scope.play * 364)       // drawn again in the middle of a year or after it: the days that have passed stay lit
-  app.drawAdversary?.()
+  app.drawAdversary?.(); app.drawCause?.()
 }
 /** Every pair on every date takes some seconds more: how far it is, in one line that main.js moves. */
 export const progress = (what, done = 0) => el('div', { class: 'loading', 'data-looking': what, role: 'progressbar', 'aria-label': 'Trying dates' }, el('i', { style: { width: `${Math.round(done * 100)}%` } }))
@@ -124,10 +124,17 @@ const cameOf = (app, s) => { const { counts, library } = app.result; return coun
 const oftenOf = (app, s) => { const n = cameOf(app, s); return n === null ? '' : n ? `both came in ${count(n)} of 10,000 years` : 'both never came in 10,000 years' }
 /** The worst three, in sentences: the one on the screen first. All of them, in a triangle, are one click away; on a phone, in a list. */
 let everyPair = false                   // once somebody has opened them, they stay open while other plans are tried
+/** One well-known real case of a blow, checked at its source: whom and when, and what happened one touch away. Where there is none, nothing is said. */
+const caseOf = (app, b) => { const k = app.known?.[b.id]; return k && !b.proposed_by_ai ? el('details', { class: 'happened' }, el('summary', {}, el('span', {}, el('b', {}, `${b.name}.`), ` It happened to ${k.who}, ${k.when}`)), el('p', {}, `${k.sentence} `, el('a', { href: k.url, target: '_blank', rel: 'noopener' }, k.publisher.split(/,| \(/)[0]))) : null }
+/** One for each blow of the pair that is on the screen. */
+function happened(app) {
+  const { set, library } = app.shown(), known = set && !set.cause ? set.blows.map(b => caseOf(app, library[b])).filter(Boolean) : []
+  return known.length ? el('div', { id: 'happened' }, known) : null
+}
 function inWords(app, pairs, final = true) {
   const here = chosen(app), all = [...pairs].sort((a, b) => (b === here) - (a === here) || ends(b) - ends(a) || b.hole.deepest - a.hole.deepest)
   const whole = () => (innerWidth <= 600 ? setList(app, all.slice(3)) : triangle(app, pairs)), rest = !final ? el('p', { class: 'small pending', style: { minHeight: '32px' } }, 'Looking for more') : all.length > 3 || opened(app).length ? el('details', { class: 'all', id: 'allPairs', open: everyPair, ontoggle: e => { everyPair = e.target.open; const box = e.target.querySelector('.in'); if (everyPair && !box.firstChild) box.append(whole()) } }, el('summary', {}, `See all the pairs: at least ${count(inPlan(app) ? app.plan.pairs_left.length : app.result.blows.count?.all ?? pairs.length)}`), el('div', { class: 'in wide_' }, everyPair ? whole() : null)) : null
-  return [setList(app, all.slice(0, 3)), rest]
+  return [setList(app, all.slice(0, 3)), happened(app), el('div', { id: 'cause' }), rest]
 }
 /** The blows that are in no pair: true, and nobody needs it to decide. */
 function quiet(app, pairs) {
@@ -202,7 +209,7 @@ function story(app, now, set) {
   const { waits: price } = now.hole ?? {}, note = app.result.blows.focus_note, cut = now.story.find(f => f.kind === 'cuts')?.day ?? Infinity
   return el('div', {}, el('h3', {}, now !== set ? 'That year with the plan' : 'That year, day by day'),
     now !== set && now.still_short ? el('p', {}, el('strong', {}, tidy(now.still_short))) : null,
-    now === set && set.behind_text && !note ? el('p', { class: 'small' }, tidy(set.behind_text)) : null,
+    now === set && set.behind_text && !note ? el('p', { class: 'small' }, lookedAt(app, tidy(set.behind_text))) : null,
     // an example can open with a pair that we chose: it is said, with the way to the one that is behind more years
     now === set && note && !app.proposedSet && set === app.result.blows.sets[app.result.blows.main] ? el('p', { class: 'small focus' }, tidy(note.text), ' ', el('button', { class: 'quiet', id: 'otherSet', onclick: () => app.openSet(app.result.blows.sets[note.set], true) }, 'See that one')) : null,
     app.proposedSet ? null : set.came_text ? el('p', { class: 'small came' }, tidy(set.came_text)) : one ? el('p', { class: 'small came' }, `It came, of any size, in ${count(counts.came[set.blows[0]])} of ${count(counts.n)} years, almost always weaker than here. ${count(counts.ran_out[set.blows[0]])} of those ran out.`) : counts && set.blows.length === 2 ? el('p', { class: 'small came' }, `Both came, of any size, in ${count(cameOf(app, set))} of ${count(counts.n)} years, almost always weaker than here. ${count(counts.pair_ran_out[set.blows[0] * app.result.library.length + set.blows[1]])} of those ran out.`) : null,
@@ -213,6 +220,8 @@ function story(app, now, set) {
     now.ran_out !== null && now.ran_out !== undefined ? el('p', { class: 'small duty' }, 'If it were real: speak to your accountant before the first payday you cannot pay. Who directs a company in that place has duties, and dates to meet.') : null,
     now === set && set.bridge ? el('p', { class: 'bridge' }, tidy(set.bridge.text)) : null)
 }
+/** «214 of the 600 years that ran out», when 1,425 did: 600 of them, evenly spread, were looked at one by one, and that is said. */
+const lookedAt = (app, text) => { const y = app.result.years, all = y ? y.n - y.got_through : 0; return text.replace(/of the ([\d,]+) years that ran out/, (was, n) => (+n.replaceAll(',', '') < all ? `of ${n} years that we looked at one by one, out of the ${count(all)} that ran out` : was)) }
 const shortOf = text => tidy(text).replace(/^(\d+) (\w{3})\w*/, '$1 $2')
 export function lightStory(day) { for (const li of document.querySelectorAll('#story li')) li.classList.toggle('past', +li.dataset.day <= day) }
 
@@ -251,6 +260,7 @@ function source(app, b) {
         el('span', {}, 'Strong case, days it goes on'), box(b.days.bad, 'Strong case, days it goes on', 'days_bad', 1, 3650), el('span', { class: `kind ${b.confidence.duration}` }, KIND[b.confidence.duration])),
       problem,
       counted ? el('p', {}, 'How often comes from the stretches of sales that real businesses lived, the same ones that the 10,000 years follow. It cannot be set apart from them.') : null,
+      app.known?.[b.id] ? el('p', {}, el('strong', {}, `It happened to ${app.known[b.id].who}, ${app.known[b.id].when}. `), `${app.known[b.id].sentence} `, el('a', { href: app.known[b.id].url, target: '_blank', rel: 'noopener' }, app.known[b.id].publisher.split(/,| \(/)[0])) : null,
       ...b.sources.slice(0, 3).map(s => el('p', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener' }, `${s.publisher}, ${s.year}`), ` (${s.geography}). ${tidy(s.says)}`)),
       b.same_measure && !/^Yes/.test(b.same_measure) ? el('p', {}, 'Do its chance and its size come from the same place? ', tidy(b.same_measure)) : null, b.wait_days ? el('p', {}, `It is paid about ${days(b.wait_days)} after it arrives.`) : null,
       b.assumptions.length ? el('p', {}, 'Assumptions: ', tidy(b.assumptions.join(' '))) : null,
@@ -273,6 +283,7 @@ function told(app, set, now, bridge) {
   // on a large screen their names are already on the chart and in the panel
   const names_ = narrow() ? [first] : []
   if (bridge) return [...names_, el('p', {}, rich(`From ${tidy(bridge.from_date)} to ${tidy(bridge.to_date)}. **Agree it before.**`))]
+  if (set.cause && outcomeOf(set) === 'gets-through') return [...names_, el('p', {}, `On its worst day it has ${about(Math.min(...set.money))} left, in cash and unused credit.`)]
   const { first_short: first_, ten_days: ten } = set.hole.dates ?? {}
   if (!first_) return [...names_, el('p', {}, rich(`**Cash runs out on ${tidy(set.ran_out_date)}.**${set.hole.recovers === null ? '' : ` There is money again from ${tidy(set.hole.recovers_date)}.`}`))]
   // the first one is the date that matters to who pays the wages; the second is the rule that the page counts with
@@ -280,12 +291,11 @@ function told(app, set, now, bridge) {
   return [...names_, el('p', {}, rich(`**${tidy(first_.date)}:** ${first_.payday ? 'first payday it cannot pay in full' : 'the money runs out for the first time'}, ${about(first_.missing)} missing.${same ? '' : ` **${tidy(ten.date)}:** ten days in a row without money.`}`))]
 }
 
-/** Two short lines for the end of a line of the chart. */
+/** Short lines for the end of a line of the chart: two, or three when the name is long. */
 function twoLines(name) {
-  const words = name.split(' ')
-  let cut = 1
-  while (cut < words.length && words.slice(0, cut + 1).join(' ').length <= 14) cut++
-  return [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean)
+  const out = ['']
+  for (const w of name.split(' ')) { if (out.at(-1) && (out.at(-1) + ' ' + w).length > 15 && out.length < 3) out.push(w); else out[out.length - 1] = `${out.at(-1)} ${w}`.trim() }
+  return out
 }
 /** What else happens on the way down, in few words. */
 const MARKS = { cuts: 'Costs are cut', 'wages-stop': 'Its wages stop too', 'credit-used': 'Starts to use the credit line', 'credit-full': 'Credit line used up', 'credit-due': 'The bank wants it back' }
@@ -297,7 +307,7 @@ function marksOf(set) {
 export function setAsPlayed(app, set) {
   const { library } = app.shown(), first = set.events[0].day, low = Math.min(...set.money.slice(first))
   return {
-    plan: Boolean(app.now), blows: set.events.flatMap(e => [{ day: e.day, label: library[e.blow].name }, ...(e.also && e.also.day !== e.day ? [{ day: e.also.day, label: `Its second event, ${days(e.also.day - e.day)} later` }] : [])]).sort((a, b) => a.day - b.day), ran_out: set.ran_out ?? null, hole: set.hole && (set.ran_out !== null || set.hole.deepest > 0) ? { ...set.hole, bridge: app.bridged ? set.bridge : null } : null, outcome: outcomeOf(set), money: set.money, text: tidy(set.text), note: outcomeOf(set) === 'delays' ? `${about(set.ends.owed)} owed on the last day` : set.ran_out === null && !(set.hole?.deepest > 0) ? `Lowest point: ${about(low)}` : '', marks: marksOf(set), rule: Boolean(set.hole?.dates?.first_short && set.hole.dates.first_short.day < set.ran_out - 2), names: ['Both', 'together'], lowest_day: set.money.indexOf(low),
+    plan: Boolean(app.now), blows: set.events.flatMap(e => [{ day: e.day, label: library[e.blow].name }, ...(e.also && e.also.day !== e.day ? [{ day: e.also.day, label: `Its second event, ${days(e.also.day - e.day)} later` }] : [])]).sort((a, b) => a.day - b.day), ran_out: set.ran_out ?? null, hole: set.hole && (set.ran_out !== null || set.hole.deepest > 0) ? { ...set.hole, bridge: app.bridged ? set.bridge : null } : null, outcome: outcomeOf(set), money: set.money, text: tidy(set.text), note: outcomeOf(set) === 'delays' ? `${about(set.ends.owed)} owed on the last day` : set.ran_out === null && !(set.hole?.deepest > 0) ? `Lowest point: ${about(low)}` : '', marks: marksOf(set), rule: Boolean(set.hole?.dates?.first_short && set.hole.dates.first_short.day < set.ran_out - 2), names: ['Both', 'together'], lowest_day: set.money.indexOf(low), room: set.cause?.room ?? 0, fill: Boolean(set.bridge) && !set.cause,
     only: set.only.length > 1 ? set.only.map(o => ({ money: o.money, names: ['Only:', ...(library[o.blow].proposed_by_ai && library[o.blow].name.length > 24 ? ['The blow', 'of the AI'] : twoLines(library[o.blow].name)), ...(/\bcut\b|\bcuts\b/.test(o.text) ? ['after cutting costs'] : [])] })) : []
   }
 }
