@@ -6,8 +6,9 @@ const LASTING = new Set(['download', 'no-webgpu', 'no-f16', 'small-gpu', 'small-
 export class Reader {
   constructor({ files, worker = new URL('./reader-worker.js', import.meta.url) } = {}) { this.where = files ? { files: new URL(files, self.location.href).href } : {};      // «/breakingset-reader/» is enough when it is another folder of the same site
     this.url = worker; this.heard = new Set(); this.open = new Map(); this.worker = null; this.waiting = null; this.loaded = false; this.ran = false; this.loading = null; this.held = new Map(); }
-  start() {                                                            // only when it is needed: a page without network can still end a worker
-    const w = this.worker = new Worker(this.url, { type: 'module' }); w.onmessage = e => { if (w === this.worker) this.hear(e.data); };
+  // only when it is needed: a page without network can still end a worker. Never called «start»: a MessagePort has a start(), browserModel() calls it on whatever it is given, and each reading launched an empty worker
+  launch() {
+    this.worker?.terminate(); const w = this.worker = new Worker(this.url, { type: 'module' }); w.onmessage = e => { if (w === this.worker) this.hear(e.data); };
     w.onerror = () => { if (w === this.worker) { this.worker = null; this.hear({ type: 'error', code: 'failed', message: 'The reader could not start.' }); } }; if (this.held.size) w.postMessage({ type: 'held', held: this.held }); return w;
   }
   end() { this.worker?.terminate(); this.worker = null; this.loaded = false; }
@@ -17,7 +18,7 @@ export class Reader {
     if (m.type === 'held') return void this.held.set(m.name, m.blob);
     const l = this.loading; if (m.type === 'ready') this.ran = true; if (m.type === 'ready' || m.type === 'paused') this.loading = null;
     if (m.type === 'error' && m.id === undefined && l && !this.waiting) {
-      if (!l.again && !LASTING.has(m.code) && (m.code !== 'no-adapter' || this.ran)) { l.again = true; this.end(); setTimeout(() => { if (this.loading === l) (this.worker ?? this.start()).postMessage(l.message); }, REST); return; }
+      if (!l.again && !LASTING.has(m.code) && (m.code !== 'no-adapter' || this.ran)) { l.again = true; this.end(); setTimeout(() => { if (this.loading === l) (this.worker ?? this.launch()).postMessage(l.message); }, REST); return; }
       this.loading = null;
     }
     const p = m.id !== undefined && this.open.get(m.id), broken = m.type === 'error' || (!m.type && m.error);        // the words of the error change with the browser and the card, so they are not read
@@ -29,13 +30,13 @@ export class Reader {
     }
     if (m.type === 'ready') this.loaded = true; if (p && (broken || m.type === 'draft' || m.text !== undefined && !m.type)) this.open.delete(m.id); this.tell(m);
   }
-  restart() { this.end(); this.waiting = [...this.open.values()].map(p => p.message); this.start().postMessage({ type: 'load', ...this.where }); }
+  restart() { this.end(); this.waiting = [...this.open.values()].map(p => p.message); this.launch().postMessage({ type: 'load', ...this.where }); }
   postMessage(m) {
     if (m.type === 'free' || m.type === 'forget') {                     // only the end of a worker gives all its memory back
       this.end(); this.waiting = this.loading = null; if (m.type === 'forget') this.held.clear(); for (const p of [...this.open.values()]) this.fail(p.message, { code: 'failed', message: 'Stopped.' }); if (m.type === 'free') return void this.tell({ type: 'freed' });
     }
     if (m.type === 'load') { m = { ...this.where, ...m }; this.loading = { message: m, again: false }; } const reading = m.id !== undefined && !m.stop && m.type !== 'stop'; if (reading) this.open.set(m.id, { message: m, again: false });
-    if (this.waiting && reading) return void this.waiting.push(m); (this.worker ?? this.start()).postMessage(m);
+    if (this.waiting && reading) return void this.waiting.push(m); (this.worker ?? this.launch()).postMessage(m);
   }
   addEventListener(type, f) { if (type === 'message') this.heard.add(f); } removeEventListener(type, f) { this.heard.delete(f); }
 }

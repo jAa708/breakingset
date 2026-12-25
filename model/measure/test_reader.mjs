@@ -1,0 +1,15 @@
+// How many workers the reader starts, with the door of ai/ that the page uses and a worker of our own that behaves like the real one. A visitor saw «The graphics card had to start again» in every first reading:
+// browserModel() calls port.start(), which a MessagePort has, and the method of the Reader that launches a worker had that name. usage: node test_reader.mjs [path of reader.js]
+import { pathToFileURL } from 'node:url'; import { resolve } from 'node:path'; import { browserModel } from '../../ai/src/providers.ts'
+let bad = 0; const check = (ok, what, more = '') => { if (!ok) bad++; console.log(ok ? '  ok ' : 'FAIL', what, more) }, all = []
+globalThis.self = { location: { href: 'http://x/' } }
+globalThis.Worker = class { constructor() { this.model = this.dead = this.lost = false; all.push(this) } terminate() { this.dead = true }
+  postMessage(m) { const say = o => setTimeout(() => { if (!this.dead) this.onmessage({ data: o }) }, 2); if (m.type === 'load') { this.model = true; say({ type: 'ready', seconds: 1, stays: true }) } else if (m.type === 'check') say({ type: 'check', ok: true, kept: {} }); else if (m.messages) say(!this.model || this.lost ? { id: m.id, error: this.lost ? 'Device lost' : 'The model is not loaded.' } : { id: m.id, text: '{"a":1}' }) } }
+const { Reader } = await import(process.argv[2] ? pathToFileURL(resolve(process.argv[2])).href : '../src/reader.js'), r = new Reader({ files: '/files/', worker: 'http://x/w.js' }), heard = []; r.addEventListener('message', ({ data }) => heard.push(data.type ?? 'answer'))
+const until = async type => { const n = heard.filter(x => x === type).length; for (let i = 0; i < 200 && heard.filter(x => x === type).length === n; i++) await new Promise(t => setTimeout(t, 5)) }, ask = type => { const p = until({ load: 'ready', check: 'check', free: 'freed' }[type]); r.postMessage({ type }); return p }
+const read = () => browserModel(r).ask([{ role: 'user', content: 'We sell 10 a month' }]), alive = () => all.filter(w => !w.dead).length      // a new door for each reading, as the page does
+await ask('check'); await ask('load'); check(await read() === '{"a":1}', 'the first reading answers'); check(all.length === 1, 'one start for the first reading', `${all.length}`); check(!heard.includes('restarted'), 'and nobody says that the card had to start again')
+await read(); await read(); check(all.length === 1 && alive() === 1, 'the same worker for the next ones', `${all.length}`)
+await ask('free'); check(alive() === 0, 'no worker is left when its memory is given back', `${alive()} left`); await ask('check'); await ask('load'); await read(); check(all.length === 2 && alive() === 1 && !heard.includes('restarted'), 'a second visit to the words: one start more, one alive', `${all.length} started, ${alive()} alive`)
+all.at(-1).lost = true; check(await read() === '{"a":1}', 'the card is lost: it answers all the same'); check(all.length === 3 && alive() === 1 && heard.filter(x => x === 'restarted').length === 1, 'one start more, and only now is it said', `${all.length} started, ${alive()} alive`)
+console.log(bad ? `${bad} FAILED` : 'ALL FINE'); process.exit(bad ? 1 : 0)
