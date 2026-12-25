@@ -1,0 +1,179 @@
+// The doors to a model. One interface, four doors, and a chain that tries them in order.
+// A door outside this computer only accepts messages whose contents the person agreed to send.
+
+export class ProviderError extends Error {
+  code                   ;
+  constructor(code                   , message        ) { super(message); this.name = 'ProviderError'; this.code = code; }
+}
+
+const RETRY = new Set                   (['timeout', 'network']);
+
+/** One attempt with a time limit, and one more only when the failure may be passing. */
+async function withRetry(limitMs        , outer                         , attempt                                          , more = 1)                  {
+  for (let turn = 0; ; turn++) {
+    const stop = new AbortController();
+    const cancel = () => stop.abort();
+    outer?.addEventListener('abort', cancel, { once: true });
+    if (outer?.aborted) stop.abort();
+    let timer                                           ;
+    const late = new Promise       ((_, no) => {
+      timer = setTimeout(() => { no(new ProviderError('timeout', `No answer in ${Math.round(limitMs / 1000)} s`)); stop.abort(); }, limitMs);
+    });
+    try {
+      return await Promise.race([attempt(stop.signal), late]);
+    } catch (e) {
+      const err = e instanceof ProviderError ? e : new ProviderError('network', 'The model could not be reached');
+      if (outer?.aborted || turn >= more || !RETRY.has(err.code)) throw err;
+    } finally {
+      clearTimeout(timer);
+      outer?.removeEventListener('abort', cancel);
+    }
+  }
+}
+
+function checkConsent(messages           , allowed                      )       {
+  for (const m of messages) for (const c of m.carries ?? []) {
+    if (!allowed.has(c)) throw new ProviderError('consent', `This would send ${c === 'typed' ? 'what you typed' : c === 'file' ? 'your file' : 'figures of your company'} out of this computer, and you have not agreed to that`);
+  }
+}
+function checkSize(messages           , maxChars        )       {
+  const n = messages.reduce((t, m) => t + m.content.length, 0);
+  if (n > maxChars) throw new ProviderError('too-long', `The text is too long (${n} characters, the limit is ${maxChars})`);
+}
+/** Only role and content travel: no ids, no cookies, no notes of ours. */
+const bare = (messages           ) => messages.map(({ role, content }) => ({ role, content }));
+
+async function readAnswer(res          )                  {
+  if (res.status === 429) throw new ProviderError('limit', 'The limit of free answers was reached');
+  if (res.status >= 500) throw new ProviderError('network', `The model answered with an error (${res.status})`);
+  if (!res.ok) throw new ProviderError('refused', `The model refused the request (${res.status})`);
+  let body     ;
+  try { body = await res.json(); } catch { throw new ProviderError('bad-answer', 'The model sent something that is not an answer'); }
+  const text = body?.choices?.[0]?.message?.content ?? (Array.isArray(body?.content) ? body.content.map((x     ) => x?.text ?? '').join('') : undefined);
+  if (typeof text !== 'string' || text.trim() === '') throw new ProviderError('bad-answer', 'The model sent an empty answer');
+  return text;
+}
+
+// ---- 1. a small model in this browser, behind a worker ---------------------------------------------
+
+/** Protocol with the worker: {id, messages, schema?, maxTokens?} -> {id, text} or {id, error}; {id, stop: true} cancels. */
+export function browserModel(port          , limits         = {})           {
+  let next = 1;
+  port.start?.();
+  return {
+    id: 'browser', where: 'this-computer', says: 'The model runs in this browser. Nothing leaves this computer.',
+    ask(messages           , o             = {}) {
+      checkSize(messages, limits.maxChars ?? 60_000);
+      return withRetry(limits.timeoutMs ?? 120_000, o.signal, (signal) => new Promise((yes, no) => {
+        const id = next++;
+        const done = () => { port.removeEventListener('message', hear); signal.removeEventListener('abort', halt); };
+        const hear = (e               ) => {
+          if (e.data?.id !== id) return;
+          done();
+          if (typeof e.data.text === 'string' && e.data.text.trim() !== '') yes(e.data.text);
+          else no(new ProviderError('bad-answer', 'The model in this browser could not answer'));
+        };
+        const halt = () => { done(); port.postMessage({ id, stop: true }); no(new ProviderError('timeout', 'Stopped')); };
+        port.addEventListener('message', hear);
+        signal.addEventListener('abort', halt);
+        port.postMessage({ id, messages: bare(messages), schema: o.schema, temperature: o.temperature ?? 0, maxTokens: o.maxTokens ?? limits.maxTokens ?? 1500 });
+      }));
+    },
+  };
+}
+
+// ---- 2. the hosted model, through our own small function ---------------------------------------------
+
+/** Answers of api/: { text } · { error }. */
+async function readHosted(res          )                  {
+  let body      = null;
+  try { body = await res.json(); } catch { /* handled below */ }
+  if (body?.error === 'off') throw new ProviderError('no-ai', 'The hosted model is switched off');
+  if (res.status === 429 || body?.error === 'unsure') throw new ProviderError('limit', body?.error === 'limit-visitor' ? 'You reached the free answers of today' : 'The hosted model reached its limit');
+  if (res.status === 413) throw new ProviderError('too-long', 'The text is too long for the hosted model');
+  if (res.status >= 500) throw new ProviderError('network', `The hosted model answered with an error (${res.status})`);
+  if (!res.ok) throw new ProviderError('refused', `The hosted model refused the request (${res.status})`);
+  if (typeof body?.text !== 'string' || body.text.trim() === '') throw new ProviderError('bad-answer', 'The hosted model sent an empty answer');
+  return body.text;
+}
+
+/** Sends the name of a job and its variables, never the messages: the function (api/) writes them with our prompts. What the owner wrote or a file of theirs cannot go through here, whatever they agreed to. One attempt of 25 seconds: the day of free answers is short, and the page has its recordings. */
+export function hosted(url        , options                = {})           {
+  const allowed = new Set(options.allowed ?? []);
+  const go = options.fetch ?? ((u, i) => fetch(u, i));
+  return {
+    id: 'hosted', where: 'hosted', says: sentence(allowed, 'to a hosted model'),
+    async ask(messages, o = {}) {
+      checkConsent(messages, allowed);
+      checkSize(messages, options.maxChars ?? 40_000);
+      const job = o.job;
+      if (!job || messages.some((m) => m.carries?.some((c) => c !== 'company'))) throw new ProviderError('refused', 'The hosted model only proposes blows and causes: it never receives what you write');
+      const body = JSON.stringify({ job: job.name, vars: job.vars });
+      return withRetry(options.timeoutMs ?? 25_000, o.signal, async (signal) =>
+        readHosted(await go(url, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer', body, signal })), 0);
+    },
+  };
+}
+
+// ---- 3. the person's own key: any server that speaks the common chat format -----------------------------
+
+/** The key lives in this closure: it is not in the object, in the errors, or in any storage. */
+export function ownKey({ key, ...options }               )           {
+  const allowed = new Set(options.allowed ?? []);
+  const go = options.fetch ?? ((u, i) => fetch(u, i));
+  const local = options.local ?? /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::|\/|$)/.test(options.baseUrl);
+  return {
+    id: options.id ?? 'own-key', where: local ? 'this-computer' : 'own-key',
+    says: local ? 'The model runs on a server in this computer.' : sentence(allowed, 'to the service of your own key') + ' The key stays in the memory of this page.',
+    async ask(messages, o = {}) {
+      if (!local) checkConsent(messages, allowed);
+      checkSize(messages, options.maxChars ?? 60_000);
+      const body = JSON.stringify({
+        ...(options.model ? { model: options.model } : {}), messages: bare(messages), temperature: o.temperature ?? 0, max_tokens: o.maxTokens ?? options.maxTokens ?? 1500,
+        ...(o.schema ? { response_format: { type: 'json_schema', json_schema: { name: 'answer', schema: o.schema } } } : {}), ...options.extra,
+      });
+      return withRetry(options.timeoutMs ?? 60_000, o.signal, async (signal) =>
+        readAnswer(await go(options.baseUrl.replace(/\/$/, '') + '/chat/completions', {
+          method: 'POST', headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, credentials: 'omit', referrerPolicy: 'no-referrer', body, signal,
+        })));
+    },
+  };
+}
+
+function sentence(allowed                      , where        )         {
+  const what = [allowed.has('typed') ? 'what you type' : '', allowed.has('file') ? 'the tables you add' : '', allowed.has('company') ? 'the figures of your company' : ''].filter(Boolean);
+  return what.length === 0 ? `Nothing is sent ${where} until you agree.` : `Only ${what.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${what.length > 1 || what[0].startsWith('the') ? 'are' : 'is'} sent ${where}.`;
+}
+
+// ---- 4. no model -------------------------------------------------------------------------------------------
+
+export function noAI()           {
+  return {
+    id: 'none', where: 'none', says: 'No AI: the form and the texts written by hand.',
+    ask: () => Promise.reject(new ProviderError('no-ai', 'There is no model')),
+  };
+}
+
+/** Tries the doors in order and remembers which one answered, so that the screen can say it. */
+export function chain(doors            )        {
+  let used = 'none';
+  let failed                                                             = [];
+  return {
+    id: 'chain', where: doors[0]?.where ?? 'none', says: doors.map((d) => d.says).join(' '),
+    last: () => used, failures: () => failed,
+    async ask(messages, o) {
+      failed = [];
+      for (const d of doors) {
+        if (d.where === 'none') break;
+        try { const text = await d.ask(messages, o); used = d.id; return text; }
+        catch (e) {
+          const err = e instanceof ProviderError ? e : new ProviderError('network', 'The model could not be reached');
+          failed.push({ id: d.id, code: err.code, message: err.message });
+          if (o?.signal?.aborted) break;
+        }
+      }
+      used = 'none';
+      throw new ProviderError('no-ai', failed.length > 0 ? `No model could answer: ${failed.map((f) => `${f.id} (${f.code})`).join(', ')}` : 'There is no model');
+    },
+  };
+}

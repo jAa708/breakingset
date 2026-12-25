@@ -1,0 +1,6 @@
+export const CODE_URL = "https://github.com/jAa708/breakingset"
+export const HOSTED_AI = ""
+export const LINE = "A stress test for any company"
+export const NAME = "BreakingSet"
+export const READER_FILES = "/breakingset-reader/"
+export const SITE_URL = "https://jaa708.github.io/breakingset/"

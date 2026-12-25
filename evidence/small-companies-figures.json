@@ -1,0 +1,242 @@
+{
+ "about": "Figures of the page from the test of its own engine on companies of Poland. Made by scripts/04_report.py from the only run; do not edit by hand. Shares are 0..1.",
+ "engine": {
+  "core": "core 5661685 (commit of 23-Dec-2026 14:17)",
+  "engine": "engine 4785e7c (commit of 23-Dec-2026 10:17)",
+  "plan": "PLAN.md, sealed, commit of 23-Dec-2026 13:34 (first version, commit of 23-Dec-2026 13:30)",
+  "code_fingerprint": "74fd98eba7a1e74e0b256e1916b288cd5548b99c1ea079c983bdf215a3f6288a"
+ },
+ "case": "some",
+ "sentence": "We also tried it on 5,818 companies of Poland, more than nine in ten of them small or medium, with accounts worked back from ratios. Between one that went bankrupt within a year and one that did not, it points at the right one 76 times in 100. That is more than counting how many months of bills it has in cash (61), but no advantage over counting for how many months cash lasts at the pace it is being lost (74) and the Altman score (77) could be shown. A formula trained on past bankruptcies gets 80.",
+ "sample": {
+  "companies": 5818,
+  "bankruptcies": 403,
+  "sentence": "We also tried it on 5,818 companies of Poland, more than nine in ten of them small or medium, with accounts worked back from ratios."
+ },
+ "ruler": {
+  "sentence": "Between one that went bankrupt within a year and one that did not, it points at the right one 76 times in 100. That is more than counting how many months of bills it has in cash (61), but no advantage over counting for how many months cash lasts at the pace it is being lost (74) and the Altman score (77) could be shown. A formula trained on past bankruptcies gets 80.",
+  "bars": [
+   {
+    "id": "months_of_cash",
+    "name": "Months of cash",
+    "value": 0.7395,
+    "shown": 0.74,
+    "interval": [
+     0.7149,
+     0.7659
+    ]
+   },
+   {
+    "id": "altman",
+    "name": "Altman score",
+    "value": 0.7652,
+    "shown": 0.77,
+    "interval": [
+     0.7374,
+     0.7937
+    ]
+   },
+   {
+    "id": "a",
+    "name": "This engine, one average year",
+    "value": 0.7337,
+    "shown": 0.73,
+    "interval": [
+     0.7018,
+     0.7654
+    ]
+   },
+   {
+    "id": "b",
+    "name": "This engine, 10,000 random years",
+    "value": 0.7593,
+    "shown": 0.76,
+    "interval": [
+     0.7305,
+     0.7877
+    ]
+   },
+   {
+    "id": "regression",
+    "name": "A formula trained on past bankruptcies",
+    "value": 0.8008,
+    "shown": 0.8,
+    "interval": [
+     0.7748,
+     0.8251
+    ]
+   }
+  ],
+  "months_of_cash_form": "months of cash, at the pace at which it is lost",
+  "differences": {
+   "months_burn": {
+    "difference": 0.0198,
+    "interval": [
+     -0.0042,
+     0.0423
+    ],
+    "read": "no difference could be shown"
+   },
+   "months_costs": {
+    "difference": 0.1491,
+    "interval": [
+     0.1269,
+     0.1721
+    ],
+    "read": "higher"
+   },
+   "altman": {
+    "difference": -0.0059,
+    "interval": [
+     -0.031,
+     0.0188
+    ],
+    "read": "no difference could be shown"
+   },
+   "a": {
+    "difference": 0.0256,
+    "interval": [
+     0.016,
+     0.0351
+    ],
+    "read": "higher"
+   },
+   "regression": {
+    "difference": -0.0415,
+    "interval": [
+     -0.06,
+     -0.0239
+    ],
+    "read": "lower"
+   },
+   "regression_no_size": {
+    "difference": -0.0335,
+    "interval": [
+     -0.0511,
+     -0.0167
+    ],
+    "read": "lower"
+   }
+  }
+ },
+ "chance_adds_nothing": {
+  "sentence": "The 10,000 random years rank these companies better than one average year without chance (0.76 and 0.73).",
+  "difference": {
+   "difference": 0.0256,
+   "interval": [
+    0.016,
+    0.0351
+   ],
+   "read": "higher"
+  }
+ },
+ "blows": {
+  "sentence": "Of the companies that ran out of cash with no blow at all, 32.5 % had gone bankrupt a year later; of those that needed one blow, 4.6 %; of those that needed two or more, 2.8 %.",
+  "warning": "These are shares of a set made with one bankrupt company in 14; in real life they are far fewer. Only the difference between groups means something.",
+  "beside": "Counting months of cash alone and making groups of the same sizes gives 33.7 %, 4.2 % and 3.5 %.",
+  "claimed": {
+   "0 against 1": true,
+   "1 against 2 or more": true,
+   "1 against 2": false,
+   "2 against more than 2": false
+  },
+  "not_tried": "The set does not name customers or suppliers and has no credit lines, so no large customer could leave, pay late or go bust, no key supplier could stop and no bank could cut a line.",
+  "bars": [
+   {
+    "blows": "0",
+    "bankruptcies": 183,
+    "of": 563,
+    "share": 0.32504,
+    "interval": [
+     0.28765,
+     0.36481
+    ],
+    "times_the_average": 4.69,
+    "months_of_cash_same_size": 0.33748
+   },
+   {
+    "blows": "1",
+    "bankruptcies": 185,
+    "of": 4026,
+    "share": 0.04595,
+    "interval": [
+     0.03991,
+     0.05286
+    ],
+    "times_the_average": 0.66,
+    "months_of_cash_same_size": 0.04231
+   },
+   {
+    "blows": "2 or more",
+    "bankruptcies": 35,
+    "of": 1229,
+    "share": 0.02848,
+    "interval": [
+     0.02055,
+     0.03935
+    ],
+    "times_the_average": 0.41,
+    "months_of_cash_same_size": 0.03471
+   }
+  ],
+  "two_and_more_apart": {
+   "2": {
+    "bankrupt": 13,
+    "of": 441,
+    "share": 0.02948,
+    "interval": [
+     0.01731,
+     0.04978
+    ],
+    "times_the_average": 0.43
+   },
+   "more than 2": {
+    "bankrupt": 22,
+    "of": 788,
+    "share": 0.02792,
+    "interval": [
+     0.01851,
+     0.04191
+    ],
+    "times_the_average": 0.4
+   }
+  }
+ },
+ "not_a_chance": {
+  "sentence": "The share of years is not a chance of bankruptcy: where every one of the 10,000 years ran out of cash, 38.1 % had gone bankrupt, in a set made with one in 14.",
+  "companies": 333,
+  "bankruptcies": 127
+ },
+ "splits": {
+  "factory": {
+   "area": 0.759,
+   "difference": -0.0003,
+   "interval": [
+    -0.0024,
+    0.0016
+   ]
+  },
+  "services": {
+   "area": 0.7509,
+   "difference": -0.0084,
+   "interval": [
+    -0.0139,
+    -0.0029
+   ]
+  }
+ },
+ "small_and_medium": {
+  "companies": 5402,
+  "bankruptcies": 391,
+  "area": 0.7599,
+  "interval": [
+   0.7299,
+   0.7883
+  ]
+ },
+ "limits": [
+  "The accounts were worked back from ratios; how their costs are split is typical, not theirs.",
+  "The bankrupt companies are of 2000 to 2012 and the others of 2007 to 2013: part of what any rule sees may be the years.",
+  "It says nothing about large customers, key suppliers or credit lines."
+ ]
+}

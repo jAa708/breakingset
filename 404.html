@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BreakingSet: this page does not exist</title>
+<meta name="theme-color" content="#12383c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230a2428' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23ff6242' stroke-width='4' d='M12 13l7 14'/%3E%3Cpath stroke='%23f4ecda' stroke-width='3' d='M3 9l9 4M3 27.5h26'/%3E%3C/svg%3E">
+<style>
+/* GitHub Pages shows this page for any address that is missing, at any depth: it carries everything it needs */
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; display: grid; align-content: center; justify-items: center; gap: 22px; padding: 32px 24px; background: #12383c; color: #f4ecda; font: 400 16px/1.5 "Segoe UI", system-ui, sans-serif; text-align: center; }
+svg { width: min(620px, 100%); }
+h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.1; font-weight: 600; }
+p { color: #bccbc5; max-width: 46ch; }
+a { display: inline-block; background: #f4ecda; color: #0a2428; font-weight: 700; padding: 14px 26px; text-decoration: none; }
+a:focus-visible { outline: 2px solid #f4ecda; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 620 130" aria-hidden="true"><path d="M0 96h620" stroke="#f4ecda" stroke-width="1.5"/><path d="M0 34L70 26L150 44L230 40L300 62L352 96" fill="none" stroke="#ff6242" stroke-width="4" stroke-linejoin="round"/><circle cx="352" cy="96" r="6" fill="#ff6242"/><path d="M352 96L470 124L560 96z" fill="#ff6242" fill-opacity=".45" stroke="#ff6242" stroke-width="1.5"/></svg>
+<h1>This address runs out here</h1>
+<p>There is no page at this address. If you came with the link of a company, it may have been cut on the way: copy it whole.</p>
+<a id="home" href="https://jaa708.github.io/breakingset/">Go to BreakingSet</a>
+<script>
+// without a fixed address: the first folder of a project page, or the root
+var home = document.getElementById('home')
+if (!home.getAttribute('href')) home.href = /\.github\.io$/.test(location.hostname) ? '/' + location.pathname.split('/')[1] + '/' : './'
+</script>
+</body>
+</html>

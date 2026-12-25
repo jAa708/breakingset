@@ -1,0 +1,33 @@
+/* The report: three pages, ink on white. */
+@page { size: A4; margin: 15mm 16mm 13mm; }
+html, body { height: auto; background: #fff !important; display: block !important; }
+body { color: #14272a; font: 400 9.6pt/1.5 B612, sans-serif; }
+body > *:not(#report) { display: none !important; }
+#report { display: block; text-rendering: geometricPrecision; }
+#report section { position: relative; height: 266mm; overflow: hidden; break-after: page; break-inside: avoid; }
+#report section:last-child { break-after: auto; }
+#report header { display: block; border: 0; border-bottom: 1px solid #14272a; padding-bottom: 5px; font-size: 8.5pt; }
+#report header span { float: right; color: #6c7c7d; }
+#report h1 { font: 700 30pt/1 Dial, sans-serif; margin: 6mm 0 2mm; }
+#report h2 { font: 700 14pt/1.1 Dial, sans-serif; margin: 4.6mm 0 1.5mm; }
+#report p + p { margin-top: 1.4mm; }
+#report .big { display: grid; gap: 0; margin-bottom: 4mm; }
+#report .big p { font: 600 24pt/1.1 Dial, sans-serif; margin: 0; }
+#report .big b { font-size: 40pt; line-height: .9; }
+#report .big small { font: 400 9pt/1.4 B612, sans-serif; margin-bottom: 1mm; }
+#report .red { color: #c23a1f; }
+#report .two { display: grid; gap: 2mm; }
+#report svg { width: 100%; font-family: B612, sans-serif; }
+#report table { border-collapse: collapse; width: 100%; }
+#report th { text-align: left; font-weight: 700; padding: .9mm 5mm .9mm 0; border-bottom: .5px solid #c5d1cd; vertical-align: top; width: 42%; }
+#report td { padding: .9mm 0; border-bottom: .5px solid #c5d1cd; vertical-align: top; }
+#report .plan th { width: 31%; } #report .plan .n { text-align: right; font: 600 13pt/1.2 Dial, sans-serif; padding-left: 4mm; white-space: nowrap; }
+#report small { display: block; font-weight: 400; font-size: 8.2pt; line-height: 1.4; color: #4c5e60; }
+#report .src { padding-left: 4mm; margin-top: 2mm; font-size: 8.6pt; }
+#report .tiny { font-size: 7.8pt; line-height: 1.45; color: #4c5e60; }
+#report .link { margin-top: 5mm; overflow-wrap: anywhere; max-height: 24mm; overflow: hidden; }
+#report footer { position: absolute; bottom: 0; left: 0; right: 0; display: block; padding: 5px 0 0; border-top: .5px solid #14272a; font-size: 8pt; color: #4c5e60; }
+#report h3 { font: 700 9.6pt/1.3 B612, sans-serif; margin: 3.5mm 0 1mm; }
+#report .columns { column-count: 2; column-gap: 9mm; } #report .columns h3 { break-after: avoid; } #report .columns > h3:first-child { margin-top: 0; } #report .columns tr, #report .part { break-inside: avoid; } #report .columns th { font-weight: 400; width: auto; padding-right: 3mm; } #report .columns td { text-align: right; font-weight: 700; white-space: nowrap; padding-left: 2mm; } #report .columns table { font-size: 8.4pt; line-height: 1.35; }
+#report .months12 { font-size: 8.4pt; line-height: 1.3; } #report .months12 td, #report .months12 th { text-align: right; padding: .55mm 0 .55mm 4mm; width: auto; font-weight: 400; } #report .months12 th { text-align: left; padding-left: 0; } #report .months12 tr:first-child td { font-weight: 700; border-bottom: 0; } #report .months12 .red { font-weight: 700; }
+#report .sums .total th, #report .sums .total td { font-weight: 700; border-top: .5px solid #14272a; } #report .sums .total th, #report .sums .total td { color: #14272a; } #report .sums .total td { font-size: inherit; } #report .inwords { margin: 1.5mm 0; }
