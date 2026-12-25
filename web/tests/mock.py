@@ -51,12 +51,10 @@ class Handler(BaseHTTPRequestHandler):
         if Handler.mode == 'down': self._head(500); return
         system, user = body['messages'][0]['content'], body['messages'][-1]['content']
         if is_adversary(system): text = json.dumps(self.blows(system))
-        elif 'letter' in user or 'paragraph' in system: text = Handler.letter
         else: text = json.dumps(Handler.draft)
         self._head(200)
         self.wfile.write(json.dumps({'choices': [{'message': {'content': text}}]}).encode())
 
-    letter = 'Hello. Here is the summary: {{S1}} years.'
 
     def blows(self, system):
         """First the ideas, then the events of the same ideas: two questions in each round. The second round has another idea, and after that the same ones come again."""

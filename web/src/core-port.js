@@ -72,11 +72,12 @@ export class Core {
     await this.loadSales()
     if (!mine()) return
     const part = (line, parts, own) => this.lines[line].ask({ op: 'run', ...ask(question, { parts }) }, p => { if (mine() && own.includes(p.kind)) tell(p) }).catch(quietly)
-    await Promise.all([
+    // whoever asks for something that can wait, waits for this: a worker leaves what it is doing for a new question
+    await (this.whole = Promise.all([
       part('years', ['average', 'years', 'range'], ['start', 'average', 'years-chunk', 'years', 'range']),
       part('blows', ['blows', 'why'], ['blows', 'counts', 'why', 'looking']),
       part('plans', ['plans'], ['remedy', 'first-step', 'plans-working', 'plans', 'looking'])
-    ])
+    ]))
   }
 
   /** The blows that the AI proposed, tried apart: they never touch what was found without them. */
@@ -103,6 +104,16 @@ export class Core {
   yearsWith(question, plan, tell) {
     const turn = this.turn
     return this.lines.years.ask({ op: 'plan-years', ...ask(question), plan: plan.items.map(({ protection, level }) => ({ protection, level })) }, p => { if (turn === this.turn && p.kind === 'years-chunk') tell(p.chunk) }).then(() => turn === this.turn, e => { if (!e.cancelled) throw e; return false })
+  }
+
+  /** What nobody gave, from the figure that moves the result most: one or two seconds, and never before the result that somebody waits for. `still`: is it still wanted. */
+  async guesses(question, still = () => true) {
+    await this.loadSales()
+    for (;;) {
+      await Promise.resolve(this.whole).catch(() => {})
+      if (!still()) return []
+      try { return await this.lines.blows.ask({ op: 'guesses', ...ask(question) }) } catch (e) { if (!e.cancelled) { console.warn(e); return [] } await new Promise(ok => setTimeout(ok, 300)) }
+    }
   }
 
   /** While a number is being dragged: the average year and a few hundred years. */

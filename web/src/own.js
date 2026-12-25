@@ -1,5 +1,5 @@
 // «Use my company»: a form, a file or your own words, in the place where the example was told. The chart stays.
-import { $, about, count, el, lower, narrow, tidy, upper, word } from './format.js'
+import { $, count, el, lower, money, narrow, tidy, word } from './format.js'
 import { MONTH, change, number, originOf } from './company.js'
 import { isPercent, otherCurrency, readNumber } from './numbers.js'
 import { LIMIT, companyProblem } from './limits.js'
@@ -7,19 +7,19 @@ import { HOSTED_AI } from '../config.js'
 import { askAI, canRead, door, hasAI, technical, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 import { FileProblem, cutWords, hiddenWords, monthsIn, readFile, readLabels, squeeze, toCsv } from './files.js'
-import { offered, reachable, readerBlock, sentences } from './local.js'
+import { doing, offered, reachable, readerBlock, sayExam, sentences } from './local.js'
 import { pasteBox } from './result.js'
 import { READING } from './reading.js'
 import { reviewPanel } from './review.js'
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'COP', 'MXN', 'BRL', 'ARS', 'CLP', 'PEN', 'CAD', 'AUD', 'NZD', 'INR', 'IDR', 'PHP', 'NGN', 'KES', 'ZAR', 'EGP', 'TRY', 'PLN', 'CHF', 'SEK', 'NOK', 'DKK', 'JPY', 'CNY', 'KRW', 'VND']
 const blank = () => ({ customers: [], suppliers: [], loans: [], channels: [], existing_protections: [] })
-const started = () => ({ draft: null, read: null, history: undefined, options: {}, edits: {}, asked: [], guesses: [], taken: null, checks: [], settled: new Set(), lang: 'en', source: 'form', name: 'My company', country: '', question: null })
+const started = () => ({ draft: null, read: null, history: undefined, options: {}, edits: {}, asked: [], guesses: [], taken: null, skipped: [], checks: [], settled: new Set(), lang: 'en', source: 'form', name: 'My company', country: '', question: null })
 
 /** What the person has given so far; it survives closing and opening the panel, and is gone with the page. */
 /** Whether the files of the small reader are where they should be: null while nobody has asked. */
 let readerHere = null
-const mine = { way: 'form', form: {}, words: '', file: null, ...started() }
+const mine = { way: 'form', form: {}, words: '', seen: null, file: null, ...started() }
 
 /** A file that is being opened, or words that a model is reading. A newer one, or going back, leaves the older ones without effect when they arrive. */
 let reading = 0
@@ -29,14 +29,17 @@ const SENT = { letters: 12_000, sheets: 3, rows: 60 }
 /** [key of the answer, name, unit, what an empty box means]. The same keys as the questions of the interviewer, in the words and the order in which an owner thinks of them. */
 const USUAL = 'usual', NONE = 'none'
 const BASIC = [
-  ['What comes in', [['sales', 'Sales in a normal month, without VAT', 'money_month', 'needed'], ['share', 'Largest customer, % of sales', 'share', USUAL], ['pays', 'Days it takes to pay you', 'terms', USUAL], ['customers_pay_days', 'Days the others take to pay you', 'days', USUAL]]],
-  ['What goes out', [['inputs', 'Goods and materials, % of sales', 'share', USUAL], ['suppliers_paid_days', 'Days you take to pay suppliers', 'days', USUAL], ['payroll', 'Wages in a month, with taxes', 'money_month', USUAL], ['rent', 'Rent in a month', 'money_month', USUAL], ['other_fixed', 'Other bills in a month', 'money_month', USUAL], ['owner', 'What the owners take in a month', 'money_month', USUAL]]],
+  ['What comes in', [['sales', 'Sales in a normal month, without VAT', 'money_month', 'needed'], ['share', 'Largest customer, % of sales', 'share', USUAL], ['pays', 'Days it takes to pay you', 'terms', USUAL], ['customers_pay_days', 'Days the others take to pay you', 'terms', USUAL]]],
+  ['What goes out', [['inputs', 'Goods and materials, % of sales', 'share', USUAL], ['suppliers_paid_days', 'Days you take to pay suppliers', 'days', USUAL], ['payroll', 'Wages in a month, with taxes', 'money_month', USUAL], ['rent', 'Rent in a month', 'money_month', USUAL], ['other_fixed', 'Other bills in a month', 'money_month', USUAL], ['owner', 'What the owners take in a month', 'money_month', USUAL], ['owner_needs', 'Of that, what they need to live', 'money_month', NONE], ['extra_pay', 'Extra pay in December, for everybody', 'money', NONE]]],
   ['What you have and what you owe', [['cash', 'In the bank today', 'money', USUAL], ['line_limit', 'Overdraft or credit line: its limit', 'money', NONE], ['line_drawn', 'Already used of it', 'money', NONE], ['loan_payment', 'Loan payments in a month', 'money_month', NONE], ['loan_months', 'Months left of the loan', 'months', USUAL]]]
 ]
 const MORE = [
   ['taxes_owed', 'VAT and wage tax collected, still owed', 'money', NONE], ['tax_year', 'Tax on profits paid last year', 'money_year', USUAL], ['stock_days', 'Days that goods wait before you sell them', 'days', USUAL],
   ['equipment_year', 'Machines, vehicles and works, last year', 'money_year', USUAL], ['payroll_with_customer', 'Wages that stop if the largest customer leaves, %', 'share', USUAL]
 ]
+/** The currency of a country, when the page has it: it can be changed. */
+const COIN = { US: 'USD', GB: 'GBP', CO: 'COP', MX: 'MXN', BR: 'BRL', AR: 'ARS', CL: 'CLP', PE: 'PEN', CA: 'CAD', AU: 'AUD', NZ: 'NZD', IN: 'INR', ID: 'IDR', PH: 'PHP', NG: 'NGN', KE: 'KES', ZA: 'ZAR', EG: 'EGP', TR: 'TRY', PL: 'PLN', CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK', JP: 'JPY', CN: 'CNY', KR: 'KRW', VN: 'VND',
+  ...Object.fromEntries('AT BE HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES'.split(' ').map(c => [c, 'EUR'])) }
 const FIELDS = [...BASIC.flatMap(([, rows]) => rows), ...MORE]
 /** What is changed by hand on the page answers the question about it. */
 const ANSWERS = [[/^customers\.\d+\.pays_in_days$/, 'customers_pay_days'], [/^suppliers\.\d+\.paid_in_days$/, 'suppliers_paid_days'], [/^suppliers\.\d+\.stock_days$/, 'stock_days'], [/^customers\.\d+\.share$/, 'biggest_customer'], [/^sales_month$/, 'sales'], [/^cash$/, 'cash'], [/^payroll_month$/, 'payroll'], [/^rent_month$/, 'rent'], [/^other_fixed_month$/, 'other_fixed'],
@@ -46,12 +49,12 @@ const answerOf = path => { for (const [shape, key] of ANSWERS) { const m = shape
 export async function open(app, way) {
   app.blank()
   const panel = $('p1'), known = await askAI('sectors').catch(() => ({ sectors: [], countries: [] }))
-  const body = el('div', {}), problem = el('p', { class: 'problem', role: 'alert' }), ways = { ...(canRead() && { words: 'Your own words' }), form: 'A short form', file: 'A file' }
+  const body = el('div', {}), problem = el('p', { class: 'problem', role: 'alert' }), ways = { ...(canRead() && !narrow() && { words: 'Your own words' }), form: 'A short form', ...(canRead() && narrow() && { words: 'Your own words' }), file: 'A file' }
   const tabs = el('div', { class: 'which', role: 'group', 'aria-label': 'Ways to tell it' }, Object.entries(ways).map(([k, name]) => el('button', { 'data-way': k, onclick: () => show(k) }, name)), el('button', { class: 'mine', onclick: () => { reading++; app.leave() } }, 'Back'))
-  panel.replaceChildren(el('h2', { id: 'formTitle' }, 'Your company'), el('p', { class: 'small', style: { marginBottom: '10px' } }, 'Nothing is stored and nothing is sent. Close the page and it is gone.'), tabs, body, problem)
+  panel.replaceChildren(el('h2', { id: 'formTitle' }, 'Your company'), el('p', { class: 'small', style: { marginBottom: '10px' } }, hasAI() ? 'Nothing is stored. What you write goes to the model that you connected, and only when you press the button.' : 'Nothing is stored and nothing is sent. Close the page and it is gone: «Copy link» keeps it.'), tabs, body, problem)
   const show = to => {
-    $('marked').hidden = true; app.form = null; app.words()
     if (!ways[to]) to = 'form'
+    $('marked').hidden = true; app.form = null; app.reading_ = to === 'words' ? (hasAI() ? 'Read my words' : doing() || null) : null; app.words()
     mine.way = to; problem.textContent = ''
     for (const b of tabs.querySelectorAll('[data-way]')) b.setAttribute('aria-pressed', String(b.dataset.way === to))
     body.replaceChildren(...{ form: theForm, words: theWords, file: theFile }[to]())
@@ -74,15 +77,18 @@ export async function open(app, way) {
     const f = mine.form
     const pick = (key, options) => { const s = el('select', { id: 'f_' + key, onchange: e => { f[key] = e.target.value } }, options.map(([value, name]) => el('option', { value }, name))); s.value = f[key] ?? options[0][0]; return s }
     const row = ([key, name, unit, empty]) => el('label', {}, el('span', {}, name), el('input', { id: 'f_' + key, class: 'box', inputmode: unit === 'terms' ? 'text' : 'decimal', autocomplete: 'off', placeholder: empty, value: f[key] ?? '', oninput: e => { f[key] = e.target.value; if (key === 'sales') problem.textContent = '' } }))
-    const names = new Intl.DisplayNames('en', { type: 'region' })
+    const names = new Intl.DisplayNames('en', { type: 'region' }), coins = new Intl.DisplayNames('en', { type: 'currency' }), month = [['', 'Usual of your trade'], ...MONTHS.map((m, i) => [String(i + 1), m])]
+    const currency = pick('currency', [['', 'Choose'], ...CURRENCIES.map(c => [c, `${c}, ${coins.of(c)}`])]), country = pick('country', [['', 'Another one'], ...known.countries.map(c => [c, names.of(c)]).sort((a, b) => a[1].localeCompare(b[1]))])
+    // the country says the currency, until somebody chooses another one
+    country.addEventListener('change', () => { const coin = COIN[country.value]; if (coin && (!f.currency || f.currency === f.coin)) { f.currency = f.coin = coin; currency.value = coin; currency.dispatchEvent(new Event('change')) } })
     return [
       el('div', { class: 'every form' }, nameBox(),
         el('label', {}, el('span', {}, 'What it does'), pick('sector', [['', 'Choose'], ...known.sectors.map(s => [s.id, s.label])])),
-        el('label', {}, el('span', {}, 'Country, for its taxes'), pick('country', [['', 'Another one'], ...known.countries.map(c => [c, names.of(c)]).sort((a, b) => a[1].localeCompare(b[1]))])),
-        el('label', {}, el('span', {}, 'Currency'), pick('currency', [['', 'Choose'], ...CURRENCIES.map(c => [c, c])]))),
-      ...BASIC.map(([title, rows]) => el('div', { class: 'every form' }, el('h3', {}, title), rows.map(row))),
-      el('details', { class: 'all', open: MORE.some(([k]) => f[k]) }, el('summary', {}, 'More, if you know it'), el('div', { class: 'every form' }, MORE.map(row))),
-      el('p', { class: 'small', style: { margin: '10px 0 4px' } }, '«Usual»: if it is empty we take the usual figure of your trade, and mark it. «None»: empty means none. If customers pay you before, write the days with a minus.')]
+        el('label', {}, el('span', {}, 'Country, for its taxes'), country), el('label', {}, el('span', {}, 'Currency'), currency)),
+      el('p', { class: 'small', style: { margin: '10px 0 0' } }, 'Leave empty what you do not know: «usual» takes the usual figure of your trade, and marks it; «none» means none. If customers pay you before, write the days with a minus.'),
+      ...BASIC.map(([title, rows], i) => el('div', { class: 'every form' }, el('h3', {}, title), rows.map(row),
+        i ? null : [el('label', {}, el('span', {}, 'Your best month'), pick('best', month)), el('label', {}, el('span', {}, 'Your weakest month'), pick('worst', month))])),
+      el('details', { class: 'all', open: MORE.some(([k]) => f[k]) }, el('summary', {}, 'More, if you know it'), el('div', { class: 'every form' }, MORE.map(row)))]
   }
   async function fromForm() {
     const f = mine.form, draft = blank(), given = {}
@@ -103,9 +109,13 @@ export async function open(app, way) {
     if (given.line_drawn && !(given.line_limit?.v >= given.line_drawn.v)) return fail(given.line_limit ? 'This is more than its limit.' : 'Write its limit too.', given.line_limit ? 'line_drawn' : 'line_limit')
     if (given.loan_months && !given.loan_payment) return fail('Write what you pay each month for it.', 'loan_payment')
     if (!given.share && (given.pays || given.payroll_with_customer)) return fail('How much does it buy? Write 0 if there is no large customer.', 'share')
+    if (given.owner_needs && !(given.owner?.v >= given.owner_needs.v)) return fail(given.owner ? 'This is more than what they take.' : 'Write what they take too.', given.owner ? 'owner_needs' : 'owner')
+    if (f.best && f.best === f.worst) return fail('The best month and the weakest one are the same.', 'worst')
     if (f.sector) draft.sector = f.sector
+    if (f.best) draft.best_months = [+f.best]
+    if (f.worst) draft.worst_months = [+f.worst]
     draft.currency = f.currency
-    const { share, pays, line_limit, line_drawn, loan_payment, loan_months, ...answers } = given
+    const { share, pays, line_limit, line_drawn, loan_payment, loan_months, owner_needs, extra_pay, ...answers } = given
     if (share?.v) draft.customers.push({ name: 'The largest customer', amount: { v: share.v * 100, unit: 'percent', quote: share.quote }, ...(pays && pays.v >= 0 ? { pays_in: { v: pays.v, unit: 'days', quote: pays.quote } } : {}) })
     if (share && !share.v) answers.biggest_customer = { v: 0, quote: share.quote }
     if (line_limit?.v || line_drawn?.v) draft.line = { limit: { v: line_limit?.v || line_drawn.v, unit: 'money', quote: (line_limit ?? line_drawn).quote }, ...(line_drawn ? { drawn: { v: line_drawn.v, unit: 'money', quote: line_drawn.quote } } : {}) }
@@ -114,6 +124,10 @@ export async function open(app, way) {
     else answers.loan_payment = { v: 0, quote: loan_payment?.quote ?? 'none' }
     const edits = {}
     if (share?.v && pays?.v < 0) edits['customers.0.pays_in_days'] = pays.v
+    // the others can pay before too: a hotel, a school
+    if (answers.customers_pay_days?.v < 0) { edits[`customers.${share?.v ? 1 : 0}.pays_in_days`] = answers.customers_pay_days.v; answers.customers_pay_days = { v: 0, quote: answers.customers_pay_days.quote } }
+    if (owner_needs?.v) edits['context.owner_needs'] = owner_needs.v
+    if (extra_pay?.v) edits['context.extra_pay'] = extra_pay.v
     return accept({ draft, source: 'form', name: nameNow(), options: { answers }, edits, country: f.country ?? '' })
   }
 
@@ -136,16 +150,22 @@ export async function open(app, way) {
       else reachable().then(yes => { readerHere = yes; if (mine.way === 'words' && app.typing) show('words') })
       return [el('p', { class: 'small pending' }, 'One moment')]
     }
-    const box = el('textarea', { id: 'words', rows: 9, 'aria-label': 'Your company, in your words', placeholder: 'In any language. For example: We are a small print shop. We sell about 40,000 dollars a month, half of it to one publisher who pays after two months. Paper costs us a third of that…', oninput: e => { mine.words = e.target.value } })
+    // what was read of these very words, and answered, is still here: whoever comes back to correct one line finds the rest
+    if (mine.seen?.words === mine.words && mine.seen.open !== false) { queueMicrotask(() => reviewed(mine.seen)); return [el('p', { class: 'small pending' }, 'One moment')] }
+    const box = el('textarea', { id: 'words', rows: 9, 'aria-label': 'Your company, in your words', placeholder: 'For example: We are a small print shop. We sell about 40,000 dollars a month, half of it to one publisher who pays after two months. Paper costs us a third of that…', oninput: e => { mine.words = e.target.value; problem.textContent = ''; if (!hasAI()) { app.reading_ = same() ? 'See what it read' : doing() || null; sayExam(mine.words) } app.words() } })
     box.value = mine.words
     const where = el('p', { class: 'small where', id: 'where' }), go = el('button', { class: 'go', id: 'readWords' })
     const refresh = () => {
+      box.readOnly = false
       where.hidden = !hasAI() && !technical
       where.replaceChildren(hasAI() ? whereItGoes('what you write here, word by word') + ' ' : 'No model is connected. ', technical ? el('button', { class: 'quiet', onclick: async () => { await chooseDoor(); refresh() } }, hasAI() ? 'Change' : 'Connect one') : '')
       go.textContent = 'Read it'; go.disabled = go.hidden = !hasAI()
     }
+    /** These very words were read already: the list is as it was left, and nothing has to be read again. */
+    const same = () => Boolean(mine.seen) && mine.seen.words === mine.words
     /** Is there something to read, and does it fit? */
-    const enough = () => {
+    const enough = quiet => {
+      if (quiet) return mine.words.trim().length >= 20 && mine.words.length <= SENT.letters
       problem.textContent = ''
       if (mine.words.trim().length < 20) { fail('Write a few sentences: what it sells, to whom, what it pays each month and how much cash it has.'); return false }
       if (mine.words.length > SENT.letters) { fail(`That is ${count(mine.words.length)} letters, and ${count(SENT.letters)} can be read at once. Nothing was cut and nothing was sent: leave the part about sales, customers, bills and cash.`); return false }
@@ -153,22 +173,19 @@ export async function open(app, way) {
     }
     /** With the small reader of this browser: what it fills in is shown line by line, and used only when the person has seen it. */
     const readHere = async () => {
-      const turn = ++reading, read = await askAI('read', { sources: [{ id: 'words', kind: 'words', text: mine.words }], door: { kind: 'browser' }, allowed: [] })
+      // the text that is read is the one that is shown: while it is read it cannot be changed
+      const words = mine.words, turn = ++reading
+      box.readOnly = true; box.classList.add('locked')
+      const read = await askAI('read', { sources: [{ id: 'words', kind: 'words', text: words }], door: { kind: 'browser' }, allowed: [] }).finally(() => { box.readOnly = false; box.classList.remove('locked') })
       if (turn !== reading) return true
       if (read.failed) return false
-      const { SAY, OWNER } = await sentences()
-      showWords(mine.words, read, 'What the AI read in your words', 'Check each line before it is used. Nothing left this computer.')
-      body.replaceChildren(...reviewPanel({
-        read, sectors: known.sectors, currencies: CURRENCIES, exam: OWNER.en, say: SAY,
-        ask: (text, currency) => (otherCurrency(text, currency) ? { ok: false, say: `that is not in ${currency}, the currency that is chosen.` } : askAI('answer', { text, unit: 'money_month', salesPerDay: 0, lang: read.lang, currency: currency || undefined })),
-        accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', name: nameNow(), lang: read.lang, options: { answers } }).then(running), back: () => show('words')
-      }))
-      useWords = fromReview
-      toPanel()
+      mine.seen = { words, read, said: {}, ...await seenAs(words, read) }
+      await reviewed(mine.seen)
       return true
     }
     go.onclick = async () => {
       if (!enough()) return false
+      box.readOnly = true
       const turn = ++reading
       go.disabled = true; go.textContent = 'Reading'; problem.textContent = ''
       try {
@@ -179,28 +196,48 @@ export async function open(app, way) {
         return good
       } catch (e) { console.warn(e); if (turn !== reading) return false; refresh(); return fail('The words could not be read. Try again, or use the short form.') }
     }
-    // what was read is seen before its years are run
-    useWords = async () => { if (hasAI()) await go.onclick(); else if (!enough()) return false; else fail('Press the button under your words to read them, or use the short form.'); return false }
+    // what was read is seen before its years are run: until then the large button is the one that reads
+    useWords = async () => { if (same()) await reviewed(mine.seen); else if (hasAI()) await go.onclick(); else $('readerGo')?.click(); return false }
     refresh()
     const exact = el('details', { class: 'all exact' }, el('summary', {}, 'See exactly what would be sent'), el('pre', { id: 'exactWords' }))
     exact.addEventListener('toggle', async () => { if (exact.open) $('exactWords').textContent = mine.words.trim() ? (await exactly([{ id: 'words', kind: 'words', text: mine.words }]).catch(() => ({ yours: '' }))).yours : 'Nothing yet.' })
-    const here = readerBlock({ enough, read: readHere, cannot: why => { if (mine.way === 'words' && !mine.words.trim()) theRecorded(why) } })
+    const here = readerBlock({ words: () => mine.words, enough, read: readHere, told: () => { if (mine.way === 'words' && !app.form && app.typing) { app.reading_ = same() ? 'See what it read' : doing() || null; app.words() } }, cannot: why => { if (mine.way === 'words' && !mine.words.trim()) theRecorded(why) } })
     const seen = READING && !hasAI() ? el('p', { class: 'small' }, 'Not on this computer, or no time to wait? ', el('button', { class: 'quiet', id: 'seeRecorded', onclick: () => theRecorded() }, 'See a recorded reading')) : null
     return (hasAI() || !here ? [box, nameBox(), where, hasAI() ? exact : null, go, here] : [box, nameBox(), here, seen, where, go]).filter(Boolean)
   }
 
-  /** After the review: whoever pressed the large button wants its years too. */
-  let runs = false
-  const running = wrong => { if (!wrong && runs) app.start(); runs = false; return wrong }, fromReview = async run => { runs = run; $('r_use')?.click(); return false }
-  /** The words of the owner, large, in the place of the chart, with each fact marked where it is. That is all that the model does: the number is read by code. */
-  function showWords(words, read, q, how) {
-    app.form = { q, how }; app.words()
-    $('marked').hidden = false; $('marked').replaceChildren(el('blockquote', {}, markedText(words, read)), el('p', {}, el('mark', {}, 'Underlined'), ': a fact that the AI marked. Code reads the number in it: the AI never writes one.'), ...(read.unused ?? []).slice(0, 2).map(u => el('p', { class: 'unused' }, (READING?.unused ?? 'It did not know where to put {figure}: «{context}».').replace('{figure}', u.text).replace('{context}', u.context))))
+  /** What goes between the small model and the person: names cut where they end, what the words say of each one, and every figure that no line uses. */
+  async function seenAs(words, read) {
+    const [{ afterReading, place }, { EXAM, OWNER, SAY, WAS }] = await Promise.all([import('../reader/after.js'), sentences()]), a = afterReading(read, words)
+    return { words, read: { ...a.read, lang: read.lang }, sides: a.sides, left: a.left, place, was: WAS, say: SAY, exam: [EXAM[a.language] ?? OWNER.en[0], ...OWNER.en.slice(1)] }
   }
-  function markedText(words, read) {
-    const spots = Object.values(read.evidence).filter(e => e.end > e.start && (e.source === 'words' || !e.source)).sort((a, b) => a.start - b.start), told = []
+  /** The list of what was read, to be checked. `one`: { words, read, said }, and what is answered in it stays there. */
+  async function reviewed(one) {
+    const { words, read, sides, left, place, was, say, exam } = one
+    one.open = true
+    list_(words, read, 'What the AI read in your words', 'Check each line before it is used. Nothing left this computer.', {
+      said: one.said, exam, say, sides, left, place, was,
+      ask: (text, currency) => (otherCurrency(text, currency) ? { ok: false, say: `That is not in ${currency}, the currency that is chosen.` } : askAI('answer', { text, unit: 'money_month', salesPerDay: 0, lang: read.lang, currency: currency || undefined })),
+      accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', name: nameNow(), lang: read.lang, options: { answers } }), back: () => { one.open = false; show('words') }
+    })
+  }
+  /** The words marked, the lines beside them, and one button that runs them: it says how many answers are missing, and which. */
+  function list_(words, read, q, how, more, before = []) {
+    const panel = reviewPanel({ read, sectors: known.sectors, currencies: CURRENCIES, changed: () => app.words(), ...more })
+    showWords(words, read, q, how, panel.missing, panel.note, more.left)
+    body.replaceChildren(...before, ...panel.nodes)
+    useWords = panel.use
+    app.words(); toPanel()
+  }
+  /** The words of the owner, large, in the place of the chart, with each fact marked where it is. That is all that the model does: the number is read by code. */
+  function showWords(words, read, q, how, missing, note, left = []) {
+    app.form = { q, how, missing, note }; app.reading_ = null
+    $('marked').hidden = false; $('marked').replaceChildren(el('blockquote', {}, markedText(words, read, left)), el('p', {}, el('mark', {}, 'Underlined'), ': a fact that the AI marked. Code reads the number in it: the AI never writes one.'), left.length ? el('p', {}, el('mark', { class: 'not_' }, 'In red'), ': a figure that it did not know where to put. Say where it goes, in the list.') : '')
+  }
+  function markedText(words, read, left = []) {
+    const spots = [...Object.values(read.evidence).filter(e => e.end > e.start && (e.source === 'words' || !e.source)), ...left.filter(x => x.end > x.start).map(x => ({ start: x.start, end: x.end, not: true }))].sort((a, b) => a.start - b.start), told = []
     let at = 0
-    for (const e of spots) { if (e.start < at) continue; told.push(words.slice(at, e.start), el('mark', {}, words.slice(e.start, e.end))); at = e.end }
+    for (const e of spots) { if (e.start < at) continue; told.push(words.slice(at, e.start), el('mark', { class: e.not ? 'not_' : '' }, words.slice(e.start, e.end))); at = e.end }
     return [...told, words.slice(at)]
   }
   /** What the small reader did once with the words of an invented print shop: the same review that a visitor gets, with the words marked, and it can be run. */
@@ -210,14 +247,13 @@ export async function open(app, way) {
     if (!r) { show('form'); fail('The recorded reading did not load. The short form does the same job.'); return }
     const say = { sector: 'The small model often misses the trade, so it is always asked.', sales: 'Is this the total of everything it sells? It is always asked.', loan: 'What is this payment?', who: 'who is it' }
     const said = `${why ? `${why} ` : ''}${READING.said.replace('{date}', dayOf(READING.on))}`
-    showWords(r.words, r.read, 'What the AI reads in the words of an owner', said)
-    body.replaceChildren(narrow() ? el('p', { class: 'small', id: 'recorded' }, el('strong', {}, said)) : el('span', { id: 'recorded' }), narrow() ? el('blockquote', { class: 'told_' }, markedText(r.words, r.read)) : '', ...reviewPanel({
-      read: r.read, sectors: known.sectors, currencies: CURRENCIES, exam: READING.exam, say, unused: READING.unused, backWords: 'Back',
+    const one = await seenAs(r.words, r.read)
+    if (turn !== reading) return
+    list_(r.words, one.read, 'What the AI reads in the words of an owner', said, {
+      exam: READING.exam, say: { ...one.say, ...say }, sides: one.sides, left: one.left, place: one.place, was: one.was, backWords: 'Back',
       ask: (text, currency) => askAI('answer', { text, unit: 'money_month', salesPerDay: 0, lang: 'en', currency: currency || undefined }),
-      accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', name: 'Tidewater Print', lang: 'en', options: { answers }, invented: 'print-shop' }).then(running), back: () => show(readerHere || hasAI() || technical ? 'words' : 'form')
-    }))
-    useWords = fromReview
-    toPanel()
+      accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', name: 'Tidewater Print', lang: 'en', options: { answers }, invented: 'print-shop' }), back: () => show(readerHere || hasAI() || technical ? 'words' : 'form')
+    }, [el('p', { class: narrow() ? 'small' : 'unseen', id: 'recorded' }, el('strong', {}, said)), ...(narrow() ? [el('blockquote', { class: 'told_' }, markedText(r.words, one.read, one.left))] : [])])
   }
   const dayOf = iso => { const [, m, d] = iso.split('-'); return `${+d} ${MONTHS[+m - 1]}` }
 
@@ -404,8 +440,10 @@ async function build(app, fresh = false) {
   const asked = checks.some(c => c.id === 'no-sales'), wrong = companyProblem({ ...company, currency: company.currency || 'XXX', ...(asked ? { revenue_per_day: 1 } : {}) }, x)
   if (wrong) throw new Impossible(`${wrong} Look at the figures you gave.`)
   mine.checks = checks.filter(c => !mine.settled.has(keyOf(c))).sort((a, b) => b.blocking - a.blocking)
-  app.own = { own: true, id: 'mine', invented: mine.invented ?? null, company, context: x, origins, history: mine.history, options: !fresh && app.own?.id === 'mine' ? app.own.options : {}, checks: mine.checks }
-  await app.choose(app.own)
+  app.own = { own: true, id: 'mine', lang: mine.lang, invented: mine.invented ?? null, company, context: x, origins, history: mine.history, options: !fresh && app.own?.id === 'mine' ? app.own.options : {}, checks: mine.checks }
+  const had = !fresh && app.state !== 'idle'
+  await app.choose(app.own); app.skipped = mine.skipped
+  if (had && !app.blocked().length) app.renew()
 }
 const keyOf = c => `${c.id}:${c.fields.join()}:${c.quotes?.join() ?? ''}`
 /** A number changed by hand has to survive the next answer, and settles what it was asked about. */
@@ -413,11 +451,16 @@ export function remember(path, value) {
   if (!mine.draft) return
   mine.edits[path] = value
   const key = answerOf(path)
+  if (key) app().skipped = mine.skipped = mine.skipped.filter(s => s.key !== key)
   if (key && !mine.asked.includes(key)) { mine.asked.push(key); if (mine.question?.key === key) ask(app()) }
+  drawQuestion(app())                                       // what somebody has just given is no longer among the guesses
   const about = path === 'sales_month' || path.startsWith('customers.') ? 'customers-over-sales' : null
   if (about) { mine.checks = mine.checks.filter(c => c.id !== about); if (app().checks) app().checks = mine.checks }
 }
 const app = () => window.app
+/** The path of the number that a question asks about. */
+const PATH = { customers_pay_days: c => { const i = c.customers.findIndex(k => k.crowd); return i < 0 ? null : `customers.${i}.pays_in_days` }, suppliers_paid_days: () => 'suppliers.0.paid_in_days', inputs: () => 'purchases', payroll: () => 'payroll_month', rent: () => 'rent_month', other_fixed: () => 'other_fixed_month', owner: () => 'owner_month', cash: () => 'cash' }
+const tools = () => import('../core/guesses.js')
 
 // ---- what does not add up: a contradiction is settled by the person, never by us ------------------------------------------------
 
@@ -482,17 +525,16 @@ function settle(app, c) {
 // ---- the interviewer: one question at a time, the one that moves the result most -------------------------------------------
 
 let asking = 0
-/** Our guesses that move the result most: they are shown to be corrected, and nobody has to open a list to find them. */
+/** What nobody gave, from the figure that moves the result most: it is shown to be corrected, and nobody has to open a list to find it. */
 async function weigh(app, turn) {
-  const all = await askAI('matters', { draft: mine.draft, options: mine.options }).catch(() => [])
+  const all = await app.core.guesses(app.question(), () => turn === asking && !app.example)
   if (turn !== asking) return
   mine.guesses = all; drawQuestion(app)
 }
-/** Where a guess lives on the page. */
-const PLACE = {
-  customers_pay_days: c => { const i = c.customers.findIndex(k => k.crowd); return i < 0 ? null : [`customers.${i}.pays_in_days`, 'terms', 'When the other customers pay'] }, suppliers_paid_days: c => (c.suppliers.length ? ['suppliers.0.paid_in_days', 'days', 'When you pay suppliers'] : null), stock_days: c => (c.suppliers.length ? ['suppliers.0.stock_days', 'days', 'Goods wait before they are sold'] : null),
-  inputs: () => ['purchases', 'share', 'Goods and materials'], payroll: () => ['payroll_month', 'money', 'Wages in a month'], rent: () => ['rent_month', 'money', 'Rent in a month'], other_fixed: () => ['other_fixed_month', 'money', 'Other bills in a month'], owner: () => ['owner_month', 'money', 'What the owners take in a month'], cash: () => ['cash', 'money', 'In the bank today'],
-  equipment_year: () => ['context.equipment_year', 'money', 'Machines and works in a year'], systems_share: () => ['context.systems_share', 'share', 'Sales that need the computers'], premises_share: () => ['context.premises_share', 'share', 'Sales that need the premises'], key_person_share: () => ['context.key_person_share', 'share', 'Sales that need one key person']
+const KIND = { share: 'share', days: 'days', money: 'money', 'money a month': 'money' }
+/** The question that somebody skipped is asked again. */
+export function askAgain(app, key) {
+  mine.asked = mine.asked.filter(k => k !== key); app.skipped = mine.skipped = mine.skipped.filter(s => s.key !== key); ask(app)
 }
 async function ask(app) {
   const turn = ++asking
@@ -500,28 +542,39 @@ async function ask(app) {
   mine.question = 'looking'; drawQuestion(app)
   let next
   if (mine.checks.some(c => c.blocking)) next = null
-  else try { next = await askAI('question', { draft: mine.draft, options: mine.options, asked: mine.asked, lang: mine.lang }) } catch (e) { console.warn(e); next = 'failed' }
+  else try { next = await askAI('question', { draft: mine.draft, options: mine.options, asked: mine.asked, lang: 'en' }) } catch (e) { console.warn(e); next = 'failed' }
   if (turn !== asking) return
   mine.question = next; drawQuestion(app)
   if (!mine.checks.some(c => c.blocking)) weigh(app, turn)
 }
 /** Why there is no question: enough was said, the limit was reached, or it could not be worked out. They are three things. */
 const silence = () => (mine.question === 'failed' ? 'We could not work out what to ask next. The result below still stands on what you gave.' : mine.question?.limit ? `That is the last of our ${mine.question.limit} questions. Any number with dots under it is still a guess.` : mine.asked.length ? 'Nothing left to ask would move the result by two years of 100.' : 'What you said is enough: no other answer would move the result much.')
-/** What an answer changed in the normal year, in one sentence. */
-function effectOf(was, now) {
-  if (!was || !now) return ''
-  if (was.ran_out !== null || now.ran_out !== null) return was.ran_out === now.ran_out ? 'The normal year stays the same.' : now.ran_out === null ? 'Now a normal year gets through.' : was.ran_out === null ? `Now a normal year runs out of cash on ${now.ran_out_date}.` : `Now it runs out on ${now.ran_out_date}; before, on ${was.ran_out_date}.`
-  return about(was.lowest) === about(now.lowest) ? 'The normal year stays the same.' : `On its lowest day a normal year has ${about(now.lowest)}; before, ${about(was.lowest)}.`
-}
 const UNITS = { money_month: 'a month', money_year: 'a year', money: '', share: '%', days: 'days' }
+/** The best and the weakest month, said in two taps: the season of a trade is an average of others. */
+export async function nameMonths(app, best, worst) {
+  if (!mine.draft) return
+  Object.assign(mine.draft, { best_months: best ? [best] : [], worst_months: worst ? [worst] : [] })
+  const was = app.average; await build(app)
+  mine.taken = { said: [best && `best month, ${MONTHS[best - 1]}`, worst && `weakest, ${MONTHS[worst - 1]}`].filter(Boolean).join('; '), changed: (await tools()).whatChanged(was, app.average, 'season', undefined, app.company.currency).text }
+  drawQuestion(app)
+}
+export const monthsSaid = () => [mine.draft?.best_months?.[0] ?? 0, mine.draft?.worst_months?.[0] ?? 0, Boolean(mine.draft)]
+/** Twelve months that rise can be a season or a company that grows, and the answer is the opposite: it is asked, and never supposed. */
+export async function useMonths(app, history, growing) {
+  const g = (await tools()).growthOf(history, app.company)
+  mine.history = history; mine.growth = { ...g, history, answered: growing !== undefined }
+  app.options = { ...app.options, growing: growing ? true : undefined }; app.useHistory(history); drawQuestion(app)
+}
 export function drawQuestion(app) {
   const box = $('question')
   if (!box || app.example || !mine.draft || app.own?.id !== 'mine') return
-  const q = mine.question, checks = mine.checks.map(c => el('div', { class: c.blocking ? 'check must' : 'check' }, el('p', {}, tidy(c.text)), el('div', { class: 'row' }, settle(app, c)))), more = app.history ? null : el('details', { class: 'all' }, el('summary', {}, 'Paste your last twelve months of sales'), el('div', { class: 'in' }, pasteBox(app, history => { mine.history = history; app.useHistory(history); drawQuestion(app) })))
-  const rows = (mine.guesses ?? []).filter(g => g.points >= .01 && g.key !== q?.key && !mine.asked.includes(g.key)).map(g => PLACE[g.key]?.(app.company)).filter(p => p && originOf(app, p[0])?.from === 'typical').slice(0, 4)
-  const guessed = rows.length ? el('div', { class: 'every guesses' }, el('h3', {}, `${rows.length === 1 ? 'One thing' : `${upper(word(rows.length))} things`} we guessed that matter`, el('em', {}, 'check them')), rows.map(([path, kind, name]) => el('div', { class: 'r' }, el('span', {}, name), number(app, path, kind, name)))) : null
+  const q = mine.question, checks = mine.checks.map(c => el('div', { class: c.blocking ? 'check must' : 'check' }, el('p', {}, tidy(c.text)), el('div', { class: 'row' }, settle(app, c)))), more = app.history ? null : el('details', { class: 'all' }, el('summary', {}, 'Paste your last twelve months of sales'), el('div', { class: 'in' }, pasteBox(app, history => useMonths(app, history))))
+  const rows = (mine.guesses ?? []).filter(g => g.points >= .5 && originOf(app, g.field)?.from !== 'edited').slice(0, 5)
+  const guessed = rows.length ? el('div', { class: 'every guesses' }, el('h3', {}, 'What we guessed that moves it most', el('em', {}, 'of 100 years')), rows.map(g => el('div', { class: 'r' }, el('span', {}, tidy(g.name), el('small', {}, tidy(g.question))), number(app, g.field, /pays_in_days$/.test(g.field) ? 'terms' : KIND[g.unit], tidy(g.name)), el('b', { class: 'moves' }, `±${Math.max(1, Math.round(g.points / 2))}`)))) : null
   const taken = mine.taken ? el('p', { class: 'small taken', role: 'status' }, el('strong', {}, `Taken: ${mine.taken.said}. `), mine.taken.changed) : null
-  const put = (...nodes) => box.replaceChildren(...checks, ...[taken, ...nodes, guessed].filter(Boolean))
+  const g = app.history && mine.growth, growth = !g ? null : el('div', { class: 'check', id: 'growth' }, g.rises ? el('p', {}, tidy(g.question)) : null,
+    g.rises ? el('div', { class: 'row' }, [[true, 'We are growing'], [false, 'It is our season']].map(([on, name]) => el('button', { class: 'plain', 'aria-pressed': String(g.answered && Boolean(app.options.growing) === on), onclick: () => useMonths(app, g.history, on) }, name))) : null, el('p', { class: 'small' }, tidy(g.total_text)))
+  const put = (...nodes) => box.replaceChildren(...checks, ...[growth, taken, ...nodes, guessed].filter(Boolean))
   if (mine.checks.some(c => c.blocking)) { put(); return }
   if (q === 'looking') { put(el('p', { class: 'small pending' }, 'Looking for the question that matters most')); return }
   if (!q || q === 'failed' || q.limit) { put(el('p', { class: 'small' }, silence(), q === 'failed' ? [' ', el('button', { class: 'quiet', onclick: () => ask(app) }, 'Try again')] : ''), more); return }
@@ -530,13 +583,13 @@ export function drawQuestion(app) {
     const text = input.value.trim()
     const r = text ? await readText(app, text, q.unit) : { ok: false, say: 'A number is needed. «None» also works.' }
     if (!r.ok) { problem.textContent = r.say; return }
-    const was = app.average
+    const was = app.average, path = PATH[q.key]?.(app.company)
     mine.options = { ...mine.options, answers: { ...mine.options.answers, [q.key]: r.answer } }; mine.asked.push(q.key)
     try { await build(app) } catch (error) { if (!(error instanceof Impossible)) throw error; delete mine.options.answers[q.key]; mine.asked.pop(); problem.textContent = error.message; return }
-    mine.taken = { said: `${text}${q.unit === 'days' && /^\d+$/.test(text) ? ' days' : q.unit === 'share' && /^\d+$/.test(text) ? '%' : ''}`, changed: effectOf(was, app.average) }
+    mine.taken = { said: `${text}${q.unit === 'days' && /^\d+$/.test(text) ? ' days' : q.unit === 'share' && /^\d+$/.test(text) ? '%' : ''}`, changed: (await tools()).whatChanged(was, app.average, path ?? '', undefined, app.company.currency).text }
     ask(app)
   }
   input.addEventListener('keydown', e => { if (e.key === 'Enter') send() })
-  put(el('div', { class: 'ask1' }, el('p', { class: 'why' }, mine.lang === 'en' ? `This answer can move your result by ${Math.round(q.points * 100)} of 100 years.` : q.why), el('p', { class: 'q' }, q.text),
-    el('div', { class: 'row' }, input, el('span', { class: 'small' }, UNITS[q.unit]), el('button', { class: 'plain', id: 'sendAnswer', onclick: send }, 'Answer'), el('button', { class: 'quiet', onclick: () => { mine.asked.push(q.key); ask(app) } }, 'Skip')), problem), more)
+  put(el('div', { class: 'ask1' }, el('p', { class: 'why' }, `This answer can move your result by ${Math.round(q.points * 100)} of 100 years.`), el('p', { class: 'q' }, q.text),
+    el('div', { class: 'row' }, input, el('span', { class: 'small' }, [UNITS[q.unit], /^(taxes_owed|line_limit|line_drawn|loan_payment|owner|equipment_year)$/.test(q.key) ? '0 if nothing' : ''].filter(Boolean).join(' · ')), el('button', { class: 'plain', id: 'sendAnswer', onclick: send }, 'Answer'), el('button', { class: 'quiet', onclick: () => { mine.asked.push(q.key); mine.skipped = [...(mine.skipped ?? []), { key: q.key, text: q.text, points: Math.round(q.points * 100) }]; app.skipped = mine.skipped; ask(app) } }, 'Skip')), problem), more)
 }

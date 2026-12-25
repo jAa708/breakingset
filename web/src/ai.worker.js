@@ -19,10 +19,8 @@ function provider(door, allowed) {
 
 // ---- the small reader of this browser: another worker, started by this one the first time that somebody opens it ----------------
 let local = null, hears = null
-const smallReader = async () => {
-  if (!local) { const { Reader } = await import('../reader/reader.js'); local = new Reader({ files: READER_FILES }); local.addEventListener('message', ({ data }) => { if (data.id === undefined) hears?.(data) }) }
-  return local
-}
+/** One reader for the whole page, also when two ask for it at the same time: with two, one can have the model and the other one the question. */
+const smallReader = () => (local ??= import('../reader/reader.js').then(({ Reader }) => { const one = new Reader({ files: READER_FILES }); one.addEventListener('message', ({ data }) => { if (data.id === undefined) hears?.(data) }); return one }).catch(e => { local = null; throw e }))
 
 // ---- answers of the large model that were kept, for the examples, when no model is connected --------------------------------------
 let kept = null
@@ -55,14 +53,12 @@ const jobs = {
     const all = { ...options, sectors: await sectors }, now = ai.buildCompany(draft, all)
     return ai.nextQuestion(draft, all, await refereeOf(now.company, now.context), { asked, lang: lang ?? 'en' })
   },
-  /** How much each figure that nobody gave can move the result, largest first: { key, points }. */
-  async matters({ draft, options }) { const all = { ...options, sectors: await sectors }, now = ai.buildCompany(draft, all); return (await ai.effects(draft, all, await refereeOf(now.company, now.context))).map(({ key, points }) => ({ key, points })) },
   async answer({ text, unit, salesPerDay, lang, currency }) { return ai.readAnswer(text, unit, salesPerDay, lang, currency) },
   /** Exactly what a model would get: the page shows it before anything leaves. */
   async whatGoes({ company, context, options, lang }) { const known = whole(context); return ai.whatAdversarySends(company, known, await refereeOf(company, known, options), lang ?? 'en') },
   /** Each attempt is told as soon as the engine has judged it. */
-  /** What was recorded for an example: { on, model, blows, paragraphs: ['task lang'] }, or null. */
-  async whatWasRecorded({ example }) { const r = await recorded(), own = r?.examples[example]; return own ? { on: r.on, model: r.model, blows: own.adversary?.length > 0, paragraphs: (r.paragraphs ?? []).filter(p => p.examples.includes(example)).map(p => `${p.task} ${p.lang}`) } : null },
+  /** What was recorded for an example: { on, model, blows }, or null. */
+  async whatWasRecorded({ example }) { const r = await recorded(), own = r?.examples[example]; return own ? { on: r.on, model: r.model, blows: own.adversary?.length > 0 } : null },
   readerHear(_, tell) { hears = tell; return new Promise(() => {}) },
   async readerDo({ type }) { (await smallReader()).postMessage({ type }); return true },
   async adversary({ company, context, options, door, lang, example }, tell) {
@@ -74,13 +70,7 @@ const jobs = {
       // «Premises closed, then sales fall»: with «and» it would read as two blows
       return named(parts[1] ? { ...one, name: `${parts[0].name}${p.later ? ', then' : ' while'} ${one.name.slice(parts[0].name.length + ' and '.length)}` } : one)
     }
-    return { found: out.found, rounds: out.rounds, judged: out.judged.length, refused: out.refused.length, reached: out.reached, blows: Object.fromEntries(out.found.map(f => [f.proposal.id, [blowOf(f.proposal)]])) }
-  },
-  /** One paragraph, without figures, that the page shows apart. null when none passed the checks. */
-  async suggest({ task, door, allowed, lang = 'en', sector, example }) {
-    // one that was kept passes the checks of today again, as if the model had just written it
-    const kept_ = example ? (await recorded()).paragraphs.find(p => p.task === task && p.lang === lang && p.examples.includes(example)) : null
-    return ai.suggest(task, kept_ ? replay([kept_.paragraph]) : provider(door, allowed ?? []), lang, undefined, kept_?.sector ?? sector)
+    return { found: out.found, rounds: out.rounds, judged: out.judged.length, refused: out.refused.map(({ reason, said }) => ({ reason, story: typeof said?.story === 'string' ? said.story : typeof said === 'string' ? said : '' })), all: example ? (await recorded()).examples[example].adversary.length : 0, reached: out.reached, blows: Object.fromEntries(out.found.map(f => [f.proposal.id, [blowOf(f.proposal)]])) }
   }
 }
 /** The name of a blow comes from what it is, so that a second search never takes the place, or the acceptance, of another one. */

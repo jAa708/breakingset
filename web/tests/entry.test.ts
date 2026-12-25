@@ -17,15 +17,21 @@ const json = (file: string) => JSON.parse(readFileSync(new URL(file, root), 'utf
 
 // ---- a page that is only what these modules touch ------------------------------------------------------------------------
 
+// the page loads these two by the name that they have in dist/
+registerHooks({ resolve: (spec, ctx, next) => (spec === '../core/guesses.js' ? { shortCircuit: true, url: new URL('core/src/guesses.ts', root).href } : spec.startsWith('../reader/') ? { shortCircuit: true, url: new URL('model/src/' + spec.slice(10), root).href } : next(spec, ctx)) })
 const nodes: Record<string, any> = {}
 class Node_ {
   children: any[] = []; on: Record<string, any> = {}; style = {}; dataset: any = {}; classList = { add() {}, remove() {}, toggle() {} }; value = ''; checked = false; disabled = false; open = false; _text = ''; tag: string; [k: string]: any
   constructor(tag = 'div') { this.tag = tag }
   setAttribute(k: string, v: any) { this[k] = v; if (k === 'id') nodes[v] = this }
   addEventListener(k: string, f: any) { this.on[k] = f }
-  append(...v: any[]) { this.children.push(...v.flat()) }
-  replaceChildren(...v: any[]) { this.children = v.flat() }
-  querySelectorAll() { return [] } querySelector() { return null } scrollIntoView() {} closest() { return null }
+  get cls(): string { return String(this.className ?? this.class ?? '') }
+  is(one: string) { return one.startsWith('.') ? this.cls.split(' ').includes(one.slice(1)) : this.tag === one }
+  mine(v: any[]) { for (const c of v) if (c instanceof Node_) c.parentElement = this; return v }
+  append(...v: any[]) { this.children.push(...this.mine(v.flat())) } appendChild(c: any) { this.append(c); return c }
+  replaceChildren(...v: any[]) { this.children = this.mine(v.flat()) } remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((c: any) => c !== this) }
+  querySelectorAll() { return [] } querySelector(q: string) { return all(this, n => n !== this && n.is(q))[0] ?? null } scrollIntoView() {} focus() {} click() { return this.on.click?.() } removeAttribute(k: string) { delete this[k] }
+  closest(q: string): any { return q.split(', ').some(one => this.is(one)) ? this : this.parentElement?.closest(q) ?? null }
   get textContent(): string { return this._text + this.children.map(c => (typeof c === 'string' ? c : c?.textContent ?? '')).join(' ') }
   set textContent(t: string) { this._text = t; this.children = [] }
 }
@@ -55,12 +61,13 @@ g.Worker = class {
     queueMicrotask(() => this.onmessage({ data: { id: m.id, result } }))
   }
 }
-const app: any = g.window = { step: 1, own: null, typing: false, choose: async () => { app.typing = false }, go() {}, words() {}, keep() {}, redrawCompany() {}, blank() { app.typing = true }, leave() { app.typing = false }, blocked: () => [], start() {} }; g.window.app = app
+const app: any = g.window = { core: { guesses: async () => [] }, question: () => ({}), renew: async () => {}, options: {}, step: 1, own: null, typing: false, choose: async () => { app.typing = false }, go() {}, words() {}, keep() {}, redrawCompany() {}, blank() { app.typing = true }, leave() { app.typing = false }, blocked: () => [], start() {} }; g.window.app = app
 const own = await load('own.js'), files = await load('files.js'), link = await load('link.js'), numbers = await load('numbers.js'), { door } = await load('ai-port.js')
 const limits = await load('limits.js').catch(() => ({}))
 const settle = () => new Promise(r => setTimeout(r, 5))
 
-const problem = () => nodes.p1.children.at(-1).textContent as string
+/** What the page says is wrong, beside the box or under everything. */
+const problem = () => all(nodes.p1, n => n.is('.problem')).map(n => n.textContent).filter(Boolean).join(' ')
 async function upload(...list: File[]) { await own.open(app, 'file'); let last; for (const f of list) last = nodes.file.on.change({ target: { files: [f] } }); await last; await settle() }
 /** Opens a file and uses its figures: the company, or the reason why not. */
 async function use(text: string | File, { currency = 'USD', set = {} as Record<string, string> } = {}) {
@@ -244,7 +251,7 @@ test('25 a company that cannot be run is refused at both ends of a link, with wo
   assert.ok(await link.companyFromLink(await packed({ company: tiny(), options: { extra_blows: [blow], accepted: ['ai_x'] } })))
 })
 test('45 and 44 the report has the shares that the engine uses, and says in words that there are no bills', async () => {
-  const hook = registerHooks({ resolve: (spec, ctx, next) => (spec === './proof.js' ? { shortCircuit: true, url: 'data:text/javascript,export const TRIED=""' } : next(spec, ctx)) }), { print } = await load('report.js'); hook.deregister()
+  const hook = registerHooks({ resolve: (spec, ctx, next) => (spec === './proof.js' ? { shortCircuit: true, url: 'data:text/javascript,export const TRIED="",LEFT_OUT=()=>""' } : next(spec, ctx)) }), { print } = await load('report.js'); hook.deregister()
   g.window.print = () => {}
   const text = async (c: any) => { const result: any = runNow(c, { equipment_year: 0, taxes_owed: 0 }, { years: 100, parts: ['average', 'years', 'blows'] }); result.plans = { plans: [{ items: [] }], slider: [0], text: 'No plan' }; await print({ result, company: c, context: {}, run: { company: c }, scope: { top: 5e5 } }); return nodes.report.textContent.replace(/\s+/g, ' ') }
   const free = { suppliers: [], loans: [], line: { limit: 0, drawn: 0, rate_year: 0 }, rent_month: 0, payroll_month: 0, other_variable_rate: 0, other_fixed_month: 0, owner_month: 0, tax_month: 0 }
@@ -348,8 +355,22 @@ test('the review: every line with its words, and the trade, the sales and the lo
   const { company } = buildCompany(left.draft, { sectors: sectors as any, answers, read: left } as any); assert.equal(Math.round(company.revenue_per_day * 30.4375), 62000); assert.equal(company.loans.length, 1)
 
   let given: any = null
-  const panel = new Node_(); panel.append(...reviewPanel({ read: read_, sectors: [{ id: 'food', label: 'Food' }], currencies: ['CAD', 'USD'], exam: ['80 right and 2 wrong'], say: { sales: '?', loan: '?', who: '?', sector: '?' }, ask: async (t: string) => readAnswer(t, 'money_month', NaN, 'en', 'CAD'), accept: async (x: any) => { given = x; return null }, back() {} }))
-  const press = async () => { await nodes.r_use.on.click(); return all(panel, n => n.class === 'problem' || n.className === 'problem')[0].textContent }
-  assert.equal(nodes.r_sector.value, ''); assert.equal(nodes.r_sales.value, ''); assert.match(await press(), /what the business does/); nodes.r_sector.on.change({ target: { value: 'food' } }); assert.match(await press(), /everything you sell/)
-  nodes.r_sales.value = '62,000 a month'; assert.match(await press(), /Say what .* is/); for (const [i, v] of [['0', 'out'], ['1', 'out'], ['2', 'loan']]) nodes[`r_loans.${i}`].on.change({ target: { value: v } }); assert.equal(await press(), ''); assert.equal(given.answers.sales.v, 62000); assert.equal(given.read.draft.loans.length, 1); assert.ok(words)
+  const panel = new Node_(), list = reviewPanel({ read: read_, sectors: [{ id: 'food', label: 'Food' }], currencies: ['CAD', 'USD'], exam: ['80 right and 2 wrong'], say: { sales: '?', loan: '?', who: '?', sector: '?' }, ask: async (t: string) => readAnswer(t, 'money_month', NaN, 'en', 'CAD'), accept: async (x: any) => { given = x; return null }, back() {} })
+  panel.append(...list.nodes)
+  const said = () => all(panel, n => n.is('.problem')).map(n => n.textContent).join(' ')
+  assert.equal(nodes.r_sector.value, ''); assert.equal(nodes.r_sales.value, ''); assert.match(list.missing(), /^Seven answers missing: the trade, the sales, what the 4,200 is, .* who «The hotel» is and who «Flour» is\.$/)
+  assert.equal(await list.use(), false); assert.match(said(), /what the business does.*everything you sell.*what this payment is.*Does it buy from you/, 'every box that is missing says so at once'); assert.equal(given, null)
+  const pick = (id: string, v: string) => { nodes[id].value = v; nodes[id].on.change({ target: { value: v } }) }
+  pick('r_sector', 'food'); nodes.r_sales.value = '62,000 a month'; nodes.r_sales.on.input({ target: nodes.r_sales }); for (const [id, v] of [['loans.0', 'out'], ['loans.1', 'out'], ['loans.2', 'loan'], ['customers.0', 'buys'], ['customers.1', 'sells']]) pick('r_' + id, v)
+  assert.equal(list.missing(), ''); assert.equal(said(), ''); assert.equal(await list.use(), true); assert.equal(given.answers.sales.v, 62000); assert.equal(given.read.draft.loans.length, 1); assert.deepEqual(given.read.draft.suppliers.map((k: any) => k.name), ['Flour']); assert.ok(words)
+})
+test('what the small reader could not place has a list with its places, and goes where the person says', { skip: !existsSync(new URL('model/src/after.js', root)) }, async () => {
+  const { reviewPanel } = await load('review.js'), { afterReading, place } = await import(new URL('model/src/after.js', root).href), { SAY, WAS } = await import(new URL('model/src/texts.js', root).href), { words, answers } = json('model/recorded/print-shop.json')
+  const got = await read([wordsSource(words, 'words')], (n => ({ id: 'kept', where: 'this-computer', says: '', ask: async () => answers[n++] ?? '{}' }))(0) as any), a = afterReading(got, words), said: any = {}
+  let given: any = null
+  const list = reviewPanel({ read: a.read, sides: a.sides, left: a.left, place, was: WAS, said, sectors: [{ id: 'manufacturing', label: 'Workshops' }], currencies: ['GBP'], exam: [], say: SAY, ask: async (t: string) => readAnswer(t, 'money_month', NaN, 'en', 'GBP'), accept: async (x: any) => { given = x; return null }, back() {} }), panel = new Node_(); panel.append(...list.nodes)
+  assert.match(panel.textContent, /You wrote «[^»]*Harbour Press[^»]*»: that sounds like somebody who buys from you/); assert.match(panel.textContent, /The paper mill takes 14,000 a month/)
+  const pick = (id: string, v: string) => { nodes[id].value = v; nodes[id].on.change({ target: { value: v } }) }
+  pick('r_sector', 'manufacturing'); pick('r_currency', 'GBP'); nodes.r_sales.value = '62,000'; pick('r_loans.0', 'loan'); pick('r_customers.0', 'buys'); assert.equal(list.missing(), ''); assert.match(list.note(), /1 figure of your text is not used/)
+  pick('r_left.0', 'supplier'); assert.equal(list.note(), ''); assert.equal(await list.use(), true); assert.equal(given.read.draft.suppliers.length, 1); assert.equal(given.read.draft.suppliers[0].amount.v, 14000)
 })

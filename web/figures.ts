@@ -19,6 +19,8 @@ export function figures(root: string) {
   const over = /([\d.]+) % of the real months of this exam are over 1\.5/.exec(sales); if (!over) throw new Error('sales: how many real months are over the limit is not there')
   /** The error of the first year with the limit, against the one of another row: how much smaller it is there. */
   const loss = (start: RegExp) => parseFloat(row(sales, start, 'sales')[1].replaceAll('*', '')), less = (start: RegExp) => Math.round((1 - loss(start) / loss(/^\| \*\*Limit 1\.5\*\*/)) * 100)
+  const away = /gave ([\d.]+) % on ([\d,]+) listed companies of Taiwan[^;]*; the real figure was ([\d.]+) %/.exec(sales)
+  if (!away) throw new Error('sales: what the ones of Texas gave in Taiwan is not there')
   if (!real || !panel) throw new Error('sales: the exam has another shape')
   // what is said and is not a table: it has to be, word for word, among the things we may say
   // how many companies the two programs were compared on is taken from there: the comparison is repeated with each engine
@@ -42,17 +44,20 @@ export function figures(root: string) {
   const hundred = (d: any, id: string) => { const b = d.ruler.bars.find((x: any) => x.id === id); if (!b) throw new Error('no bar ' + id); return Math.round(b.shown * 100) }
   const bills = Math.round((own.ruler.bars.find((b: any) => b.id === 'b').value - own.ruler.differences.months_costs.difference) * 100)
   for (const v of [hundred(own, 'b'), hundred(own, 'months_of_cash'), hundred(own, 'altman'), hundred(own, 'regression'), bills]) if (!new RegExp(`\\b${v}\\b`).test(own.ruler.sentence)) throw new Error(`private-companies: ${v} is not in its own sentence`)
+  // where it is weaker, from the table of its results: among the companies that get through an ordinary year
+  const hard = row(read('evidence/private-companies/RESULTS.md'), /^\| only companies that get through the average year/, 'private-companies'), harder = { us: Math.round(parseFloat(hard[3]) * 100), altman: Math.round(parseFloat(hard[6]) * 100) }
+  if (!(harder.us > 50 && harder.altman > harder.us)) throw new Error('private-companies: the line of the companies that get through the average year has another shape')
   const steps = (d: any) => d.blows.bars.map((b: any) => ({ bankruptcies: b.bankruptcies as number, of: b.of as number, share: b.share as number, cash: b.months_of_cash_same_size as number }))
   const tried = {
-    small: { companies: own.sample.companies as number, bankrupt: own.sample.bankruptcies as number, sample: own.sample.sentence as string, says: own.ruler.sentence as string, chance: own.chance_adds_nothing.sentence as string, one_in: Math.round(own.sample.companies / own.sample.bankruptcies), ways: { us: hundred(own, 'b'), bills, cash: hundred(own, 'months_of_cash'), altman: hundred(own, 'altman'), formula: hundred(own, 'regression') }, steps: steps(own) },
-    listed: { companies: engine.sample.companies as number, bankrupt: engine.sample.bankruptcies as number, sample: engine.sample.sentence as string, says: engine.ruler.sentence as string, chance: engine.chance_adds_nothing.sentence as string, one_in: 0, ways: { us: hundred(engine, 'b'), bills: 0, cash: hundred(engine, 'months_of_cash'), altman: hundred(engine, 'altman'), formula: hundred(engine, 'regression') }, steps: steps(engine) }
+    small: { companies: own.sample.companies as number, bankrupt: own.sample.bankruptcies as number, sample: own.sample.sentence as string, says: own.ruler.sentence as string, chance: own.chance_adds_nothing.sentence as string, harder, one_in: Math.round(own.sample.companies / own.sample.bankruptcies), ways: { us: hundred(own, 'b'), bills, cash: hundred(own, 'months_of_cash'), altman: hundred(own, 'altman'), formula: hundred(own, 'regression') }, steps: steps(own) },
+    listed: { reports: engine.sample.reports as number, companies: engine.sample.companies as number, bankrupt: engine.sample.bankruptcies as number, sample: engine.sample.sentence as string, says: engine.ruler.sentence as string, chance: engine.chance_adds_nothing.sentence as string, one_in: 0, ways: { us: hundred(engine, 'b'), bills: 0, cash: hundred(engine, 'months_of_cash'), altman: hundred(engine, 'altman'), formula: hundred(engine, 'regression') }, steps: steps(engine) }
   }
   const days = (c: any) => Math.round((Date.parse(c.went_bankrupt_on) - Date.parse(c.figures_public_on)) / 864e5)
   return {
     sample: engine.sample, tried, ruler, blows: engine.blows.bars.map((b: any) => ({ blows: b.blows, bankruptcies: b.bankruptcies, of: b.of, share: b.share, cash: b.months_of_cash_same_size })),
     not: { ran_out_and_did_not: 1 - engine.blows.bars[0].share, all_years: engine.not_a_chance.bankruptcies / engine.not_a_chance.reports },
     caught: { name: caught.name, days: days(caught), dry: caught.average_year_runs_out_on_day }, missed: { name: missed.name, days: days(missed) },
-    sales: { real: +real[1], ours: down(/^\| \*\*Limit 1\.5\*\*/), limit: { over: over[1], worse: `${less(/^\| Limit 2 /)} to ${less(/^\| Without limit/)}%` }, formula: down(/^\| a2\. Formula/), repeat: down(/^\| a\. Repeat/), businesses: panel[1] }, reader: { ours: reader(/^\| \*\*Our reader/), alone: reader(/^\| The same model/), browser: reader(/^\| The reader that runs in your browser/) }, small, said
+    sales: { travels: { ours: away[1], companies: +away[2].replace(',', ''), real: away[3] }, real: +real[1], ours: down(/^\| \*\*Limit 1\.5\*\*/), limit: { over: over[1], worse: `${less(/^\| Limit 2 /)} to ${less(/^\| Without limit/)}%` }, formula: down(/^\| a2\. Formula/), repeat: down(/^\| a\. Repeat/), businesses: panel[1] }, reader: { ours: reader(/^\| \*\*Our reader/), alone: reader(/^\| The same model/), browser: reader(/^\| The reader that runs in your browser/) }, small, said
   }
 }
 export type Figures = ReturnType<typeof figures>

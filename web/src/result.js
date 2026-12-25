@@ -10,6 +10,8 @@ export function ofHundred(shares) {
   raw.map((r, i) => [r - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, Math.round(raw.reduce((a, b) => a + b, 0)) - out.reduce((a, b) => a + b, 0)).forEach(([, i]) => out[i]++)
   return out
 }
+/** «Of the others» says of how many: the reader has just read the other figure. */
+const whoseOthers = (text, years) => { const rest = years ? 100 - years.of_100 : 0; return rest > 1 && rest < 100 ? text.replace('of the others', `of the other ${rest}`) : text }
 /** Under one of 100 there is still somebody. */
 const of100 = share => (share > 0 && share < .005 ? '<1' : String(Math.round(share * 100)))
 
@@ -19,16 +21,18 @@ export function drawResult(app) {
   if (living) { panel.replaceChildren(average ? el('h2', {}, tidy(average.text).replace(/\.$/, '')) : el('h2', { class: 'pending' }, 'Living a normal year'), ...meeting(library)); return }
   const open = [...panel.querySelectorAll('details[open]')].map(d => d.id), out_of = years ? years.n - years.got_through : null
   // first the answer in one sentence, then what is behind it, then the normal year. The rest is one click away
-  out.push(why?.headline ? el('h2', { class: 'answer' }, tidy(why.headline)) : years && !out_of ? el('h2', { class: 'answer' }, 'Not one of the 10,000 simulated years runs out of cash') : el('h2', { class: 'pending' }, 'Looking for what was behind each one'))
+  out.push(why?.headline ? el('h2', { class: 'answer' }, whoseOthers(tidy(why.headline), years)) : years && !out_of ? el('h2', { class: 'answer' }, 'Not one of the 10,000 simulated years runs out of cash') : el('h2', { class: 'pending' }, 'Looking for what was behind each one'))
+  // what was asked and nobody answered stays beside the result that rests on it
+  for (const q of (app.example ? [] : app.skipped ?? []).filter(q => q.points > 0).slice(0, 2)) out.push(el('p', { class: 'small skipped' }, `You skipped: «${tidy(q.text)}» We took the usual, or nothing, and it can move this result by ${q.points} of 100 years. `, el('button', { class: 'quiet', onclick: () => app.askAgain(q.key) }, 'Answer it')))
   if (why?.ran_out) {
     const rows = why.behind.map(({ name, share }) => el('div', { class: 'measure' }, el('span', {}, name), el('i', { style: { '--w': share * 100 + '%' } }), el('b', {}, of100(share))))
-    out.push(el('h3', { class: 'large' }, 'What was behind them', el('em', {}, 'of every 100 that ran out')), el('div', { class: 'behind' }, rows.slice(0, 5)))
+    out.push(el('h3', { class: 'large' }, 'What was behind them', el('em', {}, 'of every 100 that ran out')), el('div', { class: 'behind' }, rows.slice(0, 5)), why.behind.reduce((a, b) => a + b.share, 0) > 1.02 ? el('p', { class: 'small' }, 'Some years have two causes, so they add up to more than 100.') : null)
     const parts = ofHundred(why.need)
     out.push(el('details', { class: 'all', id: 'howMany' }, el('summary', {}, 'The rest, and how many blows each one took'), el('div', { class: 'in' }, el('div', { class: 'behind' }, rows.slice(5)),
       el('p', { style: { marginTop: '8px' } }, why.own ? 'This company runs short in a normal year, so none is needed.' : 'Of every 100, how many blows it took. Weak sales can be enough.'),
       el('div', { class: 'stack', 'aria-hidden': 'true' }, parts.map(p => el('i', { style: { flex: `${p} 0 0` }, hidden: !p }))), el('div', { class: 'stackNames' }, parts.map((p, i) => (p ? el('span', {}, el('b', {}, String(p)), NEEDED[i]) : null))))))
   }
-  if (average) out.push(el('h3', { class: 'large' }, 'A normal year'), el('p', {}, tidy(average.text)), average.waits ? el('p', { class: 'small waits' }, tidy(average.waits.text)) : null)
+  if (average) out.push(el('h3', { class: 'large' }, 'A normal year'), el('p', {}, tidy(average.text)), average.ran_out === null ? el('p', { id: 'daysOfCash' }, Number.isFinite(average.accounts.cash_days) ? `Its cash today pays ${cashPays(average.accounts.cash_days, 'all its bills, suppliers included')}. ` : 'It has no bills to pay. ', `Its lowest day is ${date(average.lowest_day)}, with ${about(average.lowest)} to pay with.`) : null, average.waits ? el('p', { class: 'small waits' }, tidy(average.waits.text)) : null)
   if (years) {
     const taken = app.question().options.extra_blows?.length ?? 0
     if (taken) out.push(el('p', { class: 'small', style: { marginTop: '10px' } }, `These years count ${taken === 1 ? 'one blow' : `${count(taken)} blows`} proposed by the AI, because you added ${taken === 1 ? 'it' : 'them'} in step 3.`))
@@ -56,8 +60,8 @@ function sure(app, average, years, range) {
     range ? el('p', {}, range.of_100[0] < range.of_100[1] ? `${range.of_100[0]} of 100 if blows were more frequent, as far as the sources allow, and ${range.of_100[1]} if they were rarer.` : `The same ${range.of_100[0]} of 100 with more or fewer blows.`) : null,
     out_of ? el('p', {}, years.passing ? `${count(years.passing)} of the ${count(out_of)} years that ran out had money again before they ended.` : 'None of the years that ran out had money again before it ended.') : null,
     average ? el('p', {}, average.ran_out === null
-      ? [`On its lowest day, ${date(average.lowest_day)}, a normal year still has ${about(average.lowest)} to pay with${line > 0 ? `, counting the ${about(line)} of ${credit()} that is not used` : ''}.`, average.later ? ` Going on like this, cash would run out in about ${Math.round(average.later / 30.4)} months.` : '']
-      : 'A normal year runs out before any blow: only its sales, its bills and its payment terms.', Number.isFinite(average.accounts.cash_days) ? ` Its cash today pays ${cashPays(average.accounts.cash_days, 'all its bills, suppliers included')}.` : ' It has no bills to pay.') : null))
+      ? [line > 0 ? `What it has on its lowest day counts the ${about(line)} of ${credit()} that is not used.` : '', average.later ? ` Going on like this, cash would run out in about ${Math.round(average.later / 30.4)} months.` : '']
+      : 'A normal year runs out before any blow: only its sales, its bills and its payment terms.') : null))
 }
 
 // ---- whose sales these are: the figure that a person can improve most --------------------------------------------------

@@ -5,18 +5,23 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', '
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 const STARTS = LENGTHS.reduce((all, n) => [...all, all.at(-1) + n], [0])
 
-let currency = '', symbol = '', startDay = 0, british = false
+let currency = '', symbol = '', startDay = 0, british = false, year = 0, dollars = false
 
 /** The company decides the currency and the day of the year on which day 0 falls. With no currency, no sign: never one that nobody gave. */
-export function setUnits(company, context = {}) {
+/** `real`: it is somebody's company, so its twelve months have a year. The one of an example has none. */
+export function setUnits(company, context = {}, real = false) {
   british = ['GB', 'IE'].includes(context.country) || (!context.country && company.currency === 'GBP')
   currency = /^[A-Z]{3}$/.test(company.currency ?? '') ? company.currency : ''
   startDay = company.start_day ?? 0
+  own = [...(company.customers ?? []).filter(c => !c.crowd), ...(company.suppliers ?? []), ...(context.channels ?? [])].map(k => k.name ?? '').filter(n => /^\p{Lu}/u.test(n) && !/^(The|An?|Our|Your|My|Its|Other|All|Several|Many|Some|Small|Large|Main|Largest|Suppliers?|Customers?|Website|Web|Online|Shop)\b/i.test(n))
+  year = 0; dollars = false
+  if (real) { const now = new Date(), today = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 1)) / 864e5), gap = startDay - today; year = now.getFullYear() + (gap > 183 ? -1 : gap < -183 ? 1 : 0) }
   if (!currency) { symbol = ''; return }
   try {
     symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'symbol' })
       .formatToParts(1).find(p => p.type === 'currency').value
   } catch { symbol = currency }
+  dollars = /^[A-Z]+\$$/.test(symbol)
   if (!/^(?:[A-Z]{0,2}\$|[€£¥])$/.test(symbol)) symbol = currency + ' '      // signs that the type does not have: the code reads better than a borrowed letter. «MX$» is not «$»
 }
 
@@ -57,6 +62,8 @@ export const percent = v => {
   const p = v * 100
   return (p > 0 && p < 10 && Math.abs(p - Math.round(p)) > 0.05 ? p.toFixed(1) : Math.round(p)) + '%'
 }
+/** How a year of blows ends: 'runs-out' (ten days in a row), 'misses-payments', 'delays' (all is paid and the credit is used up on the last day) or 'gets-through'. Only the last one is good news. */
+export const outcomeOf = set => set.outcome ?? (set.ran_out !== null && set.ran_out !== undefined ? 'runs-out' : set.hole?.deepest > 0 ? 'misses-payments' : 'gets-through')
 /** How long a hole lasts: «25 days», and «25 days in all» when they are not in a row. */
 export const lasts = hole => `${days(hole.days)}${hole.times > 1 ? ' in all' : ''}`
 /** «42 days of all its bills». A company without bills has no such number, and it is said in words. */
@@ -73,8 +80,12 @@ export function dateOf(day) {
   return { month: m, day: d - STARTS[m] + 1 }
 }
 export const monthOfDay = day => dateOf(day).month
-export const date = day => { const d = dateOf(day); return `${d.day} ${MONTHS[d.month]}` }
-export const shortDate = day => { const d = dateOf(day); return `${d.day} ${MONTHS[d.month].slice(0, 3)}` }
+/** The year of a date, only when it is needed: the twelve months end in the same month in which they began, and «23 December» and «17 December» would go backwards. */
+const yearOf = (day, month) => { const start = dateOf(0); return !year || month !== start.month || start.day === 1 ? '' : ` ${year + (day < start.day ? 1 : 0)}` }
+export const date = at => { const { day, month } = dateOf(at); return `${day} ${MONTHS[month]}${yearOf(day, month)}` }
+export const shortDate = at => { const { day, month } = dateOf(at); return `${day} ${MONTHS[month].slice(0, 3)}${yearOf(day, month)}` }
+const DATE = new RegExp(`\\b(\\d{1,2}) (${MONTHS.join('|')})\\b(?! \\d{4})`, 'g')
+const dated = text => (year ? text.replace(DATE, (all, day, month) => all + yearOf(+day, MONTHS.indexOf(month))) : text)
 
 /** The twelve months as the chart draws them: from the day it starts, the first one may be split in two. */
 export function monthBands() {
@@ -92,7 +103,9 @@ export function monthBands() {
 
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 export const word = n => WORDS[n] ?? count(n)
-export const lower = s => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
+let own = []
+/** «Sorriso leaves» keeps its capital letter in the middle of a sentence: it is a name. «Supermarket leaves» does not. */
+export const lower = s => (/^[A-Z][a-z ]/.test(s) && !own.some(n => s.startsWith(n)) ? s[0].toLowerCase() + s.slice(1) : s)
 /** «The hotel» in the middle of a sentence. */
 export const inside = s => s.replace(/^(The|A|An|Its|Your|Other|Small|Many|Several|Three|Forty|Main|Largest) /, w => w.toLowerCase())
 export const upper = s => (s ? s[0].toUpperCase() + s.slice(1) : s)
@@ -116,7 +129,7 @@ export function el(tag, props = {}, ...children) {
 /** Sentences of the core: the same percent sign as the rest of the page. */
 /** An owner in the United Kingdom or Ireland has an overdraft, not a credit line. */
 export const credit = () => (british ? 'overdraft' : 'credit line')
-export const tidy = text => { const s = String(text ?? '').replace(/(\d) %/g, '$1%'); return british ? s.replace(/\b([Cc])redit line(s?)\b/g, (_, c, many) => (c === 'C' ? 'Overdraft' : 'overdraft') + many).replace(/\ba overdraft/g, 'an overdraft').replace(/\bA overdraft/g, 'An overdraft') : s }
+export const tidy = text => { const s = dated(String(text ?? '').replace(/(\d) %/g, '$1%').replace(/(^|[\s(])-(?=(?:[A-Z]{0,2}[$€£¥]|[A-Z]{3} )\d)/g, '$1−')).replace(dollars ? /(?<![A-Z])\$(?=\d)/g : /(?!)/g, symbol); return british ? s.replace(/\b([Cc])redit line(s?)\b/g, (_, c, many) => (c === 'C' ? 'Overdraft' : 'overdraft') + many).replace(/\ba overdraft/g, 'an overdraft').replace(/\bA overdraft/g, 'An overdraft') : s }
 /** `Together, **on 31 March** it cannot pay` -> text with <strong>. */
 export function rich(text) {
   return text.split('**').map((piece, i) => (i % 2 ? el('strong', {}, piece) : piece)).filter(p => p !== '')

@@ -117,8 +117,8 @@ export function number(app, path, kind, name) {
     if (Math.abs(v - value()) < 1e-9 && !done) return
     change(app.company, app.context, path, v)
     app.origins = { ...app.origins, [path]: { from: 'edited' } }
-    // what a correction changes is said beside the account: against what was left before this number was touched, also while it is dragged
-    if (app.handPath !== path) { app.handPath = path; app.leftBefore = app.average?.accounts?.lines?.at(-1)?.year ?? null }
+    // what a correction changes is said beside the account: against the normal year before this number was touched, also while it is dragged
+    if (app.touch?.path !== path) app.touch = { path, was: app.average }
     node.dataset.from = 'edited'
     show(); app.edited(done, path, v)
     // a share can take only what the others leave: it is said, never stored in silence
@@ -195,7 +195,8 @@ function tale(app) {
   })
   if (named.length > 2) out.push(` ${count(named.length - 2)} more ${named.length === 3 ? 'customer takes' : 'customers take'} ${percent(sum(named.slice(2), 'share'))}.`)
   if (!named.length) out.push('No customer is large: many small ones buy everything.')
-  else if (crowd.length === 1) out.push(' The rest pay ', n(`customers.${c.customers.indexOf(crowd[0])}.pays_in_days`, 'terms', 'When the others pay'), '.')
+  // a group with a name of its own keeps it: the ideas of the AI speak of «forty small customers»
+  else if (crowd.length === 1) out.push(/^(the rest|others?\b|other customers)/i.test(crowd[0].name) ? ' The rest pay ' : ` ${upper(crowd[0].name)} ${verb(crowd[0].name, 'pays', 'pay')} `, n(`customers.${c.customers.indexOf(crowd[0])}.pays_in_days`, 'terms', 'When the others pay'), '.')
   else if (crowd.length) { const terms = Math.round(sum(crowd.map(k => ({ v: k.share * k.pays_in_days })), 'v') / sum(crowd, 'share')); out.push(terms > 3 ? ` The rest pay in about ${days(terms)}.` : terms < 0 ? ` The rest pay ${days(-terms)} before.` : ' The rest pay almost at once.') }
   const from = c.suppliers.map(s => inside(s.name))
   if (from.length) out.push(` ${from.length > 3 ? 'Its suppliers' : upper(list(from))} ${from.length > 1 || many(from[0]) ? 'take' : 'takes'} `, n('purchases', 'share', 'Purchases as a share of sales'), ' of every sale')
@@ -209,6 +210,8 @@ function tale(app) {
   out.push(' It has ', n('cash', 'money', 'Cash today'), ' in the bank')
   if (c.line.limit > 0) out.push(' and a credit line of ', n('line.limit', 'money', 'Limit of the credit line'), ', ', n('line.drawn', 'money', 'Part of the credit line already used'), ' of it in use.')
   else out.push(' and no credit line.')
+  // the stop goes with its number to the next line, and never alone
+  for (let i = out.length - 1; i > 0; i--) if (typeof out[i] === 'string' && /^[.,]/.test(out[i]) && typeof out[i - 1] !== 'string') { const stop = out[i][0]; out[i] = out[i].slice(1); out[i - 1] = el('span', { class: 'whole' }, out[i - 1], stop) }
   return el('p', { class: 'tale' }, out)
 }
 
@@ -257,7 +260,7 @@ export function figuresOf(app) {
   c.suppliers.forEach((s, i) => { add(`${s.name}: share of each sale`, `suppliers.${i}.cost_rate`, 'share'); add(`${s.name}: when you pay`, `suppliers.${i}.paid_in_days`, 'terms'); add(`${s.name}: stock, in days`, `suppliers.${i}.stock_days`, 'days'); add(`${s.name}: sales that stop without them`, `suppliers.${i}.stops_share`, 'share'); add(`${s.name}: days to replace them`, `suppliers.${i}.replace_days`, 'days') })
   for (const [name, path, kind] of [['Other costs of each sale', 'other_variable_rate', 'share'], ['Wages in a month', 'payroll_month', 'money'], ['Rent in a month', 'rent_month', 'money'], ['Other bills in a month', 'other_fixed_month', 'money'], ['For the owners, in a month', 'owner_month', 'money'], ['Tax on profits in a month', 'tax_month', 'money'], ['Machines and works in a year', 'context.equipment_year', 'money'], ['Cash today', 'cash', 'money'], ['Credit line: limit', 'line.limit', 'money'], ['Credit line: used', 'line.drawn', 'money'], ['Its interest in a year', 'line.rate_year', 'share']]) add(tidy(name), path, kind)
   c.loans.forEach((l, i) => { add(c.loans.length > 1 ? `Loan ${i + 1}: payment in a month` : 'Loan: payment in a month', `loans.${i}.payment_month`, 'money'); add(c.loans.length > 1 ? `Loan ${i + 1}: months left` : 'Loan: months left', `loans.${i}.months_left`, 'months') })
-  for (const [name, path, kind] of [['Taxes collected, still owed', 'context.taxes_owed', 'money'], ['Sales that need the premises', 'context.premises_share', 'share'], ['Sales that need the computers', 'context.systems_share', 'share'], ['Sales that need one key person', 'context.key_person_share', 'share'], ['Wages that can be cut', 'can_cut.payroll', 'share'], ['Other bills that can be cut', 'can_cut.other', 'share'], ['Days to decide it and do it', 'can_cut.lag_days', 'days']]) add(name, path, kind)
+  for (const [name, path, kind] of [['Of that, what they need to live', 'context.owner_needs', 'money'], ['Extra pay in December', 'context.extra_pay', 'money'], ['Taxes collected, still owed', 'context.taxes_owed', 'money'], ['Sales that need the premises', 'context.premises_share', 'share'], ['Sales that need the computers', 'context.systems_share', 'share'], ['Sales that need one key person', 'context.key_person_share', 'share'], ['Wages that can be cut', 'can_cut.payroll', 'share'], ['Other bills that can be cut', 'can_cut.other', 'share'], ['Days to decide it and do it', 'can_cut.lag_days', 'days']]) add(name, path, kind)
   return out
 }
 
@@ -269,17 +272,27 @@ function account(app) {
   const last = rows.at(-1), said = !app.example && !app.invented ? tidy(a.text ?? '').replace(/^.*?\. (?=Does it)/, '') : '', bank = now.bank
   return box(el('h3', {}, app.example ? 'What a normal year leaves' : 'Your normal year, if this is right'),
     el('div', { class: 'sums' }, rows.map((r, i) => el('p', { class: r === last ? 'total' : '' }, el('span', {}, r.name), el('b', {}, i && r.value > 0 && r !== last ? `+${money(r.value)}` : money(r.value))))),
-    app.leftBefore !== null && app.leftBefore !== undefined && Math.abs(app.leftBefore - last.value) >= 1 ? el('p', { class: 'small', id: 'leftBefore' }, `Before your last change, ${money(app.leftBefore)} was left.`) : null,
-    bank ? el('p', { class: 'small' }, `In the bank: ${money(bank.start)} today, ${money(bank.end)} a year later.${Math.abs(bank.end - bank.start - last.value) > 1 ? ' It differs a little from the sum because some invoices and bills are paid in another month.' : ''}`) : null, said ? el('p', { class: 'small' }, `${said} If not, correct the number that is wrong.`) : null)
+    // from what is left to what there is in the bank: every step has its name, and they add up to the unit
+    now.to_bank ? el('div', { class: 'sums bridge_', id: 'toBank' }, now.to_bank.cuts ? el('p', { class: 'small cuts' }, 'Costs were cut in this normal year: without that it would run short.') : null, now.to_bank.lines.slice(1).map(l => el('p', {}, el('span', {}, tidy(l.label)), el('b', {}, `${l.amount > 0 ? '+' : ''}${money(l.amount)}`))), el('p', { class: 'total' }, el('span', {}, `In the bank: ${money(now.to_bank.start)} today, a year later`), el('b', {}, money(now.to_bank.end))))
+      : bank ? el('p', { class: 'small' }, `In the bank: ${money(bank.start)} today, ${money(bank.end)} a year later.`) : null,
+    app.touch?.was && app.whatChanged && !app.rough ? el('p', { class: 'small changed_', id: 'changed', role: 'status' }, tidy(app.whatChanged(app.touch.was, now, app.touch.path, undefined, app.company.currency).text)) : null,
+    now.line_text ? el('details', { class: 'all', id: 'lineText' }, el('summary', {}, 'Why the line of the chart ends somewhere else'), el('div', { class: 'in' }, el('p', {}, tidy(now.line_text)))) : null, said ? el('p', { class: 'small' }, `${said} If not, correct the number that is wrong.`) : null)
+}
+/** Two taps instead of the season of others. Until somebody says it, the one that we took is written there, marked. */
+function taps(app, best, worst, flat) {
+  const said = app.monthsSaid?.() ?? [0, 0, false]
+  if (!said[2]) return el('p', { class: 'small' }, flat ? 'We took the same sales every month.' : `We took ${best} as the best month and ${worst} as the weakest.`)
+  const pick = (id, name, now, guess) => { const s = el('select', { id, 'aria-label': name, class: now ? '' : 'unsure', onchange: () => app.nameMonths(+$('bestMonth').value, +$('worstMonth').value) }, el('option', { value: '0' }, flat ? 'All the same?' : `${guess}?`), MONTHS.map((m, i) => el('option', { value: String(i + 1) }, m))); s.value = String(now); return el('label', {}, el('span', {}, name), s) }
+  return [pick('bestMonth', 'Your best month', said[0], best), pick('worstMonth', 'Your weakest month', said[1], worst)]
 }
 /** The twelve months as they are simulated: whose they are is always said. */
 function season(app) {
-  const all = app.run?.company?.season ?? app.company.season, own = app.history ? 'yours' : app.example || app.invented ? '' : 'our guess'
+  const all = app.run?.company?.season ?? app.company.season, own = app.history || app.monthsSaid?.().slice(0, 2).some(Boolean) ? 'yours' : app.example || app.invented ? '' : 'our guess'
   if (!all?.length) return el('div', { id: 'season' })
   const mean = all.reduce((x, v) => x + v, 0) / 12, top = Math.max(...all), flat = Math.max(...all.map(v => Math.abs(v - mean))) < mean * .03, best = MONTHS[all.indexOf(top)], worst = MONTHS[all.indexOf(Math.min(...all))]
   return el('div', { id: 'season' }, el('h3', {}, 'Its season', own ? el('em', { class: own === 'yours' ? '' : 'guess' }, own) : null),
     el('div', { class: 'months', role: 'img', 'aria-label': flat ? 'The same sales every month' : `Best month, ${best}. Weakest, ${worst}.` }, all.map((v, m) => el('span', { title: `${MONTHS[m]}: ${percent(v / mean)} of a normal month` }, el('i', { style: { height: `${Math.max(3, Math.round(v / top * 34))}px` } }), MONTHS[m][0]))),
-    own === 'our guess' ? el('p', { class: 'small' }, flat ? 'We took the same sales every month. ' : `We took ${best} as the best month and ${worst} as the weakest. `, el('button', { class: 'quiet', id: 'giveMonths', onclick: () => app.giveMonths?.() }, 'Give your twelve months')) : null)
+    own === 'our guess' ? el('div', { class: 'every twoTaps' }, taps(app, best, worst, flat), el('p', { class: 'small' }, el('button', { class: 'quiet', id: 'giveMonths', onclick: () => app.giveMonths?.() }, 'Or give your twelve months'))) : null)
 }
 
 /** What an ordinary month leaves: the first thing to look at when it runs out of cash with no blow. */
@@ -288,7 +301,7 @@ export function month(app) {
   if (!a) return null
   const rows = [['Sales', a.sales], ['Purchases', -a.purchases], ['Wages', -a.wages], ['Rent, bills and other costs', -a.other_costs], ['Loan payments and interest', -(a.sales - a.purchases - a.wages - a.other_costs - a.tax - a.equipment - a.owner - a.left)], ['Tax on profits', -a.tax], ['Machines and works', -a.equipment], ['For the owner', -a.owner]].map(([name, v]) => [name, v / 12]).filter(r => Math.abs(r[1]) >= 1)
   const left = a.left / 12
-  return el('div', { class: 'month' }, el('h3', {}, 'An ordinary month'), rows.map(([name, v]) => el('p', {}, el('span', {}, name), el('b', {}, money(v)))), el('p', { class: left < 0 ? 'left bad' : 'left' }, el('span', {}, left < 0 ? 'Missing every month' : 'Left every month'), el('b', {}, money(left))))
+  return el('div', { class: 'month' }, el('h3', {}, 'An average month of the year'), rows.map(([name, v]) => el('p', {}, el('span', {}, name), el('b', {}, money(v)))), el('p', { class: left < 0 ? 'left bad' : 'left' }, el('span', {}, left < 0 ? 'Missing, on average, in a month' : 'Left, on average, in a month'), el('b', {}, money(left))))
 }
 
 const shapeOf = app => [app.company.customers.filter(c => c.share > .005).length, app.company.line.limit > 0, app.company.loans.length, valueOf(app, 'tax_month') === null, valueOf(app, 'other_variable_rate') > 0].join()

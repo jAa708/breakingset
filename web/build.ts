@@ -71,8 +71,7 @@ cpSync(at('web/src'), join(out, 'app'), { recursive: true })
 const list = JSON.parse(readFileSync(at('data/examples/index.json'), 'utf8'))
 writeFileSync(join(out, 'data/examples/all.json'), JSON.stringify({ examples: list.examples.map((entry: { file: string }) => ({ entry, example: JSON.parse(readFileSync(at('data/examples', entry.file), 'utf8')) })) }))
 // what the large model answered for the examples, for a page without a model: made by tests/record.ts
-// and the paragraphs that it suggested for their letters, kept by ai/
-if (existsSync(at('web/recorded.json'))) writeFileSync(join(out, 'data/recorded.json'), JSON.stringify({ ...JSON.parse(readFileSync(at('web/recorded.json'), 'utf8')), paragraphs: existsSync(at('ai/recorded-paragraphs.json')) ? JSON.parse(readFileSync(at('ai/recorded-paragraphs.json'), 'utf8')).paragraphs.filter((p: any) => p.paragraph) : [] }))
+if (existsSync(at('web/recorded.json'))) writeFileSync(join(out, 'data/recorded.json'), JSON.stringify(JSON.parse(readFileSync(at('web/recorded.json'), 'utf8'))))
 const F = figures(root)
 writeFileSync(join(out, 'app/figures.js'), `// made by web/figures.ts from evidence/\nexport default ${JSON.stringify(F, null, 1)}\n`)
 cpSync(at('web/styles'), join(out, 'styles'), { recursive: true })

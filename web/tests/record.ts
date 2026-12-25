@@ -1,7 +1,7 @@
 // Keeps what the large model answers for the six examples, for a page without a model: web/recorded.json. The page checks and judges those answers again, live.
 //   node web/tests/record.ts http://127.0.0.1:18080/v1 [most requests, 40]      TO=<file> writes somewhere else · AS=«name of the model» · ON=«23 December»
 //   ROUNDS=4 (2 if it is not said), and ONLY=transport,cleaning for the examples that go that far · KEEP=1 begins with what the file already has, and asks only for what is missing
-// One request at a time: the blows of every example. The paragraphs suggested for their letters are kept by ai/recorded-paragraphs.json. Run it again when the prompts change.
+// One request at a time: the blows of every example. Run it again when the prompts change.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import * as ai from '../../ai/src/index.ts'

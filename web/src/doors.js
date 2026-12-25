@@ -17,7 +17,7 @@ export function chooseDoor() {
       Object.assign(door, { kind: 'own', address, model, key }); closeSheet()
     }
     const sheet = openSheet('Which AI may help',
-      el('p', { class: 'lead' }, 'The AI reads your words, asks about what is missing, looks for blows that nobody listed and writes the letters. It never writes a figure: the engine does. Without it, the form and the letters still work.'),
+      el('p', { class: 'lead' }, 'The AI has two jobs: it reads your words and it proposes blows. The engine gives every result, and code writes the letters. Everything else works without it.'),
       HOSTED_AI ? el('div', { class: 'choice' }, el('h3', {}, 'The hosted model'), el('p', { class: 'small' }, 'A shared model with a daily limit. Before each use the page says what is sent.'), el('button', { class: 'plain', onclick: () => { Object.assign(door, { kind: 'hosted', address: HOSTED_AI }); closeSheet() } }, 'Use the hosted model')) : null,
       el('div', { class: 'choice' }, el('h3', {}, 'Your own model or key'),
         el('p', { class: 'small' }, 'Any service that speaks the common chat format, or a model on this computer (http://127.0.0.1). The key stays in the memory of this page and is gone when you close it.'),

@@ -1,10 +1,16 @@
 // A model proposes blows that only this company could suffer, and the engine judges each one in front of the person. What leaves it without
 // cash is shown apart: it changes neither the figures nor the triangle until the person counts it in.
-import { $, about, calm, count, days, date, el, list, lower, rich, tidy, upper } from './format.js'
+import { $, about, calm, count, date, el, list, lower, rich, tidy, upper } from './format.js'
 import { askAI, door, hasAI, recordedFor, recordedWords, technical, whereItGoes } from './ai-port.js'
 import { chooseDoor } from './doors.js'
 
-const fresh = () => ({ state: 'closed', tried: [], judged: 0, refused: 0, reached: true, round: 0, problem: '', goes: '', kept: null })
+/** Why an idea was put aside before it was played, in plain words. */
+const WHY = {
+  'bad-shape': 'it was badly written', 'unknown-type': 'it is not a kind of event that the engine plays', 'no-like': 'this business does not have that', 'no-target': 'it does not say who', 'in-library': 'the list already has it', 'common-cause': 'any company could suffer it', 'not-about-it': 'it is not about this business',
+  'says-figures': 'it gives figures that it cannot know', accuses: 'it accuses somebody', 'names-somebody': 'it names a real firm or authority', words: 'it is not one clear sentence', opposite: 'it says the opposite of what it plays', 'says-more': 'it tells more than what would be played', 'not-told': 'what would be played is not in the story',
+  repeated: 'it is another one again', 'wrong-date': 'it cannot fall on the date that it tells', contained: 'one half already holds the other'
+}
+const fresh = () => ({ state: 'closed', tried: [], through: [], judged: 0, refused: [], reached: true, round: 0, problem: '', goes: '', kept: null })
 let now = fresh(), of = null
 
 export function drawAdversary(app) {
@@ -18,8 +24,9 @@ export function drawAdversary(app) {
     recordedFor(app).catch(() => null).then(kept => { mine.bringing = false; if (now === mine && now.state === 'closed') { if (kept?.blows) now.kept = kept; drawAdversary(app) } })
   }
   if (now.kept && hasAI() && now.state === 'closed') now.kept = null
-  const out = [el('h3', {}, 'A blow nobody listed', now.kept ? el('em', {}, recordedWords(now.kept)) : now.state === 'running' ? el('em', {}, `round ${Math.max(1, now.round)} of 4`) : null)], another = text => !technical ? '' : el('button', { class: 'quiet', onclick: async () => { await chooseDoor(); if (hasAI()) { now = fresh(); drawAdversary(app) } } }, text)
-  if (!hasAI() && !now.kept && !now.bringing && !technical && now.state === 'closed') { box.replaceChildren(); return }
+  const out = [el('h3', {}, 'A reason nobody listed', now.kept ? el('em', {}, recordedWords(now.kept)) : now.state === 'running' ? el('em', {}, `round ${Math.max(1, now.round)} of 4`) : null)], another = text => !technical ? '' : el('button', { class: 'quiet', onclick: async () => { await chooseDoor(); if (hasAI()) { now = fresh(); drawAdversary(app) } } }, text)
+  // with somebody's own company nothing disappears in silence: it is said what does not run here
+  if (!hasAI() && !now.kept && !now.bringing && !technical && now.state === 'closed') { box.replaceChildren(el('h3', {}, 'A reason nobody listed'), el('p', { class: 'small', id: 'noIdeas' }, 'The model that proposes blows does not run in this page: here it works only for the six examples, with recorded answers.')); return }
   if (now.bringing && now.state === 'closed') out.push(el('p', { class: 'small pending', id: 'bringing' }, 'Bringing the ideas that were kept for this example'))
   else if (now.state === 'closed' || now.state === 'failed') {
     out.push(el('button', { class: 'plain', id: 'seek', onclick: async () => { if (!hasAI() && !now.kept) { await chooseDoor(); drawAdversary(app); return } run(app) } }, now.kept ? 'Judge its ideas now' : hasAI() ? 'Look for it' : 'Connect a model to look for one'),
@@ -28,14 +35,22 @@ export function drawAdversary(app) {
     if (now.problem) out.push(el('p', { class: 'problem' }, now.problem))
   }
   if (now.tried.length) out.push(el('p', { class: 'small' }, 'Size and days proposed by the AI, inside the range of the library. Judged by the engine.'), el('ul', { class: 'tries' }, now.tried.map(t => attempt(app, t))))
-  if (now.state === 'running') out.push(el('p', { class: 'small pending' }, 'Thinking of the next ones'))
+  if (now.state === 'running') out.push(el('p', { class: 'small pending', id: 'playing' }, now.kept ? `Playing the next recorded idea in the engine: ${count(now.tried.length + 1)}` : 'The model is writing the next ones'))
   if (now.state === 'done') {
-    const broke = now.tried.filter(t => t.found.lethal).length
-    out.push(el('p', { class: 'small', style: { marginTop: '8px' } }, broke ? 'They are not counted in the 10,000 years, nor in the triangle, unless you add them.' : 'None of its proposals leaves it without cash. This is the one that came closest.', ` The engine judged ${count(now.judged)} ${now.judged === 1 ? 'idea' : 'ideas'} in ${now.rounds} ${now.rounds === 1 ? 'round' : 'rounds'}${now.refused ? `, and ${count(now.refused)} more did not pass the checks` : ''}${now.kept ? `${now.refused ? ':' : ','} all that were recorded` : ''}.`, ' ', now.kept ? another('Connect a model to look for others') : el('button', { class: 'quiet', onclick: () => run(app) }, 'Look again')))
+    const broke = now.tried.filter(t => t.found.lethal).length, fold = (id, title, rows) => (rows.length ? el('details', { class: 'all', id }, el('summary', {}, title), el('div', { class: 'in' }, rows)) : null)
+    out.push(el('p', { class: 'small', style: { marginTop: '8px' } }, broke ? 'They are not counted in the 10,000 years, nor among the pairs, unless you add them.' : 'None of its ideas leaves it without cash. This is the one that came closest.', ' ', now.kept ? another('Connect a model to look for others') : el('button', { class: 'quiet', onclick: () => run(app) }, 'Look again')),
+      // what was seen while they were played does not go away, and what was refused can be read with its reason
+      fold('ideasThrough', `${count(now.through.length)} that it gets through`, [el('ul', { class: 'tries' }, now.through.map(t => attempt(app, t)))]) ,
+      fold('ideasRefused', `${count(now.refused.length)} refused, with the reason`, now.refused.map(r => el('p', {}, r.story ? `«${tidy(withNames(app, r.story))}» ` : '', el('strong', {}, upper(`${WHY[r.reason] ?? 'it did not pass the checks'}.`))))))
   }
   out.push(...years(app))
+  // what somebody has opened stays open when the list is drawn again
+  const open = [...box.querySelectorAll('details[open]')].map(d => d.id).filter(Boolean)
   box.replaceChildren(...out.filter(Boolean))
+  for (const id of open) if ($(id)) $(id).open = true
 }
+/** The model never saw a name: only «C1» or «S2». Here they are the ones of the company. */
+const withNames = (app, text) => text.replace(/\b([CS])(\d+)\b/g, (all, kind, n) => { const k = (kind === 'C' ? app.company.customers : app.company.suppliers)[n - 1]; return k ? lower(k.name) : all })
 /** Their worst years, to be played on the chart like the others. */
 function years(app) {
   const p = app.result.proposed
@@ -43,7 +58,7 @@ function years(app) {
   // the pair that each idea tells of goes first: whoever has just read it finds it
   const has = (s, id) => s.blows.some(b => p.library[b].id === id || p.library[b].key === id), told_ = new Set(now.tried.filter(t => t.found.lethal && t.blows?.length).map(t => p.sets.find(s => s.blows.length === t.blows.length + t.found.lethal.with.length && t.blows.every(b => has(s, b.id)) && t.found.lethal.with.every(w => has(s, w.id)))).filter(Boolean))
   const sets = [...told_, ...p.sets.filter(s => !told_.has(s))].slice(0, Math.max(5, told_.size))
-  return [el('div', { class: 'sets' }, sets.map(s => el('button', { class: `${s.hole.recovers === null ? '' : 'passes'} ${app.proposedSet === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, ...told(s.blows.map(b => p.library[b])), el('b', {}, days(s.lasts)))))]
+  return [el('div', { class: 'sets' }, sets.map(s => el('button', { class: `${s.hole.recovers === null ? '' : 'passes'} ${app.proposedSet === s ? 'sel' : ''}`, onclick: () => app.openSet(s, true) }, ...told(s.blows.map(b => p.library[b])), el('b', {}, about(s.hole.deepest)))))]
 }
 
 /** The blow of the list first and the one of the AI under it, apart: together they would read as one long list. */
@@ -75,7 +90,8 @@ async function run(app) {
     })
     if (!still()) return
     // while it works every attempt is seen; at the end stay the ones worth keeping, the ones that leave it without cash on top
-    mine.tried = result.found.map(found => ({ found, blows: result.blows[found.proposal.id] ?? null })).sort((a, b) => Boolean(b.found.lethal) - Boolean(a.found.lethal)); mine.judged = result.judged; mine.refused = result.refused; mine.reached = result.reached; mine.rounds = result.rounds
+    const ended = result.found.map(found => ({ found, blows: result.blows[found.proposal.id] ?? null })).sort((a, b) => Boolean(b.found.lethal) - Boolean(a.found.lethal))
+    mine.through = mine.tried.filter(t => !ended.some(e => e.found.proposal.id === t.found.proposal.id)); mine.tried = ended; mine.judged = result.judged; mine.refused = result.refused; mine.reached = result.reached; mine.rounds = result.rounds
     mine.state = result.rounds ? 'done' : 'failed'
     if (!result.rounds) mine.problem = 'The model did not answer. Try again or choose another one.'
     const lethal = mine.tried.filter(t => t.found.lethal && t.blows).flatMap(t => t.blows)

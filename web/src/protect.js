@@ -1,6 +1,6 @@
 // Step 4: what would help, and for how much. One slider: the money of the first year. The chart gives back the years, the list says what to ask on Monday.
 import { progress } from './blows.js'
-import { $, about, calm, count, credit, days, el, large, lower, money, narrow, short, tidy, upper, word, lasts } from './format.js'
+import { $, about, calm, count, credit, days, el, large, list, lower, money, narrow, short, tidy, upper, word, lasts } from './format.js'
 
 const NS = 'http://www.w3.org/2000/svg'
 const svg = (tag, props, text) => { const n = document.createElementNS(NS, tag); for (const k in props) n.setAttribute(k, props[k]); if (text !== undefined) n.textContent = text; return n }
@@ -51,7 +51,7 @@ function before(app) {
   if (repair) return el('div', { class: 'gapFirst' }, el('p', {}, tidy(repair.text), ' No protection closes that. What does is in step 3.'), el('button', { class: 'quiet', id: 'seeRepair', onclick: () => app.go(3) }, repair.remedies.length === 1 ? 'See the remedy' : `See the ${word(repair.remedies.length)} remedies`))
   // the letters need the plans of the core: until then there is no button
   const letter = plans ? el('button', { class: 'plain', id: 'bridgeLetter', onclick: () => app.letters('bridge') }, 'Get the letter') : null
-  if (average?.hole && average.bridge) return el('div', { class: 'bridgeFirst' }, el('h2', {}, `First, the hole of a normal year: ${about(average.hole.deepest)} for ${lasts(average.hole)}`), el('p', {}, bridgeWords(average.bridge.text)), letter)
+  if (average?.hole && average.bridge) return el('div', { class: 'bridgeFirst' }, el('h2', {}, `First, the hole of a normal year: ${about(average.hole.deepest)} for ${lasts(average.hole)}`), el('p', {}, bridgeWords(average.bridge.text)), plans?.with_bridge ? el('p', { id: 'withBridge' }, el('strong', {}, tidy(plans.with_bridge.text))) : null, letter)
   // the core says which one goes first: a yearly plan that is dear for this company comes after a hole that closes by itself
   if (!known || !main?.bridge || first?.first === 'plan') return null
   return el('div', { class: 'bridgeFirst' }, el('h2', {}, `First, the size of the hole: ${about(main.hole.deepest)} for ${lasts(main.hole)}`), el('p', {}, bridgeWords(first?.bridge_text ?? main.bridge.text).replace(/^Where to start: (\w)/, (_, l) => l.toUpperCase())), el('div', { class: 'act' }, letter, el('button', { class: letter ? 'quiet' : 'plain', id: 'seeBridge', onclick: () => { app.openSet(main); app.go(3); app.fill() } }, 'See it on the chart')))
@@ -69,14 +69,29 @@ export function drawProtect(app) {
   }
   if (!$('slider')) {
     const top = topOf(plans.plans)
-    panel.replaceChildren(...[top_,
-      el('div', { class: 'budget' }, el('label', { for: 'slider' }, top_?.className === 'bridgeFirst' ? 'Then, to pay every year' : 'You could spend, the first year'), el('output', { id: 'budget', for: 'slider' })),
+    panel.replaceChildren(...[top_, el('div', { id: 'decision' }),
+      el('div', { class: 'budget' }, el('label', { for: 'slider' }, 'Money to spend in the first year'), el('output', { id: 'budget', for: 'slider' })),
       top_?.className === 'bridgeFirst' ? el('p', { class: 'small' }, 'The years below do not count the bridge.') : null,
       el('div', { class: 'curve' }, svg('svg', { id: 'curve', 'aria-hidden': 'true' }), el('input', { type: 'range', id: 'slider', min: 0, max: 1000, step: 1, 'data-top': top, oninput: e => app.spend(atStop(app, +e.target.value / 1000, top)) })),
       el('div', { id: 'bought' })].filter(Boolean))
     $('slider').value = placeOf(app.budget, top) * 1000
   }
   refreshProtect(app)
+}
+
+/** What has to be decided, large: the credit that is asked for, or what is bought; and under it what it costs, what it leaves owing and, when there is one, the way without a debt. */
+function decision(app, plan, all) {
+  if (!plan.items.length) return before(app) ? [] : [el('h2', {}, 'What would help')]
+  const c = plan.credit, others = plan.items.filter(i => i.protection !== 'credit_line').map(i => lower(tidy(i.name))), years = app.result.years
+  const free = !c ? null : all.filter(p => p.items.length && !p.credit).sort((a, b) => b.got_through - a.got_through)[0]
+  return [
+    // a measure without a debt goes before the debt, with what it reaches
+    free ? el('p', { class: 'free' }, el('strong', {}, `Without a debt: ${lower(list(free.items.map(i => tidy(i.name))))}.`), ` ${count(free.got_through - app.result.years.got_through)} more years of 10,000 get through, for ${money(free.price)}. `, el('button', { class: 'quiet', id: 'noDebt', onclick: () => goTo(app, free) }, 'See it')) : null,
+    c ? el('h2', { class: 'large_' }, el('b', {}, about(c.more)), ` more credit${others.length ? `, and ${list(others)}` : ''}`) : el('h2', { class: 'large_' }, upper(list(plan.items.map(i => lower(tidy(i.name)))))),
+    el('p', { class: 'cost' }, `${money(plan.price)} the first year${plan.price_next && plan.price_next !== plan.price ? `, then ${money(plan.price_next)} a year` : c ? ' and every year, to have it' : ''}.`,
+      c?.owed > 0 ? [` If it is used, about ${about(c.interest_year)} a year of interest. `, el('span', { class: 'debt' }, `${count(c.owed_years)} of the ${count(plan.back)} years that it saves end owing ${about(c.owed)} on average.`)] : c ? ' Interest only on what is used.' : ''),
+    plan.kept_apart ? el('p', { class: 'cost' }, `And ${about(plan.kept_apart.month)} a month kept apart by the owners until there are ${about(plan.kept_apart.target)}.`) : null
+  ].filter(Boolean)
 }
 
 const costs = plan => (plan.kept_apart ? `${money(plan.price)} and ${about(plan.kept_apart.first_year)} kept apart` : money(plan.price))
@@ -89,29 +104,24 @@ export function refreshProtect(app) {
   $('slider').setAttribute('aria-valuetext', `${money(app.budget)}. Plan of ${costs(plan)}: gets through ${plan.of_100} of 100 simulated years`)
   curve(app, all, plan, mark, first)
   if ($('bought').plan === plan) return                      // the hand moves, the plan is the same
-  const some = plan.items.length > 0, fill = $('bought'), kept = plan.kept_apart, c = plan.credit, own = app.marked && plan !== mark, from = [...new Set(plan.items.map(i => i.price_from).filter(Boolean))]
+  $('decision').replaceChildren(...decision(app, plan, all))
+  const some = plan.items.length > 0, fill = $('bought'), kept = plan.kept_apart, own = app.marked && plan !== mark, from = plan.price_countries ?? [...new Set(plan.items.flatMap(i => (i.price_from ?? '').split(/ and (?:the )?/)).filter(Boolean).map(t => t.replace(/^the /, '')))]
   const figure = (value, words, cls = '') => el('p', { class: cls }, el('b', {}, value), words)
   fill.plan = plan
   $('p4').querySelector('.bridgeFirst')?.classList.toggle('brief', some)
   const open = [...fill.querySelectorAll('details[open]')].map(d => d.id)
   fill.replaceChildren(...[...(some ? [
     app.marked ? el('p', { class: 'marked' }, el('strong', {}, own ? 'Your own choice. ' : 'Without a new loan. '), better(plans, plan, own)) : app.budget > plan.price * 1.02 + 1 && !kept ? el('p', { class: 'small' }, `The plan uses ${money(plan.price)} of it: with this money nothing on the list gets more years through.`) : null,
-    // what it costs and what it leaves owing weigh the same
-    el('div', { class: 'gain' },
-      figure(money(plan.price), `the first year${plan.price_next ? `, then ${money(plan.price_next)} a year` : ', and nothing after'}.${from.length ? ` ${from.length === 1 ? 'A price' : 'Prices'} of ${from.join(' and ')}: ask yours.` : ''}`),
-      kept ? figure(`${about(kept.month)} a month`, `kept apart by the owners until there are ${about(kept.target)}: ${kept.months > 24 ? `about ${Math.round(kept.months / 12)} years` : `${count(kept.months)} ${kept.months === 1 ? 'month' : 'months'}`}`)
-        : c?.owed > 0 || plan.back_with_debt > 0 ? figure(about(c?.owed ?? plan.owes_after), 'usually still owed at the end, in the years it saves', 'debt') : null),
-    c ? el('p', { class: 'says' }, tidy(c.text)) : null,
-    el('ul', { class: 'facts' }, el('li', { class: 'good' }, tidy(plan.years_text ?? `${count(plan.back)} saved, ${count(plan.lost)} lost: ${count(plan.back - plan.lost)} more.`)), plans.final === false ? el('li', { class: 'pairs' }, 'Pairs of blows: trying them all, on every date', progress('plans', app.looking.plans)) : plan.pairs_text ? el('li', { class: 'pairs' }, tidy(plan.pairs_text)) : null, plan.when_text ? el('li', {}, tidy(plan.when_text)) : null),
+    el('ul', { class: 'facts' }, el('li', { class: 'good' }, 'Of 10,000 years: ', tidy(plan.years_text ?? `${count(plan.back)} saved, ${count(plan.lost)} lost.`)), plan.paid_text ? el('li', {}, tidy(plan.paid_text)) : null, plan.late > 0 ? el('li', {}, tidy(plan.late_text)) : null, plans.final === false ? el('li', { class: 'pairs' }, 'Pairs of blows: trying them all, on 37 start days', progress('plans', app.looking.plans)) : plan.pairs_text ? el('li', { class: 'pairs' }, el('details', { class: 'all', id: 'whichPairs' }, el('summary', {}, `Pairs of blows that leave it without cash: ${count(plan.pairs_left.length)}, where there were ${count(now.pairs_left.length)}`), el('div', { class: 'in' }, el('p', {}, tidy(plan.pairs_text))))) : null, from.length ? el('li', {}, `Prices of ${list(from.map(t => (/^(United|Netherlands)/.test(t) ? `the ${t}` : t)))}: ask yours.`) : null, plan.when_text ? el('li', {}, tidy(plan.when_text)) : null, plan.credit && !plan.closes && plan.closes_why ? el('li', { id: 'noLetter' }, tidy(plan.closes_why)) : null),
     el('button', { class: 'quiet', id: 'sameYear', onclick: () => app.lookWith(true) }, 'See the year of step 3 with this plan'),
-    el('h3', {}, 'What to ask about', el('em', {}, plan.ready_in ? `about ${days(plan.ready_in)} to have it` : '')),
+    el('h3', {}, 'What to ask about', el('em', {}, plan.ready_in ? `about ${days(plan.ready_in)} to have it` : '')), el('p', { class: 'small untried' }, 'This advice has not been tried on real companies: talk about it with your accountant first.'),
     el('ul', { class: 'buys' }, plan.items.map(item => bought(app, plans, item)))]
     : [el('div', { class: 'gain' }, figure(count(now.through.length - now.got_through), 'years run out of cash, of 10,000'), now.needed === 0 || plans.final === false ? null : now.singles_left.length ? figure(count(now.singles_left.length), now.singles_left.length === 1 ? 'blow enough on its own' : 'blows enough on their own') : figure(count(now.pairs_left.length), 'or more pairs of blows leave it without cash')),
-      plans.final === false ? el('div', {}, el('p', { class: 'small pending', style: { marginTop: '10px' } }, 'Looking for where to start: every pair, on every date'), progress('plans', app.looking.plans)) : first ? el('div', { class: 'first' }, el('p', {}, tidy(plans.first_step.plan_text)), el('button', { class: 'go', id: 'first', onclick: () => goTo(app, first) }, plans.first_step.first === 'bridge' ? 'See the yearly plan' : 'See the first step')) : null,
+      plans.final === false ? el('div', {}, el('p', { class: 'small pending', style: { marginTop: '10px' } }, 'Looking for where to start: every pair, on 37 start days'), progress('plans', app.looking.plans)) : first ? el('div', { class: 'first' }, el('p', {}, tidy(plans.first_step.plan_text)), el('button', { class: 'go', id: 'first', onclick: () => goTo(app, first) }, plans.first_step.first === 'bridge' ? 'See the yearly plan' : 'See the first step')) : null,
       el('p', { class: 'small' }, 'Move the money, or tick what you want in the lists. The same 10,000 years are lived again, with the same bad luck.'),
       plans.for_main && !(first && first.price === plans.for_main.price) ? el('p', { class: 'small', style: { marginTop: '8px' } }, tidy(plans.for_main.text)) : null, !first && plans.final !== false ? el('p', { class: 'small', style: { marginTop: '8px' } }, tidy(plans.text)) : null]),
     // what the owner is afraid of, when the plan does nothing for it
-    ...fears(plans, plan),
+    ...fears(app, plans, plan),
     mark && plan !== mark ? el('div', { class: 'markBox' }, el('p', {}, el('strong', {}, 'Without a new loan: '), `${costs(mark)} in the first year. No pair of these blows was found that leaves it without cash then. It gets through ${mark.of_100} of 100 years.`), el('button', { class: 'plain', id: 'mark', onclick: () => app.usePlan(mark) }, 'See that plan')) : null,
     app.marked ? el('button', { class: 'quiet', id: 'backToSlider', onclick: () => app.spend(app.budget) }, 'Back to the slider') : null,
     lists(app, plans, plan)].flat().filter(Boolean))
@@ -124,9 +134,9 @@ function better(plans, plan, own) {
   return `${own ? '' : 'It answers another question: that no pair of these blows is found to leave it short. '}${more > 0 ? `For the same money the slider gets ${count(more)} more years through.` : own && more < 0 ? `It gets ${count(-more)} more years through than the slider with the same money.` : ''}`
 }
 /** The largest customer, the premises, what is enough alone: if the plan has nothing for it, one line says what there is and why it was not chosen. */
-const fears = (plans, plan) => {
+const fears = (app, plans, plan) => {
   const all = (plans.fears ?? []).filter(f => !f.answers.some(a => plan.items.some(i => i.protection === a.protection))).slice(0, 4)
-  return all.length ? [el('h3', {}, 'And for what you fear most?'), ...all.map(f => el('details', { class: 'all fear', id: `fear_${f.blow}` }, el('summary', {}, upper(tidy(f.name))), el('div', { class: 'in' }, el('p', {}, upper(tidy(f.text).replace(new RegExp(`^${f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: `), ''))))))] : []
+  return all.length ? [el('h3', {}, 'And for what you fear most?'), ...all.map(f => el('details', { class: 'all fear', id: `fear_${f.blow}` }, el('summary', {}, upper(tidy(f.name))), el('div', { class: 'in' }, el('p', {}, upper(tidy(f.text).replace(new RegExp(`^${f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: `), ''))), app.onMonday ? el('p', {}, el('strong', {}, 'On Monday, free: '), lower(app.onMonday(app.result.library[f.blow].type))) : null)))] : []
 }
 
 function bought(app, plans, item) {
@@ -144,9 +154,9 @@ function tick(app, protection, level, on, name) {
 }
 
 /** What is not in the plan, in lists that say why, each with its box. */
-const WHY = [['in-a-plan', 'Also worth it, with other money'], ['helps', 'Also help, but cost more'], ['beyond-a-year', 'Worth it in later years'], ['changes-little', 'Little effect for you in twelve months'], ['changes-nothing', 'No effect here in twelve months'], ['harms', 'Their price weighs more than what they save in one year'], ['cannot-be-used', 'We could not price these, or they do not fit you']]
+const WHY = ['in-a-plan', 'helps', 'beyond-a-year', 'changes-little', 'changes-nothing', 'harms', 'cannot-be-used']
 function lists(app, plans, plan) {
-  const groups = WHY.map(([verdict, name]) => [verdict, plans.titles?.[verdict] ?? name, plans.protections.filter(x => x.verdict === verdict && !plan.items.some(i => i.protection === x.id))]).filter(([, , all]) => all.length)
+  const groups = WHY.map(verdict => [verdict, plans.titles[verdict], plans.protections.filter(x => x.verdict === verdict && !plan.items.some(i => i.protection === x.id))]).filter(([, , all]) => all.length)
   if (!groups.length) return []
   return [el('h3', {}, 'The rest of the list', el('em', {}, 'tick one to try it')), ...groups.map(([verdict, name, all]) => el('details', { class: 'all', id: `list_${verdict}` }, el('summary', {}, `${tidy(name)}: ${word(all.length)}`), el('ul', { class: 'buys left' }, all.map(x => {
     // the level that was tried alone, or the one of the first plan that has it. The core counts them from one

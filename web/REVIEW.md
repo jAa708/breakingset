@@ -299,3 +299,87 @@ Here is what was the page's; the answers of the calculation are in `../core/REVI
 | the boxes asked the core for a level that does not exist | levels are counted from one | boxes |
 | the test of the bridge had its figures written by hand, and they were of another version | it reads them from the result and looks for them in the sentences, the letter and the chart | bridge |
 | a text of the protections showed `{days}` | it is told with its three levels | evidence |
+
+## Five readers of version 4 and two judges (version 5)
+
+Two AI judges (P2, in a hurry; T2, technical) and three AI readers who used the whole page 4: K (somebody who arrives), B (a baker with a notebook), L (a lender). No person. The decisions are `../CHANGES_V5.md` (F1 to F35); the codes are the ones of the findings. One line each: what the page does now, or who answered it.
+
+### The page
+| Code | Now |
+|---|---|
+| K1, B4, K35 | «Run this company» goes to the first box that is missing and marks them all; beside it, before anybody presses, «Four answers missing: the trade, the sales, what the 1,150 is and who «Harbour Press» is». One main button and «See it first» |
+| K2, B6, L20, P2 | the first screen says «a small AI marks your figures, and you check each one before it is used»; «never writes one» only beside the text that was read |
+| K3, B3, B11 | a danger that rests on a figure of ours says so beside the red number, with «Correct it»; step 3 opens with the set behind most of the years that ran out |
+| K4 | the figure of the exam in the language of the text, and «short texts go worse», before anything is read. «In any language» is out |
+| K5, K7, K40 | an answer or a number says before and after, in the words of the core, and works the result out again by itself. «The same» only when nothing moved |
+| K6 | one scale: an edited company and the same one from its link have the same, and it says how many years go over it |
+| K8, L12 | «Only: sales fall, after cutting costs»; «no single blow is enough if costs are cut in time» |
+| K9, K14 | with one's own company one line says which model does not run here; what the reader is, is said where it is used |
+| K10, K11 | «Playing the next recorded idea in the engine: 3»; at the end nothing that was seen goes away: «6 that it gets through», «16 refused, with the reason» |
+| K12 | the title says what they are, «A reason nobody listed», and the linked ideas say «one linked idea, two effects». What the model proposes was not made again |
+| K13 | the paragraph of a model in the letters is out |
+| K15, B17, L21, K28, B28, L40, P2 | step 5: «How many blows our engine needed to bring it down, and how many really went bankrupt»: falls with none, needs one, needs two or more; «5,567 yearly reports of 2,353» |
+| K16, L14, T2 | «Both came, of any size, in 466 of 10,000 years, almost always weaker than here. 122 of those ran out» |
+| K17, B9, L28, P2 | the headline of step 4 is the credit that is asked for; under it the fee, the interest and what is left owing; a plan without a debt goes first when there is one |
+| K18 | the year is written when the twelve months cross into another one |
+| K19 | the text is locked while it is read, and what is shown is what was read |
+| K20, L15 | the pair of the chart and the two worst in words; the triangle is one click away; days «after the first blow»; with a plan, only what was lived with the plan |
+| K21 | the browser goes back to the step before; leaving with a company of one's own asks first. A reload still starts again: nothing is stored |
+| K22 | every figure that no line uses has a list with the places where it can go, and how many are left is said beside the button |
+| K23 | the explanation of a number has its own place and pushes nothing |
+| K24, B33 | one sign for one currency everywhere |
+| K25, B32 | «Download the reader (309 MB)» is the large button too, can be pressed at any time, and it reads by itself when it is here |
+| K26, L35 | «A hard year:»; nothing on paper speaks of a screen |
+| K27, B29 | the last page of the report fills its two columns by itself; the hole is drawn; names keep their capital letter |
+| K29 | «cash ends 209 days after the first blow», and the chart says «Ten days in a row without money» |
+| K30, L13, L2, P2 | from what is left to the bank, line by line, adding up to the unit; why the line of the chart ends somewhere else is one click away |
+| K33 | «With steady sales, not even 3 blows left it without cash» |
+| K34 | the paragraph that was told twice is told once |
+| K36 | said by the reader: if the browser did not keep the files, or if they are still in memory |
+| K37 | what somebody gave leaves the list; an example put back as it was is not «changed» |
+| K38 | the three rows of the exam are in view |
+| K39 | «The forty small customers pay 25 days later» |
+| B1, B5, L22 | who buys and who sells is asked, with the words of the owner beside it; the form asks for the best and the weakest month |
+| B13 | «More than half of the other 5 need no blow» |
+| B14 | two lists for the best and the weakest month beside «Its season» |
+| B15 | the form asks for the extra pay of December, and it is counted; if not given, step 5 says that it is left out |
+| B16, P2 | «A test of order, on past years. It does not check dates, amounts or advice»; before the letters, «This advice has not been tried on real companies» |
+| B18 | the days of a hole are counted once; the amount says «and a tenth more» |
+| B19, B20 | what we guessed is in a list, ordered by how much it moves the result, each with its question; an answer can be 0 |
+| B21 | nothing wider than the screen on a phone and a tablet, in every step of the six examples and of one's own company |
+| B22, B31, L37 | the page does not mix languages; the first screen says in Spanish that it can be written in Spanish; the letters begin in the language of each owner; the country says the currency |
+| B23 | «Risks» on the phone. The other words stay: they have their explanation the first time |
+| B24 | going back keeps every answer |
+| B26, B27 | «Some years have two causes…»; «Of 10,000 years: 228 saved…»; the pairs are folded |
+| B30 | names are cut before the verb (`model/`), and can be corrected |
+| B34, L30 | each country and each price once |
+| B35, L19 | «usual» is explained above the first box; the minus is taken in both fields |
+| B36 | the stop goes with its number |
+| B37 | «Its cash today pays 15 days of all its bills. Its lowest day is…» on the first screen of the result |
+| L3, T2 | green only for a year in which every payment is made and something is left; if not, what is missing or what is owed |
+| L4 | the report says what it leaves out |
+| L5 | «Are you growing, or is this your season?», asked and never supposed |
+| L8 | the report tells the same set on every page |
+| L24, L25 | twelve months of the normal and of the hard year; what it owes on the first page; from «earned before tax» to «what is left» |
+| L32 | after the cuts, «the bills that are still paid» |
+| L34, L36 | the loose sentences and the leftovers of our files are out |
+| L38 | the reason beside Texas and Taiwan |
+| L43 | «Report: preparing» |
+| T2 | «37 start days», never «every date»; «that we had not found before», not «new»; both counts always together |
+
+| B10, B11 | the titles of the lists are the ones of `core/`; «cash ends the same day: the blow comes on the day that hurts most», never «0 days» |
+| B20 | what somebody skipped stays beside the result, with how much it can move it, and can be answered from there |
+| F14, F19 | a letter that would ask for what does not work is not written, and it is said why; under each fear, one free thing to do on Monday |
+
+Found on the way, by the new tests or by looking: with a company of one's own the list of guesses was asked for to the worker that was still looking for the blows, and cut it in half: the result never had its counts, nor its report (now it waits, and the test is `words of an owner`); on a phone step 4 did not have the second count;
+the second time that the report was measured it kept the size of the first one and reached the foot; the list of refused ideas closed by itself; names that begin with «A» kept their capital letter in the middle of a sentence; green was given to pairs of which only half was known.
+
+### Answered by the others
+`core/`: L9, L10, L16, L17, L18, L26, L27, L31, L33, L41, L42, B8, B10, B25 and the living costs of the owner (T2). `ai/`: B2, B7, B12, K32, L1, L6, L7, L11, L23 (letter), L29, L39. `model/`: B5, B30, K36. Their registers say how.
+
+### Not built, one line each
+- K12, P2: harder ideas from the large model would need another recording; the ones there are say what they are.
+- K31: the price of a measure in a card of the AI is the one of its own year, and the one of step 4 is another step of the same measure: both say the amount of credit.
+- B23: «overdraft», «premises» and «goes bust» stay: other words would not be the ones of the bank or of the sources.
+- L24: how many times earnings cover the debt, and who prepared the accounts: the page does not know the second, and the first is a ratio that nobody asked the core for.
+- P2: a comparison with other tools on the same case, and a walk with an owner: not in the time that is left.

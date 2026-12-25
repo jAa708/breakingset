@@ -42,14 +42,14 @@ export const SHAPES = {
   }),
   context: object({
     country: maybe(text(2)), tax_rate: maybe(share), taxes_owed: maybe(money), equipment_year: maybe(money), channels: maybe(list(object({ id, name: text(), share, paid_by: maybe(id) }))), systems_share: maybe(share), key_person_share: maybe(share),
-    key_person_days: maybe(days), premises_share: maybe(share), buys: maybe(map(text())), imports_share: maybe(share), people: maybe(number(0, 1e7)), region: maybe(oneOf('advanced', 'emerging')), equipment_price: maybe(money), in_place: maybe(list(text(60)))
+    key_person_days: maybe(days), premises_share: maybe(share), buys: maybe(map(text())), imports_share: maybe(share), people: maybe(number(0, 1e7)), region: maybe(oneOf('advanced', 'emerging')), equipment_price: maybe(money), in_place: maybe(list(text(60))), extra_pay: maybe(money), owner_needs: maybe(money)
   }),
   history: object({ month: number(1, 12, true), values: list((v, at) => (v === null ? null : money(v, at)), 12, 36) }),
   options: object({
     edits: maybe(map(object({ per_year: maybe(share), size_median: maybe(money), size_bad: maybe(money), days_median: maybe(days), days_bad: maybe(days), off: maybe(flag) }))),
     extra_blows: maybe(list(object({ id, name: text(), sentence: text(400), type: oneOf(...TYPES), target: (v, at) => (v === null ? null : id(v, at)), per_year: share, size: object({ median: money, bad: money, max: money }), duration: object({ median: rate1(), bad: rate1() }), share: maybe(share),
       also: maybe(object({ type: oneOf(...TYPES), target: (v, at) => (v === null ? null : id(v, at)), size: object({ median: money, bad: money, max: money }), duration: object({ median: rate1(), bad: rate1() }), share: maybe(share), later: days })) }), 0, 40)),
-    accepted: maybe(list(id)), crisis: maybe(object({ per_year: maybe(share) })), regain: maybe(object({ part: share, days })), frequency: maybe(oneOf('by-company', 'low', 'high'))
+    accepted: maybe(list(id)), crisis: maybe(object({ per_year: maybe(share) })), regain: maybe(object({ part: share, days })), frequency: maybe(oneOf('by-company', 'low', 'high')), growing: maybe(flag)
   })
 }
 function rate1() { return number(0, 36500) }
