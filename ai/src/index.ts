@@ -32,3 +32,4 @@ export { numberRule, fill, type Fact, type Filled, type Breach } from './number-
 export { ANSWER_TOKENS, messagesOf, SECOND_STEP, secondMessages, secondSize, type Job, type JobName } from './jobs.ts';
 export { browserModel, hosted, ownKey, noAI, chain, ProviderError, type Chain, type PortLike } from './providers.ts';
 export { DAYS, MONTH, perDay, inDays } from './units.ts';
+export { longerLoans, longerLoanText, rateInside } from './loan.ts';
