@@ -137,7 +137,7 @@ Two denominators: the 644 facts that the owners said, and the facts that each re
 | The reader | 96.8% | 95.9% | 88.2% | 87.5% | 87.3% | 85.1% |
 | The same model alone | 81.3% | 80.3% | 81.6% | 76.4% | 72.7% | 88.1% |
 
-**The small reader** is the one of the page. I trained it for this from an open model, Qwen3-0.6B. It runs inside the browser, so nothing you write leaves the computer. It weighs 309 MB and is downloaded only if you ask. It took the same exam once, by a plan committed before. The plan had fixed what each result would mean, and this one means a helper: the page offers it after the form, and asks you for the trade and the total sales, which it often misses. By language: Spanish 86.9%, Portuguese 83.6%, French 81.8%, English 79.8%, Hindi 75.0% and German 67.1%. Short texts go worse. After the exam a step was added that lists every figure that it did not use, and asks who buys and who sells instead of supposing it.
+**The small reader** is the one of the page. I trained it for this from an open model, Qwen3-0.6B. It runs inside the browser, so nothing you write leaves the computer. It weighs 309 MB and is downloaded only if you ask. It took the same exam once, by a plan committed before. The plan had fixed what each result would mean, and this one means a helper. «Use your company» opens on the short form, and the words have their own door beside it. The page always asks you for the trade and the total sales, which it often misses. By language: Spanish 86.9%, Portuguese 83.6%, French 81.8%, English 79.8%, Hindi 75.0% and German 67.1%. Short texts go worse. After the exam a step was added that lists every figure that it did not use, asks who buys and who sells instead of supposing it, and keeps the period that the sentence gives. On 815 amounts of texts kept aside it read the period of 799 right, asked for 16 and got none wrong.
 
 **The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses. The reader was tried with one large model. The exam covers one of the two jobs. The other one has tests on what it may not do, and no exam on how well it does it.
 
@@ -183,11 +183,11 @@ node --test "evidence/reviews/repro/[0-9]*.mjs"
 
 **The same again, with five new ones.** Another judge in a hurry gave 63, another technical judge 70, and a judge who builds AI products 71. A baker wrote in Spanish, and a bank's loan officer worked out the sums by hand. Three of the things they changed:
 
-- The loan officer found a letter that asked for €206,000 for a year in which, with them, the company still ran out. Now a letter only tells a year that the money closes, and a [test](../ai/tests/letters.test.ts) plays that year again in twelve companies.
+- The loan officer found a letter that asked for €206,000 for a year in which, with them, the company still ran out. Now a letter for a credit line only tells a year that the money closes on every date tried and that came at least ten times in the 10,000. A [test](../ai/tests/letters.test.ts) plays that year again in four companies, and a [table](../ai/REVIEW.md) has the letter of each of the thirteen that were tried, or why there is none.
 - The technical judge showed that 76 of the 228 years that the credit line saves still miss a payday. Now the two counts go together everywhere.
 - The baker wrote that a café buys from her, and the page took the café for a supplier. Now it never supposes who buys and who sells.
 
-Nobody has judged the page after those corrections.
+**A last look.** Two more AIs, that had not written it, tried again the 29 gravest findings on page 5. 21 were gone and 8 were gone in part, and they found 4 new ones. The 4 new ones were corrected afterwards, and most of what was left of the 8. Two things stay. The small reader still reads some texts badly, and the page says so when it happens. And for the haulier the page shows no help without a debt. Nobody has judged the page since.
 
 The reports are published whole in [evidence/reviews](../evidence/reviews/README.md), with tables that say where each answer is and what was not followed.
 

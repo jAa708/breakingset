@@ -42,7 +42,7 @@ For the haulier that is 629 years for the single blows and 183,446 for the pairs
 
 The two questions can give answers that look different. In the example it takes two blows with steady sales, yet 51 of every 100 random years that ran out needed no blow. Weak sales were enough.
 
-A set found this way is minimal: take one blow away and the company gets through on those days. Safety engineers call it a minimal cut set, and bank regulators call the question a reverse stress test. It is a search and not a proof. Other days could give other results, so what the page does not find it calls «none found on the dates tried».
+A set found this way is minimal: take one blow away and the company gets through on those days. Safety engineers call it a minimal cut set, and bank regulators call the question a reverse stress test. It is a search and not a proof. Other days could give other results, so of a pair that gets through the page says «no failure was found on the dates tried».
 
 ## 5. What would help
 
@@ -75,6 +75,7 @@ Some rules keep the answer honest. The reasons are in [core/SANITY.md](../core/S
 - Lost customers are not replaced within the year, unless you move that switch.
 - After a closure, sales return in one day. In reality they come back slowly.
 - A common crisis like that of 2020 is a switch, off unless you ask for it.
+- Growth. Twelve months of sales are read as a season. If they rise all year, the page says so and does not run until you answer that it is your season, because it would not count the money that growth ties up.
 - The quarterly payment of VAT and of the taxes on wages. Sales are asked without VAT.
 - Small customers who never pay, extra pays in some months, and the conditions that a bank writes in a loan.
 

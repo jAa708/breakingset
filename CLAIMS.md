@@ -32,13 +32,15 @@ Every sentence that a judge or a user reads must fit here. Main evidence: `evide
 4. That real companies usually fall by two blows together: one of the 107 needed exactly two. Public accounts do not name customers or suppliers, so those blows could not be tried there.
 5. That it was tested on real accounts of small companies: they were worked back from ratios, with a typical split of costs. That it was tested on what the page is about, large customers, key suppliers or credit lines: neither set has them. That it was tried by owners: nobody has, yet.
 6. Anything about how fragile a company of today is. Only closed cases.
-7. «Financial advice», «guaranteed», «safe», «approved by», or any bank's endorsement. The readers and the finance director who reviewed it were AI readers: if they are mentioned, say so.
+7. That it simulates growth: twelve months are read as a season, and when they rise all year the page asks and does not run until somebody says that it is one.
+8. «Financial advice», «guaranteed», «safe», «approved by», or any bank's endorsement. The readers and the finance director who reviewed it were AI readers: if they are mentioned, say so.
 
 ## Words
 - The bankruptcy tests are «historical tests of order»: they do not check dates, amounts, letters or advice. «5,567 yearly reports of 2,353 companies». «No clear difference» with Altman, not «a draw». Beside it: among companies that get through an ordinary year Altman does better (69 against 63).
 - «This advice has not been tried on real companies» goes before the letters, and once in each text.
 - By language, the sealed exam of the small reader: Spanish 87, Portuguese 84, French 82, English 80, Hindi 75, German 67. Short texts go worse. Never «best in English».
 - Pairs: «at least 34», «no failure found on the dates tried»; never «safe» of a pair or a square. With a plan, always the same and the new: «13: 7 of the same and 6 that we had not found before». «New» is not said of a pair. On every day of the year the haulier has 37 and not 34: the page tries 37 start days for each blow.
+- A letter for a credit line names only a year that came at least ten times in the 10,000 and in which, with that money, no payday is missed on any date tried. The haulier: «sales fall and premises closed», 109 of 10,000.
 - The headline of a plan is what is asked for («€176,000 more credit»), then its fee, its interest and what is owed at the end («226 of the 228 saved years end owing €153,000 on average»). «Usually» only when it is more than half.
 - The AI has TWO jobs: it reads the owner's words (it marks, code reads the number, the person checks each line) and it proposes blows. The question is chosen by the engine; the letters are fixed texts with the figures of the engine. «Never writes a number» is said only beside the text already read, and never of the blows, whose size and days it proposes.
 - Two dates: the first payday that cannot be paid in full, and ten days in a row without money.

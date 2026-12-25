@@ -119,7 +119,7 @@ I did not find another one for ordinary companies that does both searches.
 
 ## Limits
 
-One year, not a forecast and not financial advice. It is a search and not a proof: other dates could break a company that gets through. How much sales go up and down comes from real firms, seven in ten of them bars and restaurants of Texas. Three of the 15 blows have a frequency that is an assumption, and most prices come from the United States and the United Kingdom. The quarterly payment of VAT is not simulated.
+One year, not a forecast and not financial advice. It is a search and not a proof: other dates could break a company that gets through. How much sales go up and down comes from real firms, seven in ten of them bars and restaurants of Texas. Three of the 15 blows have a frequency that is an assumption, and most prices come from the United States and the United Kingdom. Growth and the quarterly payment of VAT are not simulated.
 
 ## Licence
 

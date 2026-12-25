@@ -25,8 +25,8 @@ What the program refuses to do, how the code enforces it, and the test that prov
 | Promise what it did not try | Every pair on 1,369 combinations of dates, and the page says so: «at least» these pairs, and none found on the dates tried | `core/tests/version4.test.ts`: «the four witnesses of the judge: each blow gets through alone, the two together do not, and the triangle says so» |
 | Decide with what has not happened yet | The owner of the simulation cuts wages with what is known that day | `core/tests/version3.test.ts`: «1. no day before a blow depends on it: every blow and every pair of the library, in the six examples» |
 | Call useful a protection that does harm | Each one is judged on every year, with the years that it sinks beside the ones that it saves | `core/tests/version3.test.ts`: «32. a protection on its own is judged by every year: what it saves, what it sinks and the difference» |
-| Ask for money that would not be enough | The letter for a credit tells a year in which, with that money, no payday is missed. If there is none, the letter is not written, and the page says why | `ai/tests/letters.test.ts`: «the six examples and the six companies of the judges: the year of each letter for a credit misses no payment with the plan, and every text is whole and in one language» |
-| Hide a debt from a bank | The letter says every debt that the page knows, what would be owed at the end and what is not counted. Above it: «Check that everything is true before you sign it» | `ai/tests/letters.test.ts`: «F15: a letter to a lender opens with what is good, says every debt and what is not counted, and the owner is warned» |
+| Ask for money that would not be enough | The letter for a credit tells a year in which, with that money, no payday is missed on any date tried, and that came at least ten times in the 10,000. If there is none, the letter is not written, and the page says why | `ai/tests/letters.test.ts`: «F14 with the whole search: the year of each letter for a credit misses no payment with the plan, is not a rare one, and what is not written has its reason» |
+| Hide a debt from a bank | The letter says every debt that the page knows, what would be owed at the end and what is not counted. Above it: «Check that everything is true, and fill in the blanks, before you sign it» | `ai/tests/letters.test.ts`: «F15: a letter to a lender opens with what is good, says every debt and what is not counted, and the owner is warned» |
 | Hide the price of a plan | The headline is the money that is asked for. Under it: the fee, the interest, what is owed at the end, the years that it loses and the ones that still miss a payday | `core/tests/version5.test.ts`: «F3 with a plan, both counts and how many of the saved ones still miss a payment: the same as living every year with it» |
 | Call it a recovery while somebody waits | It says since when the owner is not paid, what was not bought and how much tax is still owed | `core/tests/version4.test.ts`: «a year that recovers says at what price: the owner, the machines, and the tax that is still owed and taken off» |
 | Hide a guess | Every number of a company says where it comes from, and every blow and protection carries its sources and assumptions | `core/tests/version2.test.ts`: «A1. what nobody gave is filled in, with its source, and what was given is not touched» |
@@ -55,7 +55,7 @@ Before publishing, fifteen AI reviewers tried to find what was wrong and left 56
 
 - Names of companies of today. The test on bankruptcies gives a score to companies that are alive, and it is not published. Only closed cases appear by name.
 - Advice. The page gives a list to discuss with a bank, a broker or an accountant. The owner decides.
-- A page that needs AI. Without the small model, your own company loses the reading of your words, and the form does the same job. The search for blows that nobody listed works only for the six examples. Everything else works.
+- A page that needs AI. Without the small model, your own company loses the reading of your words, and the form does the same job. The ideas of the large model, «A reason nobody listed», are there only for the six examples. Everything else works.
 
 ## What it still gets wrong
 
@@ -66,4 +66,5 @@ Before publishing, fifteen AI reviewers tried to find what was wrong and left 56
 - The letters are in English and in Spanish, and nobody who speaks Spanish and works with companies has read the Spanish ones. They are marked as a draft. The other four languages were taken out for that reason. The reader of your words keeps its six.
 - The prices of credit and insurance are mostly of the United States and the United Kingdom, and each one says it.
 - The lists of forbidden words catch what they hold and nothing else.
+- It does not simulate growth. If twelve months of sales rise all year, it asks whether that is your season, and for a company that grows its answer does not hold.
 - A company that gets through nearly every year here can still go bankrupt. It happened in the test.

@@ -30,6 +30,8 @@ taken out and marked with [square brackets].
 
 **563 findings in all.** The scores are of pages 3 and 4, each one before its corrections. Nobody has scored page 5, the last one.
 
+**A last look, not counted above:** two AIs that had not written the program tried again the 29 gravest findings on page 5. 21 were gone, 8 were gone in part, and they found 4 new ones. The 4 new ones were corrected afterwards, and most of what was left of the 8: [web/REVIEW.md](../../web/REVIEW.md), «Two more, on page 5».
+
 The three readers, and the six visitors, are the same family of models that wrote most of the program, in a new conversation with no context: they were told what to look at and nothing about what was thought to be wrong. The visitors found notes of the author loaded in their session, with one line about this project. They set them aside, and each report says it. «Kill» means that somebody would leave or be misled, or that a wrong
 result is shown. «Hurt» means that it fails in a real case. «Scratch» means that it annoys. The second blind review used its own words, grave, medium and minor, and they are in the same columns. The same fault can be in several reports, so 563 findings are fewer than 563 faults.
 
@@ -85,7 +87,7 @@ What the two judges said of the texts:
 
 | Point | What was done |
 |---|---|
-| P1, T6: who it is for has not tried it, and the listed companies are not its public | «A prototype, for owners and their accountants» at the top. The form opens with the cleaning company and the decision that it has to take. A test on 5,818 companies of Poland, most of them small or medium, with its plan sealed before: a draw with the Altman score, and it is said |
+| P1, T6: who it is for has not tried it, and the listed companies are not its public | «A prototype, for owners and their accountants» at the top. The cleaning company is told by the decision that it has to take. A test on 5,818 companies of Poland, most of them small or medium, with its plan sealed before: a draw with the Altman score, and it is said |
 | P2, T4: the evidence cannot be tied to the version | the runs are named with their dates and their plans; one error is told from the finding to its test |
 | P3, T7: the public page and the video are two experiences | the video uses the page as it is published. The text says which model does what, and what was recorded |
 | P4, T20: the comparison with what exists | a table of the closest tools, for whom each one is, how it chooses the blows and whether it looks for the remedy, from their public pages |
