@@ -1,0 +1,46 @@
+[
+  {
+    "pair": "P4",
+    "cause": "The haulier’s food safety certificate for refrigerated transport is suspended, so C1 and C2 stop booking loads pending a fresh audit.",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 90},
+      {"type": "demand_fall", "target": "C2", "size": 1, "days": 90}
+    ],
+    "later": 0,
+    "why": "Each buyer requires a valid certificate to keep a carrier on its approved list.",
+    "question": "Would C1 and C2 both suspend bookings without that certificate?"
+  },
+  {
+    "pair": "P10",
+    "cause": "A fire destroys the depot’s chilled sorting hall, so the depot closes and C1 stops booking loads.",
+    "events": [
+      {"type": "premises_stop", "target": null, "size": 0, "days": 90},
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 180}
+    ],
+    "later": 0,
+    "why": "Store orders must be assembled under refrigeration at a site approved by the buyer.",
+    "question": "Is your depot the only site C1 approves for assembling its store orders?"
+  },
+  {
+    "pair": "P12",
+    "cause": "A brake valve recall grounds trucks before replacement valves are available, so S2 cannot supply the valves and the fleet carries fewer loads.",
+    "events": [
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 120},
+      {"type": "demand_fall", "target": null, "size": 0.3, "days": 120}
+    ],
+    "later": 0,
+    "why": "The affected trucks must stay parked until the workshop fits replacement valves.",
+    "question": "Which trucks share a brake valve that you rely on S2 to supply?"
+  },
+  {
+    "pair": "P5",
+    "cause": "Floodwater washes away the access bridge to the industrial estate, so the depot closes and S2 cannot take trucks in for repair.",
+    "events": [
+      {"type": "premises_stop", "target": null, "size": 0, "days": 90},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 120}
+    ],
+    "later": 0,
+    "why": "The bridge carries the only road into the estate that can take heavy trucks.",
+    "question": "Must trucks cross the same bridge to reach your depot and S2?"
+  }
+]

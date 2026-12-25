@@ -1,0 +1,1470 @@
+{
+ "model": "gpt",
+ "arms": {
+  "one": {
+   "transport": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "premises_stop",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P8",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P9",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P10",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P11",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P12",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Fruit cooperative leaves"
+      ],
+      "cause": "The haulier’s food safety certificate for refrigerated transport is suspended, so the supermarket and the fruit cooperative stop booking loads pending a fresh audit.",
+      "labels": "The haulier’s food safety certificate for refrigerated transport is suspended, so C1 and C2 stop booking loads pending a fresh audit",
+      "fact": "The supermarket buys nothing for 114 days and, at the same time, the fruit cooperative buys nothing for 114 days.",
+      "why": "Each buyer requires a valid certificate to keep a carrier on its approved list.",
+      "question": "Would the supermarket and the fruit cooperative both suspend bookings without that certificate?",
+      "fatal": true,
+      "least": {
+       "days": 114,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 October",
+      "missing": 34435.3591759999,
+      "room": -34435
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Premises closed"
+      ],
+      "cause": "A fire destroys the depot’s chilled sorting hall, so the depot closes and the supermarket stops booking loads.",
+      "labels": "A fire destroys the depot’s chilled sorting hall, so the depot closes and C1 stops booking loads",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the supermarket buys 34 % less for 183 days.",
+      "why": "Store orders must be assembled under refrigeration at a site approved by the buyer.",
+      "question": "Is your depot the only site the supermarket approves for assembling its store orders?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 0,
+      "room": 29480
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Sales fall",
+       "Truck workshop fails"
+      ],
+      "cause": "A brake valve recall grounds trucks before replacement valves are available, so the truck workshop cannot supply the valves and the fleet carries fewer loads.",
+      "labels": "A brake valve recall grounds trucks before replacement valves are available, so S2 cannot supply the valves and the fleet carries fewer loads",
+      "fact": "The truck workshop cannot deliver for 95 days and, at the same time, sales fall by 34 % for 95 days.",
+      "why": "The affected trucks must stay parked until the workshop fits replacement valves.",
+      "question": "Which trucks share a brake valve that you rely on the truck workshop to supply?",
+      "fatal": true,
+      "least": {
+       "days": 95,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 27653.323896231872,
+      "room": -27653
+     },
+     {
+      "id": "K4",
+      "turn": 1,
+      "pair": [
+       "Truck workshop fails",
+       "Premises closed"
+      ],
+      "cause": "Floodwater washes away the access bridge to the industrial estate, so the depot closes and the truck workshop cannot take trucks in for repair.",
+      "labels": "Floodwater washes away the access bridge to the industrial estate, so the depot closes and S2 cannot take trucks in for repair",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the truck workshop cannot deliver for 113 days.",
+      "why": "The bridge carries the only road into the estate that can take heavy trucks.",
+      "question": "Must trucks cross the same bridge to reach your depot and the truck workshop?",
+      "fatal": true,
+      "least": {
+       "days": 113,
+       "late": false
+      },
+      "longest": 120,
+      "out": "27 October",
+      "missing": 27645.487776604117,
+      "room": -27645
+     }
+    ],
+    "answers": [
+     "[\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"The haulier’s food safety certificate for refrigerated transport is suspended, so C1 and C2 stop booking loads pending a fresh audit.\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 90},\n      {\"type\": \"demand_fall\", \"target\": \"C2\", \"size\": 1, \"days\": 90}\n    ],\n    \"later\": 0,\n    \"why\": \"Each buyer requires a valid certificate to keep a carrier on its approved list.\",\n    \"question\": \"Would C1 and C2 both suspend bookings without that certificate?\"\n  },\n  {\n    \"pair\": \"P10\",\n    \"cause\": \"A fire destroys the depot’s chilled sorting hall, so the depot closes and C1 stops booking loads.\",\n    \"events\": [\n      {\"type\": \"premises_stop\", \"target\": null, \"size\": 0, \"days\": 90},\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 180}\n    ],\n    \"later\": 0,\n    \"why\": \"Store orders must be assembled under refrigeration at a site approved by the buyer.\",\n    \"question\": \"Is your depot the only site C1 approves for assembling its store orders?\"\n  },\n  {\n    \"pair\": \"P12\",\n    \"cause\": \"A brake valve recall grounds trucks before replacement valves are available, so S2 cannot supply the valves and the fleet carries fewer loads.\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 120},\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.3, \"days\": 120}\n    ],\n    \"later\": 0,\n    \"why\": \"The affected trucks must stay parked until the workshop fits replacement valves.\",\n    \"question\": \"Which trucks share a brake valve that you rely on S2 to supply?\"\n  },\n  {\n    \"pair\": \"P5\",\n    \"cause\": \"Floodwater washes away the access bridge to the industrial estate, so the depot closes and S2 cannot take trucks in for repair.\",\n    \"events\": [\n      {\"type\": \"premises_stop\", \"target\": null, \"size\": 0, \"days\": 90},\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 120}\n    ],\n    \"later\": 0,\n    \"why\": \"The bridge carries the only road into the estate that can take heavy trucks.\",\n    \"question\": \"Must trucks cross the same bridge to reach your depot and S2?\"\n  }\n]"
+    ]
+   },
+   "cleaning": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "staff_cost",
+        "target": null
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "customer_late",
+        "target": "C1"
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "staff_cost",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [
+     {
+      "reason": "common-cause",
+      "said": {
+       "pair": "P3",
+       "cause": "Office tenants give up floors as staff work from home, so total cleaning sales fall and the bank cuts the credit line as smaller invoices replace larger ones.",
+       "events": [
+        {
+         "type": "demand_fall",
+         "target": null,
+         "size": 0.3,
+         "days": 365
+        },
+        {
+         "type": "credit_cut",
+         "target": null,
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 32,
+       "why": "The bank lends a share of outstanding invoices whose value depends on how much floor space clients pay to have cleaned.",
+       "question": "Does your credit limit fall automatically when you bill less for office cleaning?"
+      }
+     }
+    ],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Hospital group pays late",
+       "Bank cuts credit"
+      ],
+      "cause": "The hospital group starts requiring signatures from every ward manager on the cleaning bill, so the hospital group pays late and the bank cuts the credit line when invoices get too old.",
+      "labels": "C1 starts requiring signatures from every ward manager on the cleaning bill, so C1 pays late and the bank cuts the credit line when invoices get too old",
+      "fact": "The hospital group pays 46 days later than usual, for 183 days and, at the same time, the bank cuts the credit line.",
+      "why": "A missing signature holds up the whole bill while the bank counts from the invoice date.",
+      "question": "Could waiting for ward signatures push the hospital group invoices past the bank’s age limit?",
+      "fatal": true,
+      "least": {
+       "days": 46,
+       "late": true
+      },
+      "longest": 47,
+      "out": "1 March",
+      "missing": 59172.83333333334,
+      "room": -59173
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Sales fall",
+       "Staff cost jumps"
+      ],
+      "cause": "The minimum wage rises, so cleaners cost more per hour and total cleaning orders fall as clients drop visits to cover higher rates.",
+      "labels": "The minimum wage rises, so cleaners cost more per hour and total cleaning orders fall as clients drop visits to cover higher rates",
+      "fact": "Wages cost 10 % more for 122 days and, at the same time, sales fall by 26 % for 122 days.",
+      "why": "Cleaning contracts can pass wage increases through to clients who can trim their cleaning schedules to stay within budget.",
+      "question": "Can clients cut visits when you pass on a minimum wage increase?",
+      "fatal": true,
+      "legal_wage": true,
+      "least": {
+       "days": 122,
+       "late": false
+      },
+      "longest": 365,
+      "out": "29 June",
+      "missing": 50834.74363060965,
+      "room": -50835
+     }
+    ],
+    "answers": [
+     "[\n  {\n    \"pair\": \"P2\",\n    \"cause\": \"C1 starts requiring signatures from every ward manager on the cleaning bill, so C1 pays late and the bank cuts the credit line when invoices get too old.\",\n    \"events\": [\n      {\"type\": \"customer_late\", \"target\": \"C1\", \"size\": 47, \"days\": 365},\n      {\"type\": \"credit_cut\", \"target\": null, \"size\": 0, \"days\": 365}\n    ],\n    \"later\": 31,\n    \"why\": \"A missing signature holds up the whole bill while the bank counts from the invoice date.\",\n    \"question\": \"Could waiting for ward signatures push C1 invoices past the bank’s age limit?\"\n  },\n  {\n    \"pair\": \"P3\",\n    \"cause\": \"Office tenants give up floors as staff work from home, so total cleaning sales fall and the bank cuts the credit line as smaller invoices replace larger ones.\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.3, \"days\": 365},\n      {\"type\": \"credit_cut\", \"target\": null, \"size\": 0, \"days\": 365}\n    ],\n    \"later\": 32,\n    \"why\": \"The bank lends a share of outstanding invoices whose value depends on how much floor space clients pay to have cleaned.\",\n    \"question\": \"Does your credit limit fall automatically when you bill less for office cleaning?\"\n  },\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"The minimum wage rises, so cleaners cost more per hour and total cleaning orders fall as clients drop visits to cover higher rates.\",\n    \"events\": [\n      {\"type\": \"staff_cost\", \"target\": null, \"size\": 0.1, \"days\": 365},\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.1, \"days\": 365}\n    ],\n    \"later\": 30,\n    \"why\": \"Cleaning contracts can pass wage increases through to clients who can trim their cleaning schedules to stay within budget.\",\n    \"question\": \"Can clients cut visits when you pass on a minimum wage increase?\"\n  }\n]"
+    ]
+   },
+   "restaurant": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S2"
+       },
+       {
+        "type": "lawsuit",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "lawsuit",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "lawsuit",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "lawsuit",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "lawsuit",
+        "target": null
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Claim or fine",
+       "Sales fall"
+      ],
+      "cause": "A public alert links a food poisoning outbreak to the restaurant’s roast chicken, so guests stay away and affected diners claim compensation.",
+      "labels": "A public alert links a food poisoning outbreak to the restaurant’s roast chicken, so guests stay away and affected diners claim compensation",
+      "fact": "Sales fall by 26 % for 183 days and, at the same time, a claim costs 20 days of sales.",
+      "why": "The alert gives affected diners grounds to seek compensation and makes other guests reluctant to eat there.",
+      "question": "Do you serve chicken from the same batch to unrelated groups of diners?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 222046.55943971628,
+      "room": -222047
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Sales fall",
+       "Market fails"
+      ],
+      "cause": "The produce market closes for rebuilding, so the market cannot supply groceries and lunch sales fall as shoppers go elsewhere.",
+      "labels": "The produce market closes for rebuilding, so S1 cannot supply groceries and lunch sales fall as shoppers go elsewhere",
+      "fact": "The market cannot deliver for 120 days and, at the same time, sales fall by 26 % for 183 days.",
+      "why": "The market houses the stalls that supply the kitchen and draws shoppers past the restaurant door.",
+      "question": "Would closing the market leave the market without a place to trade and take away your lunch crowd?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 90260.65380417518,
+      "room": -90261
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Claim or fine",
+       "Butcher fails"
+      ],
+      "cause": "A fire in the restaurant’s kitchen exhaust duct spreads to the cold room next door, so the butcher cannot supply meat and claims repair costs from the restaurant.",
+      "labels": "A fire in the restaurant’s kitchen exhaust duct spreads to the cold room next door, so S2 cannot supply meat and claims repair costs from the restaurant",
+      "fact": "The butcher cannot deliver for 120 days and, at the same time, a claim costs 20 days of sales.",
+      "why": "The damaged cold room is essential for storing meat and its repair gives rise to a property damage claim.",
+      "question": "Does the butcher depend on a cold room adjoining your kitchen exhaust duct?",
+      "fatal": false,
+      "least": null,
+      "longest": 120,
+      "out": null,
+      "missing": 207828.96589901194,
+      "room": -207829
+     },
+     {
+      "id": "K4",
+      "turn": 1,
+      "pair": [
+       "Sales fall",
+       "Butcher fails"
+      ],
+      "cause": "A flood washes away the highway bridge, so the butcher cannot deliver meat and the restaurant loses passing trade as drivers bypass the town.",
+      "labels": "A flood washes away the highway bridge, so S2 cannot deliver meat and the restaurant loses passing trade as drivers bypass the town",
+      "fact": "The butcher cannot deliver for 120 days and, at the same time, sales fall by 26 % for 123 days.",
+      "why": "The bridge carries the refrigerated delivery van into town and brings passing motorists past the restaurant.",
+      "question": "Does the butcher have to cross the same bridge that brings your passing trade into town?",
+      "fatal": true,
+      "least": {
+       "days": 123,
+       "late": false
+      },
+      "longest": 183,
+      "out": "29 July",
+      "missing": 143697.70689507262,
+      "room": -143698
+     }
+    ],
+    "answers": [
+     "[\n  {\n    \"pair\": \"P7\",\n    \"cause\": \"A public alert links a food poisoning outbreak to the restaurant’s roast chicken, so guests stay away and affected diners claim compensation.\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.6, \"days\": 180},\n      {\"type\": \"lawsuit\", \"target\": null, \"size\": 14, \"days\": 1}\n    ],\n    \"later\": 14,\n    \"why\": \"The alert gives affected diners grounds to seek compensation and makes other guests reluctant to eat there.\",\n    \"question\": \"Do you serve chicken from the same batch to unrelated groups of diners?\"\n  },\n  {\n    \"pair\": \"P6\",\n    \"cause\": \"The produce market closes for rebuilding, so S1 cannot supply groceries and lunch sales fall as shoppers go elsewhere.\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S1\", \"size\": 0, \"days\": 120},\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.7, \"days\": 240}\n    ],\n    \"later\": 0,\n    \"why\": \"The market houses the stalls that supply the kitchen and draws shoppers past the restaurant door.\",\n    \"question\": \"Would closing the market leave S1 without a place to trade and take away your lunch crowd?\"\n  },\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"A fire in the restaurant’s kitchen exhaust duct spreads to the cold room next door, so S2 cannot supply meat and claims repair costs from the restaurant.\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 120},\n      {\"type\": \"lawsuit\", \"target\": null, \"size\": 14, \"days\": 1}\n    ],\n    \"later\": 7,\n    \"why\": \"The damaged cold room is essential for storing meat and its repair gives rise to a property damage claim.\",\n    \"question\": \"Does S2 depend on a cold room adjoining your kitchen exhaust duct?\"\n  },\n  {\n    \"pair\": \"P5\",\n    \"cause\": \"A flood washes away the highway bridge, so S2 cannot deliver meat and the restaurant loses passing trade as drivers bypass the town.\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 120},\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.65, \"days\": 180}\n    ],\n    \"later\": 0,\n    \"why\": \"The bridge carries the refrigerated delivery van into town and brings passing motorists past the restaurant.\",\n    \"question\": \"Does S2 have to cross the same bridge that brings your passing trade into town?\"\n  }\n]"
+    ]
+   },
+   "seller": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "credit_cut",
+        "target": null
+       },
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       },
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [
+     {
+      "reason": "common-cause",
+      "said": {
+       "pair": "P2",
+       "cause": "The bank withdraws from import financing, so it cancels the shop’s credit line and S1 stops shipping lamps without a letter of credit.",
+       "events": [
+        {
+         "type": "credit_cut",
+         "target": null,
+         "size": 0,
+         "days": 365
+        },
+        {
+         "type": "supplier_fails",
+         "target": "S1",
+         "size": 0,
+         "days": 120
+        }
+       ],
+       "later": 0,
+       "why": "The factory requires a bank promise of payment before releasing consignments and the import credit line provides that promise.",
+       "question": "Does S1 require a letter of credit issued against your bank line before shipping?"
+      }
+     }
+    ],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Lamp factory in Asia dearer",
+       "Lamp factory in Asia fails"
+      ],
+      "cause": "A fire destroys the lamp assembly line at the lamp factory in Asia, so the lamp factory in Asia stops deliveries until it can move production to a more expensive factory and then charges more per lamp.",
+      "labels": "A fire destroys the lamp assembly line at S1, so S1 stops deliveries until it can move production to a more expensive factory and then charges more per lamp",
+      "fact": "The lamp factory in Asia cannot deliver for 90 days and, at the same time, what you buy from the lamp factory in Asia gets 26 % dearer for 68 days.",
+      "why": "Moving the tooling interrupts production and the replacement factory charges a premium for taking over the work.",
+      "question": "Would the lamp factory in Asia have to outsource assembly at your expense if its lamp line burned down?",
+      "fatal": true,
+      "least": {
+       "days": 68,
+       "late": false
+      },
+      "longest": 365,
+      "out": "4 October",
+      "missing": 14204.820289432446,
+      "room": -14205
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Lamp factory in Asia fails",
+       "Marketplace closed"
+      ],
+      "cause": "A recall covers the lamp range because the power plugs overheat, so the lamp factory in Asia stops deliveries to replace the plugs and the marketplace suspends the seller account pending safety checks.",
+      "labels": "A recall covers the lamp range because the power plugs overheat, so S1 stops deliveries to replace the plugs and CH1 suspends the seller account pending safety checks",
+      "fact": "The lamp factory in Asia cannot deliver for 120 days and, at the same time, the marketplace stops selling for 180 days.",
+      "why": "The affected plugs are fitted throughout the range and the marketplace requires fresh safety evidence before allowing the seller to resume trading.",
+      "question": "Would a recall of the plugs used throughout the the lamp factory in Asia range suspend your entire the marketplace account?",
+      "fatal": false,
+      "least": null,
+      "longest": 180,
+      "out": null,
+      "missing": 29521.938859408307,
+      "room": -29522
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Marketplace closed",
+       "Premises closed"
+      ],
+      "cause": "Floodwater damages the electrical wiring in the dispatch warehouse, so the premises close and the marketplace suspends the seller account as unshipped orders pile up.",
+      "labels": "Floodwater damages the electrical wiring in the dispatch warehouse, so the premises close and CH1 suspends the seller account as unshipped orders pile up",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the marketplace stops selling for 180 days.",
+      "why": "The warehouse must remain closed for electrical repairs and the marketplace suspends sellers whose dispatch delays exceed its limit.",
+      "question": "Could you dispatch the marketplace orders from elsewhere before delays trigger an account suspension?",
+      "fatal": false,
+      "least": null,
+      "longest": 180,
+      "out": null,
+      "missing": 15762.667692308023,
+      "room": -15763
+     }
+    ],
+    "answers": [
+     "[\n  {\n    \"pair\": \"P3\",\n    \"cause\": \"A fire destroys the lamp assembly line at S1, so S1 stops deliveries until it can move production to a more expensive factory and then charges more per lamp.\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S1\", \"size\": 0, \"days\": 120},\n      {\"type\": \"input_price\", \"target\": \"S1\", \"size\": 0.26, \"days\": 365}\n    ],\n    \"later\": 120,\n    \"why\": \"Moving the tooling interrupts production and the replacement factory charges a premium for taking over the work.\",\n    \"question\": \"Would S1 have to outsource assembly at your expense if its lamp line burned down?\"\n  },\n  {\n    \"pair\": \"P2\",\n    \"cause\": \"The bank withdraws from import financing, so it cancels the shop’s credit line and S1 stops shipping lamps without a letter of credit.\",\n    \"events\": [\n      {\"type\": \"credit_cut\", \"target\": null, \"size\": 0, \"days\": 365},\n      {\"type\": \"supplier_fails\", \"target\": \"S1\", \"size\": 0, \"days\": 120}\n    ],\n    \"later\": 0,\n    \"why\": \"The factory requires a bank promise of payment before releasing consignments and the import credit line provides that promise.\",\n    \"question\": \"Does S1 require a letter of credit issued against your bank line before shipping?\"\n  },\n  {\n    \"pair\": \"P7\",\n    \"cause\": \"A recall covers the lamp range because the power plugs overheat, so S1 stops deliveries to replace the plugs and CH1 suspends the seller account pending safety checks.\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S1\", \"size\": 0, \"days\": 120},\n      {\"type\": \"channel_closed\", \"target\": \"CH1\", \"size\": 0, \"days\": 180}\n    ],\n    \"later\": 0,\n    \"why\": \"The affected plugs are fitted throughout the range and the marketplace requires fresh safety evidence before allowing the seller to resume trading.\",\n    \"question\": \"Would a recall of the plugs used throughout the S1 range suspend your entire CH1 account?\"\n  },\n  {\n    \"pair\": \"P6\",\n    \"cause\": \"Floodwater damages the electrical wiring in the dispatch warehouse, so the premises close and CH1 suspends the seller account as unshipped orders pile up.\",\n    \"events\": [\n      {\"type\": \"premises_stop\", \"target\": null, \"size\": 0, \"days\": 90},\n      {\"type\": \"channel_closed\", \"target\": \"CH1\", \"size\": 0, \"days\": 90}\n    ],\n    \"later\": 7,\n    \"why\": \"The warehouse must remain closed for electrical repairs and the marketplace suspends sellers whose dispatch delays exceed its limit.\",\n    \"question\": \"Could you dispatch CH1 orders from elsewhere before delays trigger an account suspension?\"\n  }\n]"
+    ]
+   },
+   "bookshop": {
+    "pairs": [],
+    "turns": 0,
+    "refused": [],
+    "judged": [],
+    "answers": []
+   },
+   "laboratory": {
+    "pairs": [],
+    "turns": 0,
+    "refused": [],
+    "judged": [],
+    "answers": []
+   }
+  },
+  "again": {
+   "transport": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "premises_stop",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P8",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P9",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P10",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P11",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P12",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     }
+    ],
+    "turns": 2,
+    "refused": [],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Fruit cooperative leaves"
+      ],
+      "cause": "The haulier’s food safety certificate for refrigerated transport is suspended, so the supermarket and the fruit cooperative stop booking loads pending a fresh audit.",
+      "labels": "The haulier’s food safety certificate for refrigerated transport is suspended, so C1 and C2 stop booking loads pending a fresh audit",
+      "fact": "The supermarket buys nothing for 114 days and, at the same time, the fruit cooperative buys nothing for 114 days.",
+      "why": "Each buyer requires a valid certificate to keep a carrier on its approved list.",
+      "question": "Would the supermarket and the fruit cooperative both suspend bookings without that certificate?",
+      "fatal": true,
+      "least": {
+       "days": 114,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 October",
+      "missing": 34435.3591759999,
+      "room": -34435
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Premises closed"
+      ],
+      "cause": "A fire destroys the depot’s chilled sorting hall, so the depot closes and the supermarket stops booking loads.",
+      "labels": "A fire destroys the depot’s chilled sorting hall, so the depot closes and C1 stops booking loads",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the supermarket buys 34 % less for 183 days.",
+      "why": "Store orders must be assembled under refrigeration at a site approved by the buyer.",
+      "question": "Is your depot the only site the supermarket approves for assembling its store orders?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 0,
+      "room": 29480
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Sales fall",
+       "Truck workshop fails"
+      ],
+      "cause": "A brake valve recall grounds trucks before replacement valves are available, so the truck workshop cannot supply the valves and the fleet carries fewer loads.",
+      "labels": "A brake valve recall grounds trucks before replacement valves are available, so S2 cannot supply the valves and the fleet carries fewer loads",
+      "fact": "The truck workshop cannot deliver for 95 days and, at the same time, sales fall by 34 % for 95 days.",
+      "why": "The affected trucks must stay parked until the workshop fits replacement valves.",
+      "question": "Which trucks share a brake valve that you rely on the truck workshop to supply?",
+      "fatal": true,
+      "least": {
+       "days": 95,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 27653.323896231872,
+      "room": -27653
+     },
+     {
+      "id": "K4",
+      "turn": 1,
+      "pair": [
+       "Truck workshop fails",
+       "Premises closed"
+      ],
+      "cause": "Floodwater washes away the access bridge to the industrial estate, so the depot closes and the truck workshop cannot take trucks in for repair.",
+      "labels": "Floodwater washes away the access bridge to the industrial estate, so the depot closes and S2 cannot take trucks in for repair",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the truck workshop cannot deliver for 113 days.",
+      "why": "The bridge carries the only road into the estate that can take heavy trucks.",
+      "question": "Must trucks cross the same bridge to reach your depot and the truck workshop?",
+      "fatal": true,
+      "least": {
+       "days": 113,
+       "late": false
+      },
+      "longest": 120,
+      "out": "27 October",
+      "missing": 27645.487776604117,
+      "room": -27645
+     },
+     {
+      "id": "K5",
+      "turn": 2,
+      "pair": [
+       "Supermarket leaves",
+       "Fruit cooperative leaves"
+      ],
+      "cause": "The cargo insurer excludes spoilage caused by refrigeration breakdowns, so the supermarket and the fruit cooperative stop booking loads until the haulier restores cover.",
+      "labels": "The cargo insurer excludes spoilage caused by refrigeration breakdowns, so C1 and C2 stop booking loads until the haulier restores cover",
+      "fact": "The supermarket buys nothing for 114 days and, at the same time, the fruit cooperative buys nothing for 114 days.",
+      "why": "Customers shipping chilled goods can require insurance that covers the value of the load if the cooling unit breaks down.",
+      "question": "Do the supermarket and the fruit cooperative both require cover for spoilage caused by refrigeration breakdowns?",
+      "fatal": true,
+      "least": {
+       "days": 114,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 October",
+      "missing": 34435.3591759999,
+      "room": -34435
+     },
+     {
+      "id": "K6",
+      "turn": 2,
+      "pair": [
+       "Fuel company dearer",
+       "Supermarket pays late"
+      ],
+      "cause": "A jump in wholesale diesel prices triggers a disputed freight surcharge, so the fuel company charges more for diesel and the supermarket holds invoices pending agreement on the rate.",
+      "labels": "A jump in wholesale diesel prices triggers a disputed freight surcharge, so S1 charges more for diesel and C1 holds invoices pending agreement on the rate",
+      "fact": "What you buy from the fuel company gets 26 % dearer for 365 days and, at the same time, the supermarket pays 47 days later than usual, for 183 days.",
+      "why": "The fuel bill rises with wholesale prices while freight invoices carrying a disputed surcharge can get held up in payment approval.",
+      "question": "Can a diesel price rise at the fuel company trigger a surcharge that the supermarket must approve before paying freight invoices?",
+      "fatal": false,
+      "least": null,
+      "longest": 365,
+      "out": null,
+      "missing": 0,
+      "room": 12146
+     },
+     {
+      "id": "K7",
+      "turn": 2,
+      "pair": [
+       "Supermarket leaves",
+       "Sales fall"
+      ],
+      "cause": "The direct ferry service is withdrawn, so the supermarket stops booking loads and longer crossings reduce the number of loads the fleet can carry.",
+      "labels": "The direct ferry service is withdrawn, so C1 stops booking loads and longer crossings reduce the number of loads the fleet can carry",
+      "fact": "The supermarket buys nothing for 94 days and, at the same time, sales fall by 34 % for 94 days.",
+      "why": "The diversion can put deliveries outside agreed receiving hours and tie up trucks needed for other collections.",
+      "question": "Does the supermarket depend on a ferry crossing whose loss would also cut the fleet's capacity for other work?",
+      "fatal": true,
+      "least": {
+       "days": 94,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 26015.017168941566,
+      "room": -26015
+     },
+     {
+      "id": "K8",
+      "turn": 2,
+      "pair": [
+       "Supermarket leaves",
+       "Truck workshop fails"
+      ],
+      "cause": "A mechanics' strike shuts the truck workshop, so the truck workshop cannot service trucks and the supermarket stops booking loads when the available fleet falls below its contract minimum.",
+      "labels": "A mechanics' strike shuts the truck workshop, so S2 cannot service trucks and C1 stops booking loads when the available fleet falls below its contract minimum",
+      "fact": "The truck workshop cannot deliver for 100 days and, at the same time, the supermarket buys nothing for 100 days.",
+      "why": null,
+      "question": "Would losing access to the truck workshop leave you short of the trucks required to keep the the supermarket contract?",
+      "fatal": true,
+      "least": {
+       "days": 100,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 32034.296581049515,
+      "room": -32034
+     }
+    ],
+    "answers": [
+     "[\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"The haulier’s food safety certificate for refrigerated transport is suspended, so C1 and C2 stop booking loads pending a fresh audit.\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 90},\n      {\"type\": \"demand_fall\", \"target\": \"C2\", \"size\": 1, \"days\": 90}\n    ],\n    \"later\": 0,\n    \"why\": \"Each buyer requires a valid certificate to keep a carrier on its approved list.\",\n    \"question\": \"Would C1 and C2 both suspend bookings without that certificate?\"\n  },\n  {\n    \"pair\": \"P10\",\n    \"cause\": \"A fire destroys the depot’s chilled sorting hall, so the depot closes and C1 stops booking loads.\",\n    \"events\": [\n      {\"type\": \"premises_stop\", \"target\": null, \"size\": 0, \"days\": 90},\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 180}\n    ],\n    \"later\": 0,\n    \"why\": \"Store orders must be assembled under refrigeration at a site approved by the buyer.\",\n    \"question\": \"Is your depot the only site C1 approves for assembling its store orders?\"\n  },\n  {\n    \"pair\": \"P12\",\n    \"cause\": \"A brake valve recall grounds trucks before replacement valves are available, so S2 cannot supply the valves and the fleet carries fewer loads.\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 120},\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.3, \"days\": 120}\n    ],\n    \"later\": 0,\n    \"why\": \"The affected trucks must stay parked until the workshop fits replacement valves.\",\n    \"question\": \"Which trucks share a brake valve that you rely on S2 to supply?\"\n  },\n  {\n    \"pair\": \"P5\",\n    \"cause\": \"Floodwater washes away the access bridge to the industrial estate, so the depot closes and S2 cannot take trucks in for repair.\",\n    \"events\": [\n      {\"type\": \"premises_stop\", \"target\": null, \"size\": 0, \"days\": 90},\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 120}\n    ],\n    \"later\": 0,\n    \"why\": \"The bridge carries the only road into the estate that can take heavy trucks.\",\n    \"question\": \"Must trucks cross the same bridge to reach your depot and S2?\"\n  }\n]",
+     "[\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"The cargo insurer excludes spoilage caused by refrigeration breakdowns, so C1 and C2 stop booking loads until the haulier restores cover.\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 120},\n      {\"type\": \"demand_fall\", \"target\": \"C2\", \"size\": 1, \"days\": 120}\n    ],\n    \"later\": 0,\n    \"why\": \"Customers shipping chilled goods can require insurance that covers the value of the load if the cooling unit breaks down.\",\n    \"question\": \"Do C1 and C2 both require cover for spoilage caused by refrigeration breakdowns?\"\n  },\n  {\n    \"pair\": \"P9\",\n    \"cause\": \"A jump in wholesale diesel prices triggers a disputed freight surcharge, so S1 charges more for diesel and C1 holds invoices pending agreement on the rate.\",\n    \"events\": [\n      {\"type\": \"input_price\", \"target\": \"S1\", \"size\": 0.26, \"days\": 180},\n      {\"type\": \"customer_late\", \"target\": \"C1\", \"size\": 45, \"days\": 120}\n    ],\n    \"later\": 30,\n    \"why\": \"The fuel bill rises with wholesale prices while freight invoices carrying a disputed surcharge can get held up in payment approval.\",\n    \"question\": \"Can a diesel price rise at S1 trigger a surcharge that C1 must approve before paying freight invoices?\"\n  },\n  {\n    \"pair\": \"P11\",\n    \"cause\": \"The direct ferry service is withdrawn, so C1 stops booking loads and longer crossings reduce the number of loads the fleet can carry.\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 180},\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.25, \"days\": 180}\n    ],\n    \"later\": 0,\n    \"why\": \"The diversion can put deliveries outside agreed receiving hours and tie up trucks needed for other collections.\",\n    \"question\": \"Does C1 depend on a ferry crossing whose loss would also cut the fleet's capacity for other work?\"\n  },\n  {\n    \"pair\": \"P1\",\n    \"cause\": \"A mechanics' strike shuts the truck workshop, so S2 cannot service trucks and C1 stops booking loads when the available fleet falls below its contract minimum.\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 90},\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 120}\n    ],\n    \"later\": 21,\n    \"why\": \"Trucks awaiting essential repairs can leave the haulier unable to guarantee the vehicles reserved for supermarket delivery rounds.\",\n    \"question\": \"Would losing access to S2 leave you short of the trucks required to keep the C1 contract?\"\n  }\n]"
+    ]
+   }
+  },
+  "turns": {
+   "transport": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "premises_stop",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P8",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P9",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P10",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P11",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P12",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     }
+    ],
+    "turns": 2,
+    "refused": [
+     {
+      "reason": "not-told",
+      "said": {
+       "pair": "P4",
+       "cause": "C1 permanently closes its regional chilled distribution centre, so C2 stops booking fruit deliveries into it and C1 stops booking store deliveries out of it.",
+       "events": [
+        {
+         "type": "customer_lost",
+         "target": "C2",
+         "size": 0,
+         "days": 365
+        },
+        {
+         "type": "customer_lost",
+         "target": "C1",
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 0,
+       "why": "The growers pay for incoming loads and the retailer pays for outgoing loads through the same distribution centre.",
+       "question": "Would closing that centre end all your work for C1 and C2?"
+      }
+     }
+    ],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Fruit cooperative leaves"
+      ],
+      "cause": "The haulier’s food safety certificate for refrigerated transport is suspended, so the supermarket and the fruit cooperative stop booking loads pending a fresh audit.",
+      "labels": "The haulier’s food safety certificate for refrigerated transport is suspended, so C1 and C2 stop booking loads pending a fresh audit",
+      "fact": "The supermarket buys nothing for 114 days and, at the same time, the fruit cooperative buys nothing for 114 days.",
+      "why": "Each buyer requires a valid certificate to keep a carrier on its approved list.",
+      "question": "Would the supermarket and the fruit cooperative both suspend bookings without that certificate?",
+      "fatal": true,
+      "least": {
+       "days": 114,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 October",
+      "missing": 34435.3591759999,
+      "room": -34435
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Premises closed"
+      ],
+      "cause": "A fire destroys the depot’s chilled sorting hall, so the depot closes and the supermarket stops booking loads.",
+      "labels": "A fire destroys the depot’s chilled sorting hall, so the depot closes and C1 stops booking loads",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the supermarket buys 34 % less for 183 days.",
+      "why": "Store orders must be assembled under refrigeration at a site approved by the buyer.",
+      "question": "Is your depot the only site the supermarket approves for assembling its store orders?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 0,
+      "room": 29480
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Sales fall",
+       "Truck workshop fails"
+      ],
+      "cause": "A brake valve recall grounds trucks before replacement valves are available, so the truck workshop cannot supply the valves and the fleet carries fewer loads.",
+      "labels": "A brake valve recall grounds trucks before replacement valves are available, so S2 cannot supply the valves and the fleet carries fewer loads",
+      "fact": "The truck workshop cannot deliver for 95 days and, at the same time, sales fall by 34 % for 95 days.",
+      "why": "The affected trucks must stay parked until the workshop fits replacement valves.",
+      "question": "Which trucks share a brake valve that you rely on the truck workshop to supply?",
+      "fatal": true,
+      "least": {
+       "days": 95,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 27653.323896231872,
+      "room": -27653
+     },
+     {
+      "id": "K4",
+      "turn": 1,
+      "pair": [
+       "Truck workshop fails",
+       "Premises closed"
+      ],
+      "cause": "Floodwater washes away the access bridge to the industrial estate, so the depot closes and the truck workshop cannot take trucks in for repair.",
+      "labels": "Floodwater washes away the access bridge to the industrial estate, so the depot closes and S2 cannot take trucks in for repair",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the truck workshop cannot deliver for 113 days.",
+      "why": "The bridge carries the only road into the estate that can take heavy trucks.",
+      "question": "Must trucks cross the same bridge to reach your depot and the truck workshop?",
+      "fatal": true,
+      "least": {
+       "days": 113,
+       "late": false
+      },
+      "longest": 120,
+      "out": "27 October",
+      "missing": 27645.487776604117,
+      "room": -27645
+     },
+     {
+      "id": "K5",
+      "turn": 2,
+      "pair": [
+       "Supermarket leaves",
+       "Sales fall"
+      ],
+      "cause": "The supermarket puts its own refrigerated lorries on the store routes, so the supermarket stops ordering and other customers book fewer loads when cheap return trips disappear.",
+      "labels": "C1 puts its own refrigerated lorries on the store routes, so C1 stops ordering and other customers book fewer loads when cheap return trips disappear",
+      "fact": "The supermarket stops buying and, at the same time, sales fall by 34 % for 123 days.",
+      "why": "The store deliveries cover the outward journey and make collecting small loads on the way back affordable.",
+      "question": "How much other freight would you lose if the supermarket took store deliveries in house?",
+      "fatal": true,
+      "least": {
+       "days": 123,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 23135.39148605519,
+      "room": -23135
+     },
+     {
+      "id": "K6",
+      "turn": 2,
+      "pair": [
+       "Truck workshop fails",
+       "Premises closed"
+      ],
+      "cause": "A gale tears the roof off the building shared by the depot and the repair workshop, so the depot closes and the truck workshop cannot take trucks in for repairs.",
+      "labels": "A gale tears the roof off the building shared by the depot and the repair workshop, so the depot closes and S2 cannot take trucks in for repairs",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the truck workshop cannot deliver for 113 days.",
+      "why": "The loading bays and repair pits share a roof structure that must be made safe before work can resume.",
+      "question": "Do your depot and the repair bays of the truck workshop share a roof?",
+      "fatal": true,
+      "least": {
+       "days": 113,
+       "late": false
+      },
+      "longest": 120,
+      "out": "27 October",
+      "missing": 27645.487776604117,
+      "room": -27645
+     },
+     {
+      "id": "K7",
+      "turn": 2,
+      "pair": [
+       "Fuel company dearer",
+       "Supermarket pays late"
+      ],
+      "cause": "A surge in wholesale diesel prices pushes freight bills above purchase order limits, so the fuel company charges more for diesel and the supermarket pays late.",
+      "labels": "A surge in wholesale diesel prices pushes freight bills above purchase order limits, so S1 charges more for diesel and C1 pays late",
+      "fact": "What you buy from the fuel company gets 26 % dearer for 365 days and, at the same time, the supermarket pays 47 days later than usual, for 183 days.",
+      "why": "The buyer holds the entire freight invoice until the purchase order is amended to cover the fuel surcharge.",
+      "question": "Does the supermarket hold whole invoices when a diesel price rise from the fuel company increases the surcharge?",
+      "fatal": false,
+      "least": null,
+      "longest": 365,
+      "out": null,
+      "missing": 0,
+      "room": 12146
+     }
+    ],
+    "answers": [
+     "[\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"The haulier’s food safety certificate for refrigerated transport is suspended, so C1 and C2 stop booking loads pending a fresh audit.\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 90},\n      {\"type\": \"demand_fall\", \"target\": \"C2\", \"size\": 1, \"days\": 90}\n    ],\n    \"later\": 0,\n    \"why\": \"Each buyer requires a valid certificate to keep a carrier on its approved list.\",\n    \"question\": \"Would C1 and C2 both suspend bookings without that certificate?\"\n  },\n  {\n    \"pair\": \"P10\",\n    \"cause\": \"A fire destroys the depot’s chilled sorting hall, so the depot closes and C1 stops booking loads.\",\n    \"events\": [\n      {\"type\": \"premises_stop\", \"target\": null, \"size\": 0, \"days\": 90},\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 180}\n    ],\n    \"later\": 0,\n    \"why\": \"Store orders must be assembled under refrigeration at a site approved by the buyer.\",\n    \"question\": \"Is your depot the only site C1 approves for assembling its store orders?\"\n  },\n  {\n    \"pair\": \"P12\",\n    \"cause\": \"A brake valve recall grounds trucks before replacement valves are available, so S2 cannot supply the valves and the fleet carries fewer loads.\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 120},\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.3, \"days\": 120}\n    ],\n    \"later\": 0,\n    \"why\": \"The affected trucks must stay parked until the workshop fits replacement valves.\",\n    \"question\": \"Which trucks share a brake valve that you rely on S2 to supply?\"\n  },\n  {\n    \"pair\": \"P5\",\n    \"cause\": \"Floodwater washes away the access bridge to the industrial estate, so the depot closes and S2 cannot take trucks in for repair.\",\n    \"events\": [\n      {\"type\": \"premises_stop\", \"target\": null, \"size\": 0, \"days\": 90},\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 120}\n    ],\n    \"later\": 0,\n    \"why\": \"The bridge carries the only road into the estate that can take heavy trucks.\",\n    \"question\": \"Must trucks cross the same bridge to reach your depot and S2?\"\n  }\n]",
+     "[\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"C1 permanently closes its regional chilled distribution centre, so C2 stops booking fruit deliveries into it and C1 stops booking store deliveries out of it.\",\n    \"events\": [\n      {\"type\": \"customer_lost\", \"target\": \"C2\", \"size\": 0, \"days\": 365},\n      {\"type\": \"customer_lost\", \"target\": \"C1\", \"size\": 0, \"days\": 365}\n    ],\n    \"later\": 0,\n    \"why\": \"The growers pay for incoming loads and the retailer pays for outgoing loads through the same distribution centre.\",\n    \"question\": \"Would closing that centre end all your work for C1 and C2?\"\n  },\n  {\n    \"pair\": \"P11\",\n    \"cause\": \"C1 puts its own refrigerated lorries on the store routes, so C1 stops ordering and other customers book fewer loads when cheap return trips disappear.\",\n    \"events\": [\n      {\"type\": \"customer_lost\", \"target\": \"C1\", \"size\": 0, \"days\": 365},\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.2, \"days\": 365}\n    ],\n    \"later\": 0,\n    \"why\": \"The store deliveries cover the outward journey and make collecting small loads on the way back affordable.\",\n    \"question\": \"How much other freight would you lose if C1 took store deliveries in house?\"\n  },\n  {\n    \"pair\": \"P5\",\n    \"cause\": \"A gale tears the roof off the building shared by the depot and the repair workshop, so the depot closes and S2 cannot take trucks in for repairs.\",\n    \"events\": [\n      {\"type\": \"premises_stop\", \"target\": null, \"size\": 0, \"days\": 90},\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 120}\n    ],\n    \"later\": 0,\n    \"why\": \"The loading bays and repair pits share a roof structure that must be made safe before work can resume.\",\n    \"question\": \"Do your depot and the repair bays of S2 share a roof?\"\n  },\n  {\n    \"pair\": \"P9\",\n    \"cause\": \"A surge in wholesale diesel prices pushes freight bills above purchase order limits, so S1 charges more for diesel and C1 pays late.\",\n    \"events\": [\n      {\"type\": \"input_price\", \"target\": \"S1\", \"size\": 0.26, \"days\": 180},\n      {\"type\": \"customer_late\", \"target\": \"C1\", \"size\": 47, \"days\": 120}\n    ],\n    \"later\": 60,\n    \"why\": \"The buyer holds the entire freight invoice until the purchase order is amended to cover the fuel surcharge.\",\n    \"question\": \"Does C1 hold whole invoices when a diesel price rise from S1 increases the surcharge?\"\n  }\n]"
+    ]
+   }
+  }
+ }
+}

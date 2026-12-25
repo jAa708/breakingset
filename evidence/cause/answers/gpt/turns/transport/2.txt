@@ -1,0 +1,46 @@
+[
+  {
+    "pair": "P4",
+    "cause": "C1 permanently closes its regional chilled distribution centre, so C2 stops booking fruit deliveries into it and C1 stops booking store deliveries out of it.",
+    "events": [
+      {"type": "customer_lost", "target": "C2", "size": 0, "days": 365},
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The growers pay for incoming loads and the retailer pays for outgoing loads through the same distribution centre.",
+    "question": "Would closing that centre end all your work for C1 and C2?"
+  },
+  {
+    "pair": "P11",
+    "cause": "C1 puts its own refrigerated lorries on the store routes, so C1 stops ordering and other customers book fewer loads when cheap return trips disappear.",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "demand_fall", "target": null, "size": 0.2, "days": 365}
+    ],
+    "later": 0,
+    "why": "The store deliveries cover the outward journey and make collecting small loads on the way back affordable.",
+    "question": "How much other freight would you lose if C1 took store deliveries in house?"
+  },
+  {
+    "pair": "P5",
+    "cause": "A gale tears the roof off the building shared by the depot and the repair workshop, so the depot closes and S2 cannot take trucks in for repairs.",
+    "events": [
+      {"type": "premises_stop", "target": null, "size": 0, "days": 90},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 120}
+    ],
+    "later": 0,
+    "why": "The loading bays and repair pits share a roof structure that must be made safe before work can resume.",
+    "question": "Do your depot and the repair bays of S2 share a roof?"
+  },
+  {
+    "pair": "P9",
+    "cause": "A surge in wholesale diesel prices pushes freight bills above purchase order limits, so S1 charges more for diesel and C1 pays late.",
+    "events": [
+      {"type": "input_price", "target": "S1", "size": 0.26, "days": 180},
+      {"type": "customer_late", "target": "C1", "size": 47, "days": 120}
+    ],
+    "later": 60,
+    "why": "The buyer holds the entire freight invoice until the purchase order is amended to cover the fuel surcharge.",
+    "question": "Does C1 hold whole invoices when a diesel price rise from S1 increases the surcharge?"
+  }
+]

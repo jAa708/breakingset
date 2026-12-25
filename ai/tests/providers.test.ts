@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inspect } from 'node:util';
 import { browserModel, chain, hosted, noAI, ownKey, ProviderError } from '../src/providers.ts';
-import { messagesOf } from '../src/jobs.ts';
 import { read } from '../src/reader.ts';
 import { wordsSource } from '../src/tables.ts';
 import { promptsModule } from '../build-prompts.ts';
@@ -14,43 +13,36 @@ const file: Message[] = [...typed, { role: 'user', content: 'my table', carries:
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const code = (c: string) => (e: unknown) => e instanceof ProviderError && e.code === c;
 
-const job = { name: 'adversary' as const, vars: { lang: 'en' } };
+const job = { name: 'adversary' as const, vars: { lang: 'en' } }, figures: Message[] = [{ role: 'user', content: 'C1 is 30 % of sales', carries: ['company'] }];
 
 test('hosted: sends the name of the job and its variables, never a message, and only after consent', async () => {
   const sent: RequestInit[] = [];
   const fetch = async (_u: string, i: RequestInit) => { sent.push(i); return answer({ text: 'hello' }); };
-  await assert.rejects(hosted('/api/ask', { fetch }).ask(typed, { job }), code('consent'));
-  await assert.rejects(hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(file, { job }), code('consent'));
-  await assert.rejects(hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(typed), code('refused'), 'a message that is not one of the two jobs has no door');
+  await assert.rejects(hosted('/api/ask', { fetch }).ask(figures, { job }), code('consent'));
+  await assert.rejects(hosted('/api/ask', { fetch, allowed: ['company'] }).ask(file, { job }), code('consent'));
+  await assert.rejects(hosted('/api/ask', { fetch, allowed: ['company'] }).ask(figures), code('refused'), 'a message that is not one of the two jobs has no door');
   assert.equal(sent.length, 0, 'nothing left the computer');
-  assert.equal(await hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(typed, { job }), 'hello');
+  assert.equal(await hosted('/api/ask', { fetch, allowed: ['company'] }).ask(figures, { job }), 'hello');
   assert.deepEqual(JSON.parse(String(sent[0].body)), { job: 'adversary', vars: { lang: 'en' } });
   assert.equal(sent[0].credentials, 'omit'); assert.equal(sent[0].referrerPolicy, 'no-referrer');
 });
-test('hosted: the reader is recognised by its prompt, in the first and in the second look', async () => {
-  const sent: any[] = [];
-  const fetch = async (_u: string, i: RequestInit) => { sent.push(JSON.parse(String(i.body))); return answer({ text: sent.length === 1 ? '{"rent":{"v":5,"unit":"month","quote":"nobody said this"}}' : '{}' }); };
-  await read([wordsSource('Rent is 900 a month.')], hosted('/x', { fetch, allowed: ['typed'] }));
-  assert.equal(sent.length, 2);
-  assert.deepEqual(sent[0], { job: 'read', vars: { input: '<owner_text>\nRent is 900 a month.\n</owner_text>' } });
-  assert.equal(sent[1].job, 'read'); assert.equal(typeof sent[1].vars.again, 'object', 'H12: pieces, not a message'); assert.equal(sent[1].vars.again.refused[0].reason, 'quote-not-found'); assert.equal(sent[1].vars.again.unused[0].text, '900');
-  // the function writes the same messages that the other doors send
-  const seen: Message[][] = [];
-  await read([wordsSource('Rent is 900 a month.')], { id: 'x', where: 'this-computer', says: '', async ask(m) { seen.push(m); return seen.length === 1 ? '{"rent":{"v":5,"unit":"month","quote":"nobody said this"}}' : '{}'; } });
-  for (const i of [0, 1]) assert.deepEqual(messagesOf({ name: 'read', vars: sent[i].vars }).map((m) => [m.role, m.content]), seen[i].map((m) => [m.role, m.content]));
+test('hosted: what the owner typed or a file never goes, even with permission; a reading has no job', async () => {
+  let calls = 0; const door = hosted('/x', { fetch: async () => { calls++; return answer({ text: '{}' }); }, allowed: ['typed', 'file', 'company'] });
+  await assert.rejects(door.ask(typed, { job }), code('refused')); await assert.rejects(door.ask([{ role: 'user', content: 'x', carries: ['company'] }]), code('refused')); assert.equal((await read([wordsSource('Rent is 900 a month.')], door)).by, 'none'); assert.equal(calls, 0);
 });
 test('hosted: each answer of the function has its meaning', async () => {
-  const ask = (body: unknown, status: number) => hosted('/x', { fetch: async () => answer(body, status), allowed: ['typed'] }).ask(typed, { job });
+  const ask = (body: unknown, status: number) => hosted('/x', { fetch: async () => answer(body, status), allowed: ['company'] }).ask(figures, { job });
   await assert.rejects(ask({ error: 'off' }, 503), code('no-ai')); await assert.rejects(ask({ error: 'limit-visitor' }, 429), code('limit')); await assert.rejects(ask({ error: 'too-long' }, 413), code('too-long')); await assert.rejects(ask({ error: 'origin' }, 403), code('refused'));
 });
-test('one retry for what may pass, none for what will not', async () => {
-  const count = async (make: () => Response | Promise<Response>, c: string) => { let n = 0; await assert.rejects(hosted('/x', { fetch: async () => { n++; return make(); }, allowed: ['typed'], timeoutMs: 30 }).ask(typed, { job }), code(c)); return n; };
+test('a key of their own: one retry for what may pass, none for what will not. The hosted model is asked once', async () => {
+  const url = { baseUrl: 'https://model.example/v1', key: 'k' }, count = async (make: () => Response | Promise<Response>, c: string, door = (o: object) => ownKey({ ...url, ...o })) => { let n = 0; await assert.rejects(door({ fetch: async () => { n++; return make(); }, allowed: ['company'], timeoutMs: 30 }).ask(figures, { job }), code(c)); return n; };
   assert.equal(await count(() => answer({}, 502), 'network'), 2); assert.equal(await count(() => { throw new TypeError('offline'); }, 'network'), 2); assert.equal(await count(() => new Promise<Response>(() => {}), 'timeout'), 2);
-  assert.equal(await count(() => answer({}, 429), 'limit'), 1); assert.equal(await count(() => answer({}, 400), 'refused'), 1); assert.equal(await count(() => answer({ nothing: 1 }), 'bad-answer'), 1); assert.equal(await count(() => answer({ error: 'off' }, 503), 'no-ai'), 1);
+  assert.equal(await count(() => answer({}, 429), 'limit'), 1); assert.equal(await count(() => answer({}, 400), 'refused'), 1); assert.equal(await count(() => answer({ nothing: 1 }), 'bad-answer'), 1);
+  for (const [make, c] of [[() => answer({}, 502), 'network'], [() => new Promise<Response>(() => {}), 'timeout'], [() => answer({ error: 'off' }, 503), 'no-ai']] as const) assert.equal(await count(make, c, (o) => hosted('/x', o)), 1, c);
   let n = 0;
-  assert.equal(await hosted('/x', { fetch: async () => (++n === 1 ? answer({}, 500) : answer({ text: 'ok' })), allowed: ['typed'] }).ask(typed, { job }), 'ok');
+  assert.equal(await ownKey({ ...url, fetch: async () => (++n === 1 ? answer({}, 500) : answer({ choices: [{ message: { content: 'ok' } }] })), allowed: ['company'] }).ask(figures, { job }), 'ok');
 });
-test('too long a text is stopped here', async () => { await assert.rejects(hosted('/x', { allowed: ['typed'], maxChars: 5, fetch: async () => answer({ text: 'x' }) }).ask(typed), code('too-long')); });
+test('too long a text is stopped here', async () => { await assert.rejects(hosted('/x', { allowed: ['company'], maxChars: 5, fetch: async () => answer({ text: 'x' }) }).ask(figures), code('too-long')); });
 test('own key: the key goes in the header and appears nowhere else', async () => {
   let headers: Record<string, string> = {};
   const p = ownKey({ baseUrl: 'https://example.test/v1/', model: 'm', key: 'sk-secret', allowed: ['typed'], fetch: async (u, i) => { assert.equal(u, 'https://example.test/v1/chat/completions'); headers = i.headers as Record<string, string>; return answer({ choices: [{ message: { content: 'yes' } }] }); } });
@@ -85,7 +77,7 @@ test('the chain goes on to the next door, says which one answered, and ends in Â
 });
 test('stopping from outside ends it at once, without a retry', async () => {
   let n = 0; const stop = new AbortController();
-  const p = hosted('/x', { allowed: ['typed'], fetch: () => { n++; return new Promise(() => {}); } }).ask(typed, { signal: stop.signal, job });
+  const p = hosted('/x', { allowed: ['company'], fetch: () => { n++; return new Promise(() => {}); } }).ask(figures, { signal: stop.signal, job });
   setTimeout(() => stop.abort(), 5);
   await assert.rejects(p); assert.equal(n, 1);
 });

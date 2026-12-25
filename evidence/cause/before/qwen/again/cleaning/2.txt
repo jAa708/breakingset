@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The national joint council raises the living wage for care and cleaning workers, so the firm must pay its cleaners more and the bank sees its margins squeezed and cuts the credit line",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.08, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "A statutory wage floor raises payroll costs across the whole sector at once, and the bank reads thinner margins as a reason to reduce lending",
+    "question": "Does the firm employ workers whose pay is tied to the national joint council rate, and does its bank review margins annually?"
+  },
+  {
+    "pair": "P2",
+    "cause": "C1 reopens its own procurement system and delays every invoice approval by several weeks, so C1 pays late and the bank, seeing older outstanding invoices, cuts the credit line",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 30, "days": 90},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The bank monitors the age of invoices against the credit line, so invoices that age past the threshold trigger a reduction",
+    "question": "Does the bank's credit line depend on the age of C1's outstanding invoices, and could a system change at C1 delay approvals for months?"
+  },
+  {
+    "pair": "P3",
+    "cause": "C1 puts its cleaning contract out to competitive tender and a lower-priced firm wins it, so C1 leaves and the bank, seeing the largest single customer gone, cuts the credit line",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The bank treats loss of the largest customer as a signal that the business can no longer cover its fixed costs, and reduces the line",
+    "question": "Is C1's contract up for competitive tender, and does the bank review the credit line when a major customer is lost?"
+  },
+  {
+    "pair": "P5",
+    "cause": "A new national minimum for infection-control training and certification in healthcare cleaning raises every worker's required pay, so wages rise across the board and office tenants cut back on cleaning frequency",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.07, "days": 180},
+      {"type": "demand_fall", "target": null, "size": 0.2, "days": 180}
+    ],
+    "later": 0,
+    "why": "A new certification requirement forces higher pay for all cleaning staff, and at the same time tenants facing their own budget pressure reduce how often they order cleaning",
+    "question": "Could a new training or certification requirement for healthcare cleaning raise pay, and would C3 offices cut cleaning frequency if their budgets tighten?"
+  }
+]
+```

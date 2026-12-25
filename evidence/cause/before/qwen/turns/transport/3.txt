@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "A cold-chain certification lapses at the depot, so C1 stops ordering pending re-certification and S2 cannot enter the sealed premises to service trucks",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 180},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 60}
+    ],
+    "later": 0,
+    "why": "A sealed depot blocks both the customer's audit visit and the workshop's access to the vehicles",
+    "question": "Would C1 and S2 both be locked out if the depot lost its cold-chain certification?"
+  },
+  {
+    "pair": "P6",
+    "cause": "A fire at the depot destroys the loading bays and office, so C1 withholds payment on goods in dispute and S2 cannot reach the trucks for repairs",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 47, "days": 90},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 60}
+    ],
+    "later": 0,
+    "why": "A fire closes the depot to everyone, delaying the customer's paperwork and blocking the workshop from reaching vehicles",
+    "question": "If the depot burned, would C1 dispute outstanding invoices and would S2 be unable to reach the trucks?"
+  },
+  {
+    "pair": "P10",
+    "cause": "The landlord ends the depot lease over a boundary dispute, so C1 stops ordering from a site it can no longer audit and the depot closes for lack of premises",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 120},
+      {"type": "premises_stop", "target": null, "size": 0, "days": 90}
+    ],
+    "later": 0,
+    "why": "Losing the lease ends operations at the site and removes the base that the customer must approve",
+    "question": "Could the landlord end the lease, and would C1 require an approved site before placing orders?"
+  },
+  {
+    "pair": "P11",
+    "cause": "A border control post loses its approval for chilled imports, so C1 shifts volume to a competitor and all customers reduce orders as supply contracts",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 180},
+      {"type": "demand_fall", "target": null, "size": 0.5, "days": 180}
+    ],
+    "later": 0,
+    "why": "A border post losing approval cuts the flow of chilled goods that the whole business depends on",
+    "question": "If the border post for chilled goods lost its approval, would C1 leave and would all customers cut orders?"
+  }
+]
+```

@@ -1,0 +1,1448 @@
+{
+ "model": "opus",
+ "arms": {
+  "one": {
+   "transport": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "premises_stop",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P8",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P9",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P10",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P11",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P12",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Premises closed"
+      ],
+      "cause": "A fire runs through the insulated panels of the cold store, so the premises close and the supermarket stops ordering, because its chilled loads move to a haulier with working cold rooms.",
+      "labels": "A fire runs through the insulated panels of the cold store, so the premises close and C1 stops ordering, because its chilled loads move to a haulier with working cold rooms",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the supermarket buys nothing for 183 days.",
+      "why": "The chilled loads of the big customer are sorted in that cold store, and its shelves cannot wait for the rebuilding",
+      "question": "Do the loads of the supermarket pass through your cold store, and where would they go if it burned?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 15456.52013548986,
+      "room": -15457
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Fruit cooperative leaves"
+      ],
+      "cause": "The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so the supermarket and the fruit cooperative stop ordering until it is renewed.",
+      "labels": "The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so C1 and C2 stop ordering until it is renewed",
+      "fact": "The supermarket buys nothing for 114 days and, at the same time, the fruit cooperative buys nothing for 114 days.",
+      "why": "Shops and fruit packers may only hand chilled food to hauliers that hold it, because their own audits ask for it",
+      "question": "Do the supermarket and the fruit cooperative both ask for that certificate, and would they wait for its renewal?",
+      "fatal": true,
+      "least": {
+       "days": 114,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 October",
+      "missing": 34435.3591759999,
+      "room": -34435
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Truck workshop fails"
+      ],
+      "cause": "Compressors for the cooling units of the trucks run out at their maker, so the truck workshop cannot deliver repairs, and the supermarket, with its delivery slots missed, stops ordering.",
+      "labels": "Compressors for the cooling units of the trucks run out at their maker, so S2 cannot deliver repairs, and C1, with its delivery slots missed, stops ordering",
+      "fact": "The truck workshop cannot deliver for 100 days and, at the same time, the supermarket buys nothing for 100 days.",
+      "why": "A refrigerated truck without its cooling unit stays in the yard, and a supermarket gives missed delivery slots to somebody else",
+      "question": "Could anybody besides the truck workshop repair your cooling units, and how many missed slots would the supermarket accept?",
+      "fatal": true,
+      "least": {
+       "days": 100,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 32034.296581049515,
+      "room": -32034
+     },
+     {
+      "id": "K4",
+      "turn": 1,
+      "pair": [
+       "Fuel company dearer",
+       "Supermarket leaves"
+      ],
+      "cause": "War cuts the supply of diesel, so the fuel company asks more for every litre, and the supermarket refuses the fuel surcharge, stops ordering and moves the loads with its own trucks.",
+      "labels": "War cuts the supply of diesel, so S1 asks more for every litre, and C1 refuses the fuel surcharge, stops ordering and moves the loads with its own trucks",
+      "fact": "What you buy from the fuel company gets 26 % dearer for 150 days and, at the same time, the supermarket buys nothing for 150 days.",
+      "why": "Dearer diesel forces the haulier to raise its rates, and a big buyer with other trucks at hand does not accept them",
+      "question": "Does the contract with the supermarket let you pass on what the fuel company asks for diesel, and does the supermarket have trucks of its own?",
+      "fatal": true,
+      "least": {
+       "days": 150,
+       "late": false
+      },
+      "longest": 365,
+      "out": "27 September",
+      "missing": 32754.59401960476,
+      "room": -32755
+     }
+    ],
+    "answers": [
+     "[{\"pair\":\"P10\",\"cause\":\"A fire runs through the insulated panels of the cold store, so the premises close and C1 stops ordering, because its chilled loads move to a haulier with working cold rooms\",\"events\":[{\"type\":\"premises_stop\",\"target\":null,\"size\":0,\"days\":90},{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":365}],\"later\":0,\"why\":\"The chilled loads of the big customer are sorted in that cold store, and its shelves cannot wait for the rebuilding\",\"question\":\"Do the loads of C1 pass through your cold store, and where would they go if it burned?\"},{\"pair\":\"P4\",\"cause\":\"The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so C1 and C2 stop ordering until it is renewed\",\"events\":[{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":270},{\"type\":\"demand_fall\",\"target\":\"C2\",\"size\":1,\"days\":270}],\"later\":0,\"why\":\"Shops and fruit packers may only hand chilled food to hauliers that hold it, because their own audits ask for it\",\"question\":\"Do C1 and C2 both ask for that certificate, and would they wait for its renewal?\"},{\"pair\":\"P1\",\"cause\":\"Compressors for the cooling units of the trucks run out at their maker, so S2 cannot deliver repairs, and C1, with its delivery slots missed, stops ordering\",\"events\":[{\"type\":\"supplier_fails\",\"target\":\"S2\",\"size\":0,\"days\":120},{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":365}],\"later\":30,\"why\":\"A refrigerated truck without its cooling unit stays in the yard, and a supermarket gives missed delivery slots to somebody else\",\"question\":\"Could anybody besides S2 repair your cooling units, and how many missed slots would C1 accept?\"},{\"pair\":\"P3\",\"cause\":\"War cuts the supply of diesel, so S1 asks more for every litre, and C1 refuses the fuel surcharge, stops ordering and moves the loads with its own trucks\",\"events\":[{\"type\":\"input_price\",\"target\":\"S1\",\"size\":0.26,\"days\":300},{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":365}],\"later\":45,\"why\":\"Dearer diesel forces the haulier to raise its rates, and a big buyer with other trucks at hand does not accept them\",\"question\":\"Does the contract with C1 let you pass on what S1 asks for diesel, and does C1 have trucks of its own?\"}]"
+    ]
+   },
+   "cleaning": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "staff_cost",
+        "target": null
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "customer_late",
+        "target": "C1"
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "staff_cost",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [
+     {
+      "reason": "says-figures",
+      "said": {
+       "pair": "P3",
+       "cause": "A contagious disease closes office buildings by public order, so customers stop ordering most of the cleaning and the bank, with few new invoices to lend on, withdraws the credit line",
+       "events": [
+        {
+         "type": "demand_fall",
+         "target": null,
+         "size": 0.5,
+         "days": 365
+        },
+        {
+         "type": "credit_cut",
+         "target": null,
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 60,
+       "why": "Empty buildings need little cleaning, and a line lent against invoices shrinks and is ended when the invoices stop coming",
+       "question": "Does your credit line depend on the invoices sent to C3, or ask for a minimum of sales?"
+      }
+     }
+    ],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Hospital group pays late",
+       "Bank cuts credit"
+      ],
+      "cause": "The hospital group moves to a new accounts system that blocks invoices without a matching order number, so the hospital group pays late and the bank lends nothing on invoices that old.",
+      "labels": "C1 moves to a new accounts system that blocks invoices without a matching order number, so C1 pays late and the bank lends nothing on invoices that old",
+      "fact": "The hospital group pays 46 days later than usual, for 183 days and, at the same time, the bank cuts the credit line.",
+      "why": "The credit line is lent against unpaid invoices, and an invoice stuck in the customer's system grows too old to count",
+      "question": "Does your bank lend against the invoices of the hospital group, and at what age does it stop counting them?",
+      "fatal": true,
+      "least": {
+       "days": 46,
+       "late": true
+      },
+      "longest": 47,
+      "out": "1 March",
+      "missing": 59172.83333333334,
+      "room": -59173
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Sales fall",
+       "Staff cost jumps"
+      ],
+      "cause": "The legal minimum wage goes up, so every cleaner costs more and the customers, asked to pay a higher price, cut back the cleaning hours that they order.",
+      "labels": "The legal minimum wage goes up, so every cleaner costs more and the customers, asked to pay a higher price, cut back the cleaning hours that they order",
+      "fact": "Sales fall by 26 % for 122 days and, at the same time, wages cost 10 % more for 122 days.",
+      "why": "Cleaning is almost all wages at the legal minimum, so the same rise lifts the payroll and the price that customers answer by buying less",
+      "question": "When the minimum wage last rose, did the hospital group, the university and Seventy offices accept the new price or cut cleaning hours?",
+      "fatal": true,
+      "legal_wage": true,
+      "least": {
+       "days": 122,
+       "late": false
+      },
+      "longest": 365,
+      "out": "29 June",
+      "missing": 50834.74363060965,
+      "room": -50835
+     }
+    ],
+    "answers": [
+     "[{\"pair\":\"P2\",\"cause\":\"C1 moves to a new accounts system that blocks invoices without a matching order number, so C1 pays late and the bank lends nothing on invoices that old\",\"events\":[{\"type\":\"customer_late\",\"target\":\"C1\",\"size\":47,\"days\":180},{\"type\":\"credit_cut\",\"target\":null,\"size\":0,\"days\":365}],\"later\":30,\"why\":\"The credit line is lent against unpaid invoices, and an invoice stuck in the customer's system grows too old to count\",\"question\":\"Does your bank lend against the invoices of C1, and at what age does it stop counting them?\"},{\"pair\":\"P4\",\"cause\":\"The legal minimum wage goes up, so every cleaner costs more and the customers, asked to pay a higher price, cut back the cleaning hours that they order\",\"events\":[{\"type\":\"demand_fall\",\"target\":null,\"size\":0.2,\"days\":365},{\"type\":\"staff_cost\",\"target\":null,\"size\":0.1,\"days\":365}],\"later\":0,\"why\":\"Cleaning is almost all wages at the legal minimum, so the same rise lifts the payroll and the price that customers answer by buying less\",\"question\":\"When the minimum wage last rose, did C1, C2 and C3 accept the new price or cut cleaning hours?\"},{\"pair\":\"P3\",\"cause\":\"A contagious disease closes office buildings by public order, so customers stop ordering most of the cleaning and the bank, with few new invoices to lend on, withdraws the credit line\",\"events\":[{\"type\":\"demand_fall\",\"target\":null,\"size\":0.5,\"days\":365},{\"type\":\"credit_cut\",\"target\":null,\"size\":0,\"days\":365}],\"later\":60,\"why\":\"Empty buildings need little cleaning, and a line lent against invoices shrinks and is ended when the invoices stop coming\",\"question\":\"Does your credit line depend on the invoices sent to C3, or ask for a minimum of sales?\"}]"
+    ]
+   },
+   "restaurant": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S2"
+       },
+       {
+        "type": "lawsuit",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "lawsuit",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "lawsuit",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "lawsuit",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "lawsuit",
+        "target": null
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Claim or fine",
+       "Sales fall"
+      ],
+      "cause": "A salmonella outbreak from a raw-egg sauce makes many guests ill, so a claim arrives and all the sales fall because people stay away.",
+      "labels": "A salmonella outbreak from a raw-egg sauce makes many guests ill, so a claim arrives and all the sales fall because people stay away",
+      "fact": "Sales fall by 26 % for 183 days and, at the same time, a claim costs 20 days of sales.",
+      "why": "The same plate that makes guests ill brings their claim for the harm and the bad word that empties the tables",
+      "question": "Do you serve sauces or desserts made with raw egg, and would your insurance pay for guests who fall ill?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 222046.55943971628,
+      "room": -222047
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Claim or fine",
+       "Butcher fails"
+      ],
+      "cause": "Beef carrying traces of a cattle-fattening drug makes guests ill, so a claim arrives and the butcher cannot deliver until its meat tests clean.",
+      "labels": "Beef carrying traces of a cattle-fattening drug makes guests ill, so a claim arrives and S2 cannot deliver until its meat tests clean",
+      "fact": "The butcher cannot deliver for 120 days and, at the same time, a claim costs 20 days of sales.",
+      "why": "The same batch of meat is served at the tables and hangs in the butcher's cold room, which stays sealed while it is tested",
+      "question": "Does the butcher give you a paper showing that its beef comes from an inspected slaughterhouse and was tested for that drug?",
+      "fatal": false,
+      "least": null,
+      "longest": 120,
+      "out": null,
+      "missing": 207828.96589901194,
+      "room": -207829
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Sales fall",
+       "Market fails"
+      ],
+      "cause": "A hurricane floods the town, so the market cannot deliver from its ruined market stalls and all the sales fall because visitors stop coming.",
+      "labels": "A hurricane floods the town, so S1 cannot deliver from its ruined market stalls and all the sales fall because visitors stop coming",
+      "fact": "Sales fall by 26 % for 149 days, and 30 days later the market cannot deliver for 120 days.",
+      "why": "The market and the dining room stand in the same town, and the same water and cut roads stop the stalls and keep the visitors away",
+      "question": "Are you and the market in the same flood-prone area, and do many of your guests come from out of town?",
+      "fatal": true,
+      "least": {
+       "days": 149,
+       "late": false
+      },
+      "longest": 183,
+      "out": "24 February",
+      "missing": 135089.80948689615,
+      "room": -135090
+     }
+    ],
+    "answers": [
+     "[{\"pair\":\"P7\",\"cause\":\"A salmonella outbreak from a raw-egg sauce makes many guests ill, so a claim arrives and all the sales fall because people stay away\",\"events\":[{\"type\":\"demand_fall\",\"target\":null,\"size\":0.5,\"days\":120},{\"type\":\"lawsuit\",\"target\":null,\"size\":12,\"days\":1}],\"later\":30,\"why\":\"The same plate that makes guests ill brings their claim for the harm and the bad word that empties the tables\",\"question\":\"Do you serve sauces or desserts made with raw egg, and would your insurance pay for guests who fall ill?\"},{\"pair\":\"P4\",\"cause\":\"Beef carrying traces of a cattle-fattening drug makes guests ill, so a claim arrives and S2 cannot deliver until its meat tests clean\",\"events\":[{\"type\":\"supplier_fails\",\"target\":\"S2\",\"size\":0,\"days\":90},{\"type\":\"lawsuit\",\"target\":null,\"size\":12,\"days\":1}],\"later\":30,\"why\":\"The same batch of meat is served at the tables and hangs in the butcher's cold room, which stays sealed while it is tested\",\"question\":\"Does S2 give you a paper showing that its beef comes from an inspected slaughterhouse and was tested for that drug?\"},{\"pair\":\"P6\",\"cause\":\"A hurricane floods the town, so S1 cannot deliver from its ruined market stalls and all the sales fall because visitors stop coming\",\"events\":[{\"type\":\"demand_fall\",\"target\":null,\"size\":0.6,\"days\":120},{\"type\":\"supplier_fails\",\"target\":\"S1\",\"size\":0,\"days\":60}],\"later\":0,\"why\":\"The market and the dining room stand in the same town, and the same water and cut roads stop the stalls and keep the visitors away\",\"question\":\"Are you and S1 in the same flood-prone area, and do many of your guests come from out of town?\"}]"
+    ]
+   },
+   "seller": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "credit_cut",
+        "target": null
+       },
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       },
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [
+     {
+      "reason": "common-cause",
+      "said": {
+       "pair": "P5",
+       "cause": "A batch of lamps with loose plugs comes back from the buyers, so CH1 closes the account and the bank, which sees the payouts stop, cuts the credit line",
+       "events": [
+        {
+         "type": "channel_closed",
+         "target": "CH1",
+         "size": 0,
+         "days": 180
+        },
+        {
+         "type": "credit_cut",
+         "target": null,
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 30,
+       "why": "The marketplace payouts are most of the money that the bank sees coming in, and it sets the credit line by them",
+       "question": "Does the bank set the credit line by the payouts of CH1, and may it cut the line when they stop?"
+      }
+     }
+    ],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Lamp factory in Asia fails",
+       "Marketplace closed"
+      ],
+      "cause": "The electrical safety certificate of the lamps lapses after a new laboratory test, so the lamp factory in Asia cannot deliver past customs and the marketplace closes the account until it is renewed.",
+      "labels": "The electrical safety certificate of the lamps lapses after a new laboratory test, so S1 cannot deliver past customs and CH1 closes the account until it is renewed",
+      "fact": "The lamp factory in Asia cannot deliver for 120 days and, at the same time, the marketplace stops selling for 180 days.",
+      "why": "Customs and the marketplace ask for the same safety papers before an electrical product may enter the country or stay on sale",
+      "question": "Do customs and the marketplace both rely on the same safety certificate from the lamp factory in Asia, and who holds the test report?",
+      "fatal": false,
+      "least": null,
+      "longest": 180,
+      "out": null,
+      "missing": 29521.938859408307,
+      "room": -29522
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Lamp factory in Asia dearer",
+       "Lamp factory in Asia fails"
+      ],
+      "cause": "The driver chips inside the lamps run short across the factories of Asia, so the lamp factory in Asia cannot deliver the orders already placed and asks more for every lamp it still makes.",
+      "labels": "The driver chips inside the lamps run short across the factories of Asia, so S1 cannot deliver the orders already placed and asks more for every lamp it still makes",
+      "fact": "The lamp factory in Asia cannot deliver for 90 days and, at the same time, what you buy from the lamp factory in Asia gets 26 % dearer for 68 days.",
+      "why": "A lamp cannot be finished without its driver, and a factory that bids for scarce chips serves its big buyers first and passes the cost on to the small ones",
+      "question": "Does the lamp factory in Asia keep its own stock of driver chips, and is there another factory that could make the same lamps?",
+      "fatal": true,
+      "least": {
+       "days": 68,
+       "late": false
+      },
+      "longest": 365,
+      "out": "4 October",
+      "missing": 14204.820289432446,
+      "room": -14205
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Marketplace closed",
+       "Premises closed"
+      ],
+      "cause": "A fire in the storeroom burns the lamps waiting to be sent, so the premises close and the marketplace closes the account over the orders that never leave.",
+      "labels": "A fire in the storeroom burns the lamps waiting to be sent, so the premises close and CH1 closes the account over the orders that never leave",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the marketplace stops selling for 180 days.",
+      "why": "The marketplace orders are packed in that same storeroom, and a marketplace shuts out a seller whose parcels are late or cancelled",
+      "question": "Do all the orders of the marketplace leave from the same storeroom, or could somebody else pack and send them?",
+      "fatal": false,
+      "least": null,
+      "longest": 180,
+      "out": null,
+      "missing": 15762.667692308023,
+      "room": -15763
+     }
+    ],
+    "answers": [
+     "[{\"pair\":\"P7\",\"cause\":\"The electrical safety certificate of the lamps lapses after a new laboratory test, so S1 cannot deliver past customs and CH1 closes the account until it is renewed\",\"events\":[{\"type\":\"supplier_fails\",\"target\":\"S1\",\"size\":0,\"days\":120},{\"type\":\"channel_closed\",\"target\":\"CH1\",\"size\":0,\"days\":180}],\"later\":0,\"why\":\"Customs and the marketplace ask for the same safety papers before an electrical product may enter the country or stay on sale\",\"question\":\"Do customs and CH1 both rely on the same safety certificate from S1, and who holds the test report?\"},{\"pair\":\"P3\",\"cause\":\"The driver chips inside the lamps run short across the factories of Asia, so S1 cannot deliver the orders already placed and asks more for every lamp it still makes\",\"events\":[{\"type\":\"supplier_fails\",\"target\":\"S1\",\"size\":0,\"days\":120},{\"type\":\"input_price\",\"target\":\"S1\",\"size\":0.2,\"days\":300}],\"later\":0,\"why\":\"A lamp cannot be finished without its driver, and a factory that bids for scarce chips serves its big buyers first and passes the cost on to the small ones\",\"question\":\"Does S1 keep its own stock of driver chips, and is there another factory that could make the same lamps?\"},{\"pair\":\"P6\",\"cause\":\"A fire in the storeroom burns the lamps waiting to be sent, so the premises close and CH1 closes the account over the orders that never leave\",\"events\":[{\"type\":\"premises_stop\",\"target\":null,\"size\":0,\"days\":90},{\"type\":\"channel_closed\",\"target\":\"CH1\",\"size\":0,\"days\":120}],\"later\":10,\"why\":\"The marketplace orders are packed in that same storeroom, and a marketplace shuts out a seller whose parcels are late or cancelled\",\"question\":\"Do all the orders of CH1 leave from the same storeroom, or could somebody else pack and send them?\"},{\"pair\":\"P5\",\"cause\":\"A batch of lamps with loose plugs comes back from the buyers, so CH1 closes the account and the bank, which sees the payouts stop, cuts the credit line\",\"events\":[{\"type\":\"channel_closed\",\"target\":\"CH1\",\"size\":0,\"days\":180},{\"type\":\"credit_cut\",\"target\":null,\"size\":0,\"days\":365}],\"later\":30,\"why\":\"The marketplace payouts are most of the money that the bank sees coming in, and it sets the credit line by them\",\"question\":\"Does the bank set the credit line by the payouts of CH1, and may it cut the line when they stop?\"}]"
+    ]
+   },
+   "bookshop": {
+    "pairs": [],
+    "turns": 0,
+    "refused": [],
+    "judged": [],
+    "answers": []
+   },
+   "laboratory": {
+    "pairs": [],
+    "turns": 0,
+    "refused": [],
+    "judged": [],
+    "answers": []
+   }
+  },
+  "again": {
+   "transport": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "premises_stop",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P8",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P9",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P10",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P11",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P12",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     }
+    ],
+    "turns": 2,
+    "refused": [],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Premises closed"
+      ],
+      "cause": "A fire runs through the insulated panels of the cold store, so the premises close and the supermarket stops ordering, because its chilled loads move to a haulier with working cold rooms.",
+      "labels": "A fire runs through the insulated panels of the cold store, so the premises close and C1 stops ordering, because its chilled loads move to a haulier with working cold rooms",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the supermarket buys nothing for 183 days.",
+      "why": "The chilled loads of the big customer are sorted in that cold store, and its shelves cannot wait for the rebuilding",
+      "question": "Do the loads of the supermarket pass through your cold store, and where would they go if it burned?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 15456.52013548986,
+      "room": -15457
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Fruit cooperative leaves"
+      ],
+      "cause": "The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so the supermarket and the fruit cooperative stop ordering until it is renewed.",
+      "labels": "The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so C1 and C2 stop ordering until it is renewed",
+      "fact": "The supermarket buys nothing for 114 days and, at the same time, the fruit cooperative buys nothing for 114 days.",
+      "why": "Shops and fruit packers may only hand chilled food to hauliers that hold it, because their own audits ask for it",
+      "question": "Do the supermarket and the fruit cooperative both ask for that certificate, and would they wait for its renewal?",
+      "fatal": true,
+      "least": {
+       "days": 114,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 October",
+      "missing": 34435.3591759999,
+      "room": -34435
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Truck workshop fails"
+      ],
+      "cause": "Compressors for the cooling units of the trucks run out at their maker, so the truck workshop cannot deliver repairs, and the supermarket, with its delivery slots missed, stops ordering.",
+      "labels": "Compressors for the cooling units of the trucks run out at their maker, so S2 cannot deliver repairs, and C1, with its delivery slots missed, stops ordering",
+      "fact": "The truck workshop cannot deliver for 100 days and, at the same time, the supermarket buys nothing for 100 days.",
+      "why": "A refrigerated truck without its cooling unit stays in the yard, and a supermarket gives missed delivery slots to somebody else",
+      "question": "Could anybody besides the truck workshop repair your cooling units, and how many missed slots would the supermarket accept?",
+      "fatal": true,
+      "least": {
+       "days": 100,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 32034.296581049515,
+      "room": -32034
+     },
+     {
+      "id": "K4",
+      "turn": 1,
+      "pair": [
+       "Fuel company dearer",
+       "Supermarket leaves"
+      ],
+      "cause": "War cuts the supply of diesel, so the fuel company asks more for every litre, and the supermarket refuses the fuel surcharge, stops ordering and moves the loads with its own trucks.",
+      "labels": "War cuts the supply of diesel, so S1 asks more for every litre, and C1 refuses the fuel surcharge, stops ordering and moves the loads with its own trucks",
+      "fact": "What you buy from the fuel company gets 26 % dearer for 150 days and, at the same time, the supermarket buys nothing for 150 days.",
+      "why": "Dearer diesel forces the haulier to raise its rates, and a big buyer with other trucks at hand does not accept them",
+      "question": "Does the contract with the supermarket let you pass on what the fuel company asks for diesel, and does the supermarket have trucks of its own?",
+      "fatal": true,
+      "least": {
+       "days": 150,
+       "late": false
+      },
+      "longest": 365,
+      "out": "27 September",
+      "missing": 32754.59401960476,
+      "room": -32755
+     },
+     {
+      "id": "K5",
+      "turn": 2,
+      "pair": [
+       "Supermarket leaves",
+       "Sales fall"
+      ],
+      "cause": "The haulage operator licence lapses while its renewal is held up, so the trucks stay parked, all the sales fall, and the supermarket stops ordering and moves to a licensed haulier.",
+      "labels": "The haulage operator licence lapses while its renewal is held up, so the trucks stay parked, all the sales fall, and C1 stops ordering and moves to a licensed haulier",
+      "fact": "The supermarket buys nothing for 94 days and, at the same time, sales fall by 34 % for 94 days.",
+      "why": "No truck may carry goods for hire without that licence, and a large shop chain cannot leave its shelves empty while the paper is sorted out",
+      "question": "When does the haulage licence come up for renewal, and would the supermarket come back after giving its loads to another haulier?",
+      "fatal": true,
+      "least": {
+       "days": 94,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 26015.017168941566,
+      "room": -26015
+     },
+     {
+      "id": "K6",
+      "turn": 2,
+      "pair": [
+       "Truck workshop fails",
+       "Premises closed"
+      ],
+      "cause": "A river floods the industrial estate, so the premises close with the cold rooms under water, and the truck workshop cannot deliver repairs, because its workshop stands on the same estate.",
+      "labels": "A river floods the industrial estate, so the premises close with the cold rooms under water, and S2 cannot deliver repairs, because its workshop stands on the same estate",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the truck workshop cannot deliver for 113 days.",
+      "why": "Hauliers use a workshop close to their yard, so the same water enters both buildings and ruins cooling plant, lifts, tools and spare parts",
+      "question": "Is the truck workshop on the same low ground as your cold store, and has water ever come in there?",
+      "fatal": true,
+      "least": {
+       "days": 113,
+       "late": false
+      },
+      "longest": 120,
+      "out": "27 October",
+      "missing": 27645.487776604117,
+      "room": -27645
+     },
+     {
+      "id": "K7",
+      "turn": 2,
+      "pair": [
+       "Fruit cooperative leaves",
+       "Supermarket pays late"
+      ],
+      "cause": "A bacterium found in the chilled fruit brings a recall, so the fruit cooperative stops ordering, and the supermarket pays late, holding the freight invoices until the temperature records clear the trucks.",
+      "labels": "A bacterium found in the chilled fruit brings a recall, so C2 stops ordering, and C1 pays late, holding the freight invoices until the temperature records clear the trucks",
+      "fact": "The fruit cooperative buys nothing for 183 days and, at the same time, the supermarket pays 47 days later than usual, for 183 days.",
+      "why": "The same fruit leaves the packhouse, rides in the trucks and lands on the shelves, so the grower stops packing and the shop keeps back payment while the claim is open",
+      "question": "Do your trucks carry the fruit cooperative to the supermarket, and may the supermarket hold back your invoices while a claim is open?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 0,
+      "room": 15595
+     },
+     {
+      "id": "K8",
+      "turn": 2,
+      "pair": [
+       "Sales fall",
+       "Truck workshop fails"
+      ],
+      "cause": "The truck maker recalls the trucks for a steering defect and has no new parts, so the trucks stay parked, all the sales fall, and the truck workshop cannot deliver the repair.",
+      "labels": "The truck maker recalls the trucks for a steering defect and has no new parts, so the trucks stay parked, all the sales fall, and S2 cannot deliver the repair",
+      "fact": "Sales fall by 34 % for 95 days and, at the same time, the truck workshop cannot deliver for 95 days.",
+      "why": "The missing part keeps the fleet off the road and leaves the workshop with nothing to fit",
+      "question": "Could one thing do both in your company, and for how long?",
+      "fatal": true,
+      "least": {
+       "days": 95,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 27653.323896231872,
+      "room": -27653
+     }
+    ],
+    "answers": [
+     "[{\"pair\":\"P10\",\"cause\":\"A fire runs through the insulated panels of the cold store, so the premises close and C1 stops ordering, because its chilled loads move to a haulier with working cold rooms\",\"events\":[{\"type\":\"premises_stop\",\"target\":null,\"size\":0,\"days\":90},{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":365}],\"later\":0,\"why\":\"The chilled loads of the big customer are sorted in that cold store, and its shelves cannot wait for the rebuilding\",\"question\":\"Do the loads of C1 pass through your cold store, and where would they go if it burned?\"},{\"pair\":\"P4\",\"cause\":\"The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so C1 and C2 stop ordering until it is renewed\",\"events\":[{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":270},{\"type\":\"demand_fall\",\"target\":\"C2\",\"size\":1,\"days\":270}],\"later\":0,\"why\":\"Shops and fruit packers may only hand chilled food to hauliers that hold it, because their own audits ask for it\",\"question\":\"Do C1 and C2 both ask for that certificate, and would they wait for its renewal?\"},{\"pair\":\"P1\",\"cause\":\"Compressors for the cooling units of the trucks run out at their maker, so S2 cannot deliver repairs, and C1, with its delivery slots missed, stops ordering\",\"events\":[{\"type\":\"supplier_fails\",\"target\":\"S2\",\"size\":0,\"days\":120},{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":365}],\"later\":30,\"why\":\"A refrigerated truck without its cooling unit stays in the yard, and a supermarket gives missed delivery slots to somebody else\",\"question\":\"Could anybody besides S2 repair your cooling units, and how many missed slots would C1 accept?\"},{\"pair\":\"P3\",\"cause\":\"War cuts the supply of diesel, so S1 asks more for every litre, and C1 refuses the fuel surcharge, stops ordering and moves the loads with its own trucks\",\"events\":[{\"type\":\"input_price\",\"target\":\"S1\",\"size\":0.26,\"days\":300},{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":365}],\"later\":45,\"why\":\"Dearer diesel forces the haulier to raise its rates, and a big buyer with other trucks at hand does not accept them\",\"question\":\"Does the contract with C1 let you pass on what S1 asks for diesel, and does C1 have trucks of its own?\"}]",
+     "[{\"pair\":\"P11\",\"cause\":\"The haulage operator licence lapses while its renewal is held up, so the trucks stay parked, all the sales fall, and C1 stops ordering and moves to a licensed haulier\",\"events\":[{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":180},{\"type\":\"demand_fall\",\"target\":null,\"size\":0.7,\"days\":90}],\"later\":0,\"why\":\"No truck may carry goods for hire without that licence, and a large shop chain cannot leave its shelves empty while the paper is sorted out\",\"question\":\"When does the haulage licence come up for renewal, and would C1 come back after giving its loads to another haulier?\"},{\"pair\":\"P5\",\"cause\":\"A river floods the industrial estate, so the premises close with the cold rooms under water, and S2 cannot deliver repairs, because its workshop stands on the same estate\",\"events\":[{\"type\":\"premises_stop\",\"target\":null,\"size\":0,\"days\":90},{\"type\":\"supplier_fails\",\"target\":\"S2\",\"size\":0,\"days\":90}],\"later\":0,\"why\":\"Hauliers use a workshop close to their yard, so the same water enters both buildings and ruins cooling plant, lifts, tools and spare parts\",\"question\":\"Is the workshop of S2 on the same low ground as your cold store, and has water ever come in there?\"},{\"pair\":\"P8\",\"cause\":\"A bacterium found in the chilled fruit brings a recall, so C2 stops ordering, and C1 pays late, holding the freight invoices until the temperature records clear the trucks\",\"events\":[{\"type\":\"demand_fall\",\"target\":\"C2\",\"size\":1,\"days\":150},{\"type\":\"customer_late\",\"target\":\"C1\",\"size\":47,\"days\":120}],\"later\":14,\"why\":\"The same fruit leaves the packhouse, rides in the trucks and lands on the shelves, so the grower stops packing and the shop keeps back payment while the claim is open\",\"question\":\"Do your trucks carry the fruit of C2 to C1, and may C1 hold back your invoices while a claim is open?\"},{\"pair\":\"P12\",\"cause\":\"The truck maker recalls the trucks for a steering defect and has no new parts, so the trucks stay parked, all the sales fall, and S2 cannot deliver the repair\",\"events\":[{\"type\":\"demand_fall\",\"target\":null,\"size\":0.6,\"days\":60},{\"type\":\"supplier_fails\",\"target\":\"S2\",\"size\":0,\"days\":60}],\"later\":0,\"why\":\"The missing part keeps the fleet off the road and leaves the workshop with nothing to fit\",\"question\":\"Are most of your trucks of the same make and model, and could anybody other than S2 get the parts sooner?\"}]"
+    ]
+   }
+  },
+  "turns": {
+   "transport": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "premises_stop",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P8",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P9",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P10",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P11",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P12",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     }
+    ],
+    "turns": 2,
+    "refused": [
+     {
+      "reason": "says-more",
+      "said": {
+       "pair": "P7",
+       "cause": "The river floods the cold store and spoils the chilled stock kept there, so the premises close and C1 pays late, holding its invoices until the claim for its goods is settled",
+       "events": [
+        {
+         "type": "premises_stop",
+         "target": null,
+         "size": 0,
+         "days": 90
+        },
+        {
+         "type": "customer_late",
+         "target": "C1",
+         "size": 47,
+         "days": 180
+        }
+       ],
+       "later": 0,
+       "why": "The same water ruins the insulated rooms and the customer's goods inside them, and a buyer with an open claim holds back what it owes the haulier",
+       "question": "Is stock of C1 kept in the cold store, and does its contract let it hold payment while a claim is open?"
+      }
+     }
+    ],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Premises closed"
+      ],
+      "cause": "A fire runs through the insulated panels of the cold store, so the premises close and the supermarket stops ordering, because its chilled loads move to a haulier with working cold rooms.",
+      "labels": "A fire runs through the insulated panels of the cold store, so the premises close and C1 stops ordering, because its chilled loads move to a haulier with working cold rooms",
+      "fact": "The premises cannot be used for 90 days and, at the same time, the supermarket buys nothing for 183 days.",
+      "why": "The chilled loads of the big customer are sorted in that cold store, and its shelves cannot wait for the rebuilding",
+      "question": "Do the loads of the supermarket pass through your cold store, and where would they go if it burned?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 15456.52013548986,
+      "room": -15457
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Fruit cooperative leaves"
+      ],
+      "cause": "The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so the supermarket and the fruit cooperative stop ordering until it is renewed.",
+      "labels": "The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so C1 and C2 stop ordering until it is renewed",
+      "fact": "The supermarket buys nothing for 114 days and, at the same time, the fruit cooperative buys nothing for 114 days.",
+      "why": "Shops and fruit packers may only hand chilled food to hauliers that hold it, because their own audits ask for it",
+      "question": "Do the supermarket and the fruit cooperative both ask for that certificate, and would they wait for its renewal?",
+      "fatal": true,
+      "least": {
+       "days": 114,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 October",
+      "missing": 34435.3591759999,
+      "room": -34435
+     },
+     {
+      "id": "K3",
+      "turn": 1,
+      "pair": [
+       "Supermarket leaves",
+       "Truck workshop fails"
+      ],
+      "cause": "Compressors for the cooling units of the trucks run out at their maker, so the truck workshop cannot deliver repairs, and the supermarket, with its delivery slots missed, stops ordering.",
+      "labels": "Compressors for the cooling units of the trucks run out at their maker, so S2 cannot deliver repairs, and C1, with its delivery slots missed, stops ordering",
+      "fact": "The truck workshop cannot deliver for 100 days and, at the same time, the supermarket buys nothing for 100 days.",
+      "why": "A refrigerated truck without its cooling unit stays in the yard, and a supermarket gives missed delivery slots to somebody else",
+      "question": "Could anybody besides the truck workshop repair your cooling units, and how many missed slots would the supermarket accept?",
+      "fatal": true,
+      "least": {
+       "days": 100,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 32034.296581049515,
+      "room": -32034
+     },
+     {
+      "id": "K4",
+      "turn": 1,
+      "pair": [
+       "Fuel company dearer",
+       "Supermarket leaves"
+      ],
+      "cause": "War cuts the supply of diesel, so the fuel company asks more for every litre, and the supermarket refuses the fuel surcharge, stops ordering and moves the loads with its own trucks.",
+      "labels": "War cuts the supply of diesel, so S1 asks more for every litre, and C1 refuses the fuel surcharge, stops ordering and moves the loads with its own trucks",
+      "fact": "What you buy from the fuel company gets 26 % dearer for 150 days and, at the same time, the supermarket buys nothing for 150 days.",
+      "why": "Dearer diesel forces the haulier to raise its rates, and a big buyer with other trucks at hand does not accept them",
+      "question": "Does the contract with the supermarket let you pass on what the fuel company asks for diesel, and does the supermarket have trucks of its own?",
+      "fatal": true,
+      "least": {
+       "days": 150,
+       "late": false
+      },
+      "longest": 365,
+      "out": "27 September",
+      "missing": 32754.59401960476,
+      "room": -32755
+     },
+     {
+      "id": "K5",
+      "turn": 2,
+      "pair": [
+       "Supermarket leaves",
+       "Sales fall"
+      ],
+      "cause": "The supermarket opens its own chilled depot and collects from food producers with its own trucks, so the supermarket stops ordering for good and all the sales fall, as those producers need no haulier.",
+      "labels": "C1 opens its own chilled depot and collects from food producers with its own trucks, so C1 stops ordering for good and all the sales fall, as those producers need no haulier",
+      "fact": "The supermarket stops buying and, at the same time, sales fall by 34 % for 123 days.",
+      "why": "Many small shippers of chilled food pay a haulier only to reach the supermarket's shelves, so when it collects at their doors their loads go with its own",
+      "question": "How many of the loads of the fruit cooperative and Forty small customers end up in the depots of the supermarket?",
+      "fatal": true,
+      "least": {
+       "days": 123,
+       "late": false
+      },
+      "longest": 183,
+      "out": "27 September",
+      "missing": 23135.39148605519,
+      "room": -23135
+     },
+     {
+      "id": "K6",
+      "turn": 2,
+      "pair": [
+       "Fruit cooperative leaves",
+       "Supermarket pays late"
+      ],
+      "cause": "Listeria turns up in the fruit that the fruit cooperative packs and the supermarket sells, so the fruit cooperative stops ordering while its packing hall is cleaned, and the supermarket pays late, holding invoices until the recall is settled.",
+      "labels": "Listeria turns up in the fruit that C2 packs and C1 sells, so C2 stops ordering while its packing hall is cleaned, and C1 pays late, holding invoices until the recall is settled",
+      "fact": "The fruit cooperative buys nothing for 183 days and, at the same time, the supermarket pays 47 days later than usual, for 183 days.",
+      "why": "The same fruit leaves the grower's packing hall, travels in these trailers and is sold on those shelves, so the recall stops the loads and opens a dispute over who bears its cost",
+      "question": "Do you carry fruit of the fruit cooperative to the supermarket, and can the supermarket hold your invoices during a recall?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 0,
+      "room": 15595
+     },
+     {
+      "id": "K7",
+      "turn": 2,
+      "pair": [
+       "Truck workshop fails",
+       "Supermarket pays late"
+      ],
+      "cause": "The refrigerant gas of the trailer cooling units is rationed under a new rule, so the truck workshop cannot deliver recharges and repairs, and the supermarket pays late, disputing invoices for loads that arrive warm.",
+      "labels": "The refrigerant gas of the trailer cooling units is rationed under a new rule, so S2 cannot deliver recharges and repairs, and C1 pays late, disputing invoices for loads that arrive warm",
+      "fact": "The truck workshop cannot deliver for 120 days and, at the same time, the supermarket pays 47 days later than usual, for 183 days.",
+      "why": "Without that gas the workshop cannot bring a leaking unit back to temperature, and a supermarket rejects warm loads and holds the invoices that go with them",
+      "question": "Which gas do your trailer units use, does the truck workshop keep any in stock, and does the supermarket hold invoices when it rejects a load?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 0,
+      "room": 21519
+     }
+    ],
+    "answers": [
+     "[{\"pair\":\"P10\",\"cause\":\"A fire runs through the insulated panels of the cold store, so the premises close and C1 stops ordering, because its chilled loads move to a haulier with working cold rooms\",\"events\":[{\"type\":\"premises_stop\",\"target\":null,\"size\":0,\"days\":90},{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":365}],\"later\":0,\"why\":\"The chilled loads of the big customer are sorted in that cold store, and its shelves cannot wait for the rebuilding\",\"question\":\"Do the loads of C1 pass through your cold store, and where would they go if it burned?\"},{\"pair\":\"P4\",\"cause\":\"The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so C1 and C2 stop ordering until it is renewed\",\"events\":[{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":270},{\"type\":\"demand_fall\",\"target\":\"C2\",\"size\":1,\"days\":270}],\"later\":0,\"why\":\"Shops and fruit packers may only hand chilled food to hauliers that hold it, because their own audits ask for it\",\"question\":\"Do C1 and C2 both ask for that certificate, and would they wait for its renewal?\"},{\"pair\":\"P1\",\"cause\":\"Compressors for the cooling units of the trucks run out at their maker, so S2 cannot deliver repairs, and C1, with its delivery slots missed, stops ordering\",\"events\":[{\"type\":\"supplier_fails\",\"target\":\"S2\",\"size\":0,\"days\":120},{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":365}],\"later\":30,\"why\":\"A refrigerated truck without its cooling unit stays in the yard, and a supermarket gives missed delivery slots to somebody else\",\"question\":\"Could anybody besides S2 repair your cooling units, and how many missed slots would C1 accept?\"},{\"pair\":\"P3\",\"cause\":\"War cuts the supply of diesel, so S1 asks more for every litre, and C1 refuses the fuel surcharge, stops ordering and moves the loads with its own trucks\",\"events\":[{\"type\":\"input_price\",\"target\":\"S1\",\"size\":0.26,\"days\":300},{\"type\":\"demand_fall\",\"target\":\"C1\",\"size\":1,\"days\":365}],\"later\":45,\"why\":\"Dearer diesel forces the haulier to raise its rates, and a big buyer with other trucks at hand does not accept them\",\"question\":\"Does the contract with C1 let you pass on what S1 asks for diesel, and does C1 have trucks of its own?\"}]",
+     "[{\"pair\":\"P11\",\"cause\":\"C1 opens its own chilled depot and collects from food producers with its own trucks, so C1 stops ordering for good and all the sales fall, as those producers need no haulier\",\"events\":[{\"type\":\"customer_lost\",\"target\":\"C1\",\"size\":0,\"days\":365},{\"type\":\"demand_fall\",\"target\":null,\"size\":0.4,\"days\":365}],\"later\":0,\"why\":\"Many small shippers of chilled food pay a haulier only to reach the supermarket's shelves, so when it collects at their doors their loads go with its own\",\"question\":\"How many of the loads of C2 and C3 end up in the depots of C1?\"},{\"pair\":\"P7\",\"cause\":\"The river floods the cold store and spoils the chilled stock kept there, so the premises close and C1 pays late, holding its invoices until the claim for its goods is settled\",\"events\":[{\"type\":\"premises_stop\",\"target\":null,\"size\":0,\"days\":90},{\"type\":\"customer_late\",\"target\":\"C1\",\"size\":47,\"days\":180}],\"later\":0,\"why\":\"The same water ruins the insulated rooms and the customer's goods inside them, and a buyer with an open claim holds back what it owes the haulier\",\"question\":\"Is stock of C1 kept in the cold store, and does its contract let it hold payment while a claim is open?\"},{\"pair\":\"P8\",\"cause\":\"Listeria turns up in the fruit that C2 packs and C1 sells, so C2 stops ordering while its packing hall is cleaned, and C1 pays late, holding invoices until the recall is settled\",\"events\":[{\"type\":\"demand_fall\",\"target\":\"C2\",\"size\":1,\"days\":150},{\"type\":\"customer_late\",\"target\":\"C1\",\"size\":47,\"days\":150}],\"later\":0,\"why\":\"The same fruit leaves the grower's packing hall, travels in these trailers and is sold on those shelves, so the recall stops the loads and opens a dispute over who bears its cost\",\"question\":\"Do you carry fruit of C2 to C1, and can C1 hold your invoices during a recall?\"},{\"pair\":\"P6\",\"cause\":\"The refrigerant gas of the trailer cooling units is rationed under a new rule, so S2 cannot deliver recharges and repairs, and C1 pays late, disputing invoices for loads that arrive warm\",\"events\":[{\"type\":\"supplier_fails\",\"target\":\"S2\",\"size\":0,\"days\":120},{\"type\":\"customer_late\",\"target\":\"C1\",\"size\":47,\"days\":180}],\"later\":20,\"why\":\"Without that gas the workshop cannot bring a leaking unit back to temperature, and a supermarket rejects warm loads and holds the invoices that go with them\",\"question\":\"Which gas do your trailer units use, does S2 keep any in stock, and does C1 hold invoices when it rejects a load?\"}]"
+    ]
+   }
+  }
+ }
+}

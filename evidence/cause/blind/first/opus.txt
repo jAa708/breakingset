@@ -1,0 +1,25 @@
+Below are some businesses and 10 things that could happen to them. Judge each one as somebody who has worked for years in that trade and does not believe easily. Do not use tools or the web.
+
+For each one answer two questions with yes or no:
+1. happens: does a thing like this really happen to businesses of this trade, somewhere, in ordinary years?
+2. both: if it happened, would that ONE thing bring BOTH effects to this business, for about the length that is written?
+Say no when you doubt. Then one short line with the reason.
+
+# The businesses
+- Ballintubber Chilled Haulage (Refrigerated transport, Cork, Ireland): 18 people, 10 trucks, one large supermarket. Customers: The supermarket (30 % of sales); The fruit cooperative (14 % of sales); Forty small customers (56 % of sales). Suppliers: The fuel company; The truck workshop.
+- Fonda Catorce Mesas (Restaurant, Mexico City, Mexico): 14 people, full every weekend. Customers: The guests (100 % of sales). Suppliers: The market; The butcher.
+- Lampa i Spółka (Lamp importer, Łódź, Poland): 8 people, lamps from Asia, seven of every ten sales through one marketplace. Customers: The marketplace (70 % of sales); Its own web shop (30 % of sales). Suppliers: The lamp factory in Asia; The freight and parcel company. Sells through: The marketplace.
+
+# The things
+1. [Ballintubber Chilled Haulage] War cuts the supply of diesel, so the fuel company asks more for every litre, and the supermarket refuses the fuel surcharge, stops ordering and moves the loads with its own trucks. (Length: both effects last about 150 days.)
+2. [Lampa i Spółka] The driver chips inside the lamps run short across the factories of Asia, so the lamp factory in Asia cannot deliver the orders already placed and asks more for every lamp it still makes. (Length: both effects last about 68 days.)
+3. [Ballintubber Chilled Haulage] The cold-chain food safety certificate of the trucks lapses when the rules for temperature recorders change, so the supermarket and the fruit cooperative stop ordering until it is renewed. (Length: both effects last about 113 days.)
+4. [Fonda Catorce Mesas] Beef carrying traces of a cattle-fattening drug makes guests ill, so a claim arrives and the butcher cannot deliver until its meat tests clean. (Length: both effects last about 110 days.)
+5. [Lampa i Spółka] A fire in the storeroom burns the lamps waiting to be sent, so the premises close and the marketplace closes the account over the orders that never leave. (Length: both effects last about 110 days.)
+6. [Fonda Catorce Mesas] A salmonella outbreak from a raw-egg sauce makes many guests ill, so a claim arrives and all the sales fall because people stay away. (Length: both effects last about 110 days.)
+7. [Fonda Catorce Mesas] A hurricane floods the town, so the market cannot deliver from its ruined market stalls and all the sales fall because visitors stop coming. (Length: both effects last about 142 days.)
+8. [Lampa i Spółka] The electrical safety certificate of the lamps lapses after a new laboratory test, so the lamp factory in Asia cannot deliver past customs and the marketplace closes the account until it is renewed. (Length: both effects last about 110 days.)
+9. [Ballintubber Chilled Haulage] A fire runs through the insulated panels of the cold store, so the premises close and the supermarket stops ordering, because its chilled loads move to a haulier with working cold rooms. (Length: both effects last about 110 days.)
+10. [Ballintubber Chilled Haulage] Compressors for the cooling units of the trucks run out at their maker, so the truck workshop cannot deliver repairs, and the supermarket, with its delivery slots missed, stops ordering. (Length: both effects last about 96 days.)
+
+Answer with a JSON list and nothing else: [{"n":1,"happens":"yes","both":"no","why":"..."}, ...]

@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "A fuel-spillage incident at the depot triggers an environmental enforcement notice that halts all vehicle movements, so C1 stops ordering and S2 cannot enter the site to service trucks",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 120},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 120}
+    ],
+    "later": 0,
+    "why": "An enforcement notice that grounds vehicles blocks both the loading of goods for customers and physical access for the workshop.",
+    "question": "If an environmental enforcement notice stopped all vehicle movements at the depot, would C1 suspend orders and would S2 be unable to reach the trucks?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A listeria trace links product to the depot, so C1 and C2 both suspend all contracts pending a full hygiene audit of the facility",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 180},
+      {"type": "demand_fall", "target": "C2", "size": 1, "days": 180}
+    ],
+    "later": 0,
+    "why": "A contamination trace forces every buyer of chilled goods to pause contracts until the facility passes a full re-audit.",
+    "question": "Would C1 and C2 both suspend contracts if a contamination trace pointed to the depot, and how long would they wait for a re-audit?"
+  },
+  {
+    "pair": "P6",
+    "cause": "A structural defect is found in the main loading bay, so C1 withholds payment on goods already in dispute and S2 cannot enter the workshop area to repair trucks",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 47, "days": 90},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 90}
+    ],
+    "later": 0,
+    "why": "A structural defect forces the site into partial closure, blocking both dispatch of goods and workshop access for repairs.",
+    "question": "If a structural defect forced the loading bay closed, would C1 withhold payment and would S2 be unable to reach the trucks?"
+  },
+  {
+    "pair": "P11",
+    "cause": "A border control change adds lengthy checks on refrigerated freight, so C1 shifts volume to another carrier and all remaining customers order less while deliveries are delayed",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "demand_fall", "target": null, "size": 0.5, "days": 365}
+    ],
+    "later": 0,
+    "why": "Longer border checks on chilled goods make the service unreliable for every customer, so the largest one leaves and the rest cut volumes.",
+    "question": "If border checks on refrigerated freight grew much longer, would C1 move its volume and would the other customers reduce orders?"
+  }
+]
+```

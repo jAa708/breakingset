@@ -1,0 +1,841 @@
+{
+ "model": "qwen",
+ "arms": {
+  "one": {
+   "transport": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "premises_stop",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P8",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C2"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P9",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     },
+     {
+      "id": "P10",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P11",
+      "blows": [
+       {
+        "type": "customer_lost",
+        "target": "C1"
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P12",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [
+     {
+      "reason": "words",
+      "said": {
+       "pair": "P1",
+       "cause": "A food-safety audit of the premises fails, so C1 suspends orders pending re-certification and S2 halts maintenance work until the facility reopens",
+       "events": [
+        {
+         "type": "demand_fall",
+         "target": "C1",
+         "size": 1,
+         "days": 120
+        },
+        {
+         "type": "supplier_fails",
+         "target": "S2",
+         "size": 0,
+         "days": 60
+        }
+       ],
+       "later": 0,
+       "why": "A failed audit closes the loading bay, so no goods move and no maintenance is booked",
+       "question": "Does C1 require a current food-safety audit before accepting deliveries from this depot?"
+      }
+     },
+     {
+      "reason": "not-told",
+      "said": {
+       "pair": "P2",
+       "cause": "A cross-border diesel shortage drives up fuel prices and forces S2 to ration spare parts and repair slots to its own priority clients",
+       "events": [
+        {
+         "type": "input_price",
+         "target": "S1",
+         "size": 0.22,
+         "days": 90
+        },
+        {
+         "type": "supplier_fails",
+         "target": "S2",
+         "size": 0,
+         "days": 45
+        }
+       ],
+       "later": 0,
+       "why": "A fuel supply crisis raises diesel costs and strains workshop parts inventories at the same time",
+       "question": "Could a fuel shortage in Ireland raise S1's price and also delay S2's spare-parts deliveries?"
+      }
+     },
+     {
+      "reason": "common-cause",
+      "said": {
+       "pair": "P4",
+       "cause": "A border inspection post closes for an extended period, so C1 and C2 both divert their volume to a competitor with a different route",
+       "events": [
+        {
+         "type": "customer_lost",
+         "target": "C1",
+         "size": 0,
+         "days": 365
+        },
+        {
+         "type": "customer_lost",
+         "target": "C2",
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 0,
+       "why": "Both customers depend on the same crossing and switch to an operator that uses an alternative route",
+       "question": "Do C1 and C2 both ship through the same border inspection post?"
+      }
+     }
+    ],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Truck workshop fails",
+       "Supermarket pays late"
+      ],
+      "cause": "A major accident at the depot triggers a safety stand-down, so the supermarket withholds payment on goods in dispute and the truck workshop cannot access the site to repair trucks.",
+      "labels": "A major accident at the depot triggers a safety stand-down, so C1 withholds payment on goods in dispute and S2 cannot access the site to repair trucks",
+      "fact": "The supermarket pays 47 days later than usual, for 183 days and, at the same time, the truck workshop cannot deliver for 120 days.",
+      "why": "An accident closes the yard, blocking both delivery paperwork and vehicle access for repairs",
+      "question": "If the depot had to close after an incident, would the supermarket delay payment and would the truck workshop be unable to reach the trucks?",
+      "fatal": false,
+      "least": null,
+      "longest": 183,
+      "out": null,
+      "missing": 0,
+      "room": 21519
+     }
+    ],
+    "answers": [
+     "```json\n[\n  {\n    \"pair\": \"P1\",\n    \"cause\": \"A food-safety audit of the premises fails, so C1 suspends orders pending re-certification and S2 halts maintenance work until the facility reopens\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 1, \"days\": 120},\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 60}\n    ],\n    \"later\": 0,\n    \"why\": \"A failed audit closes the loading bay, so no goods move and no maintenance is booked\",\n    \"question\": \"Does C1 require a current food-safety audit before accepting deliveries from this depot?\"\n  },\n  {\n    \"pair\": \"P2\",\n    \"cause\": \"A cross-border diesel shortage drives up fuel prices and forces S2 to ration spare parts and repair slots to its own priority clients\",\n    \"events\": [\n      {\"type\": \"input_price\", \"target\": \"S1\", \"size\": 0.22, \"days\": 90},\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 45}\n    ],\n    \"later\": 0,\n    \"why\": \"A fuel supply crisis raises diesel costs and strains workshop parts inventories at the same time\",\n    \"question\": \"Could a fuel shortage in Ireland raise S1's price and also delay S2's spare-parts deliveries?\"\n  },\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"A border inspection post closes for an extended period, so C1 and C2 both divert their volume to a competitor with a different route\",\n    \"events\": [\n      {\"type\": \"customer_lost\", \"target\": \"C1\", \"size\": 0, \"days\": 365},\n      {\"type\": \"customer_lost\", \"target\": \"C2\", \"size\": 0, \"days\": 365}\n    ],\n    \"later\": 0,\n    \"why\": \"Both customers depend on the same crossing and switch to an operator that uses an alternative route\",\n    \"question\": \"Do C1 and C2 both ship through the same border inspection post?\"\n  },\n  {\n    \"pair\": \"P6\",\n    \"cause\": \"A major accident at the depot triggers a safety stand-down, so C1 withholds payment on goods in dispute and S2 cannot access the site to repair trucks\",\n    \"events\": [\n      {\"type\": \"customer_late\", \"target\": \"C1\", \"size\": 30, \"days\": 60},\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 45}\n    ],\n    \"later\": 0,\n    \"why\": \"An accident closes the yard, blocking both delivery paperwork and vehicle access for repairs\",\n    \"question\": \"If the depot had to close after an incident, would C1 delay payment and would S2 be unable to reach the trucks?\"\n  }\n]\n```"
+    ]
+   },
+   "cleaning": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "staff_cost",
+        "target": null
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "customer_late",
+        "target": "C1"
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "staff_cost",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "customer_late",
+        "target": "C1"
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [
+     {
+      "reason": "common-cause",
+      "said": {
+       "pair": "P1",
+       "cause": "The national living wage rises, so wages go up across the board and the bank sees thinner margins and cuts the credit line",
+       "events": [
+        {
+         "type": "staff_cost",
+         "target": null,
+         "size": 0.07,
+         "days": 180
+        },
+        {
+         "type": "credit_cut",
+         "target": null,
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 30,
+       "why": "A cleaning firm with most of its cost in labour absorbs a wage rise directly, and a lender reading lower profits tightens the facility",
+       "question": "Does the bank review the credit line each year against the accounts, and would a wage rise of that size trigger a review?"
+      }
+     },
+     {
+      "reason": "common-cause",
+      "said": {
+       "pair": "P2",
+       "cause": "C1 restructures its accounts-payable process and stretches payment terms, so C1 pays late and the bank, seeing older invoices, cuts the credit line",
+       "events": [
+        {
+         "type": "customer_late",
+         "target": "C1",
+         "size": 35,
+         "days": 120
+        },
+        {
+         "type": "credit_cut",
+         "target": null,
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 14,
+       "why": "The bank lends against invoices, so when the biggest debtor pays later the pool of financeable invoices shrinks and the lender acts",
+       "question": "Does the bank monitor the age of C1's invoices as part of its lending decision, and how old would they need to get before it acts?"
+      }
+     },
+     {
+      "reason": "common-cause",
+      "said": {
+       "pair": "P3",
+       "cause": "C1 and C2 both put cleaning contracts out to competitive tender and award less scope, so sales fall and the bank sees lower turnover and cuts the credit line",
+       "events": [
+        {
+         "type": "demand_fall",
+         "target": null,
+         "size": 0.3,
+         "days": 180
+        },
+        {
+         "type": "credit_cut",
+         "target": null,
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 30,
+       "why": "A large drop in turnover signals weaker business to the lender, who reviews the facility against current revenue",
+       "question": "Do C1 and C2 both re-tender their cleaning contracts on a regular cycle, and could a competitor undercut enough to take a third of the work?"
+      }
+     },
+     {
+      "reason": "common-cause",
+      "said": {
+       "pair": "P5",
+       "cause": "C1 cuts its contracted cleaning hours after a budget review, so sales fall and C1 also stretches its payment terms, delaying cash on what remains",
+       "events": [
+        {
+         "type": "demand_fall",
+         "target": "C1",
+         "size": 0.25,
+         "days": 150
+        },
+        {
+         "type": "customer_late",
+         "target": "C1",
+         "size": 30,
+         "days": 90
+        }
+       ],
+       "later": 0,
+       "why": "A customer under budget pressure both reduces the work it orders and slows the money it pays on the work it keeps",
+       "question": "Has C1 ever cut its cleaning scope and changed payment terms at the same time, and how long would it take before the reduced work was noticed?"
+      }
+     }
+    ],
+    "judged": [],
+    "answers": [
+     "```json\n[\n  {\n    \"pair\": \"P1\",\n    \"cause\": \"The national living wage rises, so wages go up across the board and the bank sees thinner margins and cuts the credit line\",\n    \"events\": [\n      {\"type\": \"staff_cost\", \"target\": null, \"size\": 0.07, \"days\": 180},\n      {\"type\": \"credit_cut\", \"target\": null, \"size\": 0, \"days\": 365}\n    ],\n    \"later\": 30,\n    \"why\": \"A cleaning firm with most of its cost in labour absorbs a wage rise directly, and a lender reading lower profits tightens the facility\",\n    \"question\": \"Does the bank review the credit line each year against the accounts, and would a wage rise of that size trigger a review?\"\n  },\n  {\n    \"pair\": \"P2\",\n    \"cause\": \"C1 restructures its accounts-payable process and stretches payment terms, so C1 pays late and the bank, seeing older invoices, cuts the credit line\",\n    \"events\": [\n      {\"type\": \"customer_late\", \"target\": \"C1\", \"size\": 35, \"days\": 120},\n      {\"type\": \"credit_cut\", \"target\": null, \"size\": 0, \"days\": 365}\n    ],\n    \"later\": 14,\n    \"why\": \"The bank lends against invoices, so when the biggest debtor pays later the pool of financeable invoices shrinks and the lender acts\",\n    \"question\": \"Does the bank monitor the age of C1's invoices as part of its lending decision, and how old would they need to get before it acts?\"\n  },\n  {\n    \"pair\": \"P3\",\n    \"cause\": \"C1 and C2 both put cleaning contracts out to competitive tender and award less scope, so sales fall and the bank sees lower turnover and cuts the credit line\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.3, \"days\": 180},\n      {\"type\": \"credit_cut\", \"target\": null, \"size\": 0, \"days\": 365}\n    ],\n    \"later\": 30,\n    \"why\": \"A large drop in turnover signals weaker business to the lender, who reviews the facility against current revenue\",\n    \"question\": \"Do C1 and C2 both re-tender their cleaning contracts on a regular cycle, and could a competitor undercut enough to take a third of the work?\"\n  },\n  {\n    \"pair\": \"P5\",\n    \"cause\": \"C1 cuts its contracted cleaning hours after a budget review, so sales fall and C1 also stretches its payment terms, delaying cash on what remains\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": \"C1\", \"size\": 0.25, \"days\": 150},\n      {\"type\": \"customer_late\", \"target\": \"C1\", \"size\": 30, \"days\": 90}\n    ],\n    \"later\": 0,\n    \"why\": \"A customer under budget pressure both reduces the work it orders and slows the money it pays on the work it keeps\",\n    \"question\": \"Has C1 ever cut its cleaning scope and changed payment terms at the same time, and how long would it take before the reduced work was noticed?\"\n  }\n]\n```"
+    ]
+   },
+   "restaurant": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S2"
+       },
+       {
+        "type": "lawsuit",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "lawsuit",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "lawsuit",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "lawsuit",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S2"
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "demand_fall",
+        "target": null
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "lawsuit",
+        "target": null
+       },
+       {
+        "type": "demand_fall",
+        "target": null
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [
+     {
+      "reason": "not-told",
+      "said": {
+       "pair": "P3",
+       "cause": "A guest falls ill and sues, and the health authority closes the kitchen for a deep inspection while the market supplier S1 cannot deliver because its own supply route is blocked",
+       "events": [
+        {
+         "type": "lawsuit",
+         "target": null,
+         "size": 3,
+         "days": 1
+        },
+        {
+         "type": "supplier_fails",
+         "target": "S1",
+         "size": 0,
+         "days": 21
+        }
+       ],
+       "later": 0,
+       "why": "A food-safety incident triggers both a legal claim and a regulatory closure that disrupts the supply chain",
+       "question": "If the health authority closed the kitchen, could S1 still reach you during the closure?"
+      }
+     },
+     {
+      "reason": "not-told",
+      "said": {
+       "pair": "P4",
+       "cause": "A guest falls ill and sues, and the health authority closes the kitchen for a deep inspection while the butcher S2 cannot deliver because its own plant is shut down",
+       "events": [
+        {
+         "type": "lawsuit",
+         "target": null,
+         "size": 3,
+         "days": 1
+        },
+        {
+         "type": "supplier_fails",
+         "target": "S2",
+         "size": 0,
+         "days": 21
+        }
+       ],
+       "later": 0,
+       "why": "A food-safety incident triggers both a legal claim and a regulatory closure that disrupts the supply chain",
+       "question": "If the health authority closed the kitchen, could S2 still reach you during the closure?"
+      }
+     }
+    ],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Butcher dearer",
+       "Claim or fine"
+      ],
+      "cause": "A seasonal outbreak of a livestock disease forces the butcher to raise prices sharply, and the health authority fines the kitchen for a temperature breach during the disruption.",
+      "labels": "A seasonal outbreak of a livestock disease forces S2 to raise prices sharply, and the health authority fines the kitchen for a temperature breach during the disruption",
+      "fact": "What you buy from the butcher gets 26 % dearer for 267 days and, at the same time, a claim costs 20 days of sales.",
+      "why": "A disease outbreak raises meat prices and forces rushed handling that can breach temperature rules",
+      "question": "Has the kitchen ever been fined after a busy period when deliveries were disrupted?",
+      "fatal": true,
+      "least": {
+       "days": 267,
+       "late": false
+      },
+      "longest": 365,
+      "out": "24 February",
+      "missing": 116774.0511369257,
+      "room": -116774
+     },
+     {
+      "id": "K2",
+      "turn": 1,
+      "pair": [
+       "Market dearer",
+       "Claim or fine"
+      ],
+      "cause": "A drought hits the vegetable region and the market raises prices, while a customer reports a foreign object and the health authority opens a fine.",
+      "labels": "A drought hits the vegetable region and S1 raises prices, while a customer reports a foreign object and the health authority opens a fine",
+      "fact": "What you buy from the market gets 26 % dearer for 172 days and, at the same time, a claim costs 20 days of sales.",
+      "why": "Stressed suppliers cut quality corners that can lead to contamination complaints and fines",
+      "question": "Could one thing do both in your company, and for how long?",
+      "fatal": true,
+      "least": {
+       "days": 172,
+       "late": false
+      },
+      "longest": 365,
+      "out": "24 February",
+      "missing": 116897.81466692872,
+      "room": -116898
+     }
+    ],
+    "answers": [
+     "```json\n[\n  {\n    \"pair\": \"P1\",\n    \"cause\": \"A seasonal outbreak of a livestock disease forces the butcher S2 to raise prices sharply, and the health authority fines the kitchen for a temperature breach during the disruption\",\n    \"events\": [\n      {\"type\": \"input_price\", \"target\": \"S2\", \"size\": 0.22, \"days\": 90},\n      {\"type\": \"lawsuit\", \"target\": null, \"size\": 1.5, \"days\": 1}\n    ],\n    \"later\": 14,\n    \"why\": \"A disease outbreak raises meat prices and forces rushed handling that can breach temperature rules\",\n    \"question\": \"Has the kitchen ever been fined after a busy period when deliveries were disrupted?\"\n  },\n  {\n    \"pair\": \"P2\",\n    \"cause\": \"A drought hits the vegetable region and the market supplier S1 raises prices, while a customer reports a foreign object and the health authority opens a fine\",\n    \"events\": [\n      {\"type\": \"input_price\", \"target\": \"S1\", \"size\": 0.20, \"days\": 120},\n      {\"type\": \"lawsuit\", \"target\": null, \"size\": 1.2, \"days\": 1}\n    ],\n    \"later\": 30,\n    \"why\": \"Stressed suppliers cut quality corners that can lead to contamination complaints and fines\",\n    \"question\": \"Do C1 guests ever complain about food quality after the kitchen has changed suppliers or ingredients?\"\n  },\n  {\n    \"pair\": \"P3\",\n    \"cause\": \"A guest falls ill and sues, and the health authority closes the kitchen for a deep inspection while the market supplier S1 cannot deliver because its own supply route is blocked\",\n    \"events\": [\n      {\"type\": \"lawsuit\", \"target\": null, \"size\": 3, \"days\": 1},\n      {\"type\": \"supplier_fails\", \"target\": \"S1\", \"size\": 0, \"days\": 21}\n    ],\n    \"later\": 0,\n    \"why\": \"A food-safety incident triggers both a legal claim and a regulatory closure that disrupts the supply chain\",\n    \"question\": \"If the health authority closed the kitchen, could S1 still reach you during the closure?\"\n  },\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"A guest falls ill and sues, and the health authority closes the kitchen for a deep inspection while the butcher S2 cannot deliver because its own plant is shut down\",\n    \"events\": [\n      {\"type\": \"lawsuit\", \"target\": null, \"size\": 3, \"days\": 1},\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 21}\n    ],\n    \"later\": 0,\n    \"why\": \"A food-safety incident triggers both a legal claim and a regulatory closure that disrupts the supply chain\",\n    \"question\": \"If the health authority closed the kitchen, could S2 still reach you during the closure?\"\n  },\n  {\n    \"pair\": \"P5\",\n    \"cause\": \"A health inspection finds serious hygiene faults and C1 guests stop coming, while the butcher S2 cannot deliver because its own plant is shut down for the same disease outbreak\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.6, \"days\": 60},\n      {\"type\": \"supplier_fails\", \"target\": \"S2\", \"size\": 0, \"days\": 30}\n    ],\n    \"later\": 0,\n    \"why\": \"A disease outbreak in livestock can close both the butcher's plant and scare away guests who hear about it\",\n    \"question\": \"If news of a meat problem spread in the area, would C1 guests stop coming?\"\n  },\n  {\n    \"pair\": \"P6\",\n    \"cause\": \"A health inspection finds serious hygiene faults and C1 guests stop coming, while the market supplier S1 cannot deliver because its own supply route is blocked by the same contamination scare\",\n    \"events\": [\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.6, \"days\": 60},\n      {\"type\": \"supplier_fails\", \"target\": \"S1\", \"size\": 0, \"days\": 30}\n    ],\n    \"later\": 0,\n    \"why\": \"A contamination scare can close market routes and drive away guests who hear about it\",\n    \"question\": \"If a food scare hit the market, could S1 still bring goods to you?\"\n  },\n  {\n    \"pair\": \"P7\",\n    \"cause\": \"A guest falls ill and sues, and word of the claim spreads so C1 guests stop coming for months\",\n    \"events\": [\n      {\"type\": \"lawsuit\", \"target\": null, \"size\": 3, \"days\": 1},\n      {\"type\": \"demand_fall\", \"target\": null, \"size\": 0.5, \"days\": 90}\n    ],\n    \"later\": 7,\n    \"why\": \"A public food-safety claim drives away the guests who would eat there\",\n    \"question\": \"If a guest claimed to have fallen ill, would C1 guests hear about it and stop coming?\"\n  }\n]\n```"
+    ]
+   },
+   "seller": {
+    "pairs": [
+     {
+      "id": "P1",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P2",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       },
+       {
+        "type": "credit_cut",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P3",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       }
+      ]
+     },
+     {
+      "id": "P4",
+      "blows": [
+       {
+        "type": "input_price",
+        "target": "S1"
+       },
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       }
+      ]
+     },
+     {
+      "id": "P5",
+      "blows": [
+       {
+        "type": "credit_cut",
+        "target": null
+       },
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       }
+      ]
+     },
+     {
+      "id": "P6",
+      "blows": [
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       },
+       {
+        "type": "premises_stop",
+        "target": null
+       }
+      ]
+     },
+     {
+      "id": "P7",
+      "blows": [
+       {
+        "type": "supplier_fails",
+        "target": "S1"
+       },
+       {
+        "type": "channel_closed",
+        "target": "CH1"
+       }
+      ]
+     }
+    ],
+    "turns": 1,
+    "refused": [
+     {
+      "reason": "common-cause",
+      "said": {
+       "pair": "P1",
+       "cause": "The zloty weakens against the currency S1 invoices in, so the landed cost of every lamp rises and the bank, seeing thinner margins on the inventory it lends against, cuts the credit line",
+       "events": [
+        {
+         "type": "input_price",
+         "target": "S1",
+         "size": 0.2,
+         "days": 180
+        },
+        {
+         "type": "credit_cut",
+         "target": null,
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 0,
+       "why": "A weaker domestic currency raises the cost of every imported unit at once and shrinks the margin that supports the borrowing base.",
+       "question": "Is the credit line sized on inventory value or on a multiple of monthly sales, and would a margin squeeze trigger a review?"
+      }
+     },
+     {
+      "reason": "not-told",
+      "said": {
+       "pair": "P2",
+       "cause": "A container inspection at the port holds S1's shipment for weeks, so no lamps arrive and the bank, seeing the stock it lends against shrink, cuts the credit line",
+       "events": [
+        {
+         "type": "supplier_fails",
+         "target": "S1",
+         "size": 0,
+         "days": 45
+        },
+        {
+         "type": "credit_cut",
+         "target": null,
+         "size": 0,
+         "days": 365
+        }
+       ],
+       "later": 0,
+       "why": "The same inventory that fills the shelves also serves as collateral; when it stops arriving, both the goods and the borrowing base fall together.",
+       "question": "Does the bank's credit line depend on the level of inventory held, and how fast would it react to a drop?"
+      }
+     },
+     {
+      "reason": "words",
+      "said": {
+       "pair": "P4",
+       "cause": "The marketplace CH1 closes the account after a run of customer complaints about lamp quality, so the business loses its main sales channel and S1, seeing orders collapse, raises the price on the remaining small lots",
+       "events": [
+        {
+         "type": "channel_closed",
+         "target": "CH1",
+         "size": 0,
+         "days": 90
+        },
+        {
+         "type": "input_price",
+         "target": "S1",
+         "size": 0.15,
+         "days": 90
+        }
+       ],
+       "later": 0,
+       "why": "Losing the main channel shrinks order volume so far that the supplier moves the business to a higher price tier or demands prepayment.",
+       "question": "Would S1 raise prices or change payment terms if order volume dropped sharply, and how quickly?"
+      }
+     }
+    ],
+    "judged": [
+     {
+      "id": "K1",
+      "turn": 1,
+      "pair": [
+       "Lamp factory in Asia fails",
+       "Marketplace closed"
+      ],
+      "cause": "An export ban or trade restriction in the origin country stops the lamp factory in Asia from shipping, so no lamps arrive and the marketplace, unable to fulfil orders, closes the account for poor delivery performance.",
+      "labels": "An export ban or trade restriction in the origin country stops S1 from shipping, so no lamps arrive and CH1, unable to fulfil orders, closes the account for poor delivery performance",
+      "fact": "The lamp factory in Asia cannot deliver for 120 days and, at the same time, the marketplace stops selling for 180 days.",
+      "why": "The marketplace measures delivery performance; when the sole supplier stops, unfulfilled orders trigger an account closure.",
+      "question": "How many consecutive missed deliveries or cancelled orders would the marketplace tolerate before closing the account?",
+      "fatal": false,
+      "least": null,
+      "longest": 180,
+      "out": null,
+      "missing": 29521.938859408307,
+      "room": -29522
+     }
+    ],
+    "answers": [
+     "```json\n[\n  {\n    \"pair\": \"P1\",\n    \"cause\": \"The zloty weakens against the currency S1 invoices in, so the landed cost of every lamp rises and the bank, seeing thinner margins on the inventory it lends against, cuts the credit line\",\n    \"events\": [\n      {\"type\": \"input_price\", \"target\": \"S1\", \"size\": 0.20, \"days\": 180},\n      {\"type\": \"credit_cut\", \"target\": null, \"size\": 0, \"days\": 365}\n    ],\n    \"later\": 0,\n    \"why\": \"A weaker domestic currency raises the cost of every imported unit at once and shrinks the margin that supports the borrowing base.\",\n    \"question\": \"Is the credit line sized on inventory value or on a multiple of monthly sales, and would a margin squeeze trigger a review?\"\n  },\n  {\n    \"pair\": \"P2\",\n    \"cause\": \"A container inspection at the port holds S1's shipment for weeks, so no lamps arrive and the bank, seeing the stock it lends against shrink, cuts the credit line\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S1\", \"size\": 0, \"days\": 45},\n      {\"type\": \"credit_cut\", \"target\": null, \"size\": 0, \"days\": 365}\n    ],\n    \"later\": 0,\n    \"why\": \"The same inventory that fills the shelves also serves as collateral; when it stops arriving, both the goods and the borrowing base fall together.\",\n    \"question\": \"Does the bank's credit line depend on the level of inventory held, and how fast would it react to a drop?\"\n  },\n  {\n    \"pair\": \"P4\",\n    \"cause\": \"The marketplace CH1 closes the account after a run of customer complaints about lamp quality, so the business loses its main sales channel and S1, seeing orders collapse, raises the price on the remaining small lots\",\n    \"events\": [\n      {\"type\": \"channel_closed\", \"target\": \"CH1\", \"size\": 0, \"days\": 90},\n      {\"type\": \"input_price\", \"target\": \"S1\", \"size\": 0.15, \"days\": 90}\n    ],\n    \"later\": 0,\n    \"why\": \"Losing the main channel shrinks order volume so far that the supplier moves the business to a higher price tier or demands prepayment.\",\n    \"question\": \"Would S1 raise prices or change payment terms if order volume dropped sharply, and how quickly?\"\n  },\n  {\n    \"pair\": \"P7\",\n    \"cause\": \"An export ban or trade restriction in the origin country stops S1 from shipping, so no lamps arrive and the marketplace CH1, unable to fulfil orders, closes the account for poor delivery performance\",\n    \"events\": [\n      {\"type\": \"supplier_fails\", \"target\": \"S1\", \"size\": 0, \"days\": 60},\n      {\"type\": \"channel_closed\", \"target\": \"CH1\", \"size\": 0, \"days\": 30}\n    ],\n    \"later\": 30,\n    \"why\": \"The marketplace measures delivery performance; when the sole supplier stops, unfulfilled orders trigger an account closure.\",\n    \"question\": \"How many consecutive missed deliveries or cancelled orders would CH1 tolerate before closing the account?\"\n  }\n]\n```"
+    ]
+   },
+   "bookshop": {
+    "pairs": [],
+    "turns": 0,
+    "refused": [],
+    "judged": [],
+    "answers": []
+   },
+   "laboratory": {
+    "pairs": [],
+    "turns": 0,
+    "refused": [],
+    "judged": [],
+    "answers": []
+   }
+  }
+ }
+}

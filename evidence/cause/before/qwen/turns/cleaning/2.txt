@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The national living wage rises and the NHS brings in a new patient-care accreditation that requires additional trained staff, so wages rise and the bank sees higher fixed costs and cuts the credit line",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.07, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "A wage floor and a new care standard both raise the minimum staffing cost, and a lender reads higher fixed costs as lower ability to repay.",
+    "question": "Would C1 require a specific cleaning accreditation for patient areas, and would that force extra pay or staff?"
+  },
+  {
+    "pair": "P2",
+    "cause": "The NHS delays a round of invoice audits across all trusts, so C1 pays late and the bank, seeing overdue receivables, cuts the credit line",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 35, "days": 120},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The bank monitors the age of outstanding invoices and reduces lending when receivables grow older than the agreed terms.",
+    "question": "Does the bank's credit line depend on how old C1's invoices are, and has C1 ever paid significantly late?"
+  },
+  {
+    "pair": "P3",
+    "cause": "C1 puts hospital cleaning out to a multi-site framework contract, so C1 stops ordering and the bank sees the loss of its largest debtor and cuts the credit line",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "A lender that has based its credit line on one customer's invoices will withdraw it when that customer is gone.",
+    "question": "Has C1 ever put its cleaning out to tender, and does the bank's credit line depend on C1's revenue?"
+  },
+  {
+    "pair": "P5",
+    "cause": "A new national minimum wage and a new safety standard for working at height both raise the cost of every cleaner, so wages rise and the business must borrow more just to cover payroll",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.08, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "Two separate rules on the same day push up the wage bill, and a lender sees the higher fixed costs and reduces available credit.",
+    "question": "Do cleaners at C1 and C2 need a specific working-at-height certification, and could a new rule raise that cost?"
+  }
+]
+```

@@ -65,7 +65,7 @@ export interface ExtraBlow {
   size: { median: number; bad: number; max: number }; duration: { median: number; bad: number }; share?: number;
 }
 /** Its worst year, found by the search of the page: the day on which it starts, the day on which cash runs out or null, and the room on the lowest day. */
-export interface WorstYear { day: number; ran_out: number | null; min_room: number; min_room_day: number }
+export interface WorstYear { day: number; ran_out: number | null; min_room: number; min_room_day: number; missing?: number }      // missing: what is short on its worst day
 export interface Judged {
   without: { ran_out: number | null; min_room: number; min_room_day: number };
   alone: WorstYear;

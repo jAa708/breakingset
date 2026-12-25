@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The zloty weakens against the currency S1 invoices in, so the landed cost of every lamp rises and the bank, seeing thinner margins on the inventory it lends against, cuts the credit line",
+    "events": [
+      {"type": "input_price", "target": "S1", "size": 0.20, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "A weaker domestic currency raises the cost of every imported unit at once and shrinks the margin that supports the borrowing base.",
+    "question": "Is the credit line sized on inventory value or on a multiple of monthly sales, and would a margin squeeze trigger a review?"
+  },
+  {
+    "pair": "P2",
+    "cause": "A container inspection at the port holds S1's shipment for weeks, so no lamps arrive and the bank, seeing the stock it lends against shrink, cuts the credit line",
+    "events": [
+      {"type": "supplier_fails", "target": "S1", "size": 0, "days": 45},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "The same inventory that fills the shelves also serves as collateral; when it stops arriving, both the goods and the borrowing base fall together.",
+    "question": "Does the bank's credit line depend on the level of inventory held, and how fast would it react to a drop?"
+  },
+  {
+    "pair": "P4",
+    "cause": "The marketplace CH1 closes the account after a run of customer complaints about lamp quality, so the business loses its main sales channel and S1, seeing orders collapse, raises the price on the remaining small lots",
+    "events": [
+      {"type": "channel_closed", "target": "CH1", "size": 0, "days": 90},
+      {"type": "input_price", "target": "S1", "size": 0.15, "days": 90}
+    ],
+    "later": 0,
+    "why": "Losing the main channel shrinks order volume so far that the supplier moves the business to a higher price tier or demands prepayment.",
+    "question": "Would S1 raise prices or change payment terms if order volume dropped sharply, and how quickly?"
+  },
+  {
+    "pair": "P7",
+    "cause": "An export ban or trade restriction in the origin country stops S1 from shipping, so no lamps arrive and the marketplace CH1, unable to fulfil orders, closes the account for poor delivery performance",
+    "events": [
+      {"type": "supplier_fails", "target": "S1", "size": 0, "days": 60},
+      {"type": "channel_closed", "target": "CH1", "size": 0, "days": 30}
+    ],
+    "later": 30,
+    "why": "The marketplace measures delivery performance; when the sole supplier stops, unfulfilled orders trigger an account closure.",
+    "question": "How many consecutive missed deliveries or cancelled orders would CH1 tolerate before closing the account?"
+  }
+]
+```

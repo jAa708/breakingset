@@ -1,0 +1,46 @@
+[
+  {
+    "pair": "P4",
+    "cause": "The cargo insurer excludes spoilage caused by refrigeration breakdowns, so C1 and C2 stop booking loads until the haulier restores cover.",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 120},
+      {"type": "demand_fall", "target": "C2", "size": 1, "days": 120}
+    ],
+    "later": 0,
+    "why": "Customers shipping chilled goods can require insurance that covers the value of the load if the cooling unit breaks down.",
+    "question": "Do C1 and C2 both require cover for spoilage caused by refrigeration breakdowns?"
+  },
+  {
+    "pair": "P9",
+    "cause": "A jump in wholesale diesel prices triggers a disputed freight surcharge, so S1 charges more for diesel and C1 holds invoices pending agreement on the rate.",
+    "events": [
+      {"type": "input_price", "target": "S1", "size": 0.26, "days": 180},
+      {"type": "customer_late", "target": "C1", "size": 45, "days": 120}
+    ],
+    "later": 30,
+    "why": "The fuel bill rises with wholesale prices while freight invoices carrying a disputed surcharge can get held up in payment approval.",
+    "question": "Can a diesel price rise at S1 trigger a surcharge that C1 must approve before paying freight invoices?"
+  },
+  {
+    "pair": "P11",
+    "cause": "The direct ferry service is withdrawn, so C1 stops booking loads and longer crossings reduce the number of loads the fleet can carry.",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 180},
+      {"type": "demand_fall", "target": null, "size": 0.25, "days": 180}
+    ],
+    "later": 0,
+    "why": "The diversion can put deliveries outside agreed receiving hours and tie up trucks needed for other collections.",
+    "question": "Does C1 depend on a ferry crossing whose loss would also cut the fleet's capacity for other work?"
+  },
+  {
+    "pair": "P1",
+    "cause": "A mechanics' strike shuts the truck workshop, so S2 cannot service trucks and C1 stops booking loads when the available fleet falls below its contract minimum.",
+    "events": [
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 90},
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 120}
+    ],
+    "later": 21,
+    "why": "Trucks awaiting essential repairs can leave the haulier unable to guarantee the vehicles reserved for supermarket delivery rounds.",
+    "question": "Would losing access to S2 leave you short of the trucks required to keep the C1 contract?"
+  }
+]

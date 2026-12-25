@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "A food-safety audit of the depot finds a breach, so C1 suspends all orders pending re-certification and S2 cannot enter the depot to service trucks",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 120},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 120}
+    ],
+    "later": 0,
+    "why": "A failed audit can restrict access to the depot for both customers and outside contractors at the same time",
+    "question": "If the depot failed a food-safety audit, would S2 also be barred from entering until it passed?"
+  },
+  {
+    "pair": "P4",
+    "cause": "A new food-safety regulation requires temperature loggers on every pallet, which the depot cannot install in time, so C1 and C2 both move their volume to carriers already compliant",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "customer_lost", "target": "C2", "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "Both customers require the same compliance standard from their carriers and will switch to one that already meets it",
+    "question": "Do C1 and C2 both require temperature loggers on every pallet, and would they switch carriers if the depot could not comply?"
+  },
+  {
+    "pair": "P11",
+    "cause": "A prolonged cold spell kills outdoor crops across the region, so C1 cuts chilled and frozen orders and all other customers also reduce their volumes",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 1, "days": 90},
+      {"type": "demand_fall", "target": null, "size": 0.5, "days": 90}
+    ],
+    "later": 0,
+    "why": "A weather event that destroys outdoor produce cuts the volume of refrigerated goods available to every shipper at once",
+    "question": "If a cold spring cut fruit and vegetable volumes across the region, would C1 and the smaller customers all reduce orders together?"
+  },
+  {
+    "pair": "P9",
+    "cause": "A cross-border fuel duty rises sharply, so S1 raises its pump price and C1, facing its own cost pressure, stretches its payment terms beyond the agreed period",
+    "events": [
+      {"type": "input_price", "target": "S1", "size": 0.2, "days": 180},
+      {"type": "customer_late", "target": "C1", "size": 30, "days": 180}
+    ],
+    "later": 0,
+    "why": "A fuel duty hike raises transport costs across the whole sector, squeezing C1's margins and prompting it to hold cash longer",
+    "question": "If fuel duty rose, would C1 respond by stretching its payment terms to other suppliers as well?"
+  }
+]
+```

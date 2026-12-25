@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P6",
+    "cause": "A food-safety audit at the depot finds a cold-chain breach, so C1 withholds payment on disputed loads and S2 cannot enter the site to repair trucks",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 30, "days": 60},
+      {"type": "supplier_fails", "target": "S2", "size": 0, "days": 30}
+    ],
+    "later": 0,
+    "why": "A food-safety finding closes the depot to outside visitors until it is cleared, blocking both deliveries and repairs",
+    "question": "Would C1 withhold payment on loads from a depot under a food-safety hold, and would S2 be turned away from the site?"
+  },
+  {
+    "pair": "P10",
+    "cause": "The depot floor cracks under heavy loads and cannot be repaired in time, so C1 moves its volume to another carrier and the depot must close for structural work",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "premises_stop", "target": null, "size": 0, "days": 45}
+    ],
+    "later": 0,
+    "why": "A structural defect forces the depot shut and the large customer moves its volume before the depot can reopen",
+    "question": "Is the depot floor load-bearing for refrigeration equipment, and would C1 wait or move its volume during repairs?"
+  },
+  {
+    "pair": "P11",
+    "cause": "A border control on imported goods adds hours to every crossing, so C1 shifts volume to a competitor and all customers order less because produce arrives late",
+    "events": [
+      {"type": "demand_fall", "target": "C1", "size": 0.5, "days": 120},
+      {"type": "demand_fall", "target": null, "size": 0.3, "days": 120}
+    ],
+    "later": 0,
+    "why": "Longer border waits make every delivery late, so the largest customer shifts volume and all customers order less",
+    "question": "Does C1 have a standing clause to move volume if deliveries are late, and would smaller customers also cut orders during long border delays?"
+  },
+  {
+    "pair": "P9",
+    "cause": "A carbon levy on road transport raises fuel prices sharply, so S1 charges more per litre and C1 demands a lower rate under its contract review clause",
+    "events": [
+      {"type": "input_price", "target": "S1", "size": 0.15, "days": 180},
+      {"type": "customer_late", "target": "C1", "size": 25, "days": 90}
+    ],
+    "later": 0,
+    "why": "A levy on transport raises fuel costs and gives the large customer grounds to slow payment while it reviews rates",
+    "question": "Does C1 have a rate-review clause it can invoke when costs rise, and would it hold payment during a review?"
+  }
+]
+```

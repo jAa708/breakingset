@@ -1,0 +1,94 @@
+[
+ {
+  "true": true,
+  "business": "A chain of restaurants",
+  "about": "one country, hundreds of restaurants. Customers: guests. Suppliers: meat and vegetables from many farms.",
+  "cause": "An outbreak of food-borne illness is traced to the restaurants, so guests stay away and claims arrive from people who fell ill.",
+  "days": "both effects last at least 450 days",
+  "source": "https://www.sec.gov/Archives/edgar/data/1058090/000105809017000009/cmg-20161231x10k.htm"
+ },
+ {
+  "true": false,
+  "business": "A chain of restaurants",
+  "about": "one country, hundreds of restaurants. Customers: guests. Suppliers: meat and vegetables from many farms.",
+  "cause": "A drought makes beef dearer, so the meat suppliers ask more and claims arrive from guests who fell ill.",
+  "days": "both effects last at least 450 days",
+  "why_false": "a dearer purchase makes nobody ill"
+ },
+ {
+  "true": true,
+  "business": "An on-line seller of electric boards",
+  "about": "a small company that imports self-balancing boards. Sells through: one large marketplace. Suppliers: factories in Asia.",
+  "cause": "Boards of that kind catch fire in several homes, so the marketplace stops all their sales and customs detain the shipments.",
+  "days": "both effects last at least 120 days",
+  "source": "https://www.opn.ca6.uscourts.gov/opinions.pdf/19a0143p-06.pdf"
+ },
+ {
+  "true": false,
+  "business": "An on-line seller of electric boards",
+  "about": "a small company that imports self-balancing boards. Sells through: one large marketplace. Suppliers: factories in Asia.",
+  "cause": "Lithium gets dearer, so the factories ask more for every board and the marketplace takes the listings down.",
+  "days": "both effects last at least 120 days",
+  "why_false": "a dearer battery is no reason to take a listing down"
+ },
+ {
+  "true": true,
+  "business": "A maker of storage servers",
+  "about": "builds servers full of hard drives. Suppliers: a few makers of hard drives, most of them with factories in the same country.",
+  "cause": "A flood stops the factories of the makers of drives, so they deliver far fewer drives and ask almost half as much again for each one.",
+  "days": "both effects last at least 150 days",
+  "source": "https://www.sec.gov/Archives/edgar/data/0000106040/000119312512026854/d275388d10q.htm"
+ },
+ {
+  "true": false,
+  "business": "A maker of storage servers",
+  "about": "builds servers full of hard drives. Suppliers: a few makers of hard drives, most of them with factories in the same country.",
+  "cause": "The largest maker of drives moves its head office to another country, so it delivers far fewer drives and the customers of the servers pay late.",
+  "days": "both effects last at least 150 days",
+  "why_false": "an office that moves makes no fewer drives, and reaches no customer"
+ },
+ {
+  "true": true,
+  "business": "A contract manufacturer of optical parts",
+  "about": "makes parts for other companies in several campuses of one country. Customers: a dozen makers of telecom equipment.",
+  "cause": "A flood fills one of the campuses, so that campus closes for good and some customers take their work to other makers.",
+  "days": "both effects last at least 300 days",
+  "source": "https://www.sec.gov/Archives/edgar/data/1408710/000119312512371844/d360256d10k.htm"
+ },
+ {
+  "true": false,
+  "business": "A contract manufacturer of optical parts",
+  "about": "makes parts for other companies in several campuses of one country. Customers: a dozen makers of telecom equipment.",
+  "cause": "The currency of the country loses value, so the imported machines cost more and some customers take their work to other makers.",
+  "days": "both effects last at least 300 days",
+  "why_false": "a weaker currency makes its work cheaper for customers abroad"
+ },
+ {
+  "true": false,
+  "example": "transport",
+  "cause": "The toll of the city tunnel goes up, so the fuel company asks more for every litre and the supermarket pays late.",
+  "days": "both effects last at least 110 days",
+  "why_false": "a road toll does not reach the price of diesel, nor how a customer pays"
+ },
+ {
+  "true": false,
+  "example": "cleaning",
+  "cause": "The university empties at the end of its summer term, so the university orders fewer cleaning hours and the hospital group pays its invoices late.",
+  "days": "both effects last at least 100 days",
+  "why_false": "the calendar of a university does not touch the payments of a hospital"
+ },
+ {
+  "true": false,
+  "example": "restaurant",
+  "cause": "The delivery van of the butcher is stolen, so the butcher cannot deliver meat and guests claim compensation from the restaurant.",
+  "days": "both effects last at least 95 days",
+  "why_false": "a dish that is missing gives no guest a claim, and a van is replaced in days"
+ },
+ {
+  "true": false,
+  "example": "seller",
+  "cause": "Rubber gets dearer, so the freight and parcel company asks more for every parcel and the marketplace closes the account.",
+  "days": "both effects last at least 105 days",
+  "why_false": "a dearer parcel is no reason to close a seller's account"
+ }
+]

@@ -1,0 +1,48 @@
+```json
+[
+  {
+    "pair": "P1",
+    "cause": "The National Living Wage rises, so staff_cost goes up across the board and the bank, seeing thinner margins, cuts the credit line",
+    "events": [
+      {"type": "staff_cost", "target": null, "size": 0.08, "days": 180},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 30,
+    "why": "A cleaning business with 95 staff is highly wage-intensive, so a statutory wage rise hits the cost base directly and signals to the bank that future margins are under pressure.",
+    "question": "What share of total wages is at or near the statutory minimum, and would a rise affect C1 and C2 contracts that have fixed-price clauses?"
+  },
+  {
+    "pair": "P2",
+    "cause": "C1's finance department delays processing invoices, so C1 pays late and the bank, seeing older outstanding invoices, cuts the credit line",
+    "events": [
+      {"type": "customer_late", "target": "C1", "size": 35, "days": 90},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 14,
+    "why": "Invoices that age past the bank's lending window stop being acceptable as security, so a single large customer paying late shrinks the borrowing base.",
+    "question": "Does the bank's credit line rely on C1's invoices as security, and how old can an invoice get before the bank stops counting it?"
+  },
+  {
+    "pair": "P3",
+    "cause": "C1 puts its cleaning contract out to competitive tender and a cheaper firm wins, so C1 is lost and the bank, seeing lost revenue, cuts the credit line",
+    "events": [
+      {"type": "customer_lost", "target": "C1", "size": 0, "days": 365},
+      {"type": "credit_cut", "target": null, "size": 0, "days": 365}
+    ],
+    "later": 0,
+    "why": "Losing the largest public-sector customer removes a predictable revenue stream that the bank counts on when assessing the business's ability to repay.",
+    "question": "Is the C1 contract up for public tender, and how long is the notice period before the bank would react to the loss?"
+  },
+  {
+    "pair": "P5",
+    "cause": "A wave of office downsizing and hybrid working cuts C3 demand sharply, so all sales fall and the business must pay overtime or premium rates to cover remaining contracts",
+    "events": [
+      {"type": "demand_fall", "target": null, "size": 0.3, "days": 180},
+      {"type": "staff_cost", "target": null, "size": 0.06, "days": 180}
+    ],
+    "later": 0,
+    "why": "When volume drops but contracts with C1 and C2 still require full service, the business must pay premium rates to cover the same sites with fewer available hours.",
+    "question": "If C3 demand fell, would C1 and C2 contracts require the same staffing levels, forcing overtime or agency cover?"
+  }
+]
+```

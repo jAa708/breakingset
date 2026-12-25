@@ -90,10 +90,11 @@ type NeedsKind = 'customers' | 'suppliers' | 'channels';
 const NEEDS: Partial<Record<EventType, NeedsKind>> = { customer_lost: 'customers', customer_late: 'customers', supplier_fails: 'suppliers', input_price: 'suppliers', channel_closed: 'channels' };
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 /** Its days say nothing by themselves: a customer that leaves does not come back in the year, and a claim is paid once. */
-const FIXED: EventType[] = ['customer_lost', 'credit_cut', 'lawsuit'];
+export const FIXED: EventType[] = ['customer_lost', 'credit_cut', 'lawsuit'];
 const SHORTEST = 14;
 /** A cause with a story passes: an outbreak does not keep the customers away for a year. The falls that last are already in the library. */
-const PASSING: EventType[] = ['demand_fall', 'customer_late'], HALF_YEAR = 183;
+export const PASSING: EventType[] = ['demand_fall', 'customer_late'];
+export const HALF_YEAR = 183;
 
 /** Range of the library: never beyond the bad case one in ten. A shorter blow than the usual one is allowed, because its cause is a particular one. A claim never costs more than a month of sales. */
 export function rangeOf(b: LibraryBlow): { size: [number, number]; duration: [number, number] } {
@@ -105,10 +106,10 @@ export function rangeOf(b: LibraryBlow): { size: [number, number]; duration: [nu
   };
 }
 /** The library blow of the same kind: its range and its chance are the ones used. With several, the one that happens most often comes first in core. */
-const likeOf = <T extends { type: EventType; size: unknown }>(library: readonly T[], type: EventType): T | undefined => library.find((b) => b.type === type);
+export const likeOf = <T extends { type: EventType; size: unknown }>(library: readonly T[], type: EventType): T | undefined => library.find((b) => b.type === type);
 
-const LABEL_RE = /(?<![\p{L}\p{N}{])(?:C|S|CH)\d{1,2}(?![\p{L}\p{N}}])/gu;
-const labelsIn = (s: string) => [...new Set(s.match(LABEL_RE) ?? [])];
+export const LABEL_RE = /(?<![\p{L}\p{N}{])(?:C|S|CH)\d{1,2}(?![\p{L}\p{N}}])/gu;
+export const labelsIn = (s: string) => [...new Set(s.match(LABEL_RE) ?? [])];
 const oneLine = (x: unknown) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim() : '');
 
 /** «The hospital C1», «C1 (the hospital)» and «customer C1» are «C1»: code puts the whole name in its place. */
@@ -122,7 +123,20 @@ export function tidyStory(raw: unknown, view: BusinessView): string {
   return withoutSpans(s);
 }
 
-export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en'): Told | { reason: Refused['reason'] } {
+/** Three exceptions, only for the cause of a pair (cause.ts), where they are the thing itself and no accusation nor filler: the audit of a certificate, a bank that lends nothing on old invoices, and a minimum wage that the law raises when the pair has the wages in it. */
+const PAPER = /(?<![\p{L}])(?:certificat\w*|accredit\w*|licen[cs]e\w*|permit|approval|hygiene rating)(?![\p{L}])/u, OLD_INVOICES = /(?<![\p{L}])(?:invoices?|bills?)(?![\p{L}])/u, BANK = /(?<![\p{L}])(?:the bank|its bank|lender|credit line)(?![\p{L}])/gu;
+const DESK = /(?<![\p{L}])(?:accounts payable|finance (?:team|department|system)|payment (?:system|platform|process\w*)|invoicing (?:system|platform)|billing (?:system|process\w*)|procurement (?:process|system))(?![\p{L}])/gu;
+/** Decided after the first answers were read (evidence/cause/PLAN.md): the table counts with it and without it. */
+export const legalWage = (story: string, types: EventType[]): boolean => types.includes('staff_cost') && /(?<![\p{L}])minimum wage(?![\p{L}])/u.test(fold(story).s) && !/(?<![\p{L}])(?:agree\w*|bargain\w*|unions?|strikes?|negotiat\w*)(?![\p{L}])/u.test(fold(story).s);
+function withoutExceptions(story: string, types: EventType[]): string {
+  const s = legalWage(story, types) ? fold(story).s.replace(/minimum wage/g, 'it') : fold(story).s, paper = PAPER.test(s) ? s.replace(/(?<![\p{L}])(?:re)?audit(?:s|ed|or|ors)?(?![\p{L}])/gu, 'check') : s;
+  // An invoice only grows old when somebody pays late: with any other blow beside it, the bank is the common cause of any business. How it grew old is part of that chain: its desk, its system, its approvals.
+  return types.includes('credit_cut') && types.includes('customer_late') && OLD_INVOICES.test(s) ? paper.replace(DESK, 'it').replace(BANK, 'it') : paper;
+}
+/** «C1 moves its volume to carriers that hold it» is an order that stops. */
+const TAKES_AWAY = /(?<![\p{L}])(?:moves?|shifts?|diverts?|switch(?:es)?|takes?|sends?|gives?) (?:all )?(?:its|their|the)?\s?(?:\w+ )?(?:volumes?|loads?|orders?|business|contracts?|work|goods|visits|custom|freight|deliveries|elsewhere)(?![\p{L}])/giu;
+/** `cause`: the sentence tells the one cause of two blows, so it needs both events. */
+export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en', cause = false): Told | { reason: Refused['reason'] } {
   if (!isObject(raw) || !Array.isArray(raw.events) || raw.events.length < 1 || raw.events.length > 4) return { reason: 'bad-shape' };
   const story = tidyStory(raw.story, view), named = labelsIn(story);
   let events: Told['events'] = [];
@@ -137,24 +151,27 @@ export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en'
     // «C1 buys a third less»: up to all of it, as a customer that leaves, while what it takes from all the sales stays inside the range of a general fall
     const share = type === 'demand_fall' && target ? shareOf(target, view) : 1, size: [number, number] = share > 0 && share < 1 ? [Math.min(0.1, like.size[1]), Math.min(1, like.size[1] / share)] : like.size;
     const said = Number(e.size), days = Number(e.days);
-    events.push({ type, target, size: neat(type, clamp(e.size !== null && Number.isFinite(said) ? said : (size[0] + size[1]) / 2, ...size), size[1]), days: neatDays(clamp(e.days !== null && Number.isFinite(days) ? days : (like.duration[0] + like.duration[1]) / 2, ...like.duration), PASSING.includes(type) ? Math.min(HALF_YEAR, like.duration[1]) : like.duration[1]) });
+    events.push({ type, target, size: type === 'credit_cut' ? size[1] : neat(type, clamp(e.size !== null && Number.isFinite(said) ? said : (size[0] + size[1]) / 2, ...size), size[1]), days: neatDays(clamp(e.days !== null && Number.isFinite(days) ? days : (like.duration[0] + like.duration[1]) / 2, ...like.duration), PASSING.includes(type) ? Math.min(HALF_YEAR, like.duration[1]) : like.duration[1]) });
   }
   // Only what the story tells is run, and nothing twice: a customer that buys less is already in the fall of all the sales, and a business with less work does not pay extra shifts.
-  events = events.filter((e) => (e.target === null || named.includes(e.target)) && !notTold(e.target ? about(story, e.target) : story, e.type, lang));
-  if (events.some((e) => e.type === 'customer_lost' || (e.type === 'demand_fall' && e.target))) events = events.filter((e) => e.type !== 'demand_fall' || e.target);
-  if (!events.some((e) => STOPS.includes(e.type))) events = events.filter((e) => e.type !== 'staff_cost');
+  const says = (e: { type: EventType; target: string | null }) => { const s = e.target ? about(cause ? oneOf(story, e.target) : story, e.target) : story; return cause && ['demand_fall', 'customer_lost'].includes(e.type) ? s.replace(TAKES_AWAY, 'stops ordering') : s; };
+  events = events.filter((e) => (e.target === null || named.includes(e.target)) && !notTold(says(e), e.type, lang));
+  // The pair of a cause is of the engine, which plays both of its blows: there nothing is taken away for being near the other.
+  if (!cause && events.some((e) => e.type === 'customer_lost' || (e.type === 'demand_fall' && e.target))) events = events.filter((e) => e.type !== 'demand_fall' || e.target);
+  if (!cause && !events.some((e) => STOPS.includes(e.type))) events = events.filter((e) => e.type !== 'staff_cost');
   events = events.filter((e, i) => !events.slice(0, i).some((o) => o.target === e.target && (o.type === e.type || (e.target !== null && [o.type, e.type].includes('customer_lost'))))).slice(0, 2);
   if (events.length === 0) return { reason: 'not-told' };
-  const [a, b] = events, types = events.map((e) => e.type);
+  const [a, b] = events, types = events.map((e) => e.type), plain = cause ? withoutExceptions(story, types) : story;
+  if (cause && !b) return { reason: 'not-told' };
   // One event that the library already runs with the same target is the library with other words, whatever its cause.
   // A customer that buys almost nothing for almost half a year has left, and that is listed too.
   if (!b && (a.type !== 'demand_fall' || !a.target || shareOf(a.target, view) >= 0.8 || (a.size > 0.75 && a.days > 150))) return { reason: 'in-library' };
 
   if (story.length < 30 || story.length > 300 || /[.!?]\s/.test(story) || /-(?:C|S|CH)\d/.test(story) || forbiddenClaims(story, lang).length > 0) return { reason: 'words' };
   if (saysHowLong(story) || !numberRule(story.replace(LABEL_RE, 'it'), [], lang).ok) return { reason: 'says-figures' };
-  if (named.length > 0 && ACCUSES.test(fold(story).s)) return { reason: 'accuses' };
+  if (named.length > 0 && ACCUSES.test(fold(plain).s)) return { reason: 'accuses' };
   if (namesSomebody(story)) return { reason: 'names-somebody' };
-  if (stockCause(story)) return { reason: 'common-cause' };
+  if (stockCause(plain)) return { reason: 'common-cause' };
   if (types.some((t) => saysTheOpposite(story, t))) return { reason: 'opposite' };
   if (!isAbout(story, wordsOf(view)) || ownWords(story, types) < 3) return { reason: 'not-about-it' };
   if (ALL_FALL.test(fold(story).s) && !events.some((e) => e.target === null || shareOf(e.target, view) >= 0.8)) return { reason: 'says-more' };
@@ -191,6 +208,8 @@ const ALL_FALL = /\b(?:all|every|total) (?:the |of its |of the )?sales? (?:fall|
 function about(story: string, l: string): string {
   return [...story.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${l}(?![\\p{L}\\p{N}])`, 'gu'))].map((m) => story.slice(Math.max(0, m.index - (l.startsWith('S') ? 18 : 45)), m.index).split(LABEL_RE).at(-1) + ' ' + story.slice(m.index + l.length, m.index + 110).split(LABEL_RE)[0]).join(' · ');
 }
+/** «C1 and C2 stop ordering» says it of both: the list becomes the one that is asked about. */
+const oneOf = (story: string, l: string): string => story.replace(/(?<![\p{L}\p{N}])(?:C|S|CH)\d{1,2}(?:(?:, and|,| and| or) (?:both )?(?:C|S|CH)\d{1,2})+(?![\p{L}\p{N}])/gu, (list) => (labelsIn(list).includes(l) ? l : list));
 /** «S1's lamps lack the new label» says what the thing is, not that S1 does something. */
 const onlyItsThings = (story: string, l: string) => l.startsWith('S') && !new RegExp(`${l}(?!'s)(?![\\p{L}\\p{N}])|${l}'s (?:[\\p{Ll}-]+ ){0,6}(?:deliver\\w*|pric\\w*|costs?|stops?|halts?|cannot arrive|late)`, 'u').test(story);
 /** «The fuel company cannot deliver fruit»: a supplier only brings what it sells. */
@@ -229,19 +248,19 @@ export function goodWhy(raw: unknown, lang: Lang): string | null {
 }
 
 // A named customer may be a real company: no invented accusation about it may reach the screen.
-const ACCUSES = new RegExp('(?<![\\p{L}])(?:audit\\w*|investigat\\w*|discrepan\\w*|fraud\\w*|scandal\\w*|corrupt\\w*|brib\\w*|illegal\\w*|crimin\\w*|launder\\w*|sanction\\w*|debts?|indebted|lawsuit|sued|police|raid\\w*|arrest\\w*|negligen\\w*|violat\\w*|downgrad\\w*|(?:hygiene|safety) failures?|fail(?:s|ed) (?:an|its|the) (?:\\w+ )?inspection|misconduct|malpractice|money trouble|cash[- ]?(?:flow )?(?:problems?|crisis|crunch|trouble)|financial (?:difficult\\w*|trouble|distress|restructuring)|' +
+export const ACCUSES = new RegExp('(?<![\\p{L}])(?:audit\\w*|investigat\\w*|discrepan\\w*|fraud\\w*|scandal\\w*|corrupt\\w*|brib\\w*|illegal\\w*|crimin\\w*|launder\\w*|sanction\\w*|debts?|indebted|lawsuit|sued|police|raid\\w*|arrest\\w*|negligen\\w*|violat\\w*|downgrad\\w*|(?:hygiene|safety) failures?|fail(?:s|ed) (?:an|its|the) (?:\\w+ )?inspection|misconduct|malpractice|money trouble|cash[- ]?(?:flow )?(?:problems?|crisis|crunch|trouble)|financial (?:difficult\\w*|trouble|distress|restructuring)|' +
   'auditoria\\w*|investigac\\w*|fraude\\w*|escandalo\\w*|corrupcion|corrupcao|soborno\\w*|ilegal\\w*|delito\\w*|deudas?|dividas?|policia|negligenc\\w*|enquete\\w*|scandale\\w*|dettes?|pots-de-vin|betrug\\w*|ermittlung\\w*|skandal\\w*|korrupt\\w*|schulden|strafbar\\w*|dhokha\\w*|ghotala\\w*|karz|\u0927\u094b\u0916\u093e\u0927\u0921\u093c\u0940|\u0918\u094b\u091f\u093e\u0932\u093e|\u0915\u0930\u094d\u091c)(?![\\p{L}])', 'u');
 
 // ---- the same proposal for the engine and the screen: here the names come back -------------------------------------------
 
 type Named = { id: string; name: string; share?: number };
 /** C1, S1, CH1: how customers, suppliers and channels are called outside this computer. */
-function labels(company: Company, context: CompanyContext): Map<string, Named> {
+export function labels(company: Company, context: CompanyContext): Map<string, Named> {
   return new Map<string, Named>([...company.customers.map((c, i) => [`C${i + 1}`, c] as const), ...company.suppliers.map((x, i) => [`S${i + 1}`, x] as const), ...context.channels.map((c, i) => [`CH${i + 1}`, c] as const)]);
 }
 
-export function checkProposal(raw: unknown, company: Company, context: CompanyContext, library: LibraryBlow[], id: string, lang: Lang = 'en', order = 0, view = viewOf(company, context, library)): Proposal | Refused {
-  const told = readProposal(raw, view, lang);
+export function checkProposal(raw: unknown, company: Company, context: CompanyContext, library: LibraryBlow[], id: string, lang: Lang = 'en', order = 0, view = viewOf(company, context, library), cause = false): Proposal | Refused {
+  const told = readProposal(raw, view, lang, cause);
   if ('reason' in told) return { reason: told.reason, said: raw };
   const names = labels(company, context), asked = (raw as { events: { type?: unknown; size?: unknown; days?: unknown }[] }).events;
   const events: Run[] = told.events.map((e) => {
@@ -256,8 +275,10 @@ export function checkProposal(raw: unknown, company: Company, context: CompanyCo
   return { id, ...events[0], cut: events.some((e) => e.cut), events, later: told.later, told: told.story, month: told.month, fact: factOf(events, told.later, told.month, lang), story: capital(story), story_by: 'model', lang, chance: Math.min(...events.map((e) => library.find((b) => b.id === e.like)!.rate)), why: told.why, order };
 }
 /** What the engine runs, in one sentence written here from its own figures. */
-function factOf(events: Run[], later: number, month: number | null, lang: Lang): Filled {
-  const said = events.map((e, i) => sentenceOf(e.type, e.target_name, i + 1)), facts = events.flatMap((e, i) => factsOf(e, i + 1, lang));
+/** `exact`: in days and not in months, where a day more or less is what is said. */
+export function factOf(events: Run[], later: number, month: number | null, lang: Lang, exact = false): Filled {
+  // «buys 100 % less» is «buys nothing»
+  const said = events.map((e, i) => (e.type === 'demand_fall' && e.target_name !== null && e.said >= 0.995 ? sentenceOf(e.type, e.target_name, i + 1).replace(/\{\{SIZE\d\}\} less/, 'nothing') : sentenceOf(e.type, e.target_name, i + 1))), facts = events.flatMap((e, i) => factsOf(e, i + 1, lang, exact));
   if (later > 0) facts.push({ id: 'LATER', text: 'days between the two', value: count(later, SPANS[lang][0], lang) });
   return capital(fill(`${month ? `In ${MONTHS[month - 1]}, ` : ''}${said[0]}${said[1] ? `${later > 0 ? ', and {{LATER}} later ' : ' and, at the same time, '}${said[1]}` : ''}.`, facts));
 }
@@ -270,7 +291,7 @@ function milder(p: Proposal, part: number): Proposal {
   return { ...p, ...events[0], cut: p.cut, events, fact: factOf(events, p.later, p.month, p.lang) };
 }
 /** «The supermarket» is «the supermarket» inside a sentence, and «Seventy offices» is «the seventy offices». */
-const called = (name: string) => (isPlural(name) && /^[a-z]/i.test(name) && !/^(?:the|our|its|my)\s/i.test(name) ? 'the ' : '') + inside(name);
+export const called = (name: string) => (isPlural(name) && /^[a-z]/i.test(name) && !/^(?:the|our|its|my)\s/i.test(name) ? 'the ' : '') + inside(name);
 const SIZES = 'large|big|small|major|single|main|busy|local|nearby|regional|older|old|new|key|public|important|individual|few';
 const PLACES_OF = '(?:office |farm |shop |market )?(?:tenants?|blocks?|buildings?|sites?|stores?|shops?|units?|floors?|offices?|landlords?|managers?)';
 /** After a name in the plural these are things of theirs, not what they do. */
@@ -307,11 +328,11 @@ const SPANS: Record<Lang, [string, string, string, string]> = {
   de: ['Tage', 'Monate', 'Tagesumsätze', 'Punkte'], hi: ['दिन', 'महीने', 'दिन की बिक्री', 'अंक'],
 };
 const DAYS_OF_SALES: EventType[] = ['cyberattack', 'key_person', 'premises_stop', 'lawsuit'];
-function factsOf({ type, said: size, duration, target_name }: Run, n: number, lang: Lang): Fact[] {
+function factsOf({ type, said: size, duration, target_name }: Run, n: number, lang: Lang, exact: boolean): Fact[] {
   const [days, months, ofSales, points] = SPANS[lang], whole = Math.max(1, Math.round(size));
   const big = type === 'customer_late' ? count(whole, days, lang) : DAYS_OF_SALES.includes(type) ? count(whole, ofSales, lang) : type === 'rates_up' ? `${Number((size * 100).toFixed(1))} ${points}` : `${Math.round(size * 100)} %`;
   return [
-    { id: `DURATION${n}`, text: 'how long it lasts', value: duration >= 60 ? count(Math.round(duration / MONTH_DAYS), months, lang) : count(duration, days, lang) },
+    { id: `DURATION${n}`, text: 'how long it lasts', value: duration >= 60 && !exact ? count(Math.round(duration / MONTH_DAYS), months, lang) : count(duration, days, lang) },
     { id: `SIZE${n}`, text: 'how big it is', value: big },
     ...(target_name ? [{ id: `WHO${n}`, text: 'who it is about', value: called(target_name) }] : []),
   ];
@@ -368,7 +389,7 @@ export const toExtraBlow = (p: Proposal, library: LibraryBlow[]): ExtraBlow => t
 // library, and this side only reads the answer. A calendar of our own once said 27 September beside a year that ended on 27 October.
 
 const worse = (a: SimResult, b: SimResult) => (a.broke !== null && b.broke !== null ? a.broke < b.broke : a.broke !== null ? true : b.broke !== null ? false : a.min_room < b.min_room);
-const read = (y: WorstYear): SimResult & { start: number } => ({ broke: y.ran_out, min_room: y.min_room, min_room_day: y.min_room_day, start: y.day });
+export const read = (y: WorstYear): SimResult & { start: number } => ({ broke: y.ran_out, min_room: y.min_room, min_room_day: y.min_room_day, start: y.day });
 
 /** The company before any proposal: with no blow, and with each one of the library alone. */
 export interface Judge { without: SimResult; library: { type: EventType; target: string | null; result: SimResult }[]; year: Year }
@@ -571,7 +592,7 @@ export function goodIdeas(raw: unknown[], { view }: RoundVars): string[] {
   return out;
 }
 const LANGUAGE: Record<Lang, string> = { en: 'English', es: 'Spanish', pt: 'Portuguese', fr: 'French', de: 'German', hi: 'Hindi' };
-const SAY: Record<Refused['reason'], string> = {
+export const SAY: Record<Refused['reason'], string> = {
   'bad-shape': 'events badly written', 'unknown-type': 'an event of an unknown kind', 'no-like': 'a kind of event that this business does not have', 'no-target': 'an event without its label', 'in-library': 'a blow that the list already has', 'common-cause': 'a cause that any company has',
   'not-about-it': 'a story that is not about this business', 'says-figures': 'a story with a figure or a duration', accuses: 'an accusation', 'names-somebody': 'the name of an authority or a firm', words: 'a forbidden word, or more than one sentence', opposite: 'a story that tells the opposite', 'says-more': 'a story that tells something that is not in its events', 'not-told': 'an event that its story does not tell', repeated: 'the same again', 'wrong-date': 'a story of a month, a season or a holiday, when the worst moment for this business is another one', contained: 'two events when one already contains the other: if the business is closed, nobody buys less',
 };
@@ -581,9 +602,9 @@ const MEASURE: Record<EventType, [target: string, size: string]> = {
   key_person: ['null', 'cost in days of sales'], credit_cut: ['null', 'not used, 0'], rates_up: ['null', 'rise as a fraction'], premises_stop: ['null', 'not used, 0'], lawsuit: ['null', 'cost in days of sales'], channel_closed: ['channel', 'not used, 0'], staff_cost: ['null', 'extra cost of wages as a fraction (overtime, extra shifts, temporary staff)'], currency: ['null', 'rise as a fraction'],
 };
 /** What the two steps may use: never the causes that any company has. */
-const USABLE: EventType[] = ['customer_lost', 'customer_late', 'demand_fall', 'supplier_fails', 'input_price', 'premises_stop', 'lawsuit', 'channel_closed', 'staff_cost', 'currency'];
-function kinds(view: BusinessView): string {
-  return USABLE.flatMap((t) => {
+export const USABLE: EventType[] = ['customer_lost', 'customer_late', 'demand_fall', 'supplier_fails', 'input_price', 'premises_stop', 'lawsuit', 'channel_closed', 'staff_cost', 'currency'];
+export function kinds(view: BusinessView, which: EventType[] = USABLE): string {
+  return which.flatMap((t) => {
     const b = likeOf(view.library, t);
     if (!b) return [];
     const size = t === 'demand_fall' ? [0.1, 1] : b.size;
@@ -605,7 +626,7 @@ export function describe(v: BusinessView): string {
     '', `Already listed, with any cause: ${[...new Set(v.library.map((b) => LISTED[b.type]))].join('; ')}.`,
   ].join('\n');
 }
-const LISTED: Record<EventType, string> = {
+export const LISTED: Record<EventType, string> = {
   customer_lost: 'a large customer leaves', customer_late: 'a customer pays late', demand_fall: 'all the sales fall', supplier_fails: 'a supplier cannot deliver', input_price: 'a purchase gets dearer', cyberattack: 'the computers stop', key_person: 'a key person is missing', credit_cut: 'the bank cuts the credit line',
   rates_up: 'interest rates rise', premises_stop: 'the premises close', lawsuit: 'a claim or a fine', channel_closed: 'a sales platform closes the account', staff_cost: 'wages rise', currency: 'the currency gets weaker',
 };
