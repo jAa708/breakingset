@@ -35,13 +35,16 @@ Every sentence that a judge or a user reads must fit here. Main evidence: `evide
 7. «Financial advice», «guaranteed», «safe», «approved by», or any bank's endorsement. The readers and the finance director who reviewed it were AI readers: if they are mentioned, say so.
 
 ## Words
-- Pairs: «at least 34», «no failure found on the dates tried»; never «safe» of a pair or a square. With a plan, always the same and the new: «13: 7 of the same and 6 new, that come with the larger credit line».
-- The price of a plan never goes alone: what is borrowed and what is usually owed go beside it.
-- The AI has three jobs: it reads the owner's words, proposes blows and suggests a paragraph. The question is chosen by the engine and worded by code.
+- The bankruptcy tests are «historical tests of order»: they do not check dates, amounts, letters or advice. «5,567 yearly reports of 2,353 companies». «No clear difference» with Altman, not «a draw». Beside it: among companies that get through an ordinary year Altman does better (69 against 63).
+- «This advice has not been tried on real companies» goes before the letters, and once in each text.
+- By language, the sealed exam of the small reader: Spanish 87, Portuguese 84, French 82, English 80, Hindi 75, German 67. Short texts go worse. Never «best in English».
+- Pairs: «at least 34», «no failure found on the dates tried»; never «safe» of a pair or a square. With a plan, always the same and the new: «13: 7 of the same and 6 that we had not found before». «New» is not said of a pair. On every day of the year the haulier has 37 and not 34: the page tries 37 start days for each blow.
+- The headline of a plan is what is asked for («€176,000 more credit»), then its fee, its interest and what is owed at the end («226 of the 228 saved years end owing €153,000 on average»). «Usually» only when it is more than half.
+- The AI has TWO jobs: it reads the owner's words (it marks, code reads the number, the person checks each line) and it proposes blows. The question is chosen by the engine; the letters are fixed texts with the figures of the engine. «Never writes a number» is said only beside the text already read, and never of the blows, whose size and days it proposes.
 - Two dates: the first payday that cannot be paid in full, and ten days in a row without money.
 - Never «the best plan», «the cheapest plan» or «the smallest set» as something proved: «the best we found up to that price», «the smallest we found, on the dates tried».
 - «Runs out of cash» = cannot pay its bills for ten days in a row. Never «fails», «dies» or «goes bankrupt» for a simulated year: owners put in money, renegotiate or sell. If it recovers within the year, say so.
-- «Gets through 95 of 100 simulated years, between 87 and 96 if blows are more or less frequent.» Never a percentage called chance, risk or probability of failing.
+- «Gets through 95 of 100 simulated years; in 91 it misses no payday», both together always; «between 87 and 96 if blows are more or less frequent». With a plan, also how many of the years that it saves still miss a payday (76 of 228 with the larger credit line). A year with a plan that ends with bills unpaid is never «saved» alone, nor green. Never a percentage called chance, risk or probability of failing.
 
 ## On the page
 The section «How right is it» shows the good and the bad results above, with a link to the code.
