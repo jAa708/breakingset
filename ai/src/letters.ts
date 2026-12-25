@@ -14,7 +14,9 @@ interface Waits { from_date: string; owner: number; machines: number; tax_owed: 
 interface Hole { from?: number; from_date: string; recovers?: number | null; recovers_date: string | null; deepest: number; dates?: { first_short: { date: string; missing: number } | null; worst: { date: string; missing: number } | null }; waits?: Waits | null }
 interface Bridge { amount: number; days: number; from_date: string; to_date: string; ask?: ('bank' | 'another-bank' | 'supplier' | 'customer')[] }
 interface Played { type: EventType; target: string | null; size: number; duration: number; share: number; day: number }
-interface Year { events: { blow: number; day: number; size: number; duration: number; share: number; also?: Played }[]; hole: Hole; came?: number; came_of?: number }
+interface Year { events: { blow: number; day: number; size: number; duration: number; share: number; also?: Played }[]; hole: Hole; came?: number; came_of?: number;
+  /** Of `came`, in how many years every blow was at least as strong as here. */
+  came_as_hard?: number }
 interface SetOf extends Year { bridge: Bridge | null }
 /** A hard year that the plan closes with every payment covered. `hole`: that year without the plan. `with_plan`: money and unused credit left on its worst day; owed on the line, and in the bank, on its last day. */
 export interface Closes extends Year { with_plan: { lowest: number; owed: number; cash: number } }
@@ -94,10 +96,10 @@ const lineName = (r: ForLetters, lang: WriteLang, one = true): string => (lang =
 
 /** What is good, first: who it is, what it sells and earns, what it has. A loss is said too. */
 function whoWeAre({ r, lang, en, cash }: About, own: boolean): string {
-  const a = r.average?.accounts, c = r.company, y = r.years, tax = taxName(c.currency, lang), n = (x: number) => count(x, c.currency, lang), sales = a?.sales ?? c.revenue_per_day * 365, paid = y?.all_paid !== undefined ? Math.round((y.all_paid / y.n) * 100) : null;
+  const a = r.average?.accounts, c = r.company, y = r.years, tax = taxName(c.currency, lang), n = (x: number) => count(x, c.currency, lang), sales = a?.sales ?? c.revenue_per_day * 365, back = c.loans.length > 0 ? (en ? ' and before paying back what we borrowed' : ' y antes de devolver lo que nos prestaron') : '', paid = y?.all_paid !== undefined ? Math.round((y.all_paid / y.n) * 100) : null;
   return [
-    en ? `We are ${signedBy(r, lang)}${own ? ', and we have been with you for [how many] years' : ''}. We sell about ${cash(sales)} a year, without ${tax}${a ? (a.profit > 0 ? `, and in a normal year we earn about ${cash(a.profit)} before tax` : `, and in a normal year we lose about ${cash(-a.profit)} before tax`) : ''}. Today we have ${cash(c.cash)} in the bank.`
-      : `Somos ${signedBy(r, lang)}${own ? ' y trabajamos con ustedes desde hace [cuántos] años' : ''}. Vendemos unos ${cash(sales)} al año, sin ${tax}${a ? (a.profit > 0 ? `, y en un año normal ganamos unos ${cash(a.profit)} antes de impuestos` : `, y en un año normal perdemos unos ${cash(-a.profit)} antes de impuestos`) : ''}. Hoy tenemos ${cash(c.cash)} en el banco.`,
+    en ? `We are ${signedBy(r, lang)}${own ? ', and we have been with you for [how many] years' : ''}. We sell about ${cash(sales)} a year, without ${tax}${a ? (a.profit > 0 ? `, and in a normal year we earn about ${cash(a.profit)} before tax${back}` : `, and in a normal year we lose about ${cash(-a.profit)} before tax${back}`) : ''}. Today we have ${cash(c.cash)} in the bank.`
+      : `Somos ${signedBy(r, lang)}${own ? ' y trabajamos con ustedes desde hace [cuántos] años' : ''}. Vendemos unos ${cash(sales)} al año, sin ${tax}${a ? (a.profit > 0 ? `, y en un año normal ganamos unos ${cash(a.profit)} antes de impuestos${back}` : `, y en un año normal perdemos unos ${cash(-a.profit)} antes de impuestos${back}`) : ''}. Hoy tenemos ${cash(c.cash)} en el banco.`,
     // with a hole in the normal year this count says nothing good, and the letter tells the hole itself
     y && !r.average?.hole ? (en ? `We have tested the company against ${n(y.n)} possible years: as it is today it gets through ${y.of_100} of every 100${paid !== null && paid < y.of_100 ? `, and in ${paid} it does not miss a single payment` : ''}.` : `Probamos la empresa con ${n(y.n)} años posibles: como está hoy supera ${y.of_100} de cada 100${paid !== null && paid < y.of_100 ? `, y en ${paid} no se atrasa en ningún pago` : ''}.`) : '',
   ].filter(Boolean).join(' ');
@@ -116,14 +118,20 @@ function howLong(h: Hole, days: number | null, lang: WriteLang): string {
   const n = days ?? (h.recovers != null && h.from !== undefined ? h.recovers - h.from : null);
   return n === null || n >= 300 ? (lang === 'en' ? 'for the rest of that year' : 'el resto de ese año') : lasting(n, lang);
 }
+/** How strong it was the times that it came, with the same rule as the page (`came_text` of core): a customer that leaves is always as strong, because all of its sales go. Nothing, when it is not known. */
+function strength({ came = 0 }: Year, hard: number | undefined, lang: WriteLang, n: (x: number) => string): string {
+  if (hard === undefined) return '';
+  const en = lang === 'en';
+  return hard >= came ? (en ? ', always as strong as this' : ', siempre con la misma fuerza') : hard === 0 ? (en ? ', always weaker than this' : ', siempre con menos fuerza') : hard <= came / 10 ? (en ? ', almost always weaker than this' : ', casi siempre con menos fuerza') : en ? `, and as strong as this in ${n(hard)} of them` : `, y en ${n(hard)} de ellos con la misma fuerza`;
+}
 /** The hard year: whom it hangs on, what would happen, how long and how deep, that it has not happened, and how often it came. */
 function hardYear(a: About, y: Year, days: number | null): string {
   const { r, lang, en, cash, o } = a, c = r.company, events = eventsOf(r, y), big = events.map((e) => c.customers.find((k) => k.id === e.target && !k.crowd)).find((k) => k !== undefined), two = events.length > 1;
   const weighs = big ? `${capital(roleOf(r, 'customer_lost', big.id, 'we', { lang })!)} ${en ? `is ${percent(big.share / total(c), lang)} of our sales` : `hace el ${percent(big.share / total(c), lang, c.currency)} de nuestras ventas`}${owes(c, big) > 0 ? (en ? ` and usually owes us about ${cash(owes(c, big))}` : ` y suele debernos unos ${cash(owes(c, big))}`) : ''}.` : '';
   // so few times say that it is rare, and nothing of how strong it usually is
-  const n = (x: number) => count(x, c.currency, lang);
+  const n = (x: number) => count(x, c.currency, lang), hard = y.came_as_hard ?? r.blows?.sets.find((s) => sameYear(s, y) && s.came === y.came)?.came_as_hard;      // the year of a plan does not carry it: its set does
   const often = y.came === undefined || !y.came_of ? '' : y.came < 10 ? (en ? `In our test ${two ? 'both came together' : 'it came'} in fewer than 10 of ${n(y.came_of)} years.` : `En nuestra prueba ${two ? 'las dos cosas pasaron juntas' : 'eso pasó'} en menos de 10 de ${n(y.came_of)} años.`)
-    : en ? `In our test ${two ? 'both came' : 'it came'} in ${n(y.came)} of ${n(y.came_of)} years, usually weaker than this.` : `En nuestra prueba ${two ? 'las dos cosas pasaron' : 'eso pasó'} en ${n(y.came)} de ${n(y.came_of)} años, casi siempre con menos fuerza.`, cuts = y.hole.waits ? (en ? ', even after cutting our own costs' : ', incluso después de recortar nuestros propios costos') : '';
+    : en ? `In our test ${two ? 'both came' : 'it came'} in ${n(y.came)} of ${n(y.came_of)} years${strength(y, hard, lang, n)}.` : `En nuestra prueba ${two ? 'las dos cosas pasaron' : 'eso pasó'} en ${n(y.came)} de ${n(y.came_of)} años${strength(y, hard, lang, n)}.`, cuts = y.hole.waits ? (en ? ', even after cutting our own costs' : ', incluso después de recortar nuestros propios costos') : '';
   return [weighs, en ? `${ifAll(r, y, 'we', o, big ? big.id : null)}, we would be short of money ${howLong(y.hole, days, lang)}: up to ${cash(y.hole.deepest)}, tax included${cuts}. This has not happened.` : `${ifAll(r, y, 'we', o, big ? big.id : null)}, nos faltaría dinero ${howLong(y.hole, days, lang)}: hasta ${cash(y.hole.deepest)}, impuestos incluidos${cuts}. Esto no ha pasado.`, often].filter(Boolean).join(' ');
 }
 /** The hole of the normal year does come: there the time of the year is said, and only about when. */
