@@ -7,7 +7,7 @@ import { admit, Counter, counterStore, memoryStore, redisStore, settle, type Lim
 const PAGE = 'https://page.example', LIMITS: Limits = { visitorMinute: 99, visitorDay: 5, day: 1, total: 1, money: 5 };
 const paid = (more: Env = {}): Env => ({ MODEL_URL: 'https://model.example/v1', MODEL_NAME: 'small', MODEL_KEY: 'sk-secret', ALLOWED_ORIGINS: PAGE, PRICE_IN: '1', PRICE_OUT: '2', BUDGET_USD: '5', ...more });
 const ask = (body: object, store: Store, reply: object = {}, env = paid(), content = '{}') => handle(new Request('https://x/', { method: 'POST', body: JSON.stringify(body), headers: { origin: PAGE, 'content-type': 'application/json' } }), env, { address: '192.0.2.1', store, near: memoryStore(), fetch: async () => Response.json({ choices: [{ message: { content } }], ...reply }) });
-const READ = { job: 'read', vars: { input: '<owner_text>\nCash 500\n</owner_text>' } };
+const ASK = { job: 'cause', vars: { turn: 1, pairs: [{ id: 'P1', blows: [{ type: 'customer_lost', target: 'C1' }, { type: 'credit_cut', target: null }] }], view: { sector: 'food', sales_month: 1000, cash: 10, best: 8, worst: 1, customers: [{ label: 'C1', kind: 'hotel', share: 0.3, crowd: false, pays_in_days: 30 }], suppliers: [], channels: [], library: [{ id: 'customer_loss', type: 'customer_lost', size: [0, 0], duration: [365, 365] }] } } };
 const spent = (s: Store, key = 'spent') => s.add(key, 0, 1e9);
 /** The object of Cloudflare with a storage that takes its time. */
 function cloud(): { store: Store; kept: Map<string, any>; one: Counter } {
@@ -43,7 +43,7 @@ test('51: twenty at the same instant with five places: five get in and what is b
   assert.equal(await admit('192.0.2.1', 1, LIMITS, breaks, memoryStore(), Date.now), 'unsure'); assert.equal(await spent(base, `day:${new Date().toISOString().slice(0, 10)}`), 0, 'a store that stops half way gives back what it had booked');
 });
 test('52: a count of the service that contradicts itself gives nothing back', async () => {
-  const booked = async (usage?: object) => { const s = memoryStore(); const r = await ask(READ, s, usage ? { usage } : {}); assert.equal(r.status, 200); return spent(s); }, whole = await booked();
+  const booked = async (usage?: object) => { const s = memoryStore(); const r = await ask(ASK, s, usage ? { usage } : {}); assert.equal(r.status, 200); return spent(s); }, whole = await booked();
   assert.ok(whole > 5000); assert.equal(await booked({ prompt_tokens: 100, total_tokens: 150 }), 200); assert.equal(await booked({ prompt_tokens: 100, completion_tokens: 20, total_tokens: 150 }), 200, 'thinking is inside the total');
   for (const odd of [{ prompt_tokens: 100, total_tokens: 80 }, { prompt_tokens: 100, total_tokens: 100 }, { prompt_tokens: 100, completion_tokens: 90, total_tokens: 150 }, { prompt_tokens: 100.5, total_tokens: 150 }, { prompt_tokens: 100, completion_tokens: 20 }, { prompt_tokens: 100, completion_tokens: -5, total_tokens: 150 }, { prompt_tokens: '100', total_tokens: 150 }, { prompt_tokens: 0, total_tokens: 9 }, { prompt_tokens: 100, completion_tokens: null, total_tokens: 150 }]) assert.equal(await booked(odd), whole, JSON.stringify(odd));
 });
@@ -61,11 +61,11 @@ test('54: the counts of the whole life do not go out of date, until the owner st
   assert.equal(await admit('192.0.2.1', 5, { ...l, round: 'spring' }, store, memoryStore(now), now), 'ok', 'a new word, a new count');
   const c = cloud(); assert.equal(await admit('192.0.2.1', 5, l, c.store, memoryStore(), Date.now), 'ok'); assert.equal(c.kept.get('total').until, Infinity); const real = Date.now; try { Date.now = () => real() + 5000 * 86400e3; await c.one.alarm(); } finally { Date.now = real; } assert.deepEqual([...c.kept.keys()].sort(), ['spent', 'total'], 'the daily cleaning takes the visitors and the days, and leaves these');
   const r = redis(); await admit('192.0.2.1', 5, l, r.store, memoryStore(), Date.now); assert.deepEqual(r.sent.filter((x) => x[0] === 'EXPIRE').map((x) => String(x[1]).split(':')[0]).sort(), ['day', 'v']);
-  const kept = memoryStore(); for (const round of ['', 'b']) { await ask(READ, kept, { usage: { prompt_tokens: 100, total_tokens: 150 } }, paid(round ? { COUNT_ROUND: round } : {})); } assert.deepEqual([await spent(kept), await spent(kept, 'spent:b'), await spent(kept, 'total:b')], [200, 200, 1], 'COUNT_ROUND is that word');
+  const kept = memoryStore(); for (const round of ['', 'b']) { await ask(ASK, kept, { usage: { prompt_tokens: 100, total_tokens: 150 } }, paid(round ? { COUNT_ROUND: round } : {})); } assert.deepEqual([await spent(kept), await spent(kept, 'spent:b'), await spent(kept, 'total:b')], [200, 200, 1], 'COUNT_ROUND is that word');
 });
 test('55: what the service charged beyond the estimate is written down, and the next decision knows it', async () => {
   const s = memoryStore(); await s.add('spent', 5, 1e9); await settle(s, 5, 9); assert.equal(await spent(s), 9); assert.equal(await spent(s, 'over'), 1, 'and it is told apart, for the owner to look at the prices'); await settle(s, 5, 2); assert.equal(await spent(s), 6); assert.equal(await spent(s, 'over'), 1);
-  const t = memoryStore(), e = paid({ BUDGET_USD: '0.02' }); assert.equal((await ask(READ, t, { usage: { prompt_tokens: 100, total_tokens: 30000 } }, e)).status, 200); assert.equal(await spent(t), 100 + 2 * 29900); assert.equal(((await (await ask(READ, t, {}, e)).json()) as any).error, 'limit-money');
+  const t = memoryStore(), e = paid({ BUDGET_USD: '0.02' }); assert.equal((await ask(ASK, t, { usage: { prompt_tokens: 100, total_tokens: 30000 } }, e)).status, 200); assert.equal(await spent(t), 100 + 2 * 29900); assert.equal(((await (await ask(ASK, t, {}, e)).json()) as any).error, 'limit-money');
 });
 test('56: the minute is of each copy, and the caps that are shared hold between copies', async () => {
   const store = memoryStore(), l: Limits = { visitorMinute: 1, visitorDay: 2, day: 99, total: 99, money: 99 }, at = () => Date.UTC(2026, 11, 24), go = (near: Store) => admit('192.0.2.1', 1, l, store, near, at), a = memoryStore(at), b = memoryStore(at);
