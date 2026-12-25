@@ -24,7 +24,7 @@ The engine finds the pairs of blows that finish a company. It cannot say what wo
 - **I2.** For each blow: is it one of our fifteen, roughly, or not in the list. The most frequent one that we do not have (a lender that calls its loan) is said as a limit.
 - **I3.** Beside the six of the United States: the engine showed all six out of cash with no blow, and also 1,853 of 5,460 reports that did not fail. The two figures together, always.
 - **I4.** 781 businesses that went bankrupt in the United States in 1994 were asked why: 58 % gave two or more reasons. With its limits beside it: their own reasons, one in four reached.
-- **I5.** If its public figures are enough, one real closed haulier (KNP Logistics, United Kingdom, 2023) played in the page as it was before, with the two blows that its administrators named, at the sizes of our library and not adjusted. What comes out is what is shown.
+- **I5.** If its public figures are enough, one real closed haulier (KNP Logistics, United Kingdom, 2023) played in the page as it was before, with what its administrators named, at the sizes of our library and not adjusted. Its papers say that it was already short of cash before the attack of June 2023, and that the credit withdrawn was a payment plan with the tax office: nowhere is it said that its bank cut its credit. What comes out is what is shown.
 - **May not be said:** «it saw them coming»; a percentage out of a handful of cases; any company alive today by its name; the name or the death of a person.
 
 ## What does not change
