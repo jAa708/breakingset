@@ -75,50 +75,53 @@ Another family of models read the published code and left 71 findings; these are
 | F25, K12 one effect contains the other | yes: «the premises cannot be used» and «the guests buy less» in the same days | refused as «contained»; a fall that goes on after the business opens is not | `adversary` |
 | L2, L28 and the others of the page or of the core | | not of this side | |
 
-### Which year each letter to a bank names, and what is left on its worst day (24-Dec, 10,000 years, the options of the page)
+### Which year each letter to a bank names, and what is left on its worst day
 
-Each year was played again with the money of its letter, by another door of core (`oneSet`), for every step of the slider. «Missing today»: on the worst day, without the plan, with costs already cut and the tax inside.
+Written by `node ai/letters-table.ts`, with the options of the page: each year was played again with the money of its letter, by another door of core (`oneSet`), at every step of the slider. «Missing today»: on the worst day, without the plan, with costs already cut and the tax inside.
 
-| Company | The letter asks for | The year that it names | Missing today | With the money, on the worst day |
-|---|---|---|---|---|
-| Haulier | credit line of EUR 88,500 (today 30,000); step 1: credit line | fuel dearer + the truck workshop fails | 23,263 | **34,934** left, 0 days short |
-| Haulier | credit line of EUR 147,000 (today 30,000); step 2: credit line | fuel dearer + the truck workshop fails | 23,263 | **59,477** left, 0 days short |
-| Haulier | credit line of EUR 206,000 (today 30,000); step 3: credit line | fuel dearer + the truck workshop fails | 23,263 | **86,480** left, 0 days short |
-| Haulier | credit line of EUR 206,000 (today 30,000); step 4: credit line, supplier terms | fuel dearer + the truck workshop fails | 23,263 | **80,332** left, 0 days short |
-| Haulier | credit line of EUR 206,000 (today 30,000); step 5: credit line, supplier terms, second person | sales fall + fuel dearer (the one of the page) | 81,182 | **5,418** left, 0 days short |
-| Cleaning company | bridge of GBP 70,000, to another bank | the hospital pays late + the bank cuts the line | 63,088 | **6,912** left with the same cuts, 0 days short also when it waits to cut |
-| Cleaning company | credit line of GBP 186,400, step 1 | **not written** | | no year that it closes with every payment covered |
-| Cleaning company | credit line of GBP 239,300 (today 160,000); step 2: credit line | sales fall + the hospital pays late | 61,345 | **17,753** left, 0 days short |
-| Restaurant | bridge of MXN 870,000 | the premises close | 785,079 | **84,921** left with the same cuts; if it had the money and waited to cut, 49,991 short for 4 days |
-| Lamp seller | bridge of PLN 21,000 | the currency falls | 18,507 | **2,493** left with the same cuts, 0 days short also when it waits to cut |
-| Bookshop | no letter to a bank | | | loses money in a normal year and no plan holds a credit line; the hole does not close, so there is no bridge |
-| Laboratory | no letter to a bank | | | nothing leaves it without cash |
-| Canada (software) | credit line of CAD 33,300, step 1 | **not written** | | no year that it closes with every payment covered |
-| Canada (software) | credit line of CAD 66,600 (today 0); step 2: credit line | sales fall + a cyberattack | 22,922 | **23,161** left, 0 days short |
-| Canada (software) | credit line of CAD 99,800 (today 0); step 3: credit line | sales fall + a cyberattack | 22,922 | **35,791** left, 0 days short |
-| Canada (software) | credit line of CAD 99,800 (today 0); step 4: credit line, second person | a key person is missing + a claim | 56,347 | **38,884** left, 0 days short |
-| Canada (software) | credit line of CAD 99,800 (today 0); step 5: reserve, credit line, second person, liability insurance | a key person is missing + a claim | 56,347 | **62,997** left, 0 days short |
-| Japan (café) | no letter to a bank | | | loses money in a normal year and no plan holds a credit line; the hole does not close, so there is no bridge |
-| Mexico (packaging) | bridge of MXN 690,000 | the board supplier fails | 625,858 | **64,142** left with the same cuts; if it had the money and waited to cut, 93,294 short for 10 days |
-| Mexico (packaging) | credit line of MXN 1,368,000 (today 600,000); step 1: credit line | ink dearer + the currency falls | 302,963 | **53,035** left, 0 days short |
-| Mexico (packaging) | credit line of MXN 1,750,000 (today 600,000); step 2: credit line | the board supplier fails (the one of the page) | 625,858 | **175,073** left, 0 days short |
-| Mexico (packaging) | credit line of MXN 1,750,000 (today 600,000); step 3: credit line, insurance of days closed | the board supplier fails (the one of the page) | 625,858 | **158,868** left, 0 days short |
-| Mexico (packaging) | credit line of MXN 1,750,000 (today 600,000); step 4: credit line, insurance of days closed, fixed prices | the board supplier fails (the one of the page) | 625,858 | **125,257** left, 0 days short |
-| Mexico (packaging) | credit line of MXN 1,750,000 (today 600,000); step 5: credit line, insurance of days closed, fixed prices | the board supplier fails (the one of the page) | 625,858 | **77,241** left, 0 days short |
-| Mexico (bakery) | no letter to a bank | | | no plan holds a credit line, and its year does not recover |
-| Portugal (inn) | bridge of EUR 14,000 | its normal year | 12,000 | **2,000** left with the same cuts, 0 days short also when it waits to cut |
-| Portugal (inn) | credit line of EUR 15,100, step 1 | **not written** | | its normal year is already short: the letter is the one of the bridge |
-| Portugal (inn) | credit line of EUR 9,410, step 2 | **not written** | | its normal year is already short: the letter is the one of the bridge |
-| Portugal (inn) | credit line of EUR 9,410, step 3 | **not written** | | its normal year is already short: the letter is the one of the bridge |
-| Portugal (inn) | credit line of EUR 2,690, step 4 | **not written** | | its normal year is already short: the letter is the one of the bridge |
-| Portugal (inn) | credit line of EUR 2,690, step 5 | **not written** | | its normal year is already short: the letter is the one of the bridge |
-| Canada (studio) | credit line of CAD 62,100 (today 20,000); step 1: credit line, supplier terms | the cloud provider dearer + a cyberattack | 18,904 | **22,237** left, 0 days short |
-| Canada (studio) | credit line of CAD 83,100 (today 20,000); step 2: credit line, supplier terms | sales fall | 50,063 | **189** left, 0 days short |
-| Canada (studio) | credit line of CAD 83,100 (today 20,000); step 3: credit line, supplier terms, second person | sales fall | 50,063 | **1,800** left, 0 days short |
-| Canada (studio) | credit line of CAD 83,100 (today 20,000); step 4: credit line, second supplier, supplier terms, second person, liability insurance | a key person is missing | 141,345 | **20,451** left, 0 days short |
+| Company | Step of the slider | The letter asks for | The year that it names | Missing today | With the money, on the worst day |
+|---|---|---|---|---|---|
+| Ballintubber Chilled Haulage | 1: credit line agreed in advance | credit line of EUR 88,500 (today 30,000) | a lasting fall in sales + the premises closed | 56,407 | **155** left, 0 days short; at the end owes 88,345, with 12,430 in the bank |
+| Ballintubber Chilled Haulage | 2: credit line agreed in advance | credit line of EUR 147,000 (today 30,000) | The fruit cooperative leaving + a lasting fall in sales | 76,386 | **962** left, 0 days short; at the end owes 146,038, with 10,727 in the bank |
+| Ballintubber Chilled Haulage | 3: credit line agreed in advance | credit line of EUR 206,000 (today 30,000) | a lasting fall in sales + The truck workshop not delivering | 56,387 | **41,977** left, 0 days short; at the end owes 164,023, with 12,430 in the bank |
+| Ballintubber Chilled Haulage | 4: credit line agreed in advance, longer payment terms with suppliers | credit line of EUR 206,000 (today 30,000) | The supermarket leaving + The fruit cooperative leaving | 68,666 | **2,068** left, 0 days short; at the end owes 203,932, with 10,447 in the bank |
+| Ballintubber Chilled Haulage | 5: credit line agreed in advance, longer payment terms with suppliers, a trained second person for the key role | credit line of EUR 206,000 (today 30,000) | a lasting fall in sales + dearer purchases from The fuel company (the year of the page) | 81,182 | **5,418** left, 0 days short; at the end owes 200,582, with 10,847 in the bank |
+| Larkfield Office Cleaning | no plan | bridge of GBP 70,000, to another bank | The hospital group paying late + the bank cutting the credit line | 63,088 | **6,912** left, 0 days short with the cuts of that year, and also if it cuts later |
+| Larkfield Office Cleaning | 1: credit line agreed in advance | credit line of GBP 186,400 | **not written** |  | we did not find a hard year that it closes with every payment made on its day |
+| Larkfield Office Cleaning | 2: credit line agreed in advance | credit line of GBP 239,300 (today 160,000) | a lasting fall in sales + The hospital group closing without paying | 67,327 | **10,514** left, 0 days short; at the end owes 228,786, with 18,180 in the bank |
+| Fonda Catorce Mesas | no plan | bridge of MXN 870,000 | the premises closed | 785,079 | **84,921** left, 0 days short with the cuts of that year; if it had the money and cut later, 49,991 short for 4 days |
+| Lampa i Spółka | no plan | bridge of PLN 21,000 | a fall of the currency | 18,507 | **2,493** left, 0 days short with the cuts of that year, and also if it cuts later |
+| Page Quarante Books | 1: faster collection: early-payment discount or invoice finance | an advance on its invoices | names no year |  | no amount is asked for |
+| Page Quarante Books | 4: longer payment terms with suppliers, faster collection: early-payment discount or invoice finance | an advance on its invoices | names no year |  | no amount is asked for |
+| Page Quarante Books | 5: cash reserve, from your own savings, longer payment terms with suppliers, faster collection: early-payment discount or invoice finance | an advance on its invoices | names no year |  | no amount is asked for |
+| Kahawai Water Labs |  | **no letter to a lender** |  |  | one or two blows do not leave it without cash |
+| Spruce Ledger Software | 1: credit line agreed in advance | credit line of CAD 33,300 | **not written** |  | we did not find a hard year that it closes with every payment made on its day |
+| Spruce Ledger Software | 2: credit line agreed in advance | credit line of CAD 66,600 (today 0) | a lasting fall in sales + a cyberattack | 22,922 | **23,161** left, 0 days short; at the end owes 43,439, with 21,978 in the bank |
+| Spruce Ledger Software | 3: credit line agreed in advance | credit line of CAD 99,800 (today 0) | a lasting fall in sales + a cyberattack | 22,922 | **35,791** left, 0 days short; at the end owes 64,009, with 18,428 in the bank |
+| Spruce Ledger Software | 4: credit line agreed in advance, a trained second person for the key role | credit line of CAD 99,800 (today 0) | a cyberattack + a key person missing | 89,937 | **50,775** left, 0 days short; at the end owes 49,025, with 37,660 in the bank |
+| Spruce Ledger Software | 5: cash reserve, from your own savings, credit line agreed in advance, a trained second person for the key role, general liability insurance | credit line of CAD 99,800 (today 0) | a cyberattack + a key person missing | 89,937 | **58,755** left, 0 days short; at the end owes 41,045, with 37,639 in the bank |
+| Lantern Counter Cafe |  | **no letter to a lender** |  |  | loses money in a normal year, and its hole does not close by itself |
+| Taller Nube Packaging | no plan | bridge of MXN 690,000 | Imported board not delivering | 625,858 | **64,142** left, 0 days short with the cuts of that year; if it had the money and cut later, 93,294 short for 10 days |
+| Taller Nube Packaging | 1: credit line agreed in advance | credit line of MXN 1,368,000 (today 600,000) | Ink not delivering + a fall of the currency | 493,945 | **57,455** left, 0 days short; at the end owes 1,310,545, with 82,301 in the bank |
+| Taller Nube Packaging | 2: credit line agreed in advance | credit line of MXN 1,750,000 (today 600,000) | a fall of the currency + Anchor food processor paying late | 769,327 | **40,748** left, 0 days short; at the end owes 1,709,252, with 82,301 in the bank |
+| Taller Nube Packaging | 3: credit line agreed in advance, business interruption insurance | credit line of MXN 1,750,000 (today 600,000) | a fall of the currency + Anchor food processor paying late | 769,327 | **11,711** left, 0 days short; at the end owes 1,738,289, with 82,301 in the bank |
+| Taller Nube Packaging | 4: credit line agreed in advance, business interruption insurance, fixed-price or indexed contracts | credit line of MXN 1,750,000 (today 600,000) | a fall of the currency + a lasting fall in sales | 853,485 | **4,294** left, 0 days short; at the end owes 1,745,706, with 67,445 in the bank |
+| Taller Nube Packaging | 5: credit line agreed in advance, business interruption insurance, fixed-price or indexed contracts | credit line of MXN 1,750,000 (today 600,000) | Anchor food processor leaving + a fall of the currency | 1,176,194 | **33,007** left, 0 days short; at the end owes 1,716,993, with 61,224 in the bank |
+| Pan del Arco |  | **no letter to a lender** |  |  | no plan holds a credit line, and its hard year does not recover |
+| Casa da Duna | no plan | bridge of EUR 14,000 | its normal year | 12,000 | **2,000** left, 0 days short with the cuts of that year, and also if it cuts later |
+| Casa da Duna | 1: credit line agreed in advance, longer payment terms with suppliers | credit line of EUR 15,100 | **not written** |  | your normal year is already short of money, and a larger credit line delays that and does not solve it |
+| Casa da Duna | 2: credit line agreed in advance, faster collection: early-payment discount or invoice finance | credit line of EUR 9,410 | **not written** |  | your normal year is already short of money, and a larger credit line delays that and does not solve it |
+| Casa da Duna | 3: credit line agreed in advance, longer payment terms with suppliers, faster collection: early-payment discount or invoice finance | credit line of EUR 9,410 | **not written** |  | your normal year is already short of money, and a larger credit line delays that and does not solve it |
+| Casa da Duna | 4: credit line agreed in advance, longer payment terms with suppliers, faster collection: early-payment discount or invoice finance | an advance on its invoices | names no year |  | no amount is asked for |
+| Casa da Duna | 4: credit line agreed in advance, longer payment terms with suppliers, faster collection: early-payment discount or invoice finance | credit line of EUR 2,690 | **not written** |  | your normal year is already short of money, and a larger credit line delays that and does not solve it |
+| Casa da Duna | 5: cash reserve, from your own savings, credit line agreed in advance, longer payment terms with suppliers, faster collection: early-payment discount or invoice finance | an advance on its invoices | names no year |  | no amount is asked for |
+| Casa da Duna | 5: cash reserve, from your own savings, credit line agreed in advance, longer payment terms with suppliers, faster collection: early-payment discount or invoice finance | credit line of EUR 2,690 | **not written** |  | your normal year is already short of money, and a larger credit line delays that and does not solve it |
+| Lake Pixel Studio | 1: credit line agreed in advance, longer payment terms with suppliers | credit line of CAD 62,100 (today 20,000) | a claim or a fine + a cyberattack | 35,231 | **5,074** left, 0 days short; at the end owes 43,812, with 10,340 in the bank |
+| Lake Pixel Studio | 2: credit line agreed in advance, longer payment terms with suppliers | credit line of CAD 83,100 (today 20,000) | a lasting fall in sales | 50,063 | **189** left, 0 days short; at the end owes 82,911, with 7,257 in the bank |
+| Lake Pixel Studio | 3: credit line agreed in advance, longer payment terms with suppliers, a trained second person for the key role | credit line of CAD 83,100 (today 20,000) | a lasting fall in sales | 50,063 | **1,800** left, 0 days short; at the end owes 81,300, with 7,257 in the bank |
+| Lake Pixel Studio | 4: credit line agreed in advance, second supplier for the critical input, longer payment terms with suppliers, a trained second person for the key role, general liability insurance | credit line of CAD 83,100 (today 20,000) | a key person missing | 141,345 | **20,451** left, 0 days short; at the end owes 62,649, with 8,272 in the bank |
 
-The 19 letters for a credit line miss no payment in their year. The amount of a bridge covers every day of its year with the cuts of that year. In two companies, one that had the money and waited to cut would need more, so those letters say that the amount counts on cutting costs as early.
-In four of the five steps of the haulier the line asked for is far larger than what its year misses: the year is the most frequent one that the plan closes, not the one that needs the whole line.
+None of the 19 letters for a credit line misses a payment in its year. The amount of each of the 5 bridges covers every day of its year with the cuts of that year; in 2 of them a company that had the money and cut its costs later would need more, and the letter says that the amount counts on cutting as early.
 
 **The exam, scored again on the recorded answers, without one request:** the reader alone 596 of 644 right, 8 wrong, 25 not said, 15 of 15 contradictions, with no file different. With the step after it 595, 8 and 23, and the sixty files are the same as before these corrections: none of the new rules acted in
 its sixty cases, so the exam says nothing about them. `draft-to-company.ts` changed only for 19; the exam does not go through it.
