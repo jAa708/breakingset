@@ -25,7 +25,7 @@ The largest banks go through a simulated crisis every year. In 2026 the Federal 
 **A haulier.** 10 trucks, €105,000 in the bank. It gets through 95 of 100 simulated years, never ten days in a row without money, and in 91 it misses no payday. With steady sales no single blow is enough if costs are cut in time, and at least 34 pairs are. In the one that I chose, sales fall 34% and fuel gets dearer. On 29 June it cannot pay all its bills, and by 26 December €81,200 is missing.
 
 - **What to ask for:** €176,000 more credit: it goes from 95 to 97 years of 100. It costs about €1,100 a year to have it, and about €13,000 of interest if it is used. 226 of the 228 years that it saves end owing €153,000 on average.
-- **What it does not do:** 76 of those 228 still miss a payday, and 47 other years are lost. It is counted as if agreed today, and takes about 45 days.
+- **What it does not do:** 76 of those 228 still miss a payday, and 47 other years are lost. Counted as if agreed today; it takes about 45 days.
 
 **A cleaning company.** It earns money. Its largest customer pays 47 days late, and two weeks later the bank cancels its credit line. Up to £63,100 is missing until 2 June. What it needs first is a bridge of about £70,000, agreed before, with another bank. The page writes the letter, in English or Spanish.
 
@@ -42,7 +42,7 @@ Of a company that went bankrupt within a year and one that did not, how many tim
 | Months that cash lasts at the pace it is lost | 74 | 71 |
 | A formula trained on past bankruptcies | 80 | 82 |
 
-- **It is a historical test of order.** It does not check dates, amounts, letters or advice. Most of the companies of the United States are listed, and about one in ten trades over the counter.
+- **It is a historical test of order.** It does not check dates, amounts, letters or advice. Most of those of the United States are listed, and about one in ten trades over the counter.
 - **In small companies there is no clear difference** with the Altman score or with months of cash. Their accounts were worked back from ratios. Among the ones that get through an ordinary year, Altman does better: 69 against 63. In the United States the page does better than both. The plans were sealed before looking.
 - **Neither set names customers or suppliers**, and few reports show a credit line. What the page says of them has not been tried.
 - **It does not predict bankruptcy.** Of the companies of the United States already on course to run out of cash, 95.5% did not go bankrupt within the year.
@@ -54,7 +54,7 @@ More: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 An AI read the public papers of [twelve real companies](evidence/real-cases/RESULTS.md) that ran into insolvency. Of the 26 events after their last accounts, the page plays 8, plays 7 only roughly and does not have 11. **What it lacks most is a lender that calls in its money or takes over: five of the twelve.** None was tried in the page beforehand.
 
-Beside each of the 15 blows the page tells [one well-known case](evidence/real-cases/known.json), with its source.
+Each of the 15 blows has [one well-known case](evidence/real-cases/known.json) beside it, with its source.
 
 ## How it was attacked before publishing
 
@@ -78,15 +78,15 @@ The engine gives every result and chooses each question, and the letters are fix
 
 A sealed exam: 60 invented businesses in six languages, with 644 facts.
 
-| | Right | Missed | Wrong, of what it wrote | Not said by the owner |
+| | Right | Wrong value | Missed | Also wrote, not said by the owner |
 |---|---|---|---|---|
-| **The small model of the page** | 513 (79.7%) | 107 | 25 of 596 | 58 of 596 |
-| A large open model, with my checks | 596 (92.5%) | 40 | 8 of 629 | 25 of 629 |
-| The same large model, asked directly | 519 (80.6%) | 47 | 81 of 705 | 105 of 705 |
+| **The small model of the page** | 513 (79.7%) | 24 | 107 | 58 |
+| A large open model, with my checks | 596 (92.5%) | 8 | 40 | 25 |
+| The same large model, asked directly | 519 (80.6%) | 78 | 47 | 105 |
 
 **One cause, two blows.** Claude Opus 5.6 and GPT-6.3 Astra, asked through my own plans, say which one thing would bring both. For the haulier, its food safety certificate is suspended, and the supermarket and the fruit cooperative stop buying. By the engine, 114 days empty the cash. The answer is recorded, and only partly documented.
 
-**For your own company there is a library**, written beforehand by the same two models and played now on your company by the engine. Of 412 causes asked for, in 12 trades, they left 89 blank, my rules refused 10, and 154 went in: the ones that both models believed when they read them blind. None of the 16 false ones mixed in was believed. Neither model saw your company. [All the answers](evidence/cause/RESULTS.md).
+**For your own company there is a library**, written beforehand by the same two models and played now on your company by the engine. In 23 of 48 companies made by program, that nobody had looked at, it finds at least one cause. It depends on the trade: 1 of 8 in retail, 7 of 8 in transport. Of 582 asked for, in 12 trades, they left 117 blank, my rules refused 12, 212 were not believed by both models when they read them blind, and 241 went in. Neither believed any of the 22 false ones mixed in, and neither saw your company. [All the answers](evidence/cause/RESULTS.md).
 
 **The adversary** is Qwen4-35B-A3B. Its ideas are recorded too.
 
@@ -102,15 +102,15 @@ More: [the method](docs/METHOD.md) and [the sources](docs/SOURCES.md) of each fi
 
 ## Run it
 
-You need Node 26, and Python 3.11 with numpy and pandas for the second engine and the tests.
+You need Node 26, and Python 3.11 with numpy and pandas.
 
 ```
 node web/build.ts                                     # makes web/dist
 node web/serve.ts 8130                                # http://127.0.0.1:8130/
 node core/tools/try.ts data/examples/transport.json   # the haulier
-python -X utf8 docs/run_tests.py                      # the tests, into docs/tests.txt: about 25 minutes
-python -X utf8 docs/run_tests.py --page               # and those of the page, with Playwright and Chrome: about an hour
-node --test "evidence/reviews/repro/[0-9]*.mjs"       # the 50 scripts of the second blind review
+python -X utf8 docs/run_tests.py                      # tests: 25 minutes
+python -X utf8 docs/run_tests.py --page               # and the page, with Playwright and Chrome: an hour
+node --test "evidence/reviews/repro/[0-9]*.mjs"       # the 50 scripts of a blind review
 ```
 
 The published page is `CODE_URL=https://github.com/jAa708/breakingset SITE_URL=https://jaa708.github.io/breakingset/ node web/build.ts`.

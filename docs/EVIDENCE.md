@@ -11,7 +11,7 @@
 | [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | The small model of the page got 513 of 644 facts right and missed 107. A large one, 596 and 40 |
 | [4. The reviews](#4-the-reviews) | What did others find? | 563 findings of fifteen AI reviewers, and what was changed |
 | [5. The simulated sales](#5-the-simulated-sales) | Do sales move like real ones? | A little kinder than reality |
-| [6. One cause, two blows](#6-one-cause-two-blows) | Can a strong AI say what would bring two blows at once? | Sometimes. Of 412 causes asked for in 12 trades, 154 were believed by two blind AI readers, and those are the library that is played on your company |
+| [6. One cause, two blows](#6-one-cause-two-blows) | Can a strong AI say what would bring two blows at once? | Sometimes. Of 582 causes asked for in 12 trades, 241 were believed by two blind AI readers, and those are the library that is played on your company |
 | [7. Real companies](#7-real-companies) | What do the papers of companies that ran into insolvency say came before? | Of 26 events in twelve companies, the page plays 8, plays 7 only roughly and does not have 11 |
 
 [tests.txt](tests.txt) is the record of the last run of every automatic test. `python -X utf8 docs/run_tests.py --page` writes it again.
@@ -126,7 +126,7 @@ python -X utf8 against.py --cases 600 --seed 211
 
 **What was compared.** 60 invented businesses told in messy words, in 12 sectors and six languages. 20 have a table, 15 contradict themselves and 15 leave out something important. An author from another family of models wrote them without seeing the reader's instructions. The files were [sealed](../ai-exam-SEAL.txt) before the reader was adjusted. The reader was then frozen, and the exam ran once. The first two rows use the same open model, Qwen4-35B-A3B, called Qwen4 35B in the page.
 
-Two denominators: the 644 facts that the owners said, and the facts that each reader wrote.
+Two denominators: the 644 facts that the owners said, and the facts that each reader wrote. Of the 644, each one is right, has a wrong value or was missed. The small reader has 513, 24 and 107, the large one with the checks 596, 8 and 40, and the same one alone 519, 78 and 47. The table counts as wrong also what was written where the owner contradicts himself: 1, 0 and 3 more.
 
 | | Right, of the 644 said | Missed, of the 644 | Wrong, of what it wrote | Not said by the owner, of what it wrote | Contradictions noticed |
 |---|---|---|---|---|---|
@@ -231,18 +231,20 @@ Four companies and one answer to each question are too few to rank the models.
 
 **What the page shows.** Five causes in three examples, recorded on 25 December 2026, each with its model and a public page about the link. For the haulier: its food safety certificate is suspended, and the supermarket and the fruit cooperative stop buying. From 114 days on, cash runs out on 27 October. It is partly documented. One food-safety scheme suspends a certificate for up to six months after a critical finding, but no haulier was found that it happened to. A public page shows that one thing can bring both blows. It does not prove the days of the engine.
 
-**For the company of a visitor: a library, written beforehand.** Claude Opus 5.6 and GPT-6.3 Astra were asked once for each of the 12 trades of the page, by kinds of pair and without any company in front. The page fills in the names of your customers and suppliers, and the engine plays each cause now with your figures. It shows the ones that empty the cash alone.
+**For the company of a visitor: a library, written beforehand.** Claude Opus 5.6 and GPT-6.3 Astra were asked by trade and by kind of pair, without any company in front, in the 12 trades of the page. The page fills in the names of your customers and suppliers, and the engine plays each cause now with your figures. It shows the ones that empty the cash alone.
 
-| | Asked for | Left blank | Refused by the rules | Read blind | Believed by both |
+| | Asked for | Left blank | Refused by the rules | Not believed by both | Believed by both, in the library |
 |---|---|---|---|---|---|
-| Claude Opus 5.6 | 206 | 42 | 3 | 161 | **72** |
-| GPT-6.3 Astra | 206 | 47 | 7 | 152 | **82** |
-| Both | 412 | 89 | 10 | 313 | **154** |
+| Claude Opus 5.6 | 291 | 47 | 5 | 126 | **113** |
+| GPT-6.3 Astra | 291 | 70 | 7 | 86 | **128** |
+| Both | 582 | 117 | 12 | 212 | **241** |
 
-- The readers are the same two models, in new conversations, and they did not know who wrote what. With the 313 there were 16 false causes and 10 that did happen. Neither believed a false one. Of the 10 real ones Claude believed 10 and GPT 6.
-- So it is GPT that decides, and it is too hard: some good causes were lost. Claude alone believed 281 of the 313.
-- 71 serve almost any company of their trade. The other 83 need one kind of company, such as a farm with hens, and are played only for one that says so. That is a match of words, and it can miss.
-- 29 of the 154 have a public page about their link. The others say «not checked».
+- **How many companies get something.** In 23 of 48 companies made by program, that nobody had looked at, the page finds at least one cause. In 10 more it finds only one that needs longer than the readers were asked about, and says so. The others get none, and the page says that too. They are not real companies, and of seven written by the reviewers of the project only 2 get one. It depends on the trade. In the 96 companies made by program, 1 of 8 gets one in retail and in professional services, and 7 of 8 in transport and in tourism.
+- They were asked twice. After the first question few companies got a cause, because the kinds of pair with the bank had been left out. The second question had them, with a fourth exception to the rules: a bank that lends on invoices lends less when there are fewer. The other three are the audit of a certificate, a bank that lends nothing on old invoices, and a minimum wage that the law raises.
+- The readers are the same two models, in new conversations, and they did not know who wrote what. 22 false causes were mixed in, four of them in both rounds, and neither model believed any. Of the 10 that did happen in the first round, Claude believed 10 and GPT 6. Of the 6 in the second, Claude 6 and GPT 5.
+- So it is GPT that decides, and it is too hard: some good causes were lost. Claude alone believed 401 of the 453 that they read.
+- 87 serve almost any company of their trade. The other 154 need one kind of company, such as a farm with hens, and are played only for one that says so. That is a match of words, and it can miss.
+- 97 of the 241 have a public page about their link, and for 61 of them it is the same page, the one of the bank. The others say «not checked».
 - No model looked at your company. That is why each cause ends in a question to you, and why it counts only if you accept it.
 
 **The bad news.**
