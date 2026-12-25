@@ -4,13 +4,14 @@
 import { detectLanguage, readNumbers } from './numbers.js';
 import { bare } from './draft.js';
 import { AND, THIS, familyOf, flat, placesOf, sentence, sideOf, signsIn, signsWithName } from './signs.js';
+import { periodOf } from './period.js';
 import { PLACES } from './texts.js';
 
 // ---------- names ----------------------------------------------------------------------------------------------------------------------------------------
 // Words that are never part of a name when they are written in small letters: the name ends before them.
 const VERB = {
   es: 'me|nos|le|les|se|que|quien|cuyo|cuya|paga|pagan|compra|compran|vende|venden|debe|deben|encarga|encargan|contrata|es|son|tiene|trae|traen|gira|abona|liquida|surte|representa|supone',
-  en: 'buys?|pays?|orders?|takes?|owes?|sells?|supplies|sends|gives|brings|is|are|who|which|that|has|runs|places|placed|makes|accounts|represents|settles?|rents|charges|delivers',
+  en: 'buys?|pays?|orders?|takes?|owes?|sells?|supplies(?= (?:us|me|our|the|it|all)\\b)|sends|gives|brings|is|are|who|which|that|has|runs|places|placed|makes|accounts|represents|settles?|rents|charges|delivers',
   pt: 'me|nos|lhes?|que|quem|paga|pagam|compra|compram|vende|vendem|deve|devem|encomenda|são|é|representa|fornece', fr: "nous|me|m'|qui|achète|achètent|paie|paient|paye|payent|commande|vend|vendent|livre|livrent|est|sont|doit|règle|représente",
   de: 'kauft|kaufen|zahlt|zahlen|bezahlt|bezahlen|liefert|liefern|verkauft|schuldet|ist|sind|macht|bringt|nimmt|uns|bestellt|bestellen', hg: 'hamse|humse|hamein|humein|mujhse|mujhe|se|ko|hai|hain|jo|woh|kharid\\p{L}*|khareed\\p{L}*|leta|lete|deta|dete', hi: 'से|को|हमसे|हमें|है|हैं|जो|वह|वे|लेता|लेते|देता|देते' };
 const REST = { es: 'y (?:todo )?lo demás|y demás|y otras cosas', en: 'and (?:all )?the rest|and so on|and the like', pt: 'e o resto|e tudo o resto', fr: 'et le reste|et tout le reste', de: 'und der rest|und so weiter', hg: 'aur baaki sab|vagairah|wagairah', hi: 'वगैरह|और बाकी' };
@@ -33,6 +34,7 @@ function whole(name, words, at, lang) {                                         
 /** Who the sentence speaks of, by its first words: «Un ayuntamiento» in «Un ayuntamiento se lleva el 45%». */
 function subject(text, lang) {
   const m = new RegExp(`^(.{2,60}?)\\s+(?:${VERB[lang] ?? VERB.en})(?![\\p{L}\\p{M}])`, 'u').exec(text), n = m?.[1].trim(); if (!n || /[\d,;:%]/.test(n) || n.split(/\s+/).length > 6 || !new RegExp(`^(?:${ARTICLE[lang] ?? ARTICLE.en}|dos|tres|two|three|dois|duas|deux|trois|zwei|drei)\\s|\\s\\p{Lu}`, 'iu').test(n)) return '';
+  if (word(familyOf(lang).map(l => OTHERS[l]).join('|')).test(flat(n))) return '';
   return /^(?:me|nos|le|les|y|and|et|e|und|aur|pero|but|(?:mi|mis|nuestr[oa]s?|my|our|meu|minha|noss[oa]|mon|ma|notre|mein|meine|unser|unsere|hamar[aei]|humar[aei])\s.*)$/iu.test(n) ? '' : cutName(n.replace(lang === 'es' ? /^al?\s+/iu : /^$/, ''), lang);
 }
 /** Who comes after the verb: «las telas nos las trae Textiles Abad», «los frascos me cuestan 300 al mes en Vidrios Luna», «mi proveedor es Ruedas Norte». */
@@ -86,9 +88,11 @@ function idle(n, folded) {
 const asNum = (item, unit) => {
   if (item.kind === 'share') return { v: item.v, unit: 'percent', quote: item.sentence };
   if (item.kind === 'span') return item.time === 'week' ? { v: item.v * 7, unit: 'days', quote: item.sentence } : item.time === 'year' ? { v: item.v * 12, unit: 'months', quote: item.sentence } : { v: item.v, unit: item.time === 'month' ? 'months' : 'days', quote: item.sentence };
-  return { v: item.v, unit: unit === 'money' ? 'money' : item.time ?? 'month', quote: item.sentence };
+  const period = unit === 'money' ? 'money' : item.period;
+  if (period === 'fortnight') return { v: item.v * item.fortnights / 12, unit: 'month', quote: item.sentence };
+  return { v: item.v, unit: period ?? 'month', quote: item.sentence };                    // null: the page has asked before; if it did not, `assumed` below makes the interview ask
 };
-const proof = item => ({ source: 'words', start: item.start, end: item.end, number: item.figure, quote: item.sentence, how: /\d/.test(item.figure) ? 'digits' : item.kind === 'share' ? 'fraction' : 'words', period: item.kind === 'money' && item.time ? 'said' : item.kind === 'money' ? 'assumed' : 'none' });
+const proof = item => ({ source: 'words', start: item.start, end: item.end, number: item.figure, quote: item.sentence, how: /\d/.test(item.figure) ? 'digits' : item.kind === 'share' ? 'fraction' : 'words', period: item.kind === 'share' || item.kind === 'span' ? 'none' : item.period ? 'said' : 'assumed' });
 
 // ---------- the step ---------------------------------------------------------------------------------------------------------------------------------------
 /** read: what ai.read() gave for one text; words: that text. The ids of `sides` are the paths of the draft that is given back: 'customers.0', 'suppliers.1'. */
@@ -141,16 +145,20 @@ export function afterReading(read, words) {
 
   // every figure that no line uses
   const taken = Object.entries(evidence).filter(([, e]) => inWords(e)), people = evidence.people ?? null, left = [];
-  for (const n of readNumbers(words, lang)) {
+  const told_ = [], numbers = readNumbers(words, lang), money = numbers.filter(n => !idle(n, folded) && ['money', 'count'].includes(kindOf(n, folded))).map(n => [n.start, n.end]);
+  for (const n of numbers) {
     if (idle(n, folded) || taken.some(([, e]) => n.start < e.end && n.end > e.start)) continue;
     const kind = kindOf(n, folded), [a, b] = sentence(words, n.start, n.end), text = words.slice(a, b);
     if (people && people.v === n.v && kind === 'count' && people.quote && text.includes(people.quote.slice(0, 20))) continue;
     const end = kind === 'span' && n.timeEnd ? n.timeEnd : n.end, same = kind === 'share' ? taken.find(([k, e]) => e.start >= a && e.end <= b && Math.abs((at(draft, k)?.v ?? NaN) - n.v) <= 1) : undefined, g = guess(words, a, b, n.start, names, lang), inside = r => r.s.scope.some(([x, y]) => n.start >= x && n.start < y), own = parties.find(inside), told = own ? null : talked.find(inside), side = told ? told.s.said : g.said;
-    left.push({ id: `left.${left.length}`, figure: words.slice(n.start, end), sentence: text, start: n.start, end, kind, v: n.v, time: n.time ?? null, hint: own ? null : side === 'buys' ? 'customer' : side === 'sells' ? 'supplier' : null, words: own ? null : told?.s.said ? tidy(told.s.words) : g.words, name: own ? own.x.name : told?.name ?? g.name, of: own?.id ?? null, same: same ? same[1].number : null, was: hints.get(n.start) ?? null });
+    const when = kind === 'money' || kind === 'count' ? periodOf(words, n.start, n.end, money, lang) : { period: null, words: null, at: null }, rest = kind === 'span' && othersBefore(folded.slice(a, n.start), lang); if (when.at) told_.push(when.at);
+    left.push({ id: `left.${left.length}`, figure: words.slice(n.start, end), sentence: text, start: n.start, end, kind, v: n.v, time: n.time ?? null, period: when.period, periodWords: when.words, fortnights: /quin[cz]|15|pandrah|पंद्रह/.test(flat(when.words ?? '')) ? 24 : 26, rest, hint: own || rest ? null : side === 'buys' ? 'customer' : side === 'sells' ? 'supplier' : null, words: own || rest ? null : told?.s.said ? tidy(told.s.words) : g.words, name: own ? own.x.name : told?.name ?? g.name, of: own?.id ?? null, same: same ? same[1].number : null, was: hints.get(n.start) ?? null });
   }
-  for (const u of read.unused ?? []) if (u.cell) left.push({ id: `left.${left.length}`, figure: u.text, sentence: u.context, start: -1, end: -1, cell: u.cell, source: u.source, kind: /%/.test(u.text) ? 'share' : 'money', v: readNumbers(u.text, lang)[0]?.v ?? null, time: null, hint: null, words: null, name: '', of: null, same: null, was: null });
-  for (const m of folded.matchAll(word(TIMES))) if (!left.some(x => m.index < x.end && m.index + m[0].length > x.start) && !taken.some(([, e]) => m.index < e.end && m.index + m[0].length > e.start)) { const s = sentence(words, m.index, m.index + m[0].length); left.push({ id: '', figure: words.slice(m.index, m.index + m[0].length), sentence: words.slice(...s), start: m.index, end: m.index + m[0].length, kind: 'times', v: null, time: null, hint: null, words: null, name: '', of: null, same: null, was: null }); }
-  left.sort((x, y) => (x.start < 0) - (y.start < 0) || x.start - y.start).forEach((x, i) => { x.id = `left.${i}`; x.places = placesFor(x, draft); });
+  // «every two weeks», «in the last twelve months»: that number is the period of another figure
+  for (const [a, b] of told_) { const i = left.findIndex(x => x.kind === 'span' && x.start >= a && x.end <= b); if (i >= 0) left.splice(i, 1); }
+  for (const u of read.unused ?? []) if (u.cell) left.push({ id: `left.${left.length}`, figure: u.text, sentence: u.context, start: -1, end: -1, cell: u.cell, source: u.source, kind: /%/.test(u.text) ? 'share' : 'money', v: readNumbers(u.text, lang)[0]?.v ?? null, time: null, period: null, periodWords: null, hint: null, words: null, name: '', of: null, same: null, was: null });
+  for (const m of folded.matchAll(word(TIMES))) if (!left.some(x => m.index < x.end && m.index + m[0].length > x.start) && !taken.some(([, e]) => m.index < e.end && m.index + m[0].length > e.start)) { const s = sentence(words, m.index, m.index + m[0].length); left.push({ id: '', figure: words.slice(m.index, m.index + m[0].length), sentence: words.slice(...s), start: m.index, end: m.index + m[0].length, kind: 'times', v: null, time: null, period: null, periodWords: null, hint: null, words: null, name: '', of: null, same: null, was: null }); }
+  left.sort((x, y) => (x.start < 0) - (y.start < 0) || x.start - y.start).forEach((x, i) => { x.id = `left.${i}`; }); for (const x of left) x.places = placesNow(x, { draft }, left);
   return { read: { ...read, draft, evidence, refused: (read.refused ?? []).filter(r => !(r.said?.v === 0 && zero.length)), unused: left.map(x => ({ source: x.source ?? 'words', ...(x.cell ? { cell: x.cell } : {}), text: x.figure, context: x.sentence })) }, sides, left, moved, language: lang };
 }
 /** The piece of the sentence that holds a figure: between commas, semicolons or an «and». */
@@ -171,13 +179,27 @@ function guess(words, a, b, spot, names, lang) {
   return { said: best.side, words: tidy(words.slice(base + best.start, base + best.end)), name: who };
 }
 
-/** The choices of one figure, for a list: [[value, words]…]. Only the places that are still empty. */
-function placesFor(x, d) {
+/** Does the sentence speak of the others just before this place? «los otros dentistas pagan en unos 30 días» */
+const othersBefore = (text, lang) => word(familyOf(lang).map(l => `${OTHERS[l]}|${MORE[l]}`).join('|')).test(text.slice(Math.max(text.lastIndexOf(';'), text.lastIndexOf(',')) + 1));
+const MORE = { es: 'los otros \\p{L}+|las demas|las otras', en: 'the other \\p{L}+|others', pt: 'os outros \\p{L}+|as outras', fr: 'les autres \\p{L}+', de: 'die anderen \\p{L}+|andere', hg: 'ba+ki \\p{L}+', hi: 'बाकी \\p{L}+' };
+/** The places that are money of a day, a month, a year: the page has to know which. */
+const BY_PERIOD = new Set(['sales', 'payroll', 'rent', 'other_fixed', 'owner', 'customer', 'supplier', 'loan']);
+export const needsPeriod = (x, as) => BY_PERIOD.has(as) && (x.kind === 'money' || x.kind === 'count');
+/** The figure as it is written in the box of the sales: «186.000 a year». A fortnight is worked out here, because the box would take it for a month. */
+export const written = (x, period = x.period) => (period === 'fortnight' ? `${Math.round(x.v * x.fortnights / 12)} a month` : period ? `${x.figure} a ${period}` : x.figure);
+/** The days that somebody gave to a customer or a supplier of the list whose own figure is not placed yet. */
+export const waiting = (left, choices = {}) => left.filter(x => { const m = /^(left\.\d+)\.(pays_in|paid_in)$/.exec(choices[x.id]?.as ?? ''); return m && choices[m[1]]?.as !== (m[2] === 'pays_in' ? 'customer' : 'supplier'); }).map(x => x.id);
+
+/** The choices of one figure as they are now, for a list: [[value, words]…]. For days: every customer and supplier of the text, and those that are being placed from this same list. */
+export function placesNow(x, { draft: d }, left = [], choices = {}) {
   if (x.kind === 'times') return [];
-  const P = PLACES, folded = flat(x.sentence), out = [['', P.ask]], put = (id, name) => out.push([id, name ? P[id.replace(/\d+/, 'N')].replace('{name}', name) : P[id]]), empty = path => !at(d, path);
+  const P = PLACES, folded = flat(x.sentence), days = n => `${n.v} ${n.unit}`, out = [['', P.ask]], put = (id, name) => out.push([id, name ? P[id.replace(/\d+/, 'N')].replace('{name}', name) : P[id]]), empty = path => !at(d, path);
   if (x.kind === 'span') {
     if (empty('small_customers.pays_in')) put('small_customers.pays_in');
-    d.customers.forEach((c, i) => { if (!c.pays_in) put(`customers.${i}.pays_in`, c.name); }); d.suppliers.forEach((s, i) => { if (!s.paid_in) put(`suppliers.${i}.paid_in`, s.name); });
+    for (const [list, key] of [['customers', 'pays_in'], ['suppliers', 'paid_in']]) {
+      d[list].forEach((c, i) => out.push([`${list}.${i}.${key}`, P[`${list}.N.${key}`].replace('{name}', c.name) + (c[key] ? P.instead.replace('{days}', c[key].v === 0 ? P.atOnce : days(c[key])) : '')]));
+      const kind = list === 'customers' ? 'customer' : 'supplier'; for (const y of left) { const c = choices[y.id]?.as; if (y !== x && ['money', 'share', 'count'].includes(y.kind) && !y.of && !y.same && (c === kind || !c && y.hint === kind)) out.push([`${y.id}.${key}`, P[`${list}.N.${key}`].replace('{name}', choices[y.id]?.name?.trim() || y.name || y.figure)]); }
+    }
     d.suppliers.forEach((s, i) => { if (!s.replace_in) put(`suppliers.${i}.replace_in`, s.name); }); d.loans.forEach((l, i) => { if (!l.months_left) put(`loans.${i}.months_left`, l.name || P.aLoan); });
   } else if (x.kind === 'share') for (const k of ['customer', 'supplier', 'small_customers.amount', 'channel', 'premises_share', 'systems_share', 'key_person.share']) { if (k === 'customer' || k === 'supplier' || k === 'channel' || empty(k)) put(k); }
   else {
@@ -186,16 +208,19 @@ function placesFor(x, d) {
     d.loans.forEach((l, i) => { if (!l.balance) put(`loans.${i}.balance`, l.name || P.aLoan); });
   }
   // first the ones that its own sentence names
-  const first = ([k]) => (x.of && k.startsWith(`${x.of}.`) ? 2 : (x.hint && k === x.hint) || OWN[k]?.test(folded) || LOAN.test(folded) && k.startsWith('loan') ? 1 : 0);
+  const near = left.find(y => y !== x && y.sentence === x.sentence && y.start < x.start && ['money', 'share', 'count'].includes(y.kind));
+  const first = ([k]) => (x.rest && k === 'small_customers.pays_in' ? 3 : x.of && k.startsWith(`${x.of}.`) || near && k.startsWith(`${near.id}.`) ? 2 : (x.hint && k === x.hint) || OWN[k]?.test(folded) || LOAN.test(folded) && k.startsWith('loan') ? 1 : 0);
   const rest = out.slice(1).map((o, i) => [o, i]).sort((a, b) => first(b[0]) - first(a[0]) || a[1] - b[1]).map(([o]) => o); return [out[0], ...rest, ['out', P.out]];
 }
 
 /** The reading with the figures of `left` where the person put them. choices: { 'left.0': { as: 'customer', name: 'Casa Lira' } }. Rows are only added at the end: the ids of the others stay. */
 export function place(read, left, choices = {}) {
   const draft = structuredClone(read.draft), evidence = { ...read.evidence }; let people = read.people;
-  for (const x of left) {
-    const c = choices[x.id], as = c?.as; if (!as || as === 'out' || x.v === null) continue;
-    const e = x.cell ? { ...proof(x), source: x.source, cell: x.cell } : proof(x), add = (list, key, row) => { const had = draft[list].findIndex(r => r.name && flat(r.name) === flat(row.name)); if (had >= 0) { draft[list][had][key] = row[key]; evidence[`${list}.${had}.${key}`] = e; return; } evidence[`${list}.${draft[list].length}.${key}`] = e; draft[list].push(row); };
+  const rows = {}, late = x => (/^left\./.test(choices[x.id]?.as ?? '') ? 1 : 0), wait = new Set(waiting(left, choices));
+  for (const given of [...left].sort((x, y) => late(x) - late(y))) {
+    const c = choices[given.id], x = { ...given, period: c?.period ?? given.period ?? null }; let as = c?.as; if (!as || as === 'out' || x.v === null || wait.has(x.id)) continue;
+    as = as.replace(/^left\.\d+/, id => rows[id] ?? id); if (/^left\./.test(as)) continue;
+    const e = x.cell ? { ...proof(x), source: x.source, cell: x.cell } : proof(x), add = (list, key, row) => { const had = draft[list].findIndex(r => r.name && flat(r.name) === flat(row.name)); if (had >= 0) { draft[list][had][key] = row[key]; evidence[`${list}.${had}.${key}`] = e; rows[x.id] = `${list}.${had}`; return; } rows[x.id] = `${list}.${draft[list].length}`; evidence[`${list}.${draft[list].length}.${key}`] = e; draft[list].push(row); };
     if (as === 'sales') { draft.sales = asNum(x); evidence.sales = e; }                        // the page writes it in its box: the total is always confirmed there
     else if (as === 'people') { people = { v: x.v, quote: x.sentence }; evidence.people = { source: 'words', start: 0, end: 0, number: String(x.v), quote: x.sentence, how: 'digits', period: 'none', v: x.v }; }
     else if (as === 'customer') add('customers', 'amount', { name: c.name?.trim() || x.name || PLACES.aCustomer, amount: asNum(x) });

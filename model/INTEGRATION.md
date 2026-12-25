@@ -17,7 +17,7 @@ From the mistakes of the exam (`RESULTS.md`), in this order. The sentences are i
 
 ## The step after the reading: `src/after.js`
 ```js
-import { afterReading, place } from '../reader/after.js'
+import { afterReading, needsPeriod, place, placesNow, waiting, written } from '../reader/after.js'
 const a = afterReading(await ai.read([ai.wordsSource(words)], door), words)   // a.read replaces the reading from here on
 const ready = place(a.read, a.left, choices)                                   // before the company is built
 ```
@@ -25,8 +25,11 @@ const ready = place(a.read, a.left, choices)                                   /
 |---|---|
 | `a.read` | the reading, with names cut before the verb, «de contado» or «cash» as 0 days, and in `customers` or `suppliers` the ones that the model had filed as a sales channel. `a.read.unused` is the list `left` in the old shape |
 | `a.sides[id]` | `{ said: 'buys' \| 'sells' \| null, words, agrees, channel? }` for `customers.N`, `suppliers.N`, and some `channels.N` and `loans.N`. `words` is literal: `SAY.sign.buys`, `.sells`, `.none`. When `agrees` is false and `said` is not null, the model had it the other way: `SAY.sign.other`. `channel`: it was a sales channel, so offer also «we sell through it» |
-| `a.left[i]` | `{ id, figure, sentence, start, end, kind, v, places, hint, words, name, of, same, was }`: all of them, in the order of the text. `places` is ready for a list: first «It is…», last «leave it out»; empty when there is no box for it («el doble»). `hint` (`customer`, `supplier`) goes beside it and is never the value. `was`: the box where the model had it (`WAS`) |
-| `choices` | `{ 'left.0': { as: 'customer', name: 'Casa Lira' } }`. Rows are added at the end: no id moves. With `sales`, write the figure in the box of the sales, which is the one that counts |
+| `a.left[i]` | `{ id, figure, sentence, start, end, kind, v, period, periodWords, places, hint, words, name, of, same, was }`: all of them, in the order of the text. `places` is ready for a list: first «It is…», last «leave it out»; empty when there is no box for it («el doble»). `hint` (`customer`, `supplier`) goes beside it and is never the value. `was`: the box where the model had it (`WAS`) |
+| `choices` | `{ 'left.0': { as: 'customer', name: 'Casa Lira', period: 'year' } }`. Rows are added at the end: no id moves. With `sales`, write `written(x, period)` in the box of the sales, which is the one that counts: «186.000 a year» |
+| `x.period` | `day`, `week`, `fortnight`, `month`, `quarter`, `year`, or null when its own sentence does not say it («El año pasado facturamos 186.000 euros» is a year). Where `needsPeriod(x, as)` is true the page shows it, or asks «A month or a year?» and waits. **Never take a figure without a period for a month without asking** |
+| `placesNow(x, a.read, a.left, choices)` | the choices of one figure as they are now. For days, each customer of the text and each figure of this list that is being placed as one: `left.0.pays_in`, «when «Sorriso» pays me». Ask for it again when another choice changes |
+| `waiting(a.left, choices)` | the days that wait: somebody chose «when «Sorriso» pays me» and has not said what Sorriso buys (`SAY.leftFirst`) |
 | `a.language` | for `EXAM[a.language]`: what the sealed exam gave in the language of the text |
 
 Lock the box of the words while it reads, or show the result over the words that were read: `start` and `end` are places in that text.

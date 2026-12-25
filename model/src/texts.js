@@ -9,7 +9,7 @@ export const SAY = {
   sign: { buys: 'You wrote «{words}»: that sounds like somebody who buys from you.', sells: 'You wrote «{words}»: that sounds like somebody you buy from.', none: 'Your words do not say it clearly.', other: 'The small model had it the other way round.' },
   // each figure that no line uses. {was} is a name of WAS
   left: 'It did not know where to put {figure}: «{sentence}».', leftSame: 'It says the same as «{same}», which is used already.', leftWas: 'The small model had put it in {was}, and your words say something else.', leftHint: { customer: '«{words}» sounds like a customer.', supplier: '«{words}» sounds like a supplier.' },
-  leftOut: 'There is no box for this one: it is not used.', leftCount: { one: '1 figure of your text is not used', many: '{n} figures of your text are not used' },
+  leftOut: 'There is no box for this one: it is not used.', leftFirst: 'Say first what {name} buys from you.', period: 'A month or a year?', leftCount: { one: '1 figure of your text is not used', many: '{n} figures of your text are not used' },
   short: 'Short texts full of figures go worse than longer ones: read every line.',
   // the words of the plan of the exam for its result (model/EXAM_PLAN.md, second row); the figures come from evidence/reader-exam/browser.json, «without the sector»
   exam: 'It fills in part of the form and makes mistakes (80 right and 2 wrong of every 100 in our exam, without counting your trade, which it asks you). Check every line before going on.',
@@ -31,7 +31,7 @@ export const OWNER = {
 };
 // Where a figure that no line uses can go. {name} is the name of a line that is already there
 export const PLACES = {
-  ask: 'It is…', out: 'leave it out', people: 'how many people work here', sales: 'everything I sell', customer: 'what one customer buys from me', supplier: 'what I buy from one supplier', channel: 'what I sell through one site or shop', loan: 'what I pay back on a loan', aLoan: 'the loan', aCustomer: 'A customer', aSupplier: 'A supplier', aChannel: 'A place where it sells',
+  ask: 'It is…', out: 'leave it out', people: 'how many people work here', sales: 'everything I sell', customer: 'what one customer buys from me', supplier: 'what I buy from one supplier', channel: 'what I sell through one site or shop', loan: 'what I pay back on a loan', aLoan: 'the loan', instead: ', instead of {days}', atOnce: 'at once', aCustomer: 'A customer', aSupplier: 'A supplier', aChannel: 'A place where it sells',
   rent: 'my rent', payroll: 'the wages', owner: 'what I take for myself', other_fixed: 'my other bills', cash: 'the cash that I have', 'line.limit': 'the limit of my credit line', 'small_customers.pays_in': 'when the others pay me', 'small_customers.amount': 'what the small customers buy',
   premises_share: 'the sales that need my premises', systems_share: 'the sales that stop without computers', 'key_person.share': 'the sales that depend on one person', 'customers.N.pays_in': 'when «{name}» pays me', 'suppliers.N.paid_in': 'when I pay «{name}»', 'suppliers.N.replace_in': 'how long it takes to replace «{name}»', 'loans.N.months_left': 'how long is left of «{name}»', 'loans.N.balance': 'what I still owe of «{name}»',
 };
