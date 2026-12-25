@@ -2,10 +2,12 @@
 
 Format: who: what is missing, why, and what the page does meanwhile.
 
-## Open, version 5
-- coordinator: `SITE_URL` (with the slash at the end) and `CODE_URL` in `config.js` before publishing. Without the first, the image of a shared link has no whole address. `HOSTED_AI` stays empty.
-- coordinator: `READER_FILES` is already `/breakingset-reader/`: the second repository has to have that name, on the same site. Until it is there the page shows the recorded reading.
-- texts: `docs/claims.json`, where it points to sentences of the page: most changed again in version 5. `CLAIMS.md` line 38 still says «6 new, that come with the larger credit line»: the page says «that we had not found before» (F13, T2).
+## Nothing open
+
+Version 5 was closed on 24 December 2026. What was open then:
+- `SITE_URL` and `CODE_URL` are given when the page is built for its address: the command is in the README. In `config.js` they stay empty, so that a copy of the repository does not say that it is the published page.
+- The files of the small reader live in a second repository of the same site, `breakingset-reader`. Where they are not, the page shows the recorded reading.
+- `docs/claims.json` and `CLAIMS.md` were brought to the sentences of version 5.
 
 ## Done by them, thank you
 - core: two dates, what is not paid, both chances of a strong blow, one count of pairs, any plan by hand, titles for the lists. ai: the letters and the summary, what can be done about each idea, the paragraphs in two languages. model: the recorded reading and its plain sentences.

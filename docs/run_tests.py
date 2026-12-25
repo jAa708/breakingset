@@ -1,4 +1,4 @@
-"""Runs every test and command that the README names, one after another, and writes how each one ended in docs/tests.txt. About thirteen minutes, and more with --page.
+"""Runs every test and command that the README names, one after another, and writes how each one ended in docs/tests.txt. About 25 minutes, and about an hour with --page.
 
     python -X utf8 docs/run_tests.py [--page]       --page adds the tests of the page, which need Playwright and Google Chrome
 

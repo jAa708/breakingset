@@ -27,10 +27,14 @@ def years(p):
     return f'{p * 100:.2g} of 100 years' if p < .1 else f'{int(p * 100 + .5)} of 100 years'
 
 
+# Said beside the source, and not in data/: what happens with a link.
+NOTES = {'ec.europa.eu/eurostat/statistics-explained': 'Eurostat has this page closed until 4 January 2027'}
+
+
 def table(sources):
     rows = ['| Source | Year | Place | What it says |', '|---|---|---|---|']
     for s in sources:
-        rows.append(f'| [{cell(s["publisher"])}]({s["url"]}) | {cell(s.get("year") or "not stated")} | {cell(s.get("geography") or "not stated")} | {cell(s.get("says") or s.get("title") or "")} |')
+        rows.append(f'| [{cell(s["publisher"])}]({s["url"]}) | {cell(s.get("year") or "not stated")} | {cell(s.get("geography") or "not stated")} | {cell(s.get("says") or s.get("title") or "")}{"".join(f" ({n})" for u, n in NOTES.items() if u in s["url"])} |')
     return rows
 
 
@@ -104,8 +108,8 @@ def sales(lib):
 
 # By hand: the four official files behind the library of sales.
 SALES = [
-    ('Texas Comptroller, mixed beverage receipts', 'https://data.texas.gov/resource/naix-2893', 'Texas', 'Monthly receipts of each bar and restaurant: liquor, wine, beer and cover charge. Food is not in them'),
-    ('Taiwan stock exchanges, monthly revenue', 'https://data.gov.tw/dataset/18420', 'Taiwan', 'Monthly sales that each listed company has to publish'),
+    ('Texas Comptroller, mixed beverage receipts', 'https://data.texas.gov/resource/naix-2893', 'Texas', 'Monthly receipts of each place with a permit for mixed drinks: mostly bars and restaurants, also hotels and clubs. Liquor, wine, beer and cover charge; food is not in them'),
+    ('Taiwan stock exchanges, monthly revenue', 'https://mopsov.twse.com.tw/nas/t21/', 'Taiwan', 'Monthly sales that each company of the main market and of the over-the-counter market has to publish. The main market is also [open data](https://data.gov.tw/dataset/18420)'),
     ('New York City taxi commission', 'https://data.cityofnewyork.us/resource/2v9c-2k7f', 'New York', 'Monthly trips, not money, of each car service'),
     ('Oregon liquor commission', 'https://data.oregon.gov/resource/gyqr-vac8', 'Oregon', 'Monthly sales of each liquor store'),
 ]
@@ -121,7 +125,8 @@ def build():
     out = ['# Where the figures come from', '',
            'Written by `docs/build_sources.py` from the files in `data/`. Do not edit it by hand. What the source says is shortened and in our words; the link opens the original.', '',
            *blows(read('blows.json')), *protections(read('protections.json')), *sectors(read('sectors.json'), read('sales/sectors.json')), *sales(read('sales/library.json')),
-           '## Facts used in the README', '', *table(FACTS), '']
+           '## Facts used in the README', '', *table(FACTS), '',
+           '## Licences', '', 'The companies of Poland are the set «Polish companies bankruptcy» of S. Tomczak, UCI repository 365, with licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Every other source keeps its own terms.', '']
     return '\n'.join(out)
 
 

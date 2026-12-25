@@ -122,7 +122,7 @@ Assumptions of ours:
 | Source | Year | Place | What it says |
 |---|---|---|---|
 | [UK government, Cyber security breaches survey](https://www.gov.uk/government/statistics/cyber-security-breaches-survey-20252026/cyber-security-breaches-survey-20252026) | 2026 | United Kingdom | share of businesses hit by ransomware in 12 months: 1% this year down from 3% in both |
-| [Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=ICT_security_in_enterprises) | 2023 | European Union, 10 or more people | share of enterprises whose systems were unavailable because of an attack: 3.43% of enterprises |
+| [Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=ICT_security_in_enterprises) | 2023 | European Union, 10 or more people | share of enterprises whose systems were unavailable because of an attack: 3.43% of enterprises (Eurostat has this page closed until 4 January 2027) |
 | [Coveware](https://www.coveware.com/blog/2022/2/2/law-enforcement-pressure-forces-ransomware-groups-to-refine-tactics-in-q4-2021) | 2021 | worldwide, clients of the firm | average length of the interruption in ransomware cases: 20 Days |
 | [NetDiligence Cyber Claims Study](https://risc.nlc.org/wp-content/uploads/2025/09/NetDiligence-Cyber-Claims-Study-2025-Report-.pdf) | 2025 | mostly United States | average cost of an insured incident at SMEs, whose average yearly sales are 108 million dollars; 1.8 million when the business stopped: 264K |
 
@@ -189,7 +189,7 @@ Assumptions of ours:
 | [Federal Reserve Bank of New York, Liberty Street Economics](https://libertystreeteconomics.newyorkfed.org/2023/11/small-business-recovery-after-natural-disasters-in-the-feds-second-district) | 2022 | New York, New Jersey, Connecticut | share of closures over within three months: 90 percent of businesses shut down for three months or less |
 | [UK government, table FIRE0301](https://assets.publishing.service.gov.uk/media/6a5f679ec90f6c01420badfa/FIRE0301.xlsx) | 2025-2026 | England | fires in offices, shops, plants, hotels, food and leisure premises in a year: 5,579, own calculation from the file |
 | [UK Valuation Office Agency](https://www.gov.uk/government/statistics/non-domestic-rating-stock-of-properties-march-2026/non-domestic-rating-stock-of-properties-statistical-commentary) | 2026 | England | non-domestic properties in England, 31 March 2026: 2.01 million |
-| [Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=ICT_security_in_enterprises) | 2023 | European Union, 10 or more people | share of enterprises whose systems went down because of a hardware or software breakdown: 17.97% of enterprises |
+| [Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=ICT_security_in_enterprises) | 2023 | European Union, 10 or more people | share of enterprises whose systems went down because of a hardware or software breakdown: 17.97% of enterprises (Eurostat has this page closed until 4 January 2027) |
 
 ### A lawsuit or a fine
 
@@ -220,7 +220,7 @@ Assumptions of ours:
 | [European Commission, impact assessment on platforms and businesses](https://www.parlament.gv.at/dokument/XXVI/EU/19200/imfname_10804227.pdf) | 2018 | European Union | share of firms on platforms that had problems with them: nearly half (46%) of business users |
 | [European Commission, impact assessment on platforms and businesses](https://www.parlament.gv.at/dokument/XXVI/EU/19200/imfname_10804227.pdf) | 2018 | European Union | share of the firms with problems that named a suspended account: suspension of their account (11%) |
 | [PYMNTS, on the UK Treasury Committee release](https://pymnts.com/?p=1866162) | 2024 | United Kingdom | share of small business bank accounts closed by banks in a year, used as the nearest measured rate: 2.7% |
-| [Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php/E-commerce_statistics) | 2024 | European Union, 10 or more people | share of firms selling on the web that use a marketplace; marketplaces are only 1.30% of all sales: 45% used an e-commerce marketplace |
+| [Eurostat](https://ec.europa.eu/eurostat/statistics-explained/index.php/E-commerce_statistics) | 2024 | European Union, 10 or more people | share of firms selling on the web that use a marketplace; marketplaces are only 1.30% of all sales: 45% used an e-commerce marketplace (Eurostat has this page closed until 4 January 2027) |
 
 ### Staff cost jumps
 
@@ -572,8 +572,8 @@ How much the sales of one company move from one year to the next, by sector:
 
 | Source | Place | What it is |
 |---|---|---|
-| [Texas Comptroller, mixed beverage receipts](https://data.texas.gov/resource/naix-2893) | Texas | Monthly receipts of each bar and restaurant: liquor, wine, beer and cover charge. Food is not in them |
-| [Taiwan stock exchanges, monthly revenue](https://data.gov.tw/dataset/18420) | Taiwan | Monthly sales that each listed company has to publish |
+| [Texas Comptroller, mixed beverage receipts](https://data.texas.gov/resource/naix-2893) | Texas | Monthly receipts of each place with a permit for mixed drinks: mostly bars and restaurants, also hotels and clubs. Liquor, wine, beer and cover charge; food is not in them |
+| [Taiwan stock exchanges, monthly revenue](https://mopsov.twse.com.tw/nas/t21/) | Taiwan | Monthly sales that each company of the main market and of the over-the-counter market has to publish. The main market is also [open data](https://data.gov.tw/dataset/18420) |
 | [New York City taxi commission](https://data.cityofnewyork.us/resource/2v9c-2k7f) | New York | Monthly trips, not money, of each car service |
 | [Oregon liquor commission](https://data.oregon.gov/resource/gyqr-vac8) | Oregon | Monthly sales of each liquor store |
 
@@ -584,3 +584,7 @@ How much the sales of one company move from one year to the next, by sector:
 | [US Federal Reserve Board, 2026 stress test results](https://www.federalreserve.gov/publications/files/2026-dfast-results-20260624.pdf) | 2026 | United States | 32 large banks tested against 708 billion dollars of losses |
 | [JPMorgan Chase Institute, Cash is King](https://www.jpmorganchase.com/institute/all-topics/business-growth-and-entrepreneurship/report-cash-flows-balances-and-buffer-days) | 2016 | United States | half of 597,000 small businesses hold 27 days of cash or less, one in four 13 or less; February to October 2015 |
 | [Financial Reporting Council, review of going concern and viability statements, page 20](https://media.frc.org.uk/documents/Going_Concern_and_Viability_Statements.pdf) | 2021 | United Kingdom | encourages all companies to consider reverse stress tests |
+
+## Licences
+
+The companies of Poland are the set «Polish companies bankruptcy» of S. Tomczak, UCI repository 365, with licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Every other source keeps its own terms.

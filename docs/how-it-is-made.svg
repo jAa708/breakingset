@@ -1,77 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 452" role="img" aria-labelledby="t d" font-family="B612, Verdana, 'Segoe UI', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="t d" font-family="B612, Verdana, 'Segoe UI', sans-serif">
 <title id="t">How it is made</title>
-<desc id="d">A form or a file goes straight to the company. Your words go to the reader, which is AI: it marks where each fact is, and code checks each quote and reads each number. The company goes to the engine, which runs in the browser with public data on blows, protections and sales. The engine gives the smallest set of blows it finds that leaves the company without cash, what would help, and the letters. The adversary, also AI, proposes blows and the engine judges them. A person checks each line that was read before anything runs.</desc>
+<desc id="d">A form or a file goes straight to the company. Your words go to the reader, which is AI: it marks where each fact is, and code checks each quote and reads each number. The company goes to the engine, which runs in the browser with public data on blows, protections and sales. The engine gives the smallest set of blows it finds that leaves the company without cash, what would help, and the letters. The adversary, also AI, proposes blows. Its ideas are recorded, and the engine judges them. A person checks each line that was read before anything runs.</desc>
 <defs>
   <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 .6L7 4L0 7.4" fill="none" stroke="#bccbc5" stroke-width="1.4"/></marker>
 </defs>
-<rect width="960" height="452" fill="#12383c"/>
+<rect width="960" height="640" fill="#12383c"/>
 
 <!-- left column: how a company comes in -->
-<g fill="none" stroke="#bccbc5" stroke-width="1.4" marker-end="url(#a)">
-  <path d="M119 114V146"/>
-  <path d="M119 220V252"/>
-  <path d="M119 326V358"/>
-  <path d="M214 402H330"/>
-  <path d="M214 81H238V380H218"/>
+<g fill="none" stroke="#bccbc5" stroke-width="1.8" marker-end="url(#a)">
+  <path d="M146 144V184"/>
+  <path d="M146 298V338"/>
+  <path d="M146 452V492"/>
+  <path d="M264 572H380"/>
+  <path d="M264 89H290V534H268"/>
 </g>
-<rect x="24" y="48" width="190" height="66" fill="#0a2428"/>
-<text x="38" y="76" fill="#f4ecda" font-size="15" font-weight="700">Your company</text>
-<text x="38" y="97" fill="#bccbc5" font-size="12.5">your words, or</text>
-<g fill="#bccbc5" font-size="12.5"><text x="246" y="205">a form</text><text x="246" y="222">or a file,</text><text x="246" y="239">without AI</text></g>
+<rect x="28" y="34" width="236" height="110" fill="#0a2428"/>
+<text x="44" y="79" fill="#f4ecda" font-size="20" font-weight="700">Your company</text>
+<text x="44" y="108" fill="#bccbc5" font-size="15.5">in your own words</text>
+<g fill="#bccbc5" font-size="14.5"><text x="300" y="296">or a form</text><text x="300" y="317">or a file,</text><text x="300" y="338">no AI</text></g>
 
-<rect x="24" y="150" width="190" height="70" fill="none" stroke="#3fd8cf" stroke-width="1.6"/>
-<text x="38" y="178" fill="#3fd8cf" font-size="15" font-weight="700">Reader</text>
-<text x="38" y="199" fill="#bccbc5" font-size="12.5">marks where each fact is</text>
+<rect x="28" y="188" width="236" height="110" fill="none" stroke="#3fd8cf" stroke-width="2.2"/>
+<text x="44" y="233" fill="#3fd8cf" font-size="20" font-weight="700">Reader</text>
+<text x="44" y="262" fill="#bccbc5" font-size="15.5">marks where each fact is</text>
 
-<rect x="24" y="256" width="190" height="70" fill="#0a2428"/>
-<text x="38" y="284" fill="#f4ecda" font-size="15" font-weight="700">Quote check</text>
-<text x="38" y="305" fill="#bccbc5" font-size="12.5">reads the number in it</text>
+<rect x="28" y="342" width="236" height="110" fill="#0a2428"/>
+<text x="44" y="387" fill="#f4ecda" font-size="20" font-weight="700">Quote check</text>
+<text x="44" y="416" fill="#bccbc5" font-size="15.5">reads the number in it</text>
 
-<rect x="24" y="362" width="190" height="60" fill="#0a2428"/>
-<text x="38" y="387" fill="#f4ecda" font-size="15" font-weight="700">The company</text>
-<text x="38" y="407" fill="#bccbc5" font-size="12.5">you check each line</text>
+<rect x="28" y="496" width="236" height="110" fill="#0a2428"/>
+<text x="44" y="541" fill="#f4ecda" font-size="20" font-weight="700">The company</text>
+<text x="44" y="570" fill="#bccbc5" font-size="15.5">you check each line</text>
 
 <!-- middle: the engine -->
-<path d="M479 98V146" fill="none" stroke="#bccbc5" stroke-width="1.4" marker-end="url(#a)"/>
-<text x="334" y="60" fill="#f4ecda" font-size="15" font-weight="700">Public data with sources</text>
-<text x="334" y="82" fill="#bccbc5" font-size="12.5">15 blows, 15 protections, real sales</text>
+<path d="M524 116V156" fill="none" stroke="#bccbc5" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="384" y="50" fill="#f4ecda" font-size="18" font-weight="700">Public data with sources</text>
+<g fill="#bccbc5" font-size="15.5"><text x="384" y="76">15 blows, 15 protections,</text><text x="384" y="98">sales of real businesses</text></g>
 
-<rect x="334" y="150" width="290" height="272" fill="#0a2428"/>
-<text x="352" y="184" fill="#f4ecda" font-size="19" font-weight="700">Engine, in your browser</text>
-<g fill="#bccbc5" font-size="12.5">
-  <text x="352" y="222"><tspan fill="#f4ecda" font-weight="700">10,000 years</tspan>, day by day</text>
-  <text x="352" y="242">bills fall due on their day</text>
-  <text x="352" y="284"><tspan fill="#f4ecda" font-weight="700">Every blow and every pair</tspan></text>
-  <text x="352" y="304">on the dates it tries, with no luck</text>
-  <text x="352" y="346"><tspan fill="#f4ecda" font-weight="700">Plans on the same years</tspan></text>
-  <text x="352" y="366">with the same bad luck</text>
+<rect x="384" y="160" width="280" height="446" fill="#0a2428"/>
+<text x="402" y="207" fill="#f4ecda" font-size="29" font-weight="700">Engine</text>
+<text x="402" y="234" fill="#bccbc5" font-size="16">in your browser</text>
+<g fill="#bccbc5" font-size="15.5">
+  <text x="402" y="288"><tspan fill="#f4ecda" font-weight="700">10,000 years</tspan>, day by day</text>
+  <text x="402" y="313">bills fall due on their day</text>
+  <text x="402" y="370" fill="#f4ecda" font-weight="700">Every blow, every pair</text>
+  <text x="402" y="395">and sets of three,</text>
+  <text x="402" y="418">on the dates it tries</text>
+  <text x="402" y="475" fill="#f4ecda" font-weight="700">Plans on the same years</text>
+  <text x="402" y="500">with the same bad luck</text>
 </g>
-<path d="M352 256H606M352 318H606" stroke="#f4ecda" stroke-opacity=".2"/>
-<text x="352" y="404" fill="#9db2ad" font-size="11.5">checked against a second engine in Python</text>
+<path d="M402 256H646M402 338H646M402 443H646M402 525H646" stroke="#f4ecda" stroke-opacity=".2"/>
+<g fill="#9db2ad" font-size="14.5"><text x="402" y="556">checked against a second</text><text x="402" y="578">engine, in Python</text></g>
 
 <!-- right: what comes out -->
-<g fill="none" stroke="#bccbc5" stroke-width="1.4">
-  <path d="M624 176H738" marker-end="url(#a)"/>
-  <path d="M628 278H738" marker-end="url(#a)" marker-start="url(#a)"/>
-  <path d="M624 382H738" marker-end="url(#a)"/>
+<g fill="none" stroke="#bccbc5" stroke-width="1.8">
+  <path d="M664 208H724" marker-end="url(#a)"/>
+  <path d="M668 366H724" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M664 550H724" marker-end="url(#a)"/>
 </g>
-<rect x="742" y="142" width="194" height="68" fill="#ff6242"/>
-<text x="756" y="170" fill="#0a2428" font-size="13.5" font-weight="700">Smallest set it finds</text>
-<text x="756" y="191" fill="#0a2428" font-size="12.5">and what would help</text>
+<rect x="728" y="160" width="204" height="96" fill="#ff6242"/>
+<text x="742" y="202" fill="#0a2428" font-size="15.5" font-weight="700">Smallest set it finds</text>
+<text x="742" y="229" fill="#0a2428" font-size="15">and what would help</text>
 
-<rect x="742" y="244" width="194" height="70" fill="none" stroke="#3fd8cf" stroke-width="1.6"/>
-<text x="756" y="272" fill="#3fd8cf" font-size="15" font-weight="700">Adversary</text>
-<text x="756" y="293" fill="#bccbc5" font-size="12.5">proposes blows to try</text>
-<text x="640" y="268" fill="#9db2ad" font-size="11.5">engine judges</text>
+<rect x="728" y="306" width="204" height="120" fill="none" stroke="#3fd8cf" stroke-width="2.2"/>
+<text x="742" y="346" fill="#3fd8cf" font-size="20" font-weight="700">Adversary</text>
+<g fill="#bccbc5" font-size="15"><text x="742" y="375">proposes blows to try</text><text x="742" y="399">(recorded)</text></g>
+<g fill="#9db2ad" font-size="13" text-anchor="middle"><text x="696" y="334">engine</text><text x="696" y="351">judges</text></g>
 
-<rect x="742" y="346" width="194" height="76" fill="#0a2428"/>
-<text x="756" y="374" fill="#f4ecda" font-size="15" font-weight="700">Letters</text>
-<text x="756" y="395" fill="#bccbc5" font-size="12.5">fixed texts, with the</text>
-<text x="756" y="411" fill="#bccbc5" font-size="12.5">figures of the engine</text>
+<rect x="728" y="486" width="204" height="120" fill="#0a2428"/>
+<text x="742" y="526" fill="#f4ecda" font-size="20" font-weight="700">Letters</text>
+<g fill="#bccbc5" font-size="15"><text x="742" y="555">fixed texts, with the</text><text x="742" y="578">figures of the engine</text></g>
 
 <!-- key -->
-<rect x="742" y="48" width="14" height="14" fill="none" stroke="#3fd8cf" stroke-width="1.6"/>
-<text x="764" y="60" fill="#bccbc5" font-size="12.5">AI: reads and proposes</text>
-<rect x="742" y="74" width="14" height="14" fill="#0a2428"/>
-<text x="764" y="86" fill="#bccbc5" font-size="12.5">code: every result</text>
+<rect x="729" y="36" width="17" height="17" fill="none" stroke="#3fd8cf" stroke-width="2.2"/>
+<text x="756" y="50" fill="#bccbc5" font-size="14.5">AI: reads, proposes</text>
+<rect x="728" y="68" width="19" height="19" fill="#0a2428"/>
+<text x="756" y="83" fill="#bccbc5" font-size="14.5">code: every result</text>
 </svg>

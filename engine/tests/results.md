@@ -12,7 +12,7 @@ What follows is the record of the earlier rounds.
 
 The review reported independent agreement on 3,000 of 3,000 daily cases and whole results for 12 companies before these corrections. This run did not repeat the Python comparison.
 
-Both six-company files for seeds 21 and 22 were regenerated. Comparing the old and new objects showed identical inputs, `stress`, `why`, singles and pairs. The number of plans considered changed in all 12 searches. One triple and one frontier choice changed, both in [seed 22](cross/ts_stress_22.json).
+Both six-company files for seeds 21 and 22 were regenerated. Comparing the old and new objects showed identical inputs, `stress`, `why`, singles and pairs. The number of plans considered changed in all 12 searches. One triple and one frontier choice changed, both in seed 22 (`node engine/cli.ts --random-stress 6 22` writes it in `engine/tests/cross/`).
 
 | Case | Previous result | Result under §12 |
 | --- | --- | --- |

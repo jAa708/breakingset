@@ -1,7 +1,7 @@
 # Decisions after two blind judges and three visitors (23-Dec-2026, 14:00)
 
 Five readers who knew nothing: a judge in a hurry (73 of 100), a technical judge who ran everything (66), a judge using the page (63), the owner of a workshop on a phone, an accountant. The figures below were checked by the director where they are figures.
-Reports: `WORKSHOP/codex/juez_prisa/JUICIO.md` (P), `codex/juez_tecnico/JUICIO.md` (T), `visitantes/FINDINGS.md` (J, O, A with their number) with photos in `visitantes/a, b, c`.
+Reports, in `evidence/reviews/`: `judge-in-a-hurry.md` (P), `technical-judge.md` (T) and `visitors.md` (J, O, A with their number). Their photos were not published.
 Everything is corrected or answered in the REVIEW.md of its owner, with its code. This is the last round that changes what the program does.
 
 ## What the five agree on

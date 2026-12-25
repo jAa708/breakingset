@@ -1,7 +1,7 @@
 # Decisions after the second round of blind readers (23-Dec-2026, 17:00)
 
 Five new readers of `page-v4`: a judge in a hurry (P2, 63 of 100), a technical judge who ran everything (T2, 70; the one before gave 66), a judge who builds AI products (K, 71; «around 80 with the six grave ones corrected»), a baker who writes in Spanish (B) and a bank loan officer (L).
-Reports: `WORKSHOP/codex/juez_prisa2/JUICIO.md`, `codex/juez_tecnico2/JUICIO.md`, `visitantes2/FINDINGS.md`, with photos. The director repeated the ones that change a figure: they are true.
+Reports, in `evidence/reviews/`: `judge-in-a-hurry-2.md`, `technical-judge-2.md` and `visitors-2.md`. Their photos were not published. The director repeated the ones that change a figure: they are true.
 **This is the last round. What is not here and is not a fault is answered in one line in the REVIEW.md of its owner, not built.** After it, one check of the grave ones, the video and the public copy.
 
 ## Less, and better

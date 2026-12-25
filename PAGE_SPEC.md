@@ -1,7 +1,7 @@
 # The page, v1
 
-Base: prototype A («instrument»), `WORKSHOP/pantalla/a/` (look at every photo in `shots/` and read its code). Taken from prototype B («editorial»),
-`pantalla/b/`: the company told as a paragraph whose numbers can be edited, several example companies, headlines that already say the result, protections that are
+Base: prototype A («instrument»). Neither of the two prototypes was published. Taken from prototype B («editorial»):
+ the company told as a paragraph whose numbers can be edited, several example companies, headlines that already say the result, protections that are
 «not worth their price here». `CLAIMS.md` rules every word. Working name: **BreakingSet**, in one constant (`web/config.js`), with the line «A stress test for any company».
 
 ## What a stranger must get, in order, without scrolling at 1440x900

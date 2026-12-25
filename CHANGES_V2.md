@@ -1,6 +1,6 @@
 # Version 2: what changes after the first three readers
 
-A stranger, a finance director and an auditor read version 1 without knowing the project (64, 39 and 30 findings; reports in the workshop, `revision1/*/informe.md`: read the three). This file decides.
+A stranger, a finance director and an auditor read version 1 without knowing the project (64, 39 and 30 findings; reports in `evidence/reviews/`: `stranger.md`, `finance-director.md` and `auditor.md`, read the three). This file decides.
 Order: engine (`ENGINE_SPEC.md` 1.3) → core and data → test on real bankruptcies with the real engine → page, texts.
 
 ## A. Core and data
@@ -27,7 +27,7 @@ A13 A switch for a common crisis like 2020 in the results, off, with the sentenc
 A14 The first example: no country whose law passes fuel on to customers (Spain does); choose the pair with the best story after all the above, believable for a person of the trade. Every example must survive the question «does this profit match these
    accounts?»: cash, profit, tax, machines and what the owner takes must be coherent. A cleaning or staffing company (wages that go with the customer) and an importer with stock must be among the six.
 A15 The adversary's proposals are cut at the one-in-ten size of the library, a claim never above one month of sales, and each says «size and days proposed by the AI, inside the range of the library».
-A16 Plans and pairs again with everything on; `SANITY.md` again, with the finance director's own companies (`revision1/finanzas/runs/`) among the checks and her expectations beside the results.
+A16 Plans and pairs again with everything on; `SANITY.md` again, with the finance director's own companies (told in `evidence/reviews/finance-director.md`) among the checks and her expectations beside the results.
 
 ## B. Evidence
 B1 The program tested against the 107 bankruptcies was a simpler monthly one. **Run the page's own engine and core on the same 5,567 yearly accounts**, with the translation from public accounts to a company written before looking, no parameter fitted, and

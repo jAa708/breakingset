@@ -79,7 +79,7 @@ The judges (P is the one in a hurry, T the technical one) and the visitors (J, O
 | Decision | Points | Answer |
 |---|---|---|
 | E1 to E9 and E12, what is calculated and how it is told: two dates, what a blow is, the price of a plan, what it does to years and pairs, when it starts, years that cannot be, how often, what is still not paid, protections, the account of the first screen | T2, T3, T8 to T10, T13 to T16; J4 to J8, J16, J17, J20, J21; O3, O11, O14, O17, O18, O22, O23; A2, A4 to A12, A14 to A16, A21, A26, A31; P6, P10 | [core/REVIEW.md](../../core/REVIEW.md), version 4, and [web/REVIEW.md](../../web/REVIEW.md). Tests: [version4.test.ts](../../core/tests/version4.test.ts) |
-| E10 and E11, the letters and the AI | T5, T7; J1 to J3, J10 to J12; O2, O15, O26; A3, A22, A25, A29, A30; P3 | [ai/REVIEW.md](../../ai/REVIEW.md), after the technical judge and three visitors. Tests: [letters.test.ts](../../ai/tests/letters.test.ts) and [adviser.test.ts](../../ai/tests/adviser.test.ts) |
+| E10 and E11, the letters and the AI | T5, T7; J1 to J3, J10 to J12; O2, O15, O26; A3, A22, A25, A29, A30; P3 | [ai/REVIEW.md](../../ai/REVIEW.md), after the technical judge and three visitors. Tests: [letters.test.ts](../../ai/tests/letters.test.ts). The paragraph of the AI was taken out later, with its test |
 | E13 to E16 and E18, the form, the report, the evidence and the rest of the page | J9, J13 to J15, J18, J19, J22 to J35; O1, O4 to O10, O12, O13, O16, O19 to O21, O24, O25, O27 to O37; A1, A13, A17 to A20, A23, A24, A27, A28, A32 to A37; P7, P12, P14, P15; T11, T12, T18, T21 | [web/REVIEW.md](../../web/REVIEW.md) |
 | E17, words that promise, and all that is said in the texts | see below | the texts |
 

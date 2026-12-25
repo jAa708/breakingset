@@ -6,10 +6,10 @@
 
 | Test | Question | Short answer |
 |---|---|---|
-| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Yes. In small and medium companies, no clear difference with the Altman score. In listed ones it does better than that score. A formula trained on past bankruptcies does better in both |
+| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Yes. In small and medium companies, no clear difference with the Altman score. In the listed ones of the United States it does better than that score. A formula trained on past bankruptcies does better in both |
 | [2. Two engines](#2-two-engines) | Does the program do what its rules say? | The same cash every day in 3,600 of 3,600 random companies |
 | [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | The small model of the page got 513 of 644 facts right and missed 107. A large one, 596 and 40 |
-| [4. The reviews](#4-the-reviews) | What did others find? | 563 findings of fifteen AI reviewers. Six of them judged it, from 63 to 73 of 100, each one before its corrections |
+| [4. The reviews](#4-the-reviews) | What did others find? | 563 findings of fifteen AI reviewers, and what was changed |
 | [5. The simulated sales](#5-the-simulated-sales) | Do sales move like real ones? | A little kinder than reality |
 
 [tests.txt](tests.txt) is the record of the last run of every automatic test. `python -X utf8 docs/run_tests.py --page` writes it again.
@@ -18,11 +18,11 @@
 
 Two tests, each with its plan committed before looking: small companies first, because the page is for them. **Both are historical tests of order. They do not check dates, amounts, letters or advice.**
 
-**How to read the tables.** Take one company that went bankrupt and one that did not. How often does each rule point at the right one? 0.5 is a coin and 1 is perfect. Months of cash and the Altman score need no training. The formula learned from other bankruptcies than the ones it is tried on. All of them read the same figures.
+**How to read the tables.** Take one company that went bankrupt and one that did not. How often does each rule point at the right one? 0.5 is a coin and 1 is perfect. Months of cash and the Altman score need no training. The Altman score is the Z'' of 1995, the version for companies of any sector. The formula learned from other bankruptcies than the ones it is tried on. All of them read the same figures.
 
 ### Small and medium companies
 
-**What was compared.** 5,818 companies of Poland, more than nine in ten of them small or medium, with accounts worked back from ratios. 403 of them were bankrupt a year later. It is a [public set](https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data) that gives 64 ratios and not the accounts. Assets, sales, cash, results and debts were worked back from them. How the costs are split is typical of Poland and not theirs.
+**What was compared.** 5,818 companies of Poland, more than nine in ten of them small or medium, with accounts worked back from ratios. 403 of them were bankrupt a year later. It is a [public set](https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data) by S. Tomczak, with licence CC BY 4.0, that gives 64 ratios and not the accounts. Assets, sales, cash, results and debts were worked back from them. How the costs are split is typical of Poland and not theirs.
 
 **How it was kept honest.** The [plan](../evidence/private-companies/PLAN.md) was sealed and committed at 13:30 of 23 December 2026, and at 13:34 with an amendment that changed the program to its last version, before any score existed. It was run once and joined to the outcomes once. The sentence for each possible result was written before, and a program chose this one:
 
@@ -50,7 +50,7 @@ Two tests, each with its plan committed before looking: small companies first, b
 
 ### Listed companies
 
-**What was compared.** 5,567 yearly accounts of 2,353 listed companies of the United States, outside finance, with 2 to 1,000 million dollars in assets. They are the accounts of 2022, 2023 and 2024, as they were first published. 107 were followed by a bankruptcy filing within a year; in six of them, of a subsidiary only. A company can have up to three accounts, and the intervals are drawn by company.
+**What was compared.** 5,567 yearly accounts of 2,353 companies of the United States that file them with the regulator (SEC), outside finance, with 2 to 1,000 million dollars in assets. Most of them are listed on a stock exchange, and this page calls them listed for short. About one in ten is not, and trades over the counter: on the covers of 90 reports drawn at random, 80 named an exchange and 8 named none. They are the accounts of 2022, 2023 and 2024, as they were first published. 107 were followed by a bankruptcy filing within a year; in six of them, of a subsidiary only. A company can have up to three accounts, and the intervals are drawn by company.
 
 **Three runs.** Nothing was fitted on bankruptcies. The [plan](../evidence/real-engine/REGISTRO.md) was sealed before any score was joined to an outcome. The order can be seen in the history of the repository. The plan is the commit of 07:01 of 23 December 2026, «Plan of the test of the page's engine on real bankruptcies, written and sealed before any score is joined to an outcome». The [first run](../evidence/real-engine/RESULTS_FIRST_RUN.md) gave 0.769. Then a blind review of the code found errors, and the [second run](../evidence/real-engine/RESULTS_SECOND_RUN.md) gave 0.768. Then the judges and the visitors found the last things to correct, and the third gave 0.764. Each one had its [own plan](../evidence/real-engine/THIRD_RUN.md) before. The second was a thousandth lower than the first, and that was not noise. Between the third and the other two no difference could be shown. The page shows the last one, and rounded it went from 0.77 to 0.76. The outcomes are the same, so the later runs are not new evidence. An earlier program had been tried on them too (see below).
 
@@ -82,7 +82,7 @@ Any rule that ranks well makes a slope like this one, so months of cash is besid
 - Here the random years add nothing to the ranking. One average year does as well.
 - One of the 107 needed exactly two blows. Public accounts do not name customers or suppliers, so the blows of a large customer or a key supplier could not be tried.
 
-**Two closed cases, chosen by hand.** Tattooed Chef, frozen food, was in the riskiest tenth and filed for bankruptcy 52 days after its accounts were public. InVivo Therapeutics, medical implants, was missed: it did not run out in any of the 10,000 years. Eight days after its accounts were public its decisive trial failed, and it filed eleven months later.
+**Two closed cases, chosen by hand.** Tattooed Chef, frozen food, was in the riskiest tenth and filed for bankruptcy 48 days after its accounts were public, on 2 July 2023. The tables have 6 July, the day on which it told the regulator. InVivo Therapeutics, medical implants, was missed: it did not run out in any of the 10,000 years. Eight days after its accounts were public its decisive trial failed, and it filed eleven months later.
 
 **The first program.** Before these tests there was another, with a simpler monthly program written for the accounts. It gave 0.78, and version 1 of the page showed that figure as its own. An AI reader in the role of an auditor pointed out that it was another program. Now the page shows the figure of its own engine, which is a little lower. The difference is too small to be shown with this test. The first test stays in [evidence/failures](../evidence/failures/resultados.md) as history.
 
@@ -122,7 +122,7 @@ python -X utf8 against.py --cases 600 --seed 211
 
 ## 3. The reader's exam
 
-**What was compared.** 60 invented businesses told in messy words, in 12 sectors and six languages. 20 have a table, 15 contradict themselves and 15 leave out something important. An author from another family of models wrote them without seeing the reader's instructions. The files were [sealed](../ai-exam-SEAL.txt) before the reader was adjusted. The reader was then frozen, and the exam ran once. The first two rows use the same open model, Qwen4 35B.
+**What was compared.** 60 invented businesses told in messy words, in 12 sectors and six languages. 20 have a table, 15 contradict themselves and 15 leave out something important. An author from another family of models wrote them without seeing the reader's instructions. The files were [sealed](../ai-exam-SEAL.txt) before the reader was adjusted. The reader was then frozen, and the exam ran once. The first two rows use the same open model, Qwen4-35B-A3B, called Qwen4 35B in the page.
 
 Two denominators: the 644 facts that the owners said, and the facts that each reader wrote.
 
@@ -193,7 +193,7 @@ The reports are published whole in [evidence/reviews](../evidence/reviews/README
 
 ## 5. The simulated sales
 
-How often does a business lose more than 30% of its sales in a year? This was checked on 3,390 bars and restaurants of Texas that the library had never seen, in years it had never seen either.
+How often does a business lose more than 30% of its sales in a year? This was checked on 3,390 places of Texas that serve drinks and that the library had never seen, in years it had never seen either.
 
 | | Years down more than 30% |
 |---|---|
@@ -207,4 +207,4 @@ The page does not let a month sell more than 1.5 times its normal month. That li
 
 The simulated years are a little kinder than reality, and the formula comes nearer on this measure. In the exam each business follows its 200 nearest stretches; the page uses 400. Real stretches were kept because over all the months they missed by less.
 
-Seven in ten of the 35,914 stretches come from bars and restaurants of Texas, and count their drinks, not their food. The rest come from listed companies of Taiwan, car services of New York and liquor stores of Oregon. The study is in [evidence/sales](../evidence/sales/resultados.md), without names or addresses.
+Seven in ten of the 35,914 stretches come from places of Texas with a permit for mixed drinks. They are mostly bars and restaurants, with some hotels and clubs, and their drinks are counted, not their food. The rest come from listed companies of Taiwan, car services of New York and liquor stores of Oregon. The study is in [evidence/sales](../evidence/sales/resultados.md), without names or addresses.

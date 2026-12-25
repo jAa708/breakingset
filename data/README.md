@@ -17,7 +17,7 @@ Everything the page shows comes from here or from the person. Public sources onl
 1. *Falls of sales.* The random years follow real stretches, which already hold the falls. So `sales_fall` is never added to them (`in_years: false`), and links that lead to it are off. It is a normal blow in the
    search of what breaks the company, where sales are flat. Its chance and size there are read off the 1,000 stretches most like the company; the figures of the source are the fallback (Polish firms: 23.8% of
    years fall 10% or more; the whole library: 24.0%).
-2. *Customers that leave.* They are drawn on top of the stretches. 70% of these are bars and restaurants, which have no large customers. The part that comes from listed companies does hold lost customers, so a
+2. *Customers that leave.* They are drawn on top of the stretches. 70% of these are places that serve drinks, mostly bars and restaurants, which have no large customers. The part that comes from listed companies does hold lost customers, so a
    seller to firms is judged a little harshly.
 3. *A customer that goes bust* was half of the source's «pays late or never». It is a blow of its own, and its chance is taken out of «a customer leaves».
 4. *Links out of a fall of sales.* A fall of one company pulls only the bank (measured link of recessions, 0.327), when three months in a row stay under 80% of normal. The link with customers going bust belongs to a
@@ -41,7 +41,7 @@ a rise of sales above a tenth (assumption). A lost customer is not replaced with
 **Real sales.** The exam in `CLAIMS.md` (5.1% of simulated years down more than 30%, 6.2% in reality) used the 200 nearest stretches. The product uses 400, for more variety: in the first round of the research that lost
 0.3% more, with the same share of bad years (3.6% against 3.7% real).
 
-**Who is in the library of sales.** Of the 35,914 stretches, 25,115 are bars and restaurants of Texas, one by one, 8,310 listed companies of all sectors of Taiwan, 1,499 car-service companies of New York (trips) and 990
+**Who is in the library of sales.** Of the 35,914 stretches, 25,115 are places of Texas that serve drinks, one by one, mostly bars and restaurants, 8,310 listed companies of all sectors of Taiwan, 1,499 car-service companies of New York (trips) and 990
 liquor stores of Oregon. How much a company moves and grows chooses its stretches, not its sector.
 
 **Protections that a company cannot use** are left out with a reason (`left_out`, `verdict: cannot-be-used`), never shown at zero.
