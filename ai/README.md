@@ -13,7 +13,7 @@ The engine makes every calculation. The AI has two jobs: it reads what the owner
 | | | accuse a customer of yours, name an authority, say how long or how much, or tell something that was not run | it only knows labels («C1, a hotel») and words of closed lists (`kinds.ts`); a story that breaks a rule is refused with its proposal, and so is one in which one effect contains the other; what the engine ran is written by code | `adversary` |
 
 **Written by code, without a model:** the questions (the engine tries the low and the high value of every field that you did not give, and the one that moves the result most is asked, six at most: `src/interviewer.ts`), the ten letters and the summary (`src/letters.ts`), in English and in Spanish.
-A letter that asks for a credit tells a hard year that the credit closes, with every payment made on its day; without one it is not written, and `notWritten()` says why (a test plays that year again with the plan, for the six examples and six more companies).
+A letter that asks for a credit tells a hard year that the credit closes, with every payment made on its day; without one it is not written, and `notWritten()` says why (a test plays that year again with the plan, for the six examples and seven more companies).
 It hides nothing: it opens with what is good, says every debt, and that the payments of VAT and wage taxes are not counted. It gives no date of a year that has not happened, and leaves a marked blank where something is not known. The bank that cuts the line is not the one that is asked. Above each one: «Check that everything is true, and fill in the blanks, before you sign it».
 Nobody who speaks Spanish has read the Spanish ones yet: they are marked as a draft.
 

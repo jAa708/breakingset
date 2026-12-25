@@ -513,5 +513,100 @@
    "premises_share": 0,
    "owner_needs": 4000
   }
+ },
+ {
+  "file": "dental_lab.json",
+  "company": {
+   "name": "My company",
+   "sector": "manufacturing",
+   "currency": "EUR",
+   "start_day": 357,
+   "revenue_per_day": 1248.4599589322381,
+   "season": [
+    0.9357705852758679,
+    0.9740063726312258,
+    1.094750964279725,
+    0.9991614958913299,
+    1.0082173402649672,
+    1.0514841522723462,
+    0.9860808317960758,
+    0.8049639443233272,
+    1.056515176924367,
+    1.045446922689921,
+    1.0484655374811336,
+    0.9951366761697132
+   ],
+   "cash": 17500,
+   "customers": [
+    {
+     "id": "c1",
+     "name": "Sorriso",
+     "share": 0.4,
+     "pays_in_days": 75,
+     "crowd": false
+    },
+    {
+     "id": "crowd",
+     "name": "Other customers",
+     "share": 0.6,
+     "pays_in_days": 30,
+     "crowd": true
+    }
+   ],
+   "suppliers": [
+    {
+     "id": "s1",
+     "name": "Zirconia and metals",
+     "cost_rate": 0.22,
+     "paid_in_days": 45,
+     "stops_share": 0.31929785362175167,
+     "buffer_days": 78,
+     "replace_days": 30
+    },
+    {
+     "id": "rest",
+     "name": "Other suppliers",
+     "cost_rate": 0.05560473395554685,
+     "paid_in_days": 32,
+     "stops_share": 0,
+     "buffer_days": 78,
+     "replace_days": 30
+    }
+   ],
+   "other_variable_rate": 0.011028737291125431,
+   "payroll_month": 14200.000000000002,
+   "rent_month": 1150,
+   "other_fixed_month": 2300,
+   "owner_month": 3000.0000000000005,
+   "loans": [
+    {
+     "id": "l1",
+     "balance": 21000,
+     "payment_month": 890,
+     "months_left": 24
+    }
+   ],
+   "line": {
+    "limit": 10000,
+    "drawn": 0,
+    "rate_year": 0.12
+   },
+   "can_cut": {
+    "payroll": 0.2,
+    "other": 0.3,
+    "lag_days": 30
+   },
+   "insurance": {
+    "credit_cover": 0,
+    "interruption_cover": 0,
+    "interruption_wait_days": 3,
+    "cyber_cover": 0
+   }
+  },
+  "context": {
+   "channels": [],
+   "in_place": [],
+   "country": "PT"
+  }
  }
 ]

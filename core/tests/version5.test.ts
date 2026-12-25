@@ -7,7 +7,8 @@ import { averageYear, oneSet, open, planNow, planYears, runNow } from '../src/ru
 import { H, prepare } from '../src/model.ts'
 import { bad, createDraw, throwLuck } from '../src/draw.ts'
 import { accountsOf } from '../src/complete.ts'
-import { offers } from '../src/protections.ts'
+import { copy, offers } from '../src/protections.ts'
+import { gridPair } from '../src/sets.ts'
 import { growthOf, guessesOf, whatChanged } from '../src/guesses.ts'
 import { exactIn, moneyIn } from '../src/format.ts'
 
@@ -200,10 +201,10 @@ test('F20 tax that waited and that the money of the last day covers: «pay it fi
 test('F14 the year that justifies a loan is one that it closes, every payday, and the one that needs most of it', () => {
   let main = 0, other = 0, none = 0
   for (const e of ALL) {
-    const r = plain(e), P = r.plans!, B = r.blows!, bankCuts = (s: { blows: number[] }) => s.blows.some((b) => r.library[b].type === 'credit_cut')
+    const r = plain(e), P = r.plans!, B = r.blows!, leaves = (p: typeof P.plans[number], s: { blows: number[] }) => s.blows.length === 1 ? p.singles_left.includes(s.blows[0]) : p.pairs_left.some(([a, b]) => s.blows.includes(a) && s.blows.includes(b)), bankCuts = (s: { blows: number[] }) => s.blows.some((b) => r.library[b].type === 'credit_cut')
     for (const i of P.slider.slice(1)) {
       const p = P.plans[i], closes = (s: typeof B.sets[number]) => { const v = oneSet(e.company, e.context, { sales }, s.events.map((x) => ({ blow: x.blow, day: x.day })), p.items); return v.ran_out === -1 && v.hole.days === 0 }, bank = p.credit !== null
-      const could = B.sets.filter((s) => s.blows.length < 3 && closes(s) && !(bank && bankCuts(s)))
+      const could = B.sets.filter((s) => s.blows.length < 3 && closes(s) && !(bank && bankCuts(s)) && !leaves(p, s) && s.came >= Math.max(1, s.came_of / 1000))
       if (!p.closes) { none++; assert.equal(could.length, 0); assert.ok(p.closes_why); continue }
       const s = B.sets[p.closes.set]; assert.ok(could.includes(s)); assert.deepEqual(p.closes.blows, s.blows); assert.equal(p.closes.hole, s.hole); assert.ok(s.ran_out >= 0)
       const inTime = could.filter((v) => v.hole.dates.first_short!.day >= p.ready_in); assert.equal(p.closes.in_time, inTime.length > 0)
@@ -212,7 +213,19 @@ test('F14 the year that justifies a loan is one that it closes, every payday, an
     }
   }
   assert.ok(main > 0 && other > 0 && none > 0, `${main} ${other} ${none}`)
+  // the haulier with every blow of the library almost never drawn: the money closes the same pairs, and none came often enough to be told to a bank
+  const e = example('transport'), rare = Object.fromEntries(plain(e).library.map((b) => [b.key, { per_year: 1e-5 }])), t = runNow(e.company, e.context, { sales, years: 2000, search: 'first', links: 'none', edits: rare }), told = planNow(e.company, e.context, { sales, years: 2000, search: 'first', links: 'none', edits: rare }, LINE)
+  assert.ok(t.blows!.sets.length > 0); assert.equal(told.closes, null); assert.equal(told.closes_why, 'No year that this money closes on every date we tried came often enough.')
   assert.match(plain(JUDGE.inn).plans!.plans.at(-1)!.closes_why!, /^It runs short in a normal year/)
+})
+
+test('F14 the haulier whole: no letter names a pair that the plan leaves on other days, and each one gets through on every start day tried', () => {
+  const e = example('transport'), p = planNow(e.company, e.context, { sales, focus: e.about.focus }, LINE), c = p.closes!, k = open(e.company, e.context, { sales })
+  assert.equal(p.pairs_left.length, 13); assert.ok(!p.pairs_left.some(([a, b]) => c.blows.includes(a) && c.blows.includes(b))); assert.ok(c.came >= 10); assert.equal(c.came_of, 10000)
+  assert.ok(p.pairs_left.some(([a, b]) => [a, b].map((i) => k.rows[i].key).sort().join() === 'sales_fall,supplier_fails:workshop'), 'the pair that the letter named before is one of the 13')
+  const s = oneSet(e.company, e.context, { sales }, c.events.map((v) => ({ blow: v.blow, day: v.day })), LINE); assert.equal(s.hole.days, 0)
+  const [a, b] = [...c.blows].sort((x, y) => x - y), after = open(e.company, e.context, { sales }), all = offers(after.company, after.context, accountsOf(after.company, after.context)).offers.find((o) => o.entry.id === 'credit_line')!, state = copy(after.state); all.levels[2].apply(state)
+  assert.equal(gridPair(prepare(state, { fixedSales: true }), state.rows[a], state.rows[b]).broke, null)
 })
 
 // ---- debt, words ----------------------------------------------------------------------------------------------------------------------------------

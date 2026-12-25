@@ -36,7 +36,7 @@ worker, helpers share that work (`core/src/worker.ts` starts them by itself; in 
 - **Growth (F11)**: `growthOf(history, company)` says whether twelve months rise so evenly that it has to be asked. If the company grows, `options.growing`: the season is the one of the trade, and the normal year goes on at that pace. The random years do not get it on top: they already are stretches of businesses that had grown the same.
 - **Guesses (F12)**: `guessesOf(company, context, options)`, or op `guesses`: from the figure that moves most. `whatChanged(before, after, field, years, currency)`: the line after an answer. `context.extra_pay`: the extra pay of December, paid on the 20th.
 - **A normal year with a hole that passes (F13)**: `plans.with_bridge`, the same years with that bridge, goes before the plans.
-- **The year that justifies a letter (F14)**: `plan.closes`, the year of one or two blows that the plan closes with every payment covered and that needs most of what is asked for, or `plan.closes_why`. `plan.pairs_new` are pairs that we had not found before, not new ones: `plan.pairs_known` says which already fail today on other days.
+- **The year that justifies a letter (F14)**: `plan.closes`, the year of one or two blows that the plan closes with every payment covered and that needs most of what is asked for, or `plan.closes_why`. Never one that the plan leaves without cash on other days, nor one that came in fewer than 10 of every 10,000 years; null until `plans.final`. `plan.pairs_new` are pairs that we had not found before, not new ones: `plan.pairs_known` says which already fail today on other days.
 
 **Before that**
 

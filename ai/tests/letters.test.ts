@@ -34,9 +34,19 @@ const company = (more: object): ForLetters => ({ ...base, company: { ...base.com
 test('F14: the letter for a credit tells the year that the plan closes, with what is left on its worst day; without one it is not written, and it is said why', () => {
   const t = one(base, 1, 'bank_credit_line').text;
   assert.match(t, /raising it to £84,300, to have it agreed before we need it\./); assert.match(t, /Our largest customer is 45% of our sales and usually owes us about £70,200\. If it closed without paying what it owes us, we would be short of money for the rest of that year: up to £31,000, tax included, even after cutting our own costs\. This has not happened\. In our test it came in 466 of 10,000 years, usually weaker than this\. With £84,300 agreed beforehand every payment of that year would be made on its day, and on the worst one we would still have £5,200 within reach\. At the end of that year we would owe £48,000 on the line, with £3,100 in the bank\./);
-  const none = planned(base, { closes: null }); assert.equal(one(none, 1, 'bank_credit_line'), undefined); const [n] = notWritten(none, 1); assert.equal(n.task, 'bank_credit_line'); assert.match(n.why, /we did not find a hard year that it closes with every payment made on its day/); assert.match(notWritten(none, 1, { lang: 'es' })[0].why, /no encontramos un año difícil/);
-  const short: ForLetters = { ...normal, plans: none.plans }; assert.match(notWritten(short, 1)[0].why, /your normal year is already short of money[\s\S]*The letter to use is the one about a bridge/); assert.ok(one(short, 1, 'bridge_bank')); assert.match(summaryFor(none, 1).text, /It delays the problem more than it solves it/); assert.ok(!/delays the problem/.test(summaryFor(base, 1).text)); assert.deepEqual([notWritten(base, 1), notWritten(none, 0), notWritten(planned(base, { closes: undefined }), 1)], [[], [], []], 'a core that does not say it yet says nothing false');
+  const none = planned(base, { closes: null }); assert.equal(one(none, 1, 'bank_credit_line'), undefined); const [n] = notWritten(none, 1); assert.equal(n.task, 'bank_credit_line'); assert.match(n.why, /we did not find a hard year that comes often enough and that this credit closes with every payment made on its day, on every date that we tried/); assert.match(notWritten(none, 1, { lang: 'es' })[0].why, /no encontramos un año difícil/);
+  const short: ForLetters = { ...normal, plans: none.plans }; assert.match(notWritten(short, 1)[0].why, /your normal year is already short of money[\s\S]*The letter to use is the one about a bridge/); assert.ok(one(short, 1, 'bridge_bank')); assert.match(summaryFor(none, 1).text, /It buys time more than it solves/); assert.ok(!/buys time/.test(summaryFor(base, 1).text)); assert.deepEqual([notWritten(base, 1), notWritten(none, 0), notWritten(planned(base, { closes: undefined }), 1)], [[], [], []], 'a core that does not say it yet says nothing false');
+  const still: ForLetters = { ...none, plans: { ...none.plans!, final: false } }; assert.match(notWritten(still, 1)[0].why, /is not ready: we are still trying every pair/); assert.match(notWritten(still, 1, { lang: 'es' })[0].why, /todavía estamos probando/); assert.ok(!/buys time|did not find/.test(summaryFor(still, 1).text + notWritten(still, 1)[0].why), 'while core tries pairs, nothing is said that is not known yet');
   const more = planned(base, { items: [...base.plans!.plans[1].items, { protection: 'supplier_terms', level: 2, what: 'x', monday: 'x', amount: null }] }); assert.match(one(more, 1, 'bank_credit_line').text, /With £84,300 agreed beforehand and the other steps that we want to take \(paying our large suppliers 15 days later\), every payment/, 'the years are those of the whole plan');
+});
+test('what came fewer than 10 times in 10,000 is said to be rare, never «0 of 10,000» nor «usually weaker»', () => {
+  const rare = (came: number, events = fails.events) => planned(base, { closes: { ...closes, events, came } }), two = [...fails.events, { blow: 3, day: 0, size: 0.2, duration: 90, share: 0 }];
+  for (const came of [0, 9]) { const t = one(rare(came), 1, 'bank_credit_line').text, s = one(rare(came, two), 1, 'bank_credit_line', 'es').text; assert.match(t, /In our test it came in fewer than 10 of 10,000 years\./); assert.match(s, /las dos cosas pasaron juntas en menos de 10 de 10\.000 años\./); assert.ok(!/usually weaker|con menos fuerza|(?<![\d.,])\d (?:of|de) 10[.,]000/.test(t + s)); }
+  assert.match(one(rare(10), 1, 'bank_credit_line').text, /in 10 of 10,000 years, usually weaker than this/);
+});
+test('a company without a name is a blank in the whole letter, in both languages', () => {
+  for (const name of ['My company', 'Mi empresa', 'Your company', '', '  ']) for (const l of lettersFor(company({ name }), 1)) assert.ok(!/my company|your company(?!\])/i.test(l.text) && l.text.includes('[name of your company]'), l.text.slice(0, 200));
+  const s = one(company({ name: 'My company' }), 1, 'bank_credit_line', 'es').text; assert.match(s, /Somos \[nombre de su empresa\] y trabajamos con ustedes/); assert.ok(!/My company/.test(s)); assert.match(one(company({ name: 'My company' }), 1, 'bank_credit_line').text, /We are \[name of your company\], and we have been with you/);
 });
 test('F15: a letter to a lender opens with what is good, says every debt and what is not counted, and the owner is warned', () => {
   const l = one(base, 1, 'bank_credit_line'), body = l.text.split('\n\n'); assert.match(body[2], /^We are Marsh Joinery, and we have been with you for \[how many\] years\. We sell about £949,000 a year, without VAT, and in a normal year we earn about £61,000 before tax\. Today we have £40,000 in the bank\. We have tested the company against 10,000 possible years: as it is today it gets through 97 of every 100, and in 91 it does not miss a single payment\.$/);
@@ -112,8 +122,8 @@ test('what each supplier sells goes to the context by its id', () => {
 
 const here = new URL('../../core/src/index.ts', import.meta.url), skip = existsSync(here) ? false : 'core is not in this copy';
 const ENGLISH = /(?<![\p{L}])(?:the|and|of|with|your|our|you|we|to|for|from|days?|years?|months?|largest|customers?|suppliers?|bank|pays?|sales|dearer|leaves|closed|falls)(?![\p{L}])/iu, SPANISH = /(?<![\p{L}])(?:el|los|las|del|que|con|para|su|sus|nuestr[oa]s?|día|días|año|ventas|banco|cliente|proveedor)(?![\p{L}])/iu;
-test('the six examples and the six companies of the judges: the year of each letter for a credit misses no payment with the plan, and every text is whole and in one language', { skip }, async () => {
-  const core: any = await import(here.href), { EXAMPLES, sales }: any = await import(new URL('../../core/tests/helpers.ts', import.meta.url).href), judges = JSON.parse(readFileSync(new URL('./judges-companies.json', import.meta.url), 'utf8')); let credits = 0, refused = 0, read = 0;
+test('the six examples and seven companies of the judges and a visitor: every text is whole and in one language, and no letter for a credit before every pair is tried', { skip }, async () => {
+  const core: any = await import(here.href), { EXAMPLES, sales }: any = await import(new URL('../../core/tests/helpers.ts', import.meta.url).href), judges = JSON.parse(readFileSync(new URL('./judges-companies.json', import.meta.url), 'utf8')); let waiting = 0, read = 0;
   for (const e of [...EXAMPLES, ...judges]) {
     // every word of the names and purchases of an example that is not a Spanish word too («a» is one: it cannot be looked for)
     const own = EXAMPLES.includes(e) ? [...e.company.customers, ...e.company.suppliers, ...(e.context?.channels ?? [])].map((x: any) => x.name).concat(Object.values(e.context?.buys ?? {}) as string[]) : [];
@@ -124,9 +134,7 @@ test('the six examples and the six companies of the judges: the year of each let
     for (const at of new Set<number>([0, ...P.slider])) {
       const p = P.plans[at], asks = p.items.some((i: any) => i.protection === 'credit_line');
       if (asks) {
-        const l = one(r, at, 'bank_credit_line'); assert.equal(!!l, !!p.closes, `${e.file} plan ${at}`); assert.equal(notWritten(r, at).length, p.closes ? 0 : 1); if (p.closes) credits++; else refused++;
-        // the very year of the letter, played with the plan by the other door of core
-        if (p.closes) { const s = core.oneSet(e.company, e.context ?? {}, o, p.closes.events.map((x: any) => ({ blow: x.blow, day: x.day })), p.items.map((i: any) => ({ protection: i.protection, level: i.level }))); assert.equal(s.hole.days, 0, `${e.file} plan ${at}: ${s.text}`); assert.ok(!r.library[p.closes.blows[0]].id.includes('credit_cut')); }
+        waiting++; if (p.closes === null) { assert.equal(one(r, at, 'bank_credit_line'), undefined); if (!r.average.hole) assert.match(notWritten(r, at)[0].why, /still trying every pair/); }
       }
       for (const lang of LANGS) for (const { text, task, story } of [...lettersFor(r, at, { lang }), { ...summaryFor(r, at, { lang }), task: 'summary', story: null }]) {
         const what = `${e.file} ${lang} plan ${at} ${task}:\n${text}`, body = `${text}\n${story ?? ''}`.replaceAll(e.company.name, '').replace(/«[^»]*»/g, ''); read++;
@@ -137,7 +145,22 @@ test('the six examples and the six companies of the judges: the year of each let
       for (const i of p.items) for (const lang of LANGS) assert.ok(holds(i, lang) && firstStep(i, lang), `${lang} ${i.protection}`);
     }
   }
-  assert.ok(credits >= 8 && refused >= 1 && read > 120, `${credits} letters for a credit, ${refused} not written, ${read} texts`);
+  assert.ok(waiting >= 8 && read > 120, `${waiting} plans with a credit, ${read} texts`);
+});
+test('F14 with the whole search: the year of each letter for a credit misses no payment with the plan, is not a rare one, and what is not written has its reason', { skip }, async () => {
+  const core: any = await import(here.href), { EXAMPLES, sales }: any = await import(new URL('../../core/tests/helpers.ts', import.meta.url).href), judges = JSON.parse(readFileSync(new URL('./judges-companies.json', import.meta.url), 'utf8')); let credits = 0, refused = 0;
+  // the others are in letters-table.ts, that plays all of them with the 10,000 years of the page
+  for (const e of [...EXAMPLES, ...judges].filter((x) => /cleaning|studio_ca|inn_pt|dental_lab/.test(x.file))) {
+    const o = { sales, years: 2000, ...(e.about?.focus ? { focus: e.about.focus } : {}) }, r = { ...core.runNow(e.company, e.context ?? {}, { ...o, parts: ['average', 'years', 'blows', 'plans', 'why'] }), company: e.company, context: e.context ?? {} }, P = r.plans;
+    for (const at of P.slider) {
+      const p = P.plans[at]; if (!p.items.some((i: any) => i.protection === 'credit_line')) continue;
+      const l = one(r, at, 'bank_credit_line'), why = notWritten(r, at); assert.equal(!!l, !!p.closes, `${e.file} plan ${at}`); assert.equal(why.length, p.closes ? 0 : 1); if (!p.closes) { refused++; assert.ok(why[0].why.length > 60 && !/still trying/.test(why[0].why)); continue; }
+      credits++; const s = core.oneSet(e.company, e.context ?? {}, o, p.closes.events.map((x: any) => ({ blow: x.blow, day: x.day })), p.items.map((i: any) => ({ protection: i.protection, level: i.level })));
+      assert.equal(s.hole.days, 0, `${e.file} plan ${at}: ${s.text}`); assert.ok(!p.closes.blows.some((b: number) => r.library[b].type === 'credit_cut')); assert.ok(p.closes.came >= p.closes.came_of / 1000, `${p.closes.came} of ${p.closes.came_of}`);
+      for (const lang of LANGS) for (const x of lettersFor(r, at, { lang })) assert.ok(!/(?<![\d.,])\d (?:of|de) (?:2|10)[.,]000|My company/.test(x.text), x.text);
+    }
+  }
+  assert.ok(credits >= 3 && refused >= 1, `${credits} letters, ${refused} not written`);
 });
 test('every blow and every protection of the library has its words in both languages, said by the company and to the owner', { skip }, async () => {
   const core: any = await import(here.href);

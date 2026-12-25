@@ -28,7 +28,7 @@ export interface ForLetters {
   library: { id: string; type: EventType; target: string | null }[];
   average: { ran_out_date: string | null; hole: Hole | null; bridge: Bridge | null; repair: { gap_month: number } | null; accounts?: { sales: number; profit: number } } | null;
   years: { of_100: number; n: number; got_through?: number; all_paid?: number } | null; why: { own: boolean; behind: { blow: number | null; share: number }[] } | null;
-  blows: { sets: SetOf[]; main: number | null } | null; plans: { plans: PlanOf[] } | null;
+  blows: { sets: SetOf[]; main: number | null } | null; plans: { plans: PlanOf[]; final?: boolean } | null;         // final: false while core is still trying pairs: nothing is said then of what a plan does not close
 }
 export interface LetterOptions { lang?: WriteLang }
 export interface Letter {
@@ -87,6 +87,8 @@ function ifAll(r: ForLetters, set: Year, voice: Voice, o: LetterOptions, told: s
 // ---- the parts of a letter that asks for money -----------------------------------------------------------------------------------------------------
 
 interface About { r: ForLetters; plan: PlanOf | null; item: Item | null; lang: WriteLang; en: boolean; cash(x: number): string; set: SetOf | null; o: LetterOptions }
+/** «My company» is what the page writes when nobody gave a name: in a letter that is a blank. */
+const signedBy = (r: ForLetters, lang: WriteLang): string => (DESCRIBED.test(r.company.name.trim()) || !r.company.name.trim() ? (lang === 'en' ? '[name of your company]' : '[nombre de su empresa]') : r.company.name.trim());
 /** «Overdraft» where it is called that. */
 const lineName = (r: ForLetters, lang: WriteLang, one = true): string => (lang === 'es' ? `${one ? 'una ' : ''}línea de crédito` : r.company.currency === 'GBP' || ['GB', 'IE'].includes(r.context.country ?? '') ? `${one ? 'an ' : ''}overdraft` : `${one ? 'a ' : ''}credit line`);
 
@@ -94,8 +96,8 @@ const lineName = (r: ForLetters, lang: WriteLang, one = true): string => (lang =
 function whoWeAre({ r, lang, en, cash }: About, own: boolean): string {
   const a = r.average?.accounts, c = r.company, y = r.years, tax = taxName(c.currency, lang), n = (x: number) => count(x, c.currency, lang), sales = a?.sales ?? c.revenue_per_day * 365, paid = y?.all_paid !== undefined ? Math.round((y.all_paid / y.n) * 100) : null;
   return [
-    en ? `We are ${c.name}${own ? ', and we have been with you for [how many] years' : ''}. We sell about ${cash(sales)} a year, without ${tax}${a ? (a.profit > 0 ? `, and in a normal year we earn about ${cash(a.profit)} before tax` : `, and in a normal year we lose about ${cash(-a.profit)} before tax`) : ''}. Today we have ${cash(c.cash)} in the bank.`
-      : `Somos ${c.name}${own ? ' y trabajamos con ustedes desde hace [cuántos] años' : ''}. Vendemos unos ${cash(sales)} al año, sin ${tax}${a ? (a.profit > 0 ? `, y en un año normal ganamos unos ${cash(a.profit)} antes de impuestos` : `, y en un año normal perdemos unos ${cash(-a.profit)} antes de impuestos`) : ''}. Hoy tenemos ${cash(c.cash)} en el banco.`,
+    en ? `We are ${signedBy(r, lang)}${own ? ', and we have been with you for [how many] years' : ''}. We sell about ${cash(sales)} a year, without ${tax}${a ? (a.profit > 0 ? `, and in a normal year we earn about ${cash(a.profit)} before tax` : `, and in a normal year we lose about ${cash(-a.profit)} before tax`) : ''}. Today we have ${cash(c.cash)} in the bank.`
+      : `Somos ${signedBy(r, lang)}${own ? ' y trabajamos con ustedes desde hace [cuántos] años' : ''}. Vendemos unos ${cash(sales)} al año, sin ${tax}${a ? (a.profit > 0 ? `, y en un año normal ganamos unos ${cash(a.profit)} antes de impuestos` : `, y en un año normal perdemos unos ${cash(-a.profit)} antes de impuestos`) : ''}. Hoy tenemos ${cash(c.cash)} en el banco.`,
     // with a hole in the normal year this count says nothing good, and the letter tells the hole itself
     y && !r.average?.hole ? (en ? `We have tested the company against ${n(y.n)} possible years: as it is today it gets through ${y.of_100} of every 100${paid !== null && paid < y.of_100 ? `, and in ${paid} it does not miss a single payment` : ''}.` : `Probamos la empresa con ${n(y.n)} años posibles: como está hoy supera ${y.of_100} de cada 100${paid !== null && paid < y.of_100 ? `, y en ${paid} no se atrasa en ningún pago` : ''}.`) : '',
   ].filter(Boolean).join(' ');
@@ -118,7 +120,10 @@ function howLong(h: Hole, days: number | null, lang: WriteLang): string {
 function hardYear(a: About, y: Year, days: number | null): string {
   const { r, lang, en, cash, o } = a, c = r.company, events = eventsOf(r, y), big = events.map((e) => c.customers.find((k) => k.id === e.target && !k.crowd)).find((k) => k !== undefined), two = events.length > 1;
   const weighs = big ? `${capital(roleOf(r, 'customer_lost', big.id, 'we', { lang })!)} ${en ? `is ${percent(big.share / total(c), lang)} of our sales` : `hace el ${percent(big.share / total(c), lang, c.currency)} de nuestras ventas`}${owes(c, big) > 0 ? (en ? ` and usually owes us about ${cash(owes(c, big))}` : ` y suele debernos unos ${cash(owes(c, big))}`) : ''}.` : '';
-  const often = y.came !== undefined && y.came_of ? (en ? `In our test ${two ? 'both came' : 'it came'} in ${count(y.came, c.currency, lang)} of ${count(y.came_of, c.currency, lang)} years, usually weaker than this.` : `En nuestra prueba ${two ? 'las dos cosas pasaron' : 'eso pasó'} en ${count(y.came, c.currency, lang)} de ${count(y.came_of, c.currency, lang)} años, casi siempre con menos fuerza.`) : '', cuts = y.hole.waits ? (en ? ', even after cutting our own costs' : ', incluso después de recortar nuestros propios costos') : '';
+  // so few times say that it is rare, and nothing of how strong it usually is
+  const n = (x: number) => count(x, c.currency, lang);
+  const often = y.came === undefined || !y.came_of ? '' : y.came < 10 ? (en ? `In our test ${two ? 'both came together' : 'it came'} in fewer than 10 of ${n(y.came_of)} years.` : `En nuestra prueba ${two ? 'las dos cosas pasaron juntas' : 'eso pasó'} en menos de 10 de ${n(y.came_of)} años.`)
+    : en ? `In our test ${two ? 'both came' : 'it came'} in ${n(y.came)} of ${n(y.came_of)} years, usually weaker than this.` : `En nuestra prueba ${two ? 'las dos cosas pasaron' : 'eso pasó'} en ${n(y.came)} de ${n(y.came_of)} años, casi siempre con menos fuerza.`, cuts = y.hole.waits ? (en ? ', even after cutting our own costs' : ', incluso después de recortar nuestros propios costos') : '';
   return [weighs, en ? `${ifAll(r, y, 'we', o, big ? big.id : null)}, we would be short of money ${howLong(y.hole, days, lang)}: up to ${cash(y.hole.deepest)}, tax included${cuts}. This has not happened.` : `${ifAll(r, y, 'we', o, big ? big.id : null)}, nos faltaría dinero ${howLong(y.hole, days, lang)}: hasta ${cash(y.hole.deepest)}, impuestos incluidos${cuts}. Esto no ha pasado.`, often].filter(Boolean).join(' ');
 }
 /** The hole of the normal year does come: there the time of the year is said, and only about when. */
@@ -313,7 +318,7 @@ export function lettersFor(r: ForLetters, plan: number | null, o: LetterOptions 
     if (!w || (whom && written.has(whom))) continue;
     if (whom) written.add(whom);
     const to = isName(w.to) ? (en ? `Dear ${w.to},` : `Estimados señores de ${w.to}:`) : w.to !== undefined ? (en ? 'Dear [name],' : 'Estimados señores de [nombre]:') : w.bank ? (en ? 'Dear [name of your contact at the bank],' : 'Estimados señores de [nombre del banco]:') : en ? 'Dear Sir or Madam,' : 'Estimados señores:';
-    const signed = DESCRIBED.test(r.company.name) || !r.company.name.trim() ? (en ? '[name of your company]' : '[nombre de su empresa]') : r.company.name, lends = LENDERS.includes(task);
+    const signed = signedBy(r, lang), lends = LENDERS.includes(task);
     const text = [en ? '[date]' : '[fecha]', to, ...w.body.filter(Boolean), en ? `Kind regards,\n[your name and position]\n${signed}\n[telephone] · [company number]` : `Cordialmente,\n[su nombre y cargo]\n${signed}\n[teléfono] · [número fiscal de la empresa]`].join('\n\n');
     const warn = [w.warn, w.bank && r.company.line.limit > 0 ? reviews(lineName(r, lang, false), lang) : null, lends ? ACCOUNTANT[lang] : null].filter(Boolean).join(' ') || null;
     const names = w.tells && !sameYear(w.tells, set) ? and(eventsOf(r, w.tells).map((e) => nameOfBlow(e, roleOf(r, e.type, e.target, 'you', o), lang)), lang) : null;
@@ -330,7 +335,8 @@ export function notWritten(r: ForLetters, plan: number | null, o: LetterOptions 
   if (!at || !at.items.some((i) => i.protection === 'credit_line') || at.closes !== null) return [];
   const h = r.average?.hole, bridge = !!r.average?.bridge, why = h
     ? en ? `There is no letter for this credit: your normal year is already short of money, and a larger credit line delays that and does not solve it.${bridge ? ' The letter to use is the one about a bridge, for the slow months.' : ''}` : `No hay carta para este crédito: a su año normal ya le falta dinero, y una línea más grande lo aplaza y no lo resuelve.${bridge ? ' La carta que sirve es la del crédito puente, para los meses flojos.' : ''}`
-    : en ? 'There is no letter for this credit: we did not find a hard year that it closes with every payment made on its day. It delays the problem, and a letter that asked for it would tell your bank what is not so.' : 'No hay carta para este crédito: no encontramos un año difícil que resuelva con cada pago hecho en su día. Aplaza el problema, y una carta que lo pidiera le diría a su banco algo que no es cierto.';
+    : r.plans?.final === false ? (en ? 'The letter for this credit is not ready: we are still trying every pair of blows on every date.' : 'La carta para este crédito no está lista: todavía estamos probando cada par de golpes en cada fecha.')
+      : en ? 'There is no letter for this credit: we did not find a hard year that comes often enough and that this credit closes with every payment made on its day, on every date that we tried. A letter that asked for it would tell your bank what is not so.' : 'No hay carta para este crédito: no encontramos un año difícil que ocurra con suficiente frecuencia y que este crédito resuelva con cada pago hecho en su día, en todas las fechas que probamos. Una carta que lo pidiera le diría a su banco algo que no es cierto.';
   return [{ task: 'bank_credit_line', title: 'To the bank, about a credit line', why }];
 }
 
@@ -403,7 +409,7 @@ export function summaryFor(r: ForLetters, plan: number | null, o: LetterOptions 
       `${en ? 'The plan:' : 'El plan:'} ${all.join('; ')}.`,
       // the decision is the debt; what it costs to have it comes after
       c ? (en ? `It means ${cash(c.more)} more credit, if your bank says yes.${c.owed > 0 ? ` In ${usual ? 'most' : 'some'} of the years that it saves you end the year owing money, about ${cash(c.owed)} on average${c.interest_year ? `, with about ${cash(c.interest_year)} a year of interest` : ''}.` : ''}` : `Son ${cash(c.more)} más de crédito, si su banco dice que sí.${c.owed > 0 ? ` En ${usual ? 'la mayoría' : 'algunos'} de los años que salva, usted termina el año debiendo dinero, unos ${cash(c.owed)} en promedio${c.interest_year ? `, con unos ${cash(c.interest_year)} de intereses al año` : ''}.` : ''}`) : '',
-      c && at.closes === null ? (en ? 'It delays the problem more than it solves it: we did not find a hard year that it closes with every payment made on its day.' : 'Aplaza el problema más de lo que lo resuelve: no encontramos un año difícil que cierre con cada pago hecho en su día.') : '',
+      c && at.closes === null && r.plans?.final !== false ? (en ? 'It buys time more than it solves: we did not find a hard year that comes often enough and that it closes with every payment made on its day.' : 'Da tiempo más de lo que resuelve: no encontramos un año difícil que ocurra con suficiente frecuencia y que cierre con cada pago hecho en su día.') : '',
       en ? `It costs about ${cash(at.price)} in the first year${at.price_next !== at.price ? ` and ${cash(at.price_next)} in each of the next` : ''}.${at.price > 0 ? ' These are published prices, not quotes: ask for yours.' : ''}` : `Cuesta unos ${cash(at.price)} el primer año${at.price_next !== at.price ? ` y ${cash(at.price_next)} cada año siguiente` : ''}.${at.price > 0 ? ' Son precios publicados, no cotizaciones: pida los suyos.' : ''}`,
       at.kept_apart ? (en ? `It also keeps ${cash(at.kept_apart.month)} of your own money apart every month, for ${at.kept_apart.months} month${at.kept_apart.months === 1 ? '' : 's'}.` : `Además aparta cada mes ${cash(at.kept_apart.month)} de su propio dinero, durante ${at.kept_apart.months} ${at.kept_apart.months === 1 ? 'mes' : 'meses'}.`) : '',
       at.back !== undefined && at.lost !== undefined && y ? (en ? `Of ${many(y.n)} simulated years, it saves ${many(at.back)}${at.lost > 0 ? ` and loses ${many(at.lost)}, because it has a price` : ''}.` : `De ${many(y.n)} años simulados, salva ${many(at.back)}${at.lost > 0 ? ` y pierde ${many(at.lost)}, porque tiene un precio` : ''}.`) : '',

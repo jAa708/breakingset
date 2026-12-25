@@ -694,24 +694,26 @@ function* knownPairs(k: Case, t: Triangle, looked: Map<string, ReturnType<typeof
   return out
 }
 /** F14. The year that justifies asking for this: a set of one or two blows that leaves the company without cash today and that the plan closes with every payment covered. The one that needs most of what is asked for,
- *  by what is missing today; among the ones within a twentieth of it, the most frequent. */
-function closesOf(k: Case, state: State, items: PlanItem[], sets: BreakingSet[], main: BreakingSet | null, ready: number): { closes: Closes | null; why: string | null } {
+ *  by what is missing today; among the ones within a twentieth of it, the most frequent. Never one that the plan leaves without cash on other days (`left`), nor one that came in fewer than ten of every 10,000 years. */
+function closesOf(k: Case, state: State, items: PlanItem[], sets: BreakingSet[], main: BreakingSet | null, ready: number, left: Triangle | null): { closes: Closes | null; why: string | null } {
   if (!items.length) return { closes: null, why: null }
+  if (!left) return { closes: null, why: 'Every pair is still being tried on every date.' }
   if (prepare(k.state).run([], k.state.flat).broke !== null) return { closes: null, why: 'It runs short in a normal year, with no blow: that is the year to show, with its bridge.' }
   const small = sets.flatMap((s, i) => s.blows.length < 3 ? [{ s, i }] : []), run = prepare(state), bank = items.some((x) => x.protection === 'credit_line'), cuts = (s: BreakingSet) => s.events.some((e) => k.rows[e.blow].type === 'credit_cut' || e.also?.type === 'credit_cut'), money = moneyIn(k.company.currency), date = (d: number) => dateOf(k.company.start_day, d)
-  const can: Closes[] = []
-  let skipped = 0
+  const can: Closes[] = [], pairs = new Set(left.pairs_left.map(([a, b]) => pairKey(a, b))), stays = (s: BreakingSet) => s.blows.length === 1 ? left.singles_left.includes(s.blows[0]) : pairs.has(pairKey(s.blows[0], s.blows[1]))
+  let skipped = 0, apart = 0
   for (const { s, i } of small) {
     const sim = run.run(s.events.map((e) => played(state.rows, e.blow, e.day)), state.flat)
     if (sim.broke !== null || sim.min_cash < -1e-9) continue
     if (bank && cuts(s)) { skipped++; continue }
+    if (stays(s) || s.came < Math.max(1, s.came_of / 1000)) { apart++; continue }
     const owed = sim.drawn[H - 1], cash = Math.max(0, sim.cash[H - 1]), paid_back = owed <= k.company.line.drawn + 1, lowest = Math.max(0, sim.min_room)
     const c: Closes = { set: i, main: s === main || (main !== null && s.blows.join() === main.blows.join()), in_time: (s.hole.dates.first_short?.day ?? H) >= ready, blows: s.blows, events: s.events, hole: s.hole, came: s.came, came_of: s.came_of, with_plan: { lowest, lowest_date: date(sim.min_room_day), owed, cash, paid_back },
       text: `${s.blows.map((b, j) => j ? k.infos[b].name.charAt(0).toLowerCase() + k.infos[b].name.slice(1) : k.infos[b].name).join(' and ')}: today up to ${money(s.hole.deepest)} is missing. With this, every payment is covered on its day. ${lowest >= 1 ? `At the lowest point there are ${money(lowest)} left, on ${date(sim.min_room_day)}` : `On ${date(sim.min_room_day)} nothing is left`}${owed > 1 ? `, and on the last day ${money(owed)} of the credit line is owed` : ''}.${s.came_text ? ` ${s.came_text}` : ''}` }
     can.push(c)
   }
   const soon = can.filter((c) => c.in_time), among = soon.length ? soon : can, most = Math.max(0, ...among.map((c) => c.hole.deepest)), best = among.filter((c) => c.hole.deepest >= 0.95 * most).sort((a, b) => b.came - a.came || b.hole.deepest - a.hole.deepest)[0] ?? null
-  return { closes: best, why: best ? null : !small.length ? 'We found no one or two blows that leave it without cash today.' : skipped ? 'The only years that this closes are years in which the bank cuts the credit, and this asks the bank for more.' : 'None of the years of one or two blows that leave it without cash today is closed by this with every payment covered.' }
+  return { closes: best, why: best ? null : !small.length ? 'We found no one or two blows that leave it without cash today.' : apart ? 'No year that this money closes on every date we tried came often enough.' : skipped ? 'The only years that this closes are years in which the bank cuts the credit, and this asks the bank for more.' : 'None of the years of one or two blows that leave it without cash today is closed by this with every payment covered.' }
 }
 /** F13. A normal year with a hole that passes: the same 10,000 years with its bridge. The money is there from the first day and is given back on the day on which the normal year has money again. */
 function* withBridge(k: Case, luck: Luck, years: RandomYears, b: Bridge, day: number, base: Base): Steps<Plans['with_bridge']> {
@@ -735,7 +737,7 @@ function assemble(k: Case, w: Workshop, t: Tally, shape: Triangle | null, today:
   const why = [price > 0 ? 'it has a price' : '', w.later(state) ? 'with more money at hand costs are cut later' : ''].filter(Boolean)
   const years_text = !items.length ? 'The company as it is.' : `${n(t.back)} saved, ${n(t.lost)} lost: ${n(Math.abs(net))} ${net < 0 ? 'fewer' : 'more'}.${t.lost && why.length ? ` Some are lost because ${why.join(', and because ')}.` : ''}`
   const late_text = !items.length ? '' : `It takes about ${ready_in} day${ready_in === 1 ? '' : 's'} to have it: ${t.late ? `${n(t.late)} of the years that it could save would have run short before, and are not counted` : 'none of the years that it saves runs short before'}.`
-  const paid_text = !items.length ? '' : `Every payment is covered in ${n(t.all_paid)} years, against ${n(w.paidToday)} years today.${t.back ? t.saved_short ? ` Of the ${n(t.back)} years saved, ${n(t.saved_short)} still miss a payment on some day.` : ` The ${n(t.back)} years saved miss no payment.` : ''}`, { closes, why: closes_why } = closesOf(k, state, items, sets, main, ready_in)
+  const paid_text = !items.length ? '' : `Every payment is covered in ${n(t.all_paid)} years, against ${n(w.paidToday)} years today.${t.back ? t.saved_short ? ` Of the ${n(t.back)} years saved, ${n(t.saved_short)} still miss a payment on some day.` : ` The ${n(t.back)} years saved miss no payment.` : ''}`, { closes, why: closes_why } = closesOf(k, state, items, sets, main, ready_in, shape)
   let pairs_text = ''
   if (shape && today && items.length) {
     const fresh = shape.pairs_new.length, here = known.length, name = (b: number) => k.infos[b].name.charAt(0).toLowerCase() + k.infos[b].name.slice(1), cut = line ? shape.pairs_new.filter(([a, b]) => [a, b].some((i) => k.rows[i].type === 'credit_cut') && !known.some((x) => x.pair[0] === a && x.pair[1] === b)).length : 0
