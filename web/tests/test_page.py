@@ -340,12 +340,14 @@ def access():
         check('payday' in t.get_attribute('#ink', 'aria-label').lower(), 'the chart is told in words: ' + t.get_attribute('#ink', 'aria-label')); t.click('#allPairs summary'); t.wait_for_timeout(200); check(t.locator('.tri button:not(:disabled)').first.get_attribute('aria-label'), 'each square has a name')
         bare = t.evaluate("[...document.querySelectorAll('button,input,select,textarea,a')].filter(e=>e.checkVisibility({contentVisibilityAuto:true})&&!(e.innerText||e.getAttribute('aria-label')||e.labels?.length||e.title)).map(e=>e.outerHTML.slice(0,80))"); check(not bare, bare)
         low = t.evaluate("""()=>{const L=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])},rgb=s=>s.match(/[\\d.]+/g).map(Number),bad=[];
-          for(let k=1;k<=5;k++){app.go(k);for(const e of document.querySelectorAll('body *')){if(!e.offsetParent||e.closest('.unseen,canvas,svg,option')||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||e.matches('.tri button,.tri *'))continue;let b=e,bg;do{bg=rgb(getComputedStyle(b).backgroundColor);b=b.parentElement}while((bg[3]??1)<.9&&b);if((bg[3]??1)<.9)bg=[18,56,60];const s=getComputedStyle(e),a=L(rgb(s.color)),z=L(bg),r=(Math.max(a,z)+.05)/(Math.min(a,z)+.05),big=parseFloat(s.fontSize)>=24;if(r<(big?3:4.5))bad.push(e.className+' «'+e.innerText.slice(0,20)+'» '+r.toFixed(2))}}return [...new Set(bad)].slice(0,8)}"""); check(not low, f'contrast: {low}')
+          for(let k=1;k<=6;k++){k<6?app.go(k):document.getElementById('otherView').click();for(const e of document.querySelectorAll('body *')){if(!e.offsetParent||e.closest('.unseen,canvas,svg,option')||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||e.matches('.tri button,.tri *'))continue;let b=e,bg;do{bg=rgb(getComputedStyle(b).backgroundColor);b=b.parentElement}while((bg[3]??1)<.9&&b);if((bg[3]??1)<.9)bg=[18,56,60];const s=getComputedStyle(e),a=L(rgb(s.color)),z=L(bg),r=(Math.max(a,z)+.05)/(Math.min(a,z)+.05),big=parseFloat(s.fontSize)>=24;if(r<(big?3:4.5))bad.push(e.className+' «'+e.innerText.slice(0,20)+'» '+r.toFixed(2))}}return [...new Set(bad)].slice(0,8)}"""); check(not low, f'contrast: {low}')
         check(not t.problems, t.problems)
     with page('phone', URL) as t:
         t.click('#go'); finish(t); small = []
-        for k in range(1, 6):
-            t.click(f'#t{k}'); t.wait_for_timeout(200); small += t.evaluate("k=>[...document.querySelectorAll('button,summary,select,input:not([type=range])')].filter(e=>e.offsetParent&&!e.disabled&&!e.closest('.tri')).map(e=>e.type==='checkbox'?e.closest('label'):e).map(e=>[k,e.innerText.slice(0,24)||e.id||e.className,Math.round(e.getBoundingClientRect().height)]).filter(x=>x[2]<24)", k)
+        for k in (1, 2, 3, 3.5, 4, 5):
+            if k == 3.5: t.wait_for_selector('#seeCause', timeout=30000); t.click('#seeCause'); t.wait_for_function('app.proposedSet?.cause', timeout=20000); t.click('#causeYes'); t.wait_for_selector('#causeOften', timeout=60000); finish(t); t.wait_for_timeout(800)      # the cause open, and counted
+            else: t.click(f'#t{k}')
+            t.wait_for_timeout(200); small += t.evaluate("k=>[...document.querySelectorAll('button,summary,select,input:not([type=range])')].filter(e=>e.offsetParent&&!e.disabled&&!e.closest('.tri')).map(e=>e.type==='checkbox'?e.closest('label'):e).map(e=>[k,e.innerText.slice(0,24)||e.id||e.className,Math.round(e.getBoundingClientRect().height)]).filter(x=>x[2]<24)", k)
         check(not small, f'too small to touch: {small}')
 
 
@@ -704,7 +706,7 @@ def one_cause():
         for name, told in kept.items():
             example(t, name); t.click('#go'); finish(t); t.click('#t3'); t.wait_for_function("!document.getElementById('causeWait')", timeout=30000); t.wait_for_timeout(600); text = t.inner_text('#cause') if t.locator('#cause').count() else ''
             if not told['pairs']: check(text.strip() == '', f'{name}: {text}'); continue
-            if not told['answers']: check(told['none'] in text and re.search(r'We asked \d+ times', text) and not t.locator('#seeCause').count(), f'{name}: {text}'); continue
+            if not told['answers']: check(told['none'] in text and re.search(r'We asked \d+ times', t.evaluate("document.getElementById('cause').textContent")) and not t.locator('#seeCause').count(), f'{name}: {text}'); continue
             t.click('#seeCause')
             for k in range(told['counts']['shown']):
                 t.wait_for_function('app.proposedSet?.cause', timeout=20000); t.wait_for_timeout(700); least = t.evaluate("+(document.getElementById('causeDays')?.value??0)"); check(t.evaluate("app.proposedSet.outcome") == 'runs-out' and 'cash runs out' in said(t), f'{name}, {k}: {said(t)}'); seen.setdefault(name, []).append([t.inner_text('#cause .cause_'), least])

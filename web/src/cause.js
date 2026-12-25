@@ -48,12 +48,13 @@ export function drawCause(app) {
   const box = $('cause'), top = $('causeTop')
   if (!box) return
   const { accepted: _, extra_blows: __, ...options } = app.options, key = JSON.stringify([app.company, app.context, options, app.example ?? null])
-  if (of !== key) { now = fresh(); of = key; if (app.example && app.isGiven()) kept(app); else written(app) }
+  if (of !== key) { now = { ...fresh(), state: 'finding' }; of = key; if (app.example && app.isGiven()) kept(app); else written(app) }
   if (now.state === 'waiting' && app.result.blows?.final && app.result.library) look(app)
   // the owner has just answered, and the years were run again with it: back to this cause, with what the answer changed
   if (now.back && app.result.blows?.final && app.result.library && app.result.years) { now.back = false; open(app, now.k, 'causeAnswer'); return }
   const c = now.found?.causes[now.k], showing = now.state === 'open' && now.set && app.proposedSet === now.set
   top?.replaceChildren(...(showing && narrow() ? [el('p', { class: 'cause_' }, only(c.text)), c.longest ? slider(app, c) : null].filter(Boolean) : []))
+  box.classList.toggle('closed_', now.state !== 'open')
   if (now.state !== 'open') { box.replaceChildren(...way(app)); return }
   const { judged, counts, library } = now.found, fatal = judged.filter(j => j.fatal).length, through = judged.length - fatal, { refused } = now.found, all = judged.length + refused.length, was = $('causeWork')?.open, counted = app.options.accepted?.includes(c.blow?.id)
   box.replaceChildren(...[
@@ -120,14 +121,17 @@ function slider(app, c) {
 }
 /** The way in, or nothing. With an example, what was kept for it; with any other company, the library of its trade; and a model, when there is one to ask, only after what goes has been seen. */
 function way(app) {
-  const wait = now.state === 'waiting' || now.state === 'looking', lib = now.from === 'library', ready = now.found && now.from !== 'model', model = askModel(app), wrote = [...new Set((now.found?.causes ?? []).map(c => c.model).filter(Boolean))]
+  const wait = ['finding', 'waiting', 'looking'].includes(now.state), lib = now.from === 'library', ready = now.found && now.from !== 'model', model = askModel(app), wrote = [...new Set((now.found?.causes ?? []).map(c => c.model).filter(Boolean))]
   // where one blow is enough, two at once are not the question: only a cause that was found is shown
   if (app.result.blows?.needed === 1 && !model.length && (wait || (ready && !now.found.causes.length))) return []
   const head = el('h3', {}, 'Could one single thing bring two blows at once?', el('em', { class: 'byAI wrote_' }, lib ? whoWrote(app) : ready && wrote.length ? `Written beforehand by ${wrote.join(' and ')}, ${day(now.found.on)}; played now by the engine` : ready || wait ? 'Three AIs looked for it beforehand' : 'An AI can look for it'))
-  if (wait) return [head, el('p', { class: 'small pending', id: 'causeWait' }, lib ? `The engine is playing them${now.played}` : 'The engine is judging what it proposed')]
+  if (wait) return [head, el('p', { class: 'small pending', id: 'causeWait' }, lib ? `The engine is playing them${now.played}` : 'The engine is judging what they proposed')]
   if (ready && now.found.causes.length && !others().length) return [head, el('p', { class: 'small', id: 'causesOver' }, now.out.length === 1 ? 'You said that the one we have could not happen here. It does not count.' : `You said that none of the ${word(now.out.length)} could happen here. None of them counts.`), el('button', { class: 'quiet', id: 'causesAgain', onclick: () => { now.out = []; open(app, 0) } }, 'See them again'), ...model]
   if (ready && now.found.causes.length) return [head, el('button', { class: 'plain found_', id: 'seeCause', onclick: () => open(app, others()[0]) }, lib ? 'See which one' : 'See what it found'), ...model]
-  if (ready && (lib || now.found.none)) return [head, el('p', { class: 'small', id: 'noCause' }, lib ? now.found.pairs ? `None of the causes written for this trade would empty its cash by itself. ${shelf(now.found.library)}` : 'No two blows were found that empty its cash together, so there is nothing to look for.' : `${now.found.none} ${asked(now.found.counts)}`), ...model]
+  // the sentence, and how it was looked for one touch away: while the engine works the place is already as high, and nothing moves when it comes
+  const fold = text => el('details', { class: 'all' }, el('summary', {}, 'How they were looked for'), el('div', { class: 'in' }, el('p', {}, text)))
+  if (ready && lib && !now.found.pairs) return [head, el('p', { class: 'small', id: 'noCause' }, 'No two blows were found that empty its cash together, so there is nothing to look for.'), ...model]
+  if (ready && (lib || now.found.none)) return [head, el('p', { class: 'small', id: 'noCause' }, lib ? 'None of the causes written for this trade would empty its cash by itself.' : now.found.none), fold(lib ? shelf(now.found.library) : asked(now.found.counts)), ...model]
   return model.length ? [head, ...model] : []
 }
 /** The button of a model, with what it would get. Without a model, nothing. */
@@ -142,12 +146,12 @@ function askModel(app) {
 const plain = app => ({ company: app.company, context: app.context, options: app.question().options })
 const from = app => ({ blows: { sets: app.result.blows.sets.map(({ blows }) => ({ blows })) }, library: app.result.library })
 /** An example: its answers wait for the last pairs of the engine, the ones that the model was asked about. */
-async function kept(app) { const mine = now, has = await askAI('whatWasRecorded', { example: app.example }).catch(() => null); if (now === mine && has?.cause) { mine.from = 'kept'; mine.state = 'waiting'; if (app.step === 3) drawCause(app) } }
+async function kept(app) { const mine = now, has = await askAI('whatWasRecorded', { example: app.example }).catch(() => null); if (now !== mine) return; if (has?.cause) { mine.from = 'kept'; mine.state = 'waiting' } else mine.state = 'closed'; if (app.step === 3) drawCause(app) }
 /** Any other company: the causes that were written beforehand for its trade. Where there is no library, a changed example still has its own. */
 async function written(app) {
   const mine = now, any = await askAI('hasLibrary', { company: app.company, context: app.context }).catch(() => 0)
   if (now !== mine) return
-  if (!any) { if (app.example) kept(app); return }
+  if (!any) { if (app.example) kept(app); else { mine.state = 'closed'; if (app.step === 3) drawCause(app) } return }
   mine.from = 'library'; mine.state = 'waiting'; if (app.step === 3) drawCause(app)
 }
 async function show(app) {

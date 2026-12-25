@@ -25,3 +25,4 @@ footer { border-top: 1px solid rgba(244, 236, 218, .42); padding: 16px 24px; tex
 .short { list-style: none; padding: 0; margin: 14px 0 20px; } .short li { padding: 9px 0; border-top: 1px solid rgba(244, 236, 218, .2); max-width: 88ch; line-height: 1.55; }
 table { min-width: min(100%, 560px); } th, td { padding: 7px 11px; } th { min-width: 7ch; }
 main > h2:first-child { margin-top: 12px; border-top: 0; }
+.short details { border: 0; padding: 2px 0 0; font-size: 13.5px; } .short summary { justify-content: flex-start; color: #bccbc5; min-height: 24px; text-decoration: underline; text-underline-offset: 3px; }

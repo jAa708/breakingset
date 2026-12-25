@@ -445,6 +445,7 @@ export class Scope {
     const x_ = b => this.x(b.day) + this.ix.measureText(b.label).width + 12; this.ix.font = `700 ${size}px B612, sans-serif`
     const down = small && s.blows.some(b => this.x(b.day) < x1 && x_(b) > x1 - 88) ? (s.fill ? 88 : 48) : 0
     let row = 0, free = -1
+    this.under = down ? y0 + 9 + down + (s.blows.length - 1) * 19 + 17 : 0      // and the names of the other lines begin after them
     for (const b of s.blows) {
       if (day < b.day) continue
       const x = this.x(b.day)
@@ -565,6 +566,8 @@ export class Scope {
       const ends = s.only.map(o => ({ at: this.y(o.money[LAST]) - 6, name: 'only ' + lower(o.names.slice(1).join(' ')) })).sort((a, b) => a.at - b.at)
       ends.forEach((e, i) => { e.at = Math.max(y0 + 60, i ? Math.max(e.at, ends[i - 1].at + 17) : e.at) })
       let roof = s.ran_out === null ? Infinity : zero - 26       // the day on which cash runs out is written over the line
+      let top = this.under ?? 0
+      for (const e of ends) { e.at = Math.max(e.at, top); top = top && e.at + 17 }
       for (const e of ends.toReversed()) { e.at = Math.min(e.at, roof); roof = e.at - 17; this.label(e.name, x1, e.at, { size: 10.5, align: 'right' }) }
       return
     }

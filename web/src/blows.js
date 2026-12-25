@@ -133,7 +133,7 @@ function happened(app) {
 }
 function inWords(app, pairs, final = true) {
   const here = chosen(app), all = [...pairs].sort((a, b) => (b === here) - (a === here) || ends(b) - ends(a) || b.hole.deepest - a.hole.deepest)
-  const whole = () => (innerWidth <= 600 ? setList(app, all.slice(3)) : triangle(app, pairs)), rest = !final ? el('p', { class: 'small pending', style: { minHeight: '32px' } }, 'Looking for more') : all.length > 3 || opened(app).length ? el('details', { class: 'all', id: 'allPairs', open: everyPair, ontoggle: e => { everyPair = e.target.open; const box = e.target.querySelector('.in'); if (everyPair && !box.firstChild) box.append(whole()) } }, el('summary', {}, `See all the pairs: at least ${count(inPlan(app) ? app.plan.pairs_left.length : app.result.blows.count?.all ?? pairs.length)}`), el('div', { class: 'in wide_' }, everyPair ? whole() : null)) : null
+  const whole = () => (innerWidth <= 600 ? setList(app, all.slice(3)) : triangle(app, pairs)), rest = !final ? el('p', { class: 'small pending', style: { minHeight: '26px' } }, 'Looking for more') : all.length > 3 || opened(app).length ? el('details', { class: 'all', id: 'allPairs', open: everyPair, ontoggle: e => { everyPair = e.target.open; const box = e.target.querySelector('.in'); if (everyPair && !box.firstChild) box.append(whole()) } }, el('summary', {}, `See all the pairs: at least ${count(inPlan(app) ? app.plan.pairs_left.length : app.result.blows.count?.all ?? pairs.length)}`), el('div', { class: 'in wide_' }, everyPair ? whole() : null)) : null
   return [setList(app, all.slice(0, 3)), happened(app), el('div', { id: 'cause' }), rest]
 }
 /** The blows that are in no pair: true, and nobody needs it to decide. */
