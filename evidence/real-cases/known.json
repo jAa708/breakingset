@@ -1,0 +1,140 @@
+{
+ "about": "One well-known real case for each of the fifteen blows. Each source was opened on 25 December 2026 by an AI reader who did not write the sentence before. A case shows that the blow happens, and nothing about this page. Companies that go on today are told only by a past event.",
+ "cases": [
+  {
+   "id": "customer_loss",
+   "who": "Imagination Technologies",
+   "when": "2017",
+   "sentence": "In 2017 Apple, up to half its revenue, said it would stop using its technology; in 2020 both signed a new licence.",
+   "url": "https://www.macrumors.com/2020/01/02/imagination-new-licensing-agreement-apple",
+   "publisher": "MacRumors",
+   "quote": "Imagination relied on Apple for up to half of its revenue"
+  },
+  {
+   "id": "customer_fails",
+   "who": "suppliers of Carillion",
+   "when": "2018",
+   "sentence": "When the builder Carillion collapsed in January 2018, it owed around £2 billion to 30,000 suppliers, sub-contractors and other short-term creditors.",
+   "url": "https://www.theconstructionindex.co.uk/news/view/carillion-report-the-summary",
+   "publisher": "The Construction Index, printing the summary of the House of Commons committees' report (HC 769, May 2018)",
+   "quote": "It also owed around £2 billion to its 30,000 suppliers, sub-contractors and"
+  },
+  {
+   "id": "late_payment",
+   "who": "suppliers of Tesco",
+   "when": "2013 to 2015",
+   "sentence": "In 2016 a regulator found Tesco sometimes took over a year to repay money owed; most suppliers consulted reported better relations since.",
+   "url": "https://assets.publishing.service.gov.uk/media/5a81a094ed915d74e33ff39b/GCA_Tesco_plc_final_report_26012016_-_version_for_download.pdf",
+   "publisher": "Groceries Code Adjudicator (UK regulator), on GOV.UK",
+   "quote": "the money was sometimes not repaid for over 12 months"
+  },
+  {
+   "id": "sales_fall",
+   "who": "Chegg",
+   "when": "2025",
+   "sentence": "In 2025 its revenue fell significantly, which it put down to AI and less Google traffic, and it cut 45% of staff.",
+   "url": "https://www.sec.gov/Archives/edgar/data/1364954/000136495425000112/a9901-pressreleasecheggtor.htm",
+   "publisher": "Chegg press release, filed with the US Securities and Exchange Commission",
+   "quote": "have led to a significant decline in Chegg’s traffic and revenue"
+  },
+  {
+   "id": "supplier_fails",
+   "who": "KFC in the United Kingdom",
+   "when": "2018",
+   "sentence": "In February 2018, days after changing delivery company, it ran short of chicken; most of its 900 UK restaurants briefly closed.",
+   "url": "https://sg.finance.yahoo.com/news/apos-people-gone-chicken-crazy-080013175.html",
+   "publisher": "The Guardian, as carried by Yahoo Finance",
+   "quote": "only 266 of 900 restaurants in the UK were open"
+  },
+  {
+   "id": "input_price",
+   "who": "29 British energy suppliers",
+   "when": "2021 and 2022",
+   "sentence": "Between July 2021 and May 2022, 29 of them failed, partly because wholesale prices hit unprecedented levels; auditors also cited weak finances.",
+   "url": "https://www.nao.org.uk/reports/the-energy-supplier-market/",
+   "publisher": "National Audit Office (UK)",
+   "quote": "29 energy suppliers failed, affecting nearly four million households in the UK"
+  },
+  {
+   "id": "cyberattack",
+   "who": "Norsk Hydro",
+   "when": "2019",
+   "sentence": "In March 2019 a cyberattack disrupted several business areas and forced manual workarounds; it put the cost at around 800 million kroner.",
+   "url": "https://www.hydro.com/en/global/media/on-the-agenda/cyber-attack/",
+   "publisher": "Norsk Hydro (the company itself)",
+   "quote": "close to normal despite the attack, although based on work-intensive workarounds and manual procedures"
+  },
+  {
+   "id": "key_person",
+   "who": "Pimco",
+   "when": "2014",
+   "sentence": "The manager of its flagship fund resigned in September 2014; clients withdrew a record $23.5 billion that month, extending earlier outflows.",
+   "url": "https://fortune.com/2014/10/01/pimco-clients-withdraw-23-5-billion-after-bond-kings-exit/",
+   "publisher": "Fortune (Reuters)",
+   "quote": "$23.5 billion"
+  },
+  {
+   "id": "credit_cut",
+   "who": "Hanjin Shipping",
+   "when": "2016",
+   "sentence": "In August 2016, amid a shipping slump, its banks withdrew support, calling the funding plan inadequate; next day it sought court receivership.",
+   "url": "https://fortune.com/2016/08/31/hanjin-shipping-receivership/",
+   "publisher": "Fortune (Reuters)",
+   "quote": "seek court receivership after losing the support of its banks"
+  },
+  {
+   "id": "rates_up",
+   "who": "Strategic Materials",
+   "when": "2023",
+   "sentence": "In December 2023 it filed for bankruptcy, naming competition, falling demand and higher interest rates; its plan repaid all claims in full.",
+   "url": "https://resource-recycling.com/recycling/2024/04/29/major-european-glass-recycler-to-buy-strategic-materials/",
+   "publisher": "Resource Recycling",
+   "quote": "higher interest rates"
+  },
+  {
+   "id": "premises_stop",
+   "who": "Ocado",
+   "when": "2019",
+   "sentence": "A 2019 fire hit its robotic Andover warehouse; it booked £111.8 million in costs, and insurers had paid £74 million by year-end.",
+   "url": "https://internetretailing.net/?p=39121",
+   "publisher": "InternetRetailing",
+   "quote": "£74m"
+  },
+  {
+   "id": "lawsuit",
+   "who": "Gawker Media",
+   "when": "2016",
+   "sentence": "It filed for bankruptcy in June 2016 after a $140 million verdict in a privacy suit, later settled for $31 million.",
+   "url": "https://fortune.com/2016/11/02/gawker-settles-hogan/",
+   "publisher": "Fortune",
+   "quote": "$31 million"
+  },
+  {
+   "id": "platform_closed",
+   "who": "the makers of Twitterrific",
+   "when": "2023",
+   "sentence": "Its app Twitterrific was withdrawn in January 2023 after Twitter blocked third-party apps, saying it was enforcing long-standing rules.",
+   "url": "https://techcrunch.com/2023/01/19/twitterrific-tweetbot-app-store-removal-twitter-api/",
+   "publisher": "TechCrunch",
+   "quote": "third-party clients"
+  },
+  {
+   "id": "staff_cost_jump",
+   "who": "Rubio's Coastal Grill",
+   "when": "2024",
+   "sentence": "In June 2024 it filed for bankruptcy after closing 48 California restaurants, naming food, utility and minimum-wage costs and fewer in-store visitors.",
+   "url": "https://www.kpbs.org/news/economy/2024/06/05/rubios-files-for-bankruptcy-closing-13-locations-in-san-diego-area",
+   "publisher": "KPBS",
+   "quote": "48"
+  },
+  {
+   "id": "currency_move",
+   "who": "Monarch Airlines",
+   "when": "2017",
+   "sentence": "It collapsed in October 2017, after key destinations closed and fares fell, while a weak pound made its fuel and handling dearer.",
+   "url": "https://uk.finance.yahoo.com/news/boss-uks-monarch-airline-blames-terror-attacks-carriers-collapse-092358872.html",
+   "publisher": "Yahoo Finance UK",
+   "quote": "weak pound"
+  }
+ ]
+}

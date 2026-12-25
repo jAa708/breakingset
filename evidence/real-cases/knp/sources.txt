@@ -1,0 +1,26 @@
+Read on 25 December 2026. The papers are not copied here: address, and sha256 of what was read. They are scans; every figure used was read by eye on the page.
+
+[A] Group accounts to 31 May 2022
+    https://find-and-update.company-information.service.gov.uk/company/07672659/filing-history/MzM1ODUxNDIzNWFkaXF6a2N4/document?format=pdf&download=0
+    28842a5f7ea07883144fe9fbd0a457c0082aa271ea297cf2a2baf25c2644ba44
+[P] Administrators' proposals, 13 November 2023
+    https://find-and-update.company-information.service.gov.uk/company/07672659/filing-history/MzM5OTc5OTUxMWFkaXF6a2N4/document?format=pdf&download=0
+    0fca2c73678fae0bcaf754d66417334fd2c99674d2d972219c3727b564d89bdc
+Notice of the move to liquidation, 22 September 2025
+    https://find-and-update.company-information.service.gov.uk/company/07672659/filing-history/MzQ4MTcwMzg2N2FkaXF6a2N4/document?format=pdf&download=0
+    b22573bfc24a897a0127e3f19b3063697d08f875018b0bdd967ae48fdfe669c4
+Press, 6 December 2024: the bank that asked for records, and the policy of 1 million pounds. Told by its co-owner, not checked elsewhere
+    https://www.claimsjournal.com/news/national/2024/12/06/327772.htm
+Press, September 2023: the statement of the administrators
+    https://therecord.media/knp-logistics-ransomware-insolvency-uk
+80 to 90 % of the invoices: British Business Bank, Invoice finance
+    https://www.british-business-bank.co.uk/business-guidance/guidance-articles/finance/invoice-finance
+Bank Rate, June 2021 to June 2023: Bank of England
+    https://www.bankofengland.co.uk/boeapps/database/Bank-Rate.asp
+Diesel, mean of 52 weeks, 151.2 pence at the pump and 126.0 without VAT: Weekly road fuel prices
+    https://www.gov.uk/government/statistics/weekly-road-fuel-prices
+    8ee09c8564c5e1f8f759ed5e7a8d27f31160b52d9e169beb018e7dbdaa68a337
+2.51233 kg of CO2e a litre, diesel with average biofuel: government conversion factors 2021, sheet Fuels
+    https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2021
+    b0b9b906aa53229235416eaef93dd525d442beee97e508e6acf9ee8cdaa1cd0b
+Not reachable: bbc.com (refused to the reader), motortransport.co.uk (empty answer). Nothing here rests on them.
