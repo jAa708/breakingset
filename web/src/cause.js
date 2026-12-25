@@ -122,8 +122,8 @@ function slider(app, c) {
 /** The way in, or nothing. With an example, what was kept for it; with any other company, the library of its trade; and a model, when there is one to ask, only after what goes has been seen. */
 function way(app) {
   const wait = ['finding', 'waiting', 'looking'].includes(now.state), lib = now.from === 'library', ready = now.found && now.from !== 'model', model = askModel(app), wrote = [...new Set((now.found?.causes ?? []).map(c => c.model).filter(Boolean))]
-  // where one blow is enough, two at once are not the question: only a cause that was found is shown
-  if (app.result.blows?.needed === 1 && !model.length && (wait || (ready && !now.found.causes.length))) return []
+  // where one blow is enough, two at once are not the question: only a cause that was found is shown. An example always says what was found for it, also when it was nothing
+  if (app.result.blows?.needed === 1 && !(app.example && app.isGiven()) && !model.length && (wait || (ready && !now.found.causes.length))) return []
   const head = el('h3', {}, 'Could one single thing bring two blows at once?', el('em', { class: 'byAI wrote_' }, lib ? whoWrote(app) : ready && wrote.length ? `Written beforehand by ${wrote.join(' and ')}, ${day(now.found.on)}; played now by the engine` : ready || wait ? 'Three AIs looked for it beforehand' : 'An AI can look for it'))
   if (wait) return [head, el('p', { class: 'small pending', id: 'causeWait' }, lib ? `The engine is playing them${now.played}` : 'The engine is judging what they proposed')]
   if (ready && now.found.causes.length && !others().length) return [head, el('p', { class: 'small', id: 'causesOver' }, now.out.length === 1 ? 'You said that the one we have could not happen here. It does not count.' : `You said that none of the ${word(now.out.length)} could happen here. None of them counts.`), el('button', { class: 'quiet', id: 'causesAgain', onclick: () => { now.out = []; open(app, 0) } }, 'See them again'), ...model]
