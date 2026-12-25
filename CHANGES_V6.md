@@ -1,0 +1,40 @@
+# Version 6: a stronger part for the AI, and real cases (25-Dec-2026, 02:40)
+
+Asked by the author: more AI and stronger models, and real and public cases. The entry that is ready stays in `main` (tag `entry-safe`): version 6 goes in only if it is better and its tests pass before 11:00. What four scouts tried with real data decided this list (their report: workshop `scouts25/SCOUTS.json`).
+
+## G. One cause, two blows (ai/, web/)
+The engine finds the pairs of blows that finish a company. It cannot say what would bring both at once. That is the question for a strong model: «Which ONE cause would bring these two?». Code gives every figure.
+
+- **G1.** New job `cause`. In: the company in labels (C1, S1, never names) and up to 12 of the pairs that the engine found fatal. Out: up to four causes, each with the pair, one sentence, and the two events. The rules of the adversary hold (no figures, no names, nobody accused), with two exceptions written and tested: «audit» of a certificate, and a bank that stops lending on old invoices.
+- **G2.** The engine judges each cause: fatal alone or not, from how many days (`least`), on which date, how much is missing, and the cheapest help. No digit of the model is shown.
+- **G3.** Turns: the model may see the verdict and try again, three times at most. **First the proof, on the haulier and the cleaner: one question against turns, with the same model.** If the turns do not win, there are no turns, and the word «agent» is not used.
+- **G4.** A plan written before the comparison (`evidence/cause/PLAN.md`): six examples, the models that are tried (Qwen4-35B-A3B, and a stronger one), count of causes that are fatal alone AND that a blind reader of another family believes. The table is published whatever it says.
+- **G5.** Each cause carries a public source for the link between the cause and the two blows, or the words «not checked». Beside it, a question for the owner («Do both customers ask for that certificate?»). It counts in the ten thousand years only if the owner accepts it.
+- **May not be said:** that without the AI the pair would not be found (false: the engine has it), or that real companies usually fall by one cause.
+
+## H. The same, live, for any company (api/)
+- **H1.** `api/` on Cloudflare Workers AI by binding: no key, free plan, 10,000 units a day, and it stops instead of charging. Start from the patch of the scout (`scouts25/live/workers-ai-binding.patch`), read it as if it were somebody else's.
+- **H2.** Fault to repair whatever happens: the built function books no money for the adversary (names lost in `api/build.ts`), and the README promises that it does. With a test that fails today.
+- **H3.** Only `adversary` and `cause` go to the hosted model. **The words of the owner never do**: the small reader stays in the browser, and «nothing you write leaves the computer» stays true. What is sent (labels, sizes, pairs) is shown before it is sent.
+- **H4.** When the day is used up, or the model does not answer in 25 seconds, the page says it and shows the recording of the examples. No example ever depends on the hosted model.
+- **H5.** Off by default (`HOSTED_AI` empty). It is lit only if the author opens the account and the six examples pass twice.
+
+## I. Real cases (evidence/real-cases/, web/)
+- **I1.** Real companies that are closed for good, with public papers: what they had said before, what came, in their own words or their administrator's, with the date and the link. Chosen by a rule written before reading. All of the chosen ones are shown, also the ones where the page has nothing to say.
+- **I2.** For each blow: is it one of our fifteen, roughly, or not in the list. The most frequent one that we do not have (a lender that calls its loan) is said as a limit.
+- **I3.** Beside the six of the United States: the engine showed all six out of cash with no blow, and also 1,853 of 5,460 reports that did not fail. The two figures together, always.
+- **I4.** 781 businesses that went bankrupt in the United States in 1994 were asked why: 58 % gave two or more reasons. With its limits beside it: their own reasons, one in four reached.
+- **I5.** If its public figures are enough, one real closed haulier (KNP Logistics, United Kingdom, 2023) played in the page as it was before, with the two blows that its administrators named, at the sizes of our library and not adjusted. What comes out is what is shown.
+- **May not be said:** «it saw them coming»; a percentage out of a handful of cases; any company alive today by its name; the name or the death of a person.
+
+## What does not change
+`engine/`, `core/` (except a function that only reads), the ten thousand years, the figures of the examples, the exams and the bankruptcy tests.
+
+## Clock
+| Hour | What |
+|---|---|
+| 04:30 | G3 decided with its proof; H2 repaired; the cases of I chosen and with their papers |
+| 07:30 | everything on the page, with its tests |
+| 09:00 | two people who did not write it try it; whole suite |
+| 10:30 | texts, pictures, video |
+| 11:00 | in, or out |
