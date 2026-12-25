@@ -2,7 +2,7 @@
 // It downloads the model once, when it is asked to, and reads the words on the visitor's graphics card. The words are never sent anywhere: the library that runs the model is
 // given a network function that always fails, and this file only asks for the files of manifest.js.
 //
-// in : { type: 'check' }                                    -> { type: 'check', ok, code?, message?, gpu?, kept: { bytes, total, complete } }
+// in : { type: 'check' }                                    -> { type: 'check', ok, code?, message?, gpu?, kept: { bytes, total, complete, inMemory } }   inMemory: the browser did not keep every file, and they are here only while the page is open
 //      { type: 'load', files }                              -> { type: 'progress', loaded, total } … { type: 'preparing' } … { type: 'ready', seconds, stays } or { type: 'error', code, message }
 //      { type: 'pause' }                                    -> { type: 'paused' }: the download stops, what arrived is kept, 'load' goes on
 //      { type: 'read', id, words, table, copy = true }      -> { type: 'line', id, text, tokens, seconds } … then { type: 'draft', id, draft, conflicts, rejected, origin, lines, tokens, seconds }
@@ -11,8 +11,8 @@
 //      { type: 'forget' }                                   -> { type: 'forgotten' }: the files too
 //      { id, messages, … } (what ai/src/providers.ts sends) -> { type: 'writing', tokens, seconds } … then { id, text }   text: the Draft as JSON, with the narrow quotes, so that ai/src/verify.ts checks it again
 //      { id, stop: true }                                    -> the same as stop
-// codes (sentences in texts.js): no-webgpu, no-adapter, no-f16, small-gpu, small-device, download, memory, lost, failed. reader.js starts again by itself, once, after any reading that fails
-import { bring, forget, kept } from './files.js';
+// codes (sentences in texts.js): no-webgpu, no-adapter, no-f16, small-gpu, small-device, download, memory, lost, failed. reader.js starts again by itself, once, after any reading or any loading that fails
+import { bring, forget, hold, kept } from './files.js';
 import { FILES_AT } from './where.js';
 import { WHY } from './texts.js';
 import { messages, userText } from './prompt.js';
@@ -37,10 +37,10 @@ const codeOf = e => /device.{0,20}lost|lost.{0,20}device|MapAsync|GPUDevice|inst
 
 let download = null;
 async function load({ files = FILES_AT }) {
-  const mine = download = new AbortController(), c = await check(); if (!c.ok || model) download = null; if (!c.ok) return say('error', c); if (model) return say('ready', { seconds: 0, stays: true, gpu: c.gpu });   // a pause can come before the check ends
+  const mine = download = new AbortController(), c = await check(); if (!c.ok || model) download = null; if (!c.ok) return say('error', c); if (model) return say('ready', { seconds: 0, stays: !(await kept()).inMemory, gpu: c.gpu });   // a pause can come before the check ends
   const t0 = performance.now(); let last = 0;
   try {
-    const box = await bring(files, { signal: mine.signal, told: p => { const now = performance.now(); if (now - last > 100 || p.loaded === p.total) { last = now; say('progress', p); } } }); download = null; say('preparing');
+    const box = await bring(files, { signal: mine.signal, told: p => { const now = performance.now(); if (now - last > 100 || p.loaded === p.total) { last = now; say('progress', p); } }, refused: (name, blob) => say('held', { name, blob }) }); download = null; say('preparing');
     T ??= await import('./lib/transformers.min.js'); const E = T.env;
     E.allowLocalModels = true; E.allowRemoteModels = false; E.localModelPath = '/'; E.useBrowserCache = false; E.useWasmCache = false; E.useCustomCache = true; E.fetch = async () => new Response(null, { status: 404 });
     E.customCache = { put: async () => {}, match: async u => { const n = /\/?reader-model\/(.+)$/.exec(String(u?.url ?? u))?.[1]; return n ? await box.find(n) : undefined; } };
@@ -85,6 +85,7 @@ async function answer({ id, messages: m }) {
 async function free() { try { await model?.dispose(); } catch { /* already gone */ } model = tok = null; }
 
 onmessage = ({ data }) => {
+  if (data.type === 'held') return hold(data.held);
   if (data.type === 'stop' || data.stop) return stopper?.interrupt(); if (data.type === 'pause') return download?.abort();
   busy = busy.then(async () => { if (data.type === 'check') say('check', { ...await check(), kept: await kept() }); else if (data.type === 'load') await load(data); else if (data.type === 'read') await read(data); else if (!data.type && Array.isArray(data.messages)) await answer(data); else if (data.type === 'free') { await free(); say('freed'); } else if (data.type === 'forget') { await free(); await forget(); say('forgotten'); } });
 };

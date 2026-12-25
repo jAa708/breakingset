@@ -18,12 +18,49 @@ good the reader is.** By the plan, this result means that the page offers it aft
 run with the version before, at tag `browser-reader-v1`. The model, its instructions, the copy rule and the reading of numbers are the same files; the 12 development cases, run again with the exam's `ai/`, give the same answers letter by letter (12 of 12).
 The sentences for the page (`src/texts.js`) were also written after it.
 
+**Changed again on 23 and 24 December 2026, after two people used it live in the page.** The model, its instructions, the copy rule, `src/draft.js` and `src/numbers.js` are the same files; nothing was trained. What is new goes after the reading: `src/after.js`
+and `src/signs.js` (section «After the reading» below). `src/reader.js` tries a loading twice and holds the files that a browser refuses to keep. **The figures of the exam are those of the reader without this step**: it was not measured with it, and the exam is not run again. The 12 development cases, run again on 24 December, give the same lines and the same drafts of `ai.read()` (12 of 12).
+
+### By language, whole form
+| Language | Texts | Right |
+|---|---|---|
+| Spanish | 12 | 106 of 122 · 87 % |
+| Portuguese | 6 | 56 of 67 · 84 % |
+| French | 6 | 45 of 55 · 82 % |
+| English | 24 | 201 of 252 · 80 % |
+| Hindi, also in Latin letters | 6 | 54 of 72 · 75 % |
+| German | 6 | 51 of 76 · 67 % |
+
+These are the figures of `EXAM` in `src/texts.js`. With six texts a language is only a rough figure. **They do not support «best in English»**: the exam gave more in Spanish. The two visitors saw the opposite with short texts of their own (23 of 27 facts in English, 12 of 25 in Spanish), which are not part of the exam.
+
 ### What kind of mistakes they were (looked at after the result was written; `measure/mistakes.py`)
 - **Total sales** are missing or wrong in 13 of the 55 cases that give them; in 4 the figure went to another field (cash, wages, fixed costs, a loan). It is the figure on which everything else depends: always ask to confirm it.
 - **Names**: 32 of the 58 fields «not said» are the right fact with the name cut in another way («The Agave Hook Association» for «Agave Hook Association»), and the same 12 entries count again as missing. The figure is right.
 - **What is a loan**: a rent, a maintenance fee, a customer and the sales themselves were each taken once for a loan. Twice a supplier was put among the customers.
 - **Sector**: right in 44 of 60. **«It is the only supplier»**: left out 6 times. **Contradictions**: in 4 of 15 it gave a figure, or none, instead of asking.
 - German was the weakest language (67 % right) and Spanish the best (87 %), with only six cases in each language other than English and Spanish.
+
+## After the reading: who buys, who sells, and the figures that nobody used
+
+Two visitors tried the page live. A bakery in Spanish lost its best customer: the model writes some customers as a sales channel, without a warning. The step in `src/after.js` changes no figure. It reads signs in the words («me compra», «we buy from», «kauft bei uns»…), cuts names before the verb, takes «de contado» or «cash» as 0 days, and lists every figure that no line uses.
+**It decides nothing about who buys and who sells**: the page starts at «Choose» and says the sign beside it.
+
+**60 short texts of our own** (40 in Spanish, 20 in English; `measure/sides/`), written with their answers before the rules, and read once by the model in Chrome. The names of their 103 customers and suppliers:
+
+| | Right | Wrong side | Not in the list of who buys and sells | Asked |
+|---|---|---|---|---|
+| Before: the side that the page had chosen already | 63 | 4 | 36 | – |
+| Now: the words and the model say the same | 54 | **0** | – | 49 |
+
+The 49 that are asked without an agreed sign: in 6 the words say it and the model had put it elsewhere; in 17 only the model says it (one of them on the wrong side); in 16 the model missed it and its figure is listed with the right hint; in 6 it is listed without a hint; 1 is asked as a place where one sells; 3 have no figure of their own and appear nowhere.
+Of the 163 figures of those texts, 130 are used and 33 are listed as not used. **None is lost; before, 12 were.** Of the 13 payments at once, 10 are now 0 days and before none was; one payment in advance is also taken as 0 days.
+
+These 60 texts are a trial and not an exam: the readings were seen while the rules were being corrected. Wider checks:
+- **The signs alone**, on 5,764 names of 2,825 building texts in seven kinds of writing: a sign for 90 %, right in 99.8 % of them. On the 120 validation texts, not looked at for this: a sign for 194 of 233 names, none wrong.
+- **The whole step** on the 138 texts kept aside that have no table, with the answers that the model had given: 641 lines before and 641 after, no name spoiled, 170 payment terms right (163 before), of 256 names 178 agreed and none on the wrong side, 2 wrong signs beside a choice. No figure without a place (85 before). A first version sent back to the person 9 figures that were right: found here and corrected, so this set no longer counts as unseen.
+- **The three sentences of the baker**, live in Chrome, alone and inside a text (`measure/sides/live.py`): six readings, always a customer or a question. And in the built page (`measure/test_pages.py`): the three are asked, with nothing chosen, and the page does not run until somebody answers.
+
+**Short texts go worse.** In these 60 the model alone left 36 of 103 customers and suppliers out of the list; in the longer texts kept aside, 6 of 256. The visitors wrote short ones too. The step shows what was missed, but the person has to place it.
 
 ## Measured while it was built
 
@@ -171,4 +208,4 @@ the reading once. `measure/test_lost.py` kills the graphics process of our own b
 ## How to repeat it
 `READER_WORK` is the folder with weights, examples and answers, and `READER_FILES` the one with the packed files. `node measure/site.mjs`, then `measure/browser.py` (answers inside Chrome), `measure/path.py` (the whole path), `measure/score.py`
 (score of one file), `measure/report.py` (the tables of this page). Tests: `node measure/test_numbers.mjs`, `node measure/test_copy.mjs SET`, `python data/test_say.py 4000`, `python measure/test_files.py --files FILES` (first visit, cuts, second visit),
-`node measure/test_pause.mjs` and `python measure/test_pause_live.py --files FILES` (a pause at the worst moments), `python measure/test_pages.py --page DIST --reader FOLDER` (the whole visit on a copy of GitHub Pages with both repositories), `node measure/test_texts.mjs` (the figures in the sentences, and the recordings played again), `python measure/test_refuse.py` (where it cannot run), `python measure/test_lost.py` (the graphics card goes away).
+`node measure/test_pause.mjs` and `python measure/test_pause_live.py --files FILES` (a pause at the worst moments), `python measure/test_pages.py --page DIST --reader FOLDER` (the whole visit on a copy of GitHub Pages with both repositories), `node measure/test_texts.mjs` (the figures in the sentences, and the recordings played again), `node measure/test_after.mjs` and `node measure/sides/count.mjs` (the step after the reading), `python measure/test_keep.py --files FILES` (a browser that keeps no files, a loading that fails once), `python measure/test_refuse.py` (where it cannot run), `python measure/test_lost.py` (the graphics card goes away).

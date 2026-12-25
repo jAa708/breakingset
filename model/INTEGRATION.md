@@ -11,8 +11,25 @@ From the mistakes of the exam (`RESULTS.md`), in this order. The sentences are i
 1. **Total sales, always**, filled in or empty (`SAY.sales`): missing or wrong in 13 of 55. Do not run the stress test with a figure of sales that the person has not confirmed.
 2. **The sector, always**, with nothing chosen (`SAY.sector`).
 3. **Each loan** (`SAY.loan`): a rent, a fee or a customer can land there.
-4. **Each customer and supplier with an amount** (`SAY.who`), at least by making it easy to move one to the other list. Let the names be edited: they often carry a word too many.
-5. What `ai.read()` already gives: `conflicts` and `mentioned`.
+4. **Each customer and supplier** (`SAY.who`), with nothing chosen: «Choose». Nothing runs until it is answered. Beside it, the sign that code found in the words. Let the names be edited.
+5. **Every figure that no line uses**, with a place to put it. Not answering does not stop the run.
+6. What `ai.read()` already gives: `conflicts` and `mentioned`.
+
+## The step after the reading: `src/after.js`
+```js
+import { afterReading, place } from '../reader/after.js'
+const a = afterReading(await ai.read([ai.wordsSource(words)], door), words)   // a.read replaces the reading from here on
+const ready = place(a.read, a.left, choices)                                   // before the company is built
+```
+| | |
+|---|---|
+| `a.read` | the reading, with names cut before the verb, «de contado» or «cash» as 0 days, and in `customers` or `suppliers` the ones that the model had filed as a sales channel. `a.read.unused` is the list `left` in the old shape |
+| `a.sides[id]` | `{ said: 'buys' \| 'sells' \| null, words, agrees, channel? }` for `customers.N`, `suppliers.N`, and some `channels.N` and `loans.N`. `words` is literal: `SAY.sign.buys`, `.sells`, `.none`. When `agrees` is false and `said` is not null, the model had it the other way: `SAY.sign.other`. `channel`: it was a sales channel, so offer also «we sell through it» |
+| `a.left[i]` | `{ id, figure, sentence, start, end, kind, v, places, hint, words, name, of, same, was }`: all of them, in the order of the text. `places` is ready for a list: first «It is…», last «leave it out»; empty when there is no box for it («el doble»). `hint` (`customer`, `supplier`) goes beside it and is never the value. `was`: the box where the model had it (`WAS`) |
+| `choices` | `{ 'left.0': { as: 'customer', name: 'Casa Lira' } }`. Rows are added at the end: no id moves. With `sales`, write the figure in the box of the sales, which is the one that counts |
+| `a.language` | for `EXAM[a.language]`: what the sealed exam gave in the language of the text |
+
+Lock the box of the words while it reads, or show the result over the words that were read: `start` and `end` are places in that text.
 
 ## Three things that will bite
 1. **The heavy files must not enter the service worker.** `keeper()` in `web/build.ts` lists every file of `dist/` and its worker asks for all of them on the first visit. If the 309 MB are inside `dist/`, each visitor downloads them without asking.
@@ -74,19 +91,21 @@ Only the reader job may use this door. It was trained for that alone: do not giv
 
 | You send | You get |
 |---|---|
-| `{ type: 'check' }` | `{ type: 'check', ok, code, kept: { bytes, total, complete } }`. Downloads nothing. If `ok` is false do not offer the reader: show `WHY[code]` |
+| `{ type: 'check' }` | `{ type: 'check', ok, code, kept: { bytes, total, complete, inMemory } }`. Downloads nothing. `inMemory`: the browser refused to keep some file, and it stays only while the page is open If `ok` is false do not offer the reader: show `WHY[code]` |
 | `{ type: 'load' }` | `{ type: 'progress', loaded, total }` several times · `{ type: 'preparing' }` (2 to 6 s, no percentage) · `{ type: 'ready', seconds, stays }` or `{ type: 'error', code }` |
 | `{ type: 'pause' }` | `{ type: 'paused' }`, up to a second later: the files in course are left in order first. Send `load` again to go on. After `preparing` there is nothing to pause, and no answer |
 | through `browserModel()` | `{ type: 'writing', tokens, seconds }` while it reads (it has no `id`), and the answer to `ai/`. A usual text needs 100 to 200 tokens, about 20 a second on integrated graphics |
 | `{ type: 'free' }` | `{ type: 'freed' }`. Gives most of the memory back; the files stay on the computer. Do it when the reading has been accepted |
 | `{ type: 'forget' }` | `{ type: 'forgotten' }`. Deletes the files |
 
+A loading that fails is tried again by itself, once, after a second and a half; the page only hears how it ended. It is not tried when it would change nothing: `download`, `no-webgpu`, `no-f16`, `small-gpu`, `small-device`.
+
 `{ type: 'restarted' }` can come in the middle of a reading: the graphics card was lost, the reader started again and repeats the reading by itself. Nothing to do; if you show something, `SAY.restarted`.
 
 ## What the person sees
 All the sentences are in `src/texts.js` (`SAY` and `WHY`); change the words there. `BYTES` in `src/manifest.js` is the size to announce.
 
-1. After the form: the offer with its size, never a download on its own. If `kept.complete`, no size: it is already there. If `kept.bytes` is not zero, «Go on with the download (… left)».
+1. After the form: the offer with its size, never a download on its own: `SAY.download`, and `SAY.wifi` under it on a narrow screen. It can be pressed before writing anything. If `kept.complete`, no size: it is already there. If `kept.bytes` is not zero, «Go on with the download (… left)».
 2. A bar with MB, and a way to pause. The person can go on using the page; closing it keeps every file that was complete.
 3. «Preparing the graphics card…», without a percentage.
 4. While it reads, the time that has passed. After about 40 s, `SAY.slow` with a way to stop and the form beside it.
@@ -100,7 +119,7 @@ All the sentences are in `src/texts.js` (`SAY` and `WHY`); change the words ther
 |---|---|---|
 | `no-webgpu`, `no-adapter`, `no-f16`, `small-gpu`, `small-device` | at `check`; the last one on phones and computers with under 4 GB | the form. Do not offer to try again |
 | `download` | the connection failed five times without a new byte, or a file arrived damaged twice | the button again: it goes on from what arrived |
-| `memory`, `lost`, `failed` | while loading, or in a reading that failed again after starting over | once more, or the form |
+| `memory`, `lost`, `failed` | a loading that failed twice, or a reading that failed again after starting over | once more, or the form |
 
 ## Measured, and not measured
 Times and memory are in `RESULTS.md`. Tried in Chrome 159 on Windows with an NVIDIA RTX 5070 and an Intel UHD (12th generation graphics). **Not tried:** Safari, Firefox, Edge, macOS, Linux, AMD, Apple or phone graphics. The reader decides by what the browser says it can do, not by its name.

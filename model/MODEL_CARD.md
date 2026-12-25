@@ -37,3 +37,4 @@ A browser with WebGPU and half precision (`shader-f16`), and about 2 GB of free 
 
 ## Not for
 Rating companies, financial advice, or reading documents with many businesses in them. It was trained on messages of up to about 260 words and tables of up to 8 rows; longer texts were not measured.
+It also misses more in short texts full of figures: in 60 of our own, 36 of 103 customers and suppliers were left out of the list of who buys and who sells (`RESULTS.md`, «After the reading»). It confuses a customer with a sales channel, so who buys and who sells is always asked.

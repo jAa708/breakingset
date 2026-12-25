@@ -1,0 +1,8 @@
+de   {"names":28,"right":24,"wrong":0,"none":4,"mixed":0} right of those with a sign 100.0 % · with a sign 86 %
+en   {"names":48,"right":47,"wrong":0,"none":1,"mixed":0} right of those with a sign 100.0 % · with a sign 98 %
+es   {"names":43,"right":35,"wrong":0,"none":8,"mixed":0} right of those with a sign 100.0 % · with a sign 81 %
+fr   {"names":21,"right":14,"wrong":0,"none":7,"mixed":0} right of those with a sign 100.0 % · with a sign 67 %
+hi   {"names":13,"right":7,"wrong":0,"none":6,"mixed":0} right of those with a sign 100.0 % · with a sign 54 %
+hg   {"names":61,"right":54,"wrong":0,"none":5,"mixed":2} right of those with a sign 100.0 % · with a sign 89 %
+pt   {"names":19,"right":13,"wrong":0,"none":6,"mixed":0} right of those with a sign 100.0 % · with a sign 68 %
+all  {"names":233,"right":194,"wrong":0,"none":37,"mixed":2} right of those with a sign 100.0 % · with a sign 83 %

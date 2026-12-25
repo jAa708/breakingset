@@ -1,0 +1,107 @@
+{
+ "es": {
+  "names": 69,
+  "before": {
+   "right": 43,
+   "wrong": 3,
+   "not in the list": 23
+  },
+  "after": {
+   "right": 38,
+   "wrong": 0,
+   "asked": 31
+  },
+  "asked, because": {
+   "the words say it and the model had it elsewhere": 4,
+   "the model says it and no words do": 11,
+   "its figure is in the list of the unused, with the right hint": 11,
+   "its figure is there without a hint": 2,
+   "with the wrong hint": 0,
+   "it is asked as a place where one sells": 1,
+   "not named by any line or figure": 2
+  },
+  "days0": {
+   "said": 9,
+   "before": 0,
+   "after": 8,
+   "wrong": 1
+  },
+  "figures": {
+   "said": 108,
+   "used": 88,
+   "listed": 20,
+   "lost": 0,
+   "lost before": 8
+  }
+ },
+ "en": {
+  "names": 34,
+  "before": {
+   "right": 20,
+   "wrong": 1,
+   "not in the list": 13
+  },
+  "after": {
+   "right": 16,
+   "wrong": 0,
+   "asked": 18
+  },
+  "asked, because": {
+   "the words say it and the model had it elsewhere": 2,
+   "the model says it and no words do": 6,
+   "its figure is in the list of the unused, with the right hint": 5,
+   "its figure is there without a hint": 4,
+   "with the wrong hint": 0,
+   "it is asked as a place where one sells": 0,
+   "not named by any line or figure": 1
+  },
+  "days0": {
+   "said": 4,
+   "before": 0,
+   "after": 2,
+   "wrong": 0
+  },
+  "figures": {
+   "said": 55,
+   "used": 42,
+   "listed": 13,
+   "lost": 0,
+   "lost before": 4
+  }
+ },
+ "the four of the visitors": {
+  "names": 4,
+  "before": {
+   "right": 1,
+   "wrong": 0,
+   "not in the list": 3
+  },
+  "after": {
+   "right": 1,
+   "wrong": 0,
+   "asked": 3
+  },
+  "asked, because": {
+   "the words say it and the model had it elsewhere": 3,
+   "the model says it and no words do": 0,
+   "its figure is in the list of the unused, with the right hint": 0,
+   "its figure is there without a hint": 0,
+   "with the wrong hint": 0,
+   "it is asked as a place where one sells": 0,
+   "not named by any line or figure": 0
+  },
+  "days0": {
+   "said": 0,
+   "before": 0,
+   "after": 0,
+   "wrong": 0
+  },
+  "figures": {
+   "said": 15,
+   "used": 11,
+   "listed": 4,
+   "lost": 0,
+   "lost before": 0
+  }
+ }
+}
