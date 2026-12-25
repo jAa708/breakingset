@@ -6,17 +6,17 @@
 
 | Test | Question | Short answer |
 |---|---|---|
-| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Yes. In small and medium companies it is a draw with the Altman score. In listed ones it does better than that score. A formula trained on past bankruptcies does better in both |
+| [1. Real bankruptcies](#1-real-bankruptcies) | Do companies that look weak here go bankrupt more often? | Yes. In small and medium companies, no clear difference with the Altman score. In listed ones it does better than that score. A formula trained on past bankruptcies does better in both |
 | [2. Two engines](#2-two-engines) | Does the program do what its rules say? | The same cash every day in 3,600 of 3,600 random companies |
-| [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | With a large model, 596 of 644 facts right, 40 missed.{{SMALL_READER}} With the small one of the browser, 513 and 107{{/SMALL_READER}} |
-| [4. The reviews](#4-the-reviews) | What did others find? | 405 findings of ten AI reviewers. Three of them judged it: 73, 66 and 63 of 100, before the last corrections |
+| [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | The small model of the page got 513 of 644 facts right and missed 107. A large one, 596 and 40 |
+| [4. The reviews](#4-the-reviews) | What did others find? | 563 findings of fifteen AI reviewers. Six of them judged it, from 63 to 73 of 100, each one before its corrections |
 | [5. The simulated sales](#5-the-simulated-sales) | Do sales move like real ones? | A little kinder than reality |
 
 [tests.txt](tests.txt) is the record of the last run of every automatic test. `python -X utf8 docs/run_tests.py --page` writes it again.
 
 ## 1. Real bankruptcies
 
-Two tests, each with its plan committed before looking: small companies first, because the page is for them.
+Two tests, each with its plan committed before looking: small companies first, because the page is for them. **Both are historical tests of order. They do not check dates, amounts, letters or advice.**
 
 **How to read the tables.** Take one company that went bankrupt and one that did not. How often does each rule point at the right one? 0.5 is a coin and 1 is perfect. Months of cash and the Altman score need no training. The formula learned from other bankruptcies than the ones it is tried on. All of them read the same figures.
 
@@ -41,7 +41,7 @@ Two tests, each with its plan committed before looking: small companies first, b
 
 **The bad news.**
 
-- It is a draw with the usual score, and no advantage over the simple rule of a finance director could be shown.
+- There is no clear difference with the usual score, and no advantage over the simple rule of a finance director could be shown.
 - Among the companies that get through an average year, the Altman score does better: 0.69 against 0.63. In small companies the program does not show that it sees more than «already running out of cash».
 - The number of blows ranks worse than the share of years: 0.71. In small companies it should not be used to measure danger.
 - The bankrupt companies are of 2000 to 2012 and the others of 2007 to 2013, so part of what every rule sees can be the years.
@@ -130,16 +130,16 @@ Two denominators: the 644 facts that the owners said, and the facts that each re
 |---|---|---|---|---|---|
 | **The reader with a large model** (the model marks, code checks every quote and number) | 596 = 92.5% | 40 = 6.2% | 8 of 629 = 1.3% | 25 of 629 = 4.0% | 15 of 15 |
 | The same model, asked directly for the same form | 519 = 80.6% | 47 = 7.3% | 81 of 705 = 11.5% | 105 of 705 = 14.9% | 8 of 15 |
-{{SMALL_READER}}| **The small reader of the browser**, another model | 513 = 79.7% | 107 = 16.6% | 25 of 596 = 4.2% | 58 of 596 = 9.7% | 11 of 15 |
-{{/SMALL_READER}}
+| **The small reader of the browser**, another model | 513 = 79.7% | 107 = 16.6% | 25 of 596 = 4.2% | 58 of 596 = 9.7% | 11 of 15 |
+
 | Facts right, by language | English | Spanish | German | Hindi | French | Portuguese |
 |---|---|---|---|---|---|---|
 | The reader | 96.8% | 95.9% | 88.2% | 87.5% | 87.3% | 85.1% |
 | The same model alone | 81.3% | 80.3% | 81.6% | 76.4% | 72.7% | 88.1% |
 
-{{SMALL_READER}}**The small reader.** I trained a model of 0.6B that runs inside the browser, so that nothing you write leaves the computer. It weighs 309 MB and is downloaded only if you ask. It took the same exam once, by a plan committed before. The plan had fixed what each result would mean, and this one means a helper: the page offers it after the form, and asks you for the trade and the total sales, which it often misses. It is weakest in German, with 67.1% right.
-{{/SMALL_READER}}
-**The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses. The reader was tried with one large model. The exam covers one of the three jobs. The other two have tests on what they may not do, and no exam on how well they do it.
+**The small reader** is the one of the page. I trained it for this from an open model, Qwen3-0.6B. It runs inside the browser, so nothing you write leaves the computer. It weighs 309 MB and is downloaded only if you ask. It took the same exam once, by a plan committed before. The plan had fixed what each result would mean, and this one means a helper: the page offers it after the form, and asks you for the trade and the total sales, which it often misses. By language: Spanish 86.9%, Portuguese 83.6%, French 81.8%, English 79.8%, Hindi 75.0% and German 67.1%. Short texts go worse. After the exam a step was added that lists every figure that it did not use, and asks who buys and who sells instead of supposing it.
+
+**The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses. The reader was tried with one large model. The exam covers one of the two jobs. The other one has tests on what it may not do, and no exam on how well it does it.
 
 **Repeat it.** The first command checks the seal. The others grade the saved answers.
 
@@ -148,14 +148,14 @@ cd evidence/reader-exam
 python -X utf8 exam/check.py
 python -X utf8 exam/grade.py --out answers/ours
 python -X utf8 exam/grade.py --out answers/direct
-{{SMALL_READER}}python -X utf8 exam/grade.py --out answers/browser
-{{/SMALL_READER}}```
+python -X utf8 exam/grade.py --out answers/browser
+```
 
 ## 4. The reviews
 
 All of them were made by AI. No person has reviewed the project yet.
 
-Ten reviews left 405 findings: 133 of three readers, 55 and 71 of two blind reviews of the code, 16 and 21 of two judges, and 109 of three visitors of the page. The same fault can be in several.
+Fifteen reviews left 563 findings: 133 of three readers, 55 and 71 of two blind reviews of the code, 16 and 21 of two judges, 109 of three visitors of the page, and then 21 and 17 of two other judges and 120 of three other visitors. The same fault can be in several.
 
 **Three readers with no context** got version 1 and a role each. The stranger left 64 findings, the finance director 39 and the auditor 30. Three examples of what they changed:
 
@@ -175,11 +175,19 @@ That review came with 50 scripts. All 50 failed on the version that it read. On 
 node --test "evidence/reviews/repro/[0-9]*.mjs"
 ```
 
-**Two judges with the rubric of the contest, and three visitors of the page.** The judges were AIs of the other family. One read what a judge sees in ten minutes and gave 73 of 100. The other ran everything and gave 66. Then an AI in the role of a judge used the page (63), and two more were the owner of a workshop on a phone and an accountant. Those figures are from before the last corrections. Three of the things they changed:
+**Two judges with the rubric of the contest, and three visitors of the page.** The judges were AIs of the other family. One read what a judge sees in ten minutes and gave 73 of 100. The other ran everything and gave 66. Then an AI in the role of a judge used the page (63), and two more were the owner of a workshop on a phone and an accountant. Those figures are from before the corrections that they asked for. Three of the things they changed:
 
-- The technical judge ran a wider search and found four pairs that the program had missed. It also saw that «30 pairs become 9» hid that some of the 9 were new. Now the page says which stay, which go and which are new, and its four cases are a [test](../core/tests/version4.test.ts).
-- It got a model to promise the machines of a company to a bank, inside a letter. Now no text of a model enters a letter unless you put it there, and that sentence is a [test](../ai/tests/adviser.test.ts).
+- The technical judge ran a wider search and found four pairs that the program had missed. It also saw that «30 pairs become 9» hid that some of the 9 had not been there before. Now the page says which stay, which go and which had not been found, and its four cases are a [test](../core/tests/version4.test.ts).
+- It got a model to promise the machines of a company to a bank, inside a letter. Now no model writes in a letter.
 - The accountant saw a haulier of ten trucks end a year with €1,920,000. Now no month sells more than 1.5 times its normal month.
+
+**The same again, with five new ones.** Another judge in a hurry gave 63, another technical judge 70, and a judge who builds AI products 71. A baker wrote in Spanish, and a bank's loan officer worked out the sums by hand. Three of the things they changed:
+
+- The loan officer found a letter that asked for €206,000 for a year in which, with them, the company still ran out. Now a letter only tells a year that the money closes, and a [test](../ai/tests/letters.test.ts) plays that year again in twelve companies.
+- The technical judge showed that 76 of the 228 years that the credit line saves still miss a payday. Now the two counts go together everywhere.
+- The baker wrote that a café buys from her, and the page took the café for a supplier. Now it never supposes who buys and who sells.
+
+Nobody has judged the page after those corrections.
 
 The reports are published whole in [evidence/reviews](../evidence/reviews/README.md), with tables that say where each answer is and what was not followed.
 

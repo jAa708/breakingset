@@ -8,7 +8,7 @@ The model of a company is short: sales and their season, customers and suppliers
 
 The owner reacts, once. When little room is left, the owner cuts part of the costs, buys no machines and takes no salary. The cuts take effect some weeks later, and letting people go costs money that day. Wages are cut only as far as there is less work, with what is known on the day of the decision. A blow that comes later cannot change that cut. When the money is back, so are the costs.
 
-Two dates are told. The first is the first payday that cannot be paid in full, with what is missing. The second is the first of ten days in a row without money, and that is what the page calls **running out of cash**. The engine then goes on to the end of the year. It says how much is missing at worst, for how many days, and whether the company recovers. A recovery has a price and it is told as well: since when the owner is not paid, which machines were not bought and how much tax is still owed.
+Two dates are told. The first is the first payday that cannot be paid in full, with what is missing. The second is the first of ten days in a row without money, and that is what the page calls **running out of cash**. So there are two counts, always together: the years that do not run out, and the years in which no payday is missed. The engine then goes on to the end of the year. It says how much is missing at worst, for how many days, and whether the company recovers. A recovery has a price and it is told as well: since when the owner is not paid, which machines were not bought and how much tax is still owed.
 
 A company that earns money can run out of cash, because the money arrives after the wages are due. A yearly average cannot show that. A daily calendar can.
 
@@ -34,11 +34,11 @@ There is no random generator with a memory. Each random number is a function of 
 
 The second question is how much it takes to leave the company without cash. Here nothing is random. Sales are normal all year, and every blow comes in its bad case.
 
-1. Each blow alone, starting on 37 different days: every 15 days and every payday.
+1. Each blow alone, starting on 37 different days: every 15 days and every payday. Costs are cut when cash runs short, and that is part of getting through.
 2. Every pair, on every combination of those days, whichever comes first: 1,369 calendars for each pair.
 3. If no pair is enough, sets of three among the 12 blows that leave the least room, on 204 calendars each. The days around the worst ones are tried for the 20 sets that come closest.
 
-For the haulier that is 629 years for the single blows and 183,446 for the pairs. 34 pairs leave it without cash, so the page says «at least 34». The search was not always so wide. It began with 40 calendars for each pair and found 25. A blind reviewer showed that days between those also counted, and it found 30. A technical judge ran every combination and found the other four.
+For the haulier that is 629 years for the single blows and 183,446 for the pairs. 34 pairs leave it without cash, so the page says «at least 34». The search was not always so wide. It began with 40 calendars for each pair and found 25. A blind reviewer showed that days between those also counted, and it found 30. A technical judge ran every combination and found the other four. On every day of the year, and not only on those 37, there are at least 37 pairs.
 
 The two questions can give answers that look different. In the example it takes two blows with steady sales, yet 51 of every 100 random years that ran out needed no blow. Weak sales were enough.
 
@@ -57,10 +57,11 @@ There are 15 protections with three levels each. A protection changes the compan
 Some rules keep the answer honest. The reasons are in [core/SANITY.md](../core/SANITY.md).
 
 - A reserve is the company's own savings. It fills on each payday with part of what the owners take, and nothing is borrowed to keep in an account.
-- A credit line has a ceiling. Its price has the debt beside it: what is borrowed, what is usually owed at the end and the interest of a year on it.
-- A plan can also lose years, because it has a price and because with more money at hand costs are cut later. For each step the page gives the years saved, the years lost and the difference.
-- A plan can bring new pairs. A larger credit line does, because the bank can cut it. For each step the page says which pairs stay, which go and which are new.
-- The plan counts as if it were agreed today. The page says so beside the figure, with the days that it takes, and warns when it would come after the first payday missed.
+- A credit line has a ceiling. The headline is the money that is asked for. Under it go the fee, the interest, and how many of the years that it saves end owing, and how much on average.
+- A plan can also lose years, because it has a price and because with more money at hand costs are cut later. For each step the page gives the years saved, the years lost and the difference, and how many of the saved ones still miss a payday.
+- With a plan, pairs can appear that had not been found before. A larger credit line has some, because there is more for the bank to cut. For each step the page says which stay, which go and which had not been found. «New» is not said: one of them already failed without the plan, on days that the first search does not try.
+- The plan counts as if it were agreed today. The page says so beside the figure, with the days that it takes, and warns when it would come after the first payday missed. A year that runs short before the plan can be in place is not counted as saved.
+- A year with a plan that ends with the credit used up is not «gets through»: the page says that it delays the problem.
 - The plan for any two blows does not count on new bank credit, because the bank can withdraw it.
 - Each measure is priced on the company that the rest of the plan leaves. A bank does not lend on invoices that a discount has already turned into money.
 - A protection on its own is judged on every year: how many it saves, how many it sinks and the difference. Some lose more years than they save, because they cost money in years when nothing happens. The page lists those apart and says not to cancel a cover that the law, a contract or a bank requires.

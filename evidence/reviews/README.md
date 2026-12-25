@@ -1,6 +1,6 @@
 # The attack before publishing
 
-Ten reviews, all of them made by AI on 23 December 2026: four of version 1 and, each time that the findings were answered, a second blind review of the code, two judges with the rubric of the contest, and three visitors of the page. No person has reviewed the project yet. The reports are whole: every finding is here, also the ones that were not followed. Names of living companies and paths of a computer were
+Fifteen reviews, all of them made by AI on 23 December 2026: four of version 1 and, each time that the findings were answered, a second blind review of the code, two judges with the rubric of the contest and three visitors of the page, and then the same again with five new readers. No person has reviewed the project yet. The reports are whole: every finding is here, also the ones that were not followed. Names of living companies and paths of a computer were
 taken out and marked with [square brackets].
 
 | Review | Who | What it saw | Findings | Kill | Hurt | Scratch |
@@ -20,12 +20,18 @@ taken out and marked with [square brackets].
 | [visitors.md](visitors.md), J | an AI using the page as a judge | the page in a browser | 35 | **63 of 100** |
 | [visitors.md](visitors.md), O | an AI as the owner of a workshop | the page on a phone | 37 | |
 | [visitors.md](visitors.md), A | an AI as an accountant, who worked out two companies by hand | the page in a browser | 37 | |
-| **Five more** | | | **146** | |
+| **Five more, of page 3** | | | **146** | |
+| [judge-in-a-hurry-2.md](judge-in-a-hurry-2.md) | an AI of another family (Codex), another judge with ten minutes | the form, the script, the pictures and the README | 21 | **63 of 100** |
+| [technical-judge-2.md](technical-judge-2.md) | the same family, another judge who runs everything | the public package, and the earlier reviews after scoring | 17 | **70 of 100** |
+| [visitors-2.md](visitors-2.md), K | an AI as a judge who builds AI products | the page in a browser | 40 | **71 of 100** |
+| [visitors-2.md](visitors-2.md), B | an AI as a baker who writes in Spanish | the page on a laptop and a phone | 37 | |
+| [visitors-2.md](visitors-2.md), L | an AI as a bank's loan officer, who worked out the sums by hand | the page in a browser | 43 | |
+| **Five more, of page 4** | | | **158** | |
 
-**405 findings in all.** The scores are of page 3, before the last corrections, and nobody has scored it since.
+**563 findings in all.** The scores are of pages 3 and 4, each one before its corrections. Nobody has scored page 5, the last one.
 
-The three readers, and the three visitors, are the same family of models that wrote most of the program, in a new conversation with no context: they were told what to look at and nothing about what was thought to be wrong. The visitors found notes of the author loaded in their session, with one line about this project. They set them aside, and each report says it. «Kill» means that somebody would leave or be misled, or that a wrong
-result is shown. «Hurt» means that it fails in a real case. «Scratch» means that it annoys. The second blind review used its own words, grave, medium and minor, and they are in the same columns. The same fault can be in several reports, so 405 findings are fewer than 405 faults.
+The three readers, and the six visitors, are the same family of models that wrote most of the program, in a new conversation with no context: they were told what to look at and nothing about what was thought to be wrong. The visitors found notes of the author loaded in their session, with one line about this project. They set them aside, and each report says it. «Kill» means that somebody would leave or be misled, or that a wrong
+result is shown. «Hurt» means that it fails in a real case. «Scratch» means that it annoys. The second blind review used its own words, grave, medium and minor, and they are in the same columns. The same fault can be in several reports, so 563 findings are fewer than 563 faults.
 
 **The second blind review can be run.** Its author left a script for each of the 50 grave findings. All 50 failed on the version that was read.
 
@@ -93,6 +99,30 @@ What the two judges said of the texts:
 | T1, T19: the public copy did not build, and the record of the tests was old | the suite builds the page first, and the record is written again on the final version |
 | The diagram sent the form through the AI | the form and the file go straight to the company |
 
+The second round of judges (P2 and T2) and of visitors (K, B and L). The decisions, F1 to F35, are in [CHANGES_V5.md](../../CHANGES_V5.md):
+
+| Points | Answer |
+|---|---|
+| Every point of K, B and L that is seen on the page, and those of P2 and T2 about it | [web/REVIEW.md](../../web/REVIEW.md), version 5, by its number |
+| The two counts, the year with a plan, what arrives late, the order of the guesses, the owner who cannot live without pay, the pairs that were called new: T2, P2, K3, K5, K7, B3, B8, B10, B11, B19, B25, B34, L2, L3, L9, L10, L13, L17, L18, L23, L26, L30 and L41 | [core/REVIEW.md](../../core/REVIEW.md), version 5. Tests: [version5.test.ts](../../core/tests/version5.test.ts) |
+| The letters and the ideas: B2, B7, B12, K12, K13, K32, L1, L4, L6 to L8, L11, L27, L29, L33 and L39 | [ai/REVIEW.md](../../ai/REVIEW.md), after a bank loan officer, a baker and three judges. Tests: [letters.test.ts](../../ai/tests/letters.test.ts) |
+| Who buys and who sells, and the figures that nobody used: B1, B5, B30, K22 | [model/RESULTS.md](../../model/RESULTS.md), after the reading |
+
+What they said of the texts:
+
+| Point | What was done |
+|---|---|
+| P2, T2: 2,353 companies over bars that add up to 5,567 | «5,567 yearly reports of 2,353 companies», in every text |
+| P2, T2, K15: a test of order, told as if it checked dates and advice; «a draw» | «a historical test of order: it does not check dates, amounts or advice»; «no clear difference»; beside it, where the Altman score does better |
+| P2, T2: the headline was the fee, and what still fails with the loan was not said | the credit that is asked for first, then what is owed, and how many of the years saved still miss a payday |
+| P2, K2, T2: «the AI never writes a number» said of everything | said only of the reader. The size and the days of a blow are proposed by the AI, and it is said |
+| K14, P2: the AI came late, and that the small model was trained for this was only in the evidence | the video shows it at half a minute, the form gives it its own line, and the README opens its part with it |
+| P2: the video explained too much | one date and one amount for the first story, one frame for the two tests, one mistake in the place of the counts |
+| T2: the examples in another order than on the page | the haulier first, everywhere |
+| T2: the idea of the loading bay «answered» by a credit line that still leaves bills unpaid | it is said: up to €4,610 on some days |
+| P2, T2: the diagram said «every bill paid on its day» | «bills fall due on their day», and the person who checks each line is in it |
+| P2, T2: the comparison with other tools is only of descriptions | it stays, and it says so: nobody ran them |
+
 The two programs then found one more, that no reader had seen. In a search for the size that breaks a company, two starts that leave the same room were told apart by rounding, and in one company the answer was «no size breaks it» when a delay of 178.5 days did. It is rule 13.8 of [ENGINE_SPEC.md](../../ENGINE_SPEC.md).
 
 ## The last seven of the auditor
@@ -112,4 +142,5 @@ The two programs then found one more, that no reader had seen. In a search for t
 - Some words stay, because the first screen explains them or a sentence goes with them: «blow», «dearer», «goes bust» (stranger, S22).
 - The line that stops in November (stranger, S14) was a picture taken before the chart had finished.
 - The judges asked for an owner or an accountant who has used it in a real decision. There is none yet, and the texts say so.
+- One idea with two effects still counts as one blow of the AI, and it says so. Pairs are counted on 37 start days for each blow: on every day of the year the haulier has at least 37 and not 34.
 - From the second blind review nothing was refused. Finding 56 was answered with words: each copy of the hosted function still counts the minute by itself, and its documentation now says so. What stays as a limit is said in [core/REVIEW.md](../../core/REVIEW.md): the search of blows and the search of plans are searches, not proofs, and other dates or another plan could be better.

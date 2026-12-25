@@ -8,9 +8,9 @@ A stress test for any company. It looks for the smallest set of blows that would
 
 *An invented haulage company.*
 
-## Try it in ten seconds
+## Try it in three clicks
 
-1. Open [the page]({{DEMO_URL}}). An example company is already there.
+1. Open [the page]({{DEMO_URL}}).
 2. Press **Run 10,000 years**.
 3. Press **See the blows**, then **What would help**.
 
@@ -22,33 +22,33 @@ Large banks go through a simulated crisis every year. In 2026 the Federal Reserv
 
 ## Two companies, two answers
 
-Both are invented. For yours, use words, a file or a form. What you do not know takes a typical figure, marked.
+Both are invented. In yours, what you do not know takes a typical figure, marked.
 
-**A haulier.** 18 people, 10 trucks, €105,000 in the bank. It gets through 95 of 100 simulated years, between 87 and 96 when blows are more or less frequent. About half of the others need no blow: weak sales are enough. With steady sales no single blow is enough, and at least 34 pairs are. In the first, sales fall 34% and fuel gets dearer. On 29 June it cannot pay all its bills. From 29 July it is ten days in a row without money, which is what the page calls running out of cash. By 26 December €81,200 is missing.
+**A haulier.** 18 people, 10 trucks, €105,000 in the bank. It gets through 95 of 100 simulated years, and in 91 it misses no payday. About half of the others need no blow: weak sales are enough. With steady sales no single blow is enough if costs are cut in time, and at least 34 pairs are. In the one that opens, sales fall 34% and fuel gets dearer. On 29 June it cannot pay all its bills. From 29 July it is ten days in a row without money, which is what the page calls running out of cash. By 26 December €81,200 is missing.
 
-- **What to ask for:** €176,000 more credit. It costs about €1,100 a year to have it ready, at prices of the United States, and in the years it saves the company usually ends owing €153,000.
-- **What it does:** it saves 228 years and loses 47. Of the 34 pairs 7 stay, and 6 new ones come with the larger line, because the bank can cut it.
-- **When:** it is counted as if agreed today. It takes about 45 days.
+- **What to ask for:** €176,000 more credit. It costs about €1,100 a year to have it, at prices of the United States, and about €13,000 of interest if it is used. 226 of the 228 years that it saves end owing €153,000 on average.
+- **What it does not do:** 76 of those 228 still miss a payday, and 47 other years are lost. Of the 34 pairs 7 stay, and 6 appear that had not been found before.
+- **When:** counted as if agreed today. It takes about 45 days.
 
-**A cleaning company.** 95 people, and it earns money. Its largest customer, a hospital group, pays 47 days late, and two weeks later the bank cancels its credit line. From 30 January it cannot pay, up to £63,100 is missing, and it has money again from 2 June. Costs stay cut to the end of the year: the owner is not paid and £19,100 of tax is still owed. What it needs first is a bridge of £70,000 for 123 days, agreed before, with another bank. The page writes the letter, in English or Spanish.
+**A cleaning company.** 95 people, and it earns money. Its largest customer, a hospital group, pays 47 days late, and two weeks later the bank cancels its credit line. From 30 January it cannot pay, up to £63,100 is missing, and it has money again from 2 June. From March the owner is not paid. What it needs first is a bridge of about £70,000 for 123 days, agreed before, with another bank. The page writes the letter, in English or Spanish.
 
-In real life an owner could also put in money, renegotiate or sell.
+**This advice has not been tried on real companies.** An owner could also put in money, renegotiate or sell.
 
 ## How right it is
 
 Of a company that went bankrupt within a year and one that did not, how many times in 100 does each rule point at the right one? A coin gets 50.
 
-| | Mostly small or medium: 5,818 of Poland | Listed: 2,353 of the United States |
+| | Mostly small or medium: 5,818 companies of Poland | Listed: 5,567 yearly reports of 2,353 companies of the United States |
 |---|---|---|
 | **This engine** | **76** | **76** |
 | Altman score | 77 | 72 |
 | Months that cash lasts at the pace it is lost | 74 | 71 |
 | A formula trained on past bankruptcies | 80 | 82 |
 
-- **In small companies it is a draw.** No advantage over the Altman score, or over months of cash, could be shown. Their accounts were worked back from ratios. On listed ones it does better than both. The plans were sealed before looking.
-- **The page also says what a score does not:** which blows, which day, how much is missing and what to ask for. No test has checked that part. Neither set names customers or suppliers.
+- **It is a historical test of order.** It does not check dates, amounts, letters or advice.
+- **In small companies there is no clear difference** with the Altman score or with months of cash. Their accounts were worked back from ratios. Among the ones that get through an ordinary year, Altman does better: 69 against 63. On listed ones the page does better than both. The plans were sealed before looking.
+- **Neither set names customers or suppliers**, and few reports show a credit line. What the page says of them has not been tried.
 - **It does not predict bankruptcy.** Of the listed companies already on course to run out of cash, 95.5% did not go bankrupt within the year.
-- **The simulated sales are a little kinder than reality.** 5.4% of the years fall more than 30%, against 6.2% in 3,390 real businesses never seen.
 - **No owner has tried it yet**, and no person has reviewed it.
 
 More: [docs/EVIDENCE.md](docs/EVIDENCE.md).
@@ -56,40 +56,39 @@ More: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 ## How it was attacked before publishing
 
 - **Two programs**, written apart from the same text, give the same cash, every day, in 3,600 of 3,600 random companies. Their searches were compared on 78 and agree.
-- **Ten AI reviewers who knew nothing of the project** left 405 findings. Three of them scored it as judges of the contest: 73, 66 and 63 of 100, before the last corrections.
-- **The worst one.** The program cut wages knowing the rest of the year: a customer lost in May changed the cash of April. Now it is decided with what is known that day, and [a test](core/tests/version3.test.ts) checks every blow and every pair of the six examples.
+- **Fifteen AI reviewers who knew nothing of the project** left 563 findings. Six of them scored it as judges of the contest, from 63 to 73 of 100, each one before its corrections.
+- **One of them.** An AI in the role of a bank's loan officer found a letter that asked for €206,000 for a year in which, with them, the company still ran out. Now a letter can only tell a year that the money closes, and [a test](ai/tests/letters.test.ts) plays that year again.
 
-The whole reports, with each answer: [evidence/reviews](evidence/reviews/README.md).
+More: [evidence/reviews](evidence/reviews/README.md).
 
 ## What the AI does, and what it may not do
 
-The engine gives every result, chooses each question and writes the letters. The AI has three jobs, and the page works without it.
+The engine gives every result and chooses each question, and the letters are fixed texts with its figures. The AI has two jobs, and the page works without it.
 
 | Job | It does | It may not |
 |---|---|---|
-| Reader | Marks in your words, in six languages, where each fact is | Give a figure. Code reads the number in your words, or the field stays empty |
-| Adversary | Proposes blows for your business that the list does not have | Set how often they come, pass the range of the list, or count unless you accept |
-| Paragraph | Suggests one paragraph for a letter that is already whole | Put it in the letter, know anything of your company, or promise |
+| Reader | Marks in your words, in six languages, where each fact is. Code reads the number | Be used before you check each line. It never supposes who buys and who sells: it asks |
+| Adversary | Proposes blows for one business that the list does not have, with a size and days inside its range | Set how often they come, or count unless you accept |
 
-For the haulier it proposed this, one linked idea with two effects: «The premises cannot be used for 45 days and, at the same time, the supermarket buys 70% less for 2 months.» The reason: a structural defect in the refrigerated loading bay. Alone, the company gets through. If fuel gets dearer too, cash runs out on 27 September. What answers it is a credit line of €88,500 in all.
+**A small open model, Qwen3-0.6B, that I trained for this reads inside the browser**, so your words never leave the computer. It is 309 MB, downloaded only if you ask. Where it cannot run, a recorded reading is shown, as such.
 
-**What the public page uses.** No large model is connected. {{SMALL_READER}}Your words are read by a small model that I trained and that runs inside the browser, so they never leave the computer. {{/SMALL_READER}}The examples show ideas of a large open model, marked as recorded, and the engine judges them live.
-
-A sealed exam: 60 invented businesses with 644 facts.
+A sealed exam: 60 invented businesses in six languages, with 644 facts.
 
 | | Right | Missed | Wrong, of what it wrote | Not said by the owner |
 |---|---|---|---|---|
-| Large open model, with my checks | 596 (92.5%) | 40 | 8 of 629 | 25 of 629 |
-| The same model, asked directly | 519 (80.6%) | 47 | 81 of 705 | 105 of 705 |
-{{SMALL_READER}}| Small model, in the browser | 513 (79.7%) | 107 | 25 of 596 | 58 of 596 |
-{{/SMALL_READER}}
+| **The small model of the page** | 513 (79.7%) | 107 | 25 of 596 | 58 of 596 |
+| A large open model, with my checks | 596 (92.5%) | 40 | 8 of 629 | 25 of 629 |
+| The same large model, asked directly | 519 (80.6%) | 47 | 81 of 705 | 105 of 705 |
+
+**The adversary is a large open model, and it does not run in the page.** Its ideas for the six examples are recorded, and the engine plays them live. For the haulier it proposed one linked idea with two effects: «The premises cannot be used for 45 days and, at the same time, the supermarket buys 70% less for 2 months.» The reason: a structural defect in the refrigerated loading bay. Alone, the company gets through. If fuel gets dearer too, cash runs out on 27 September. A credit line of €88,500 in all avoids that, and up to €4,610 is still missing on some days.
+
 More: [docs/RESPONSIBLE_USE.md](docs/RESPONSIBLE_USE.md).
 
 ## How it is made
 
-![A form goes straight to the company. Words go through the AI, and code reads each number. Code runs the years and judges what the AI proposes.](docs/how-it-is-made.svg)
+![How a company comes in, what the engine does and where the AI works.](docs/how-it-is-made.svg)
 
-`engine/` is the daily calculation in TypeScript and `engine-check/` the same rules in Python. `core/` joins the engine with `data/` and searches. `ai/` and `api/` hold the three jobs and an optional hosted model with a budget. `web/` is the page. `model/` is how a small reader for the browser was trained.
+`engine/` is the daily calculation in TypeScript and `engine-check/` the same rules in Python. `core/` joins the engine with `data/` and searches. `ai/` and `api/` hold the two jobs and an optional hosted model with a budget. `web/` is the page. `model/` is how the small model was trained.
 
 More: [the method](docs/METHOD.md) and [the sources](docs/SOURCES.md) of each figure. AI coding agents (Claude and Codex) wrote much of the code under my direction.
 

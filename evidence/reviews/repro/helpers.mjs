@@ -25,19 +25,19 @@ import {readAnswer} from '../../../ai/src/interviewer.ts'
 import {lettersFor} from '../../../ai/src/letters.ts'
 import {test} from 'node:test'
 // ---- names of today. Only this file changed since the review, never what a script asserts.
-// In the version that was read, `advise` wrote a letter or the summary from a list of facts, with a model. Since version 4 the letters are written by code from the whole result: the
+// In the version that was read, `advise` wrote a letter or the summary from a list of facts, with a model. Today the letters are written by code from the whole result: the
 // result that was given to `facts` is kept here, and `advise` gives the letter that the page would show of it.
 let seen=null
 // A plan has more fields today than the ones that the scripts give: here they are empty.
 const facts=(r,plan)=>{
-  if(r.plans) r={...r,plans:{...r.plans,plans:r.plans.plans.map(p=>p.items?{of_100:0,back:0,lost:0,net:0,ready_in:0,credit:null,kept_apart:null,...p}:p)}}
+  if(r.plans) r={...r,plans:{...r.plans,plans:r.plans.plans.map(p=>p.items?{of_100:0,back:0,late:0,lost:0,net:0,ready_in:0,credit:null,kept_apart:null,...p}:p)}}
   seen={r,plan}
   return factsOf(r,plan)
 }
 /** What was tested is no longer in the program: said as a skipped test, with the test that took its place. */
 const gone=(what,where)=>{test(what,{skip:where},()=>{});process.on('exit',()=>{process.exitCode=0});return new Promise(()=>{})}
 const advise=async task=>{
-  if(task==='summary') await gone('a model no longer writes the summary: code does (summaryFor in ai/src/letters.ts), and no text of a model enters it','ai/tests/letters.test.ts, «the summary: the real first cause, dates and not days, the plan with its debt beside its price, and where to start»; and for the paragraph that a model may suggest, ai/tests/adviser.test.ts, «80 sentences written before the rule: no bad one goes through, and 4 of the 40 good ones are lost»')
+  if(task==='summary') await gone('a model no longer writes the summary: code does (summaryFor in ai/src/letters.ts), and no text of a model enters it','ai/tests/letters.test.ts, «the summary: both counts, the real first cause, dates, the debt before its price, «most» only when it is so, and where to start»')
   const letter=lettersFor(seen.r,seen.plan).find(l=>l.task===task)
   if(!letter) throw new Error('there is no such letter: '+task)
   return letter
@@ -88,7 +88,7 @@ globalThis.Worker=class {
     queueMicrotask(()=>this.onmessage({data:{id:m.id,result}}))
   }
 }
-const app={step:1,choose:async()=>{},blank(){},words(){},leave(){},start(){},notice(){},blocked:()=>[]}          // the last six: what the page asks of its frame today
+const app={step:1,choose:async()=>{},blank(){},words(){},leave(){},start(){},notice(){},keep(){},renew:async()=>{},redrawCompany(){},question:()=>({}),core:{guesses:async()=>[]},blocked:()=>[]}          // from `blank` on: what the page asks of its frame today
 const {open:panel}=await import('../../../web/src/own.js')
 const {door}=await import('../../../web/src/ai-port.js')
 async function upload(file){
@@ -121,7 +121,8 @@ import {registerHooks} from 'node:module'
 import {readFileSync} from 'node:fs'
 // Whatever paragraphs report.js takes from proof.js today, empty.
 const names=/import \{([^}]*)\} from '\.\/proof\.js'/.exec(readFileSync(new URL('../../../web/src/report.js',import.meta.url),'utf8'))?.[1]??'RANKS'
-const standIn='data:text/javascript,'+encodeURIComponent('export const '+names.split(',').map(n=>n.trim()+'=""').join())
+const proof=readFileSync(new URL('../../../web/src/proof.js',import.meta.url),'utf8')
+const standIn='data:text/javascript,'+encodeURIComponent('export const '+names.split(',').map(n=>n.trim()+(new RegExp('const '+n.trim()+' = \\(?\\w*\\)? =>').test(proof)?'=()=>""':'=""')).join())
 async function reportText(company){
  const hook=registerHooks({resolve(spec,ctx,next){
    return spec==='./proof.js'?{shortCircuit:true,url:standIn}:next(spec,ctx)
