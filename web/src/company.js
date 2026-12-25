@@ -278,6 +278,21 @@ function account(app) {
     app.touch?.was && app.whatChanged && !app.rough ? el('p', { class: 'small changed_', id: 'changed', role: 'status' }, tidy(app.whatChanged(app.touch.was, now, app.touch.path, undefined, app.company.currency).text)) : null,
     now.line_text ? el('details', { class: 'all', id: 'lineText' }, el('summary', {}, 'Why the line of the chart ends somewhere else'), el('div', { class: 'in' }, el('p', {}, tidy(now.line_text)))) : null, said ? el('p', { class: 'small' }, `${said} If not, correct the number that is wrong.`) : null)
 }
+/** What the months that were pasted say: whether they rise so evenly that it can be growth, and whether they add up to the normal month that is used. */
+export function drawGrowth(app) {
+  const box = $('growth')
+  if (!box) return
+  // the sales of a month can have changed since the months were given
+  if (app.history && app.growthOf) app.growth = app.growthOf(app.history, app.company)
+  const g = app.growth, season = app.options.season
+  const apart = g && g.total > 0 ? g.normal / g.total - 1 : 0
+  box.className = g?.rises && !season ? 'check must' : g ? 'check' : ''
+  box.replaceChildren(...(!g ? [] : [
+    g.rises ? el('p', {}, `Your sales go up about ${percent(g.per_month)} each month. This page reads twelve months as a season and does not simulate growth: if you are growing, its answer does not hold for you, because it does not count the money that growth ties up.`) : null,
+    g.rises && !season ? el('div', { class: 'row' }, el('button', { class: 'plain', id: 'isSeason', onclick: () => app.isSeason() }, 'It is my season'), el('button', { class: 'quiet', id: 'noMonths', onclick: () => app.useHistory(undefined) }, 'Take the months out')) : null,
+    el('p', { class: 'small' }, Math.abs(apart) > .02 ? `Your months add up to ${money(Math.round(g.total))} a year. The normal month of this page comes to ${money(Math.round(g.normal))}: ${percent(Math.abs(apart))} ${apart > 0 ? 'more' : 'less'}. If your months are right, correct the sales of a month.` : `Your months and the normal month of this page agree: about ${money(Math.round(g.normal))} a year.`)
+  ].filter(Boolean)))
+}
 /** Two taps instead of the season of others. Until somebody says it, the one that we took is written there, marked. */
 function taps(app, best, worst, flat) {
   const said = app.monthsSaid?.() ?? [0, 0, false]
@@ -313,11 +328,11 @@ export function drawCompany(app) {
     app.example ? null : el('button', { class: 'mine', onclick: () => app.openOwn() }, app.own ? 'Change it' : 'Use your company'))
   const place = app.about ? `${app.about.line}. ${app.about.place}.${ambiguous(app.company.currency) ? ` In ${currencyName()}.` : ''}` : `${app.invented === 'print-shop' ? 'An invented example. ' : app.invented ? 'An invented example that somebody changed. ' : ''}In ${currencyName()}.`
   const more = [split(app.company), ...(depends(app) ?? [])]
-  panel.replaceChildren(pick, el('h2', {}, app.example ? el('small', {}, 'Example: ') : '', app.company.name), el('p', { class: 'where' }, place), tale(app), el('p', { class: app.example ? 'origin one' : 'origin', id: 'origin' }), ...(app.example ? [] : [el('div', { id: 'question' })]), account(app), season(app),
+  panel.replaceChildren(pick, el('h2', {}, app.example ? el('small', {}, 'Example: ') : '', app.company.name), el('p', { class: 'where' }, place), tale(app), el('p', { class: app.example ? 'origin one' : 'origin', id: 'origin' }), el('div', { id: 'growth' }), ...(app.example ? [] : [el('div', { id: 'question' })]), account(app), season(app),
     el('details', { class: 'all', id: 'buyers' }, el('summary', {}, 'Who buys, and what it depends on'), more), every(app))
   panel.shape = shapeOf(app)
   for (const id of open) if (id && $(id)) $(id).open = true
-  app.tellOrigin()
+  app.tellOrigin(); drawGrowth(app)
 }
 /** After a change only the parts that draw it are made again; the paragraph stays, so that the hand does not lose the number. */
 export function refreshCompany(app) {
@@ -327,7 +342,7 @@ export function refreshCompany(app) {
   if (panel.shape !== undefined && panel.shape !== shapeOf(app) && !panel.querySelector('.num.on, .num input')) { app.redrawCompany(); return }
   panel.querySelector('.split')?.replaceWith(split(app.company))
   $('match')?.replaceWith(account(app))
-  $('season')?.replaceWith(season(app))
+  $('season')?.replaceWith(season(app)); drawGrowth(app)
   for (const node of panel.querySelectorAll('.num')) {
     if (node.classList.contains('on') || node.firstElementChild || node === document.activeElement) continue
     node.textContent = KINDS[node.dataset.kind].show(valueOf(app, node.dataset.path) ?? 0)

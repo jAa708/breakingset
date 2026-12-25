@@ -48,10 +48,12 @@ const jobs = {
   /** A reading of the small model that was kept. Its answers are played again, so the checks are the ones of today. */
   async recordedReading() { const r = await fetch(new URL('../data/reading.json', import.meta.url)).then(x => x.json()); return { words: r.words, on: r.on, seconds: r.seconds, read: { ...await ai.read([ai.wordsSource(r.words, 'words')], replay(r.answers)), lang: 'en' } } },
   /** null = nothing left worth asking; { limit } = there would be more, and we stop here. */
-  async question({ draft, options, asked, lang }) {
+  /** `known`: what the owner has said in another way, and would be asked twice. */
+  async question({ draft, options, asked, known = [], lang }) {
     if (asked.length >= ai.MAX_QUESTIONS) return { limit: ai.MAX_QUESTIONS }
     const all = { ...options, sectors: await sectors }, now = ai.buildCompany(draft, all)
-    return ai.nextQuestion(draft, all, await refereeOf(now.company, now.context), { asked, lang: lang ?? 'en' })
+    const next = await ai.nextQuestion(draft, all, await refereeOf(now.company, now.context), { asked: [...new Set([...known, ...asked])], lang: lang ?? 'en' })
+    return next ?? (asked.length + known.length >= ai.MAX_QUESTIONS ? { limit: asked.length } : null)
   },
   async answer({ text, unit, salesPerDay, lang, currency }) { return ai.readAnswer(text, unit, salesPerDay, lang, currency) },
   /** Exactly what a model would get: the page shows it before anything leaves. */

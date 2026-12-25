@@ -251,6 +251,9 @@ details.all { margin-top: 6px; }
 .curve input::-webkit-slider-thumb { appearance: none; width: 18px; height: 32px; margin-top: -15px; background: var(--ink); clip-path: polygon(50% 0, 100% 34%, 100% 100%, 0 100%, 0 34%); }
 .curve input::-moz-range-thumb { width: 18px; height: 32px; border: 0; border-radius: 0; background: var(--ink); clip-path: polygon(50% 0, 100% 34%, 100% 100%, 0 100%, 0 34%); }
 .curve input:focus-visible { outline-offset: -2px; }
+.gain { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin: 18px 0 12px; }
+.gain p { color: var(--ink2); font-size: 12.5px; line-height: 1.35; }
+.gain b { display: block; font: 600 30px/1 Dial, sans-serif; color: var(--ink); }
 #decision { margin-bottom: 16px; } #decision h2 { font-size: 27px; } #decision h2 b { font: 700 50px/.86 Dial, sans-serif; } #decision .cost { margin-top: 8px; font-size: 14px; line-height: 1.5; } #decision .debt { color: var(--danger-text); } #decision .free { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); font-size: 13px; }
 .wide_ { padding-left: 0 !important; } .came, .focus { margin-bottom: 6px; } .rests { color: var(--ink); }
 .says { margin-top: 10px; font-size: 13.5px; line-height: 1.5; } .facts { list-style: none; padding: 0; margin: 10px 0 8px; font-size: 13px; line-height: 1.45; color: var(--ink2); } .facts li { padding: 7px 0; border-top: 1px solid var(--rule); } .facts .good { color: var(--ink); }
@@ -258,7 +261,7 @@ details.all { margin-top: 6px; }
 .panel h2.answer { font-size: 29px; min-height: 91px; } #p5 h2.answer { font-size: 25px; min-height: 0; } #p5 h2 + p { margin-top: 6px; } #p5 h3 { margin-top: 15px; padding-top: 7px; } .panel h2.counted { min-height: 57px; } .facts .pairs { min-height: 72px; } .note .loading { margin-top: 7px; max-width: 200px; }
 .whoseSales { margin-top: 9px; }
 .waiting { pointer-events: none; } .waiting .tri button { background: rgba(244, 236, 218, .07); color: transparent; outline: 0; } .waiting .tri button::after { display: none; } .waiting .both, .waiting .key, .waiting details { visibility: hidden; }
-.left_ .wide { grid-column: 1 / -1; } .line2 .sign { color: var(--ink); } #words.locked { opacity: .55; } .unsure { border-color: var(--danger-text) !important; color: var(--danger-text); } .every .problem, .line2 .problem { flex: 1 0 100%; grid-column: 1 / -1; }
+.left_ .wide { grid-column: 1 / -1; } .left_ select[id$='_every'] { grid-column: 2; } .line2 .sign { color: var(--ink); } #words.locked { opacity: .55; } .unsure { border-color: var(--danger-text) !important; color: var(--danger-text); } .every .problem, .line2 .problem { flex: 1 0 100%; grid-column: 1 / -1; }
 /* the panel says by itself that there is more of it */
 .panel, .marked_ { scrollbar-width: thin; scrollbar-color: rgba(244, 236, 218, .34) transparent; }
 /* the line of the wait lies on the line of the title: it takes no room, so nothing moves when it goes */
@@ -331,7 +334,7 @@ dialog::backdrop { background: rgba(6, 22, 25, .72); }
   .dial { font-size: 42px; gap: 16px; } .dial .n { font-size: 200px; } .dial.second .n { font-size: 150px; } .dial .n.words { font-size: 132px; } .dials { gap: 64px; }
   .ask .q { font-size: 58px; } .ask .how { font-size: 15px; } .note { font-size: 17px; } .go { font-size: 16px; height: 54px; }
   .panel { padding-top: 24px; } .panel h2 { font-size: 32px; } .panel h3 { font-size: 15.5px; margin-top: 20px; }
-  .tale { font-size: 17.5px; } .num { font-size: 24px; } .origin, .small, .buys .m, .blow .in { font-size: 13.5px; }
+  .tale { font-size: 17.5px; } .num { font-size: 24px; } .origin, .small, .buys .m, .gain p, .blow .in { font-size: 13.5px; }
   .measure { grid-template-columns: 206px 1fr 42px; min-height: 27px; } .exam .measure { grid-template-columns: 164px 1fr 52px; } .measure b { font-size: 20px; }
 }
 .limits { padding-left: 16px; font-size: 12.5px; line-height: 1.5; color: var(--ink2); }

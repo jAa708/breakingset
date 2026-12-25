@@ -35,7 +35,7 @@ def alone():
             try:
                 if not alive(LOCK.read_text()): LOCK.unlink()
             except (FileNotFoundError, PermissionError): pass
-            time.sleep(1)
+            time.sleep(.1)
     try: yield
     finally: LOCK.unlink(missing_ok=True)
 

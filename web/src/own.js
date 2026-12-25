@@ -192,7 +192,7 @@ export async function open(app, way) {
         const read = await askAI('read', { sources: [{ id: 'words', kind: 'words', text: mine.words }], door: { ...door }, allowed: ['typed'] })
         if (turn !== reading) return false
         if (read.failed) { refresh(); return fail('The model did not answer. Try again, or use the short form: it does the same job.') }
-        const good = await accept({ draft: read.draft, read, source: 'words', name: nameNow(), lang: read.lang }); if (turn === reading) refresh()
+        const good = await accept({ draft: read.draft, read, source: 'words', words: mine.words, name: nameNow(), lang: read.lang }); if (turn === reading) refresh()
         return good
       } catch (e) { console.warn(e); if (turn !== reading) return false; refresh(); return fail('The words could not be read. Try again, or use the short form.') }
     }
@@ -208,17 +208,17 @@ export async function open(app, way) {
 
   /** What goes between the small model and the person: names cut where they end, what the words say of each one, and every figure that no line uses. */
   async function seenAs(words, read) {
-    const [{ afterReading, place }, { EXAM, OWNER, SAY, WAS }] = await Promise.all([import('../reader/after.js'), sentences()]), a = afterReading(read, words)
-    return { words, read: { ...a.read, lang: read.lang }, sides: a.sides, left: a.left, place, was: WAS, say: SAY, exam: [EXAM[a.language] ?? OWNER.en[0], ...OWNER.en.slice(1)] }
+    const [after, { EXAM, OWNER, SAY, WAS }] = await Promise.all([import('../reader/after.js'), sentences()]), a = after.afterReading(read, words)
+    return { words, read: { ...a.read, lang: read.lang }, sides: a.sides, left: a.left, place: after.place, after, was: WAS, say: SAY, exam: [EXAM[a.language] ?? OWNER.en[0], ...OWNER.en.slice(1)] }
   }
   /** The list of what was read, to be checked. `one`: { words, read, said }, and what is answered in it stays there. */
   async function reviewed(one) {
-    const { words, read, sides, left, place, was, say, exam } = one
+    const { words, read, sides, left, place, after, was, say, exam } = one
     one.open = true
     list_(words, read, 'What the AI read in your words', 'Check each line before it is used. Nothing left this computer.', {
-      said: one.said, exam, say, sides, left, place, was,
+      said: one.said, exam, say, sides, left, place, after, was, toForm: () => show('form'),
       ask: (text, currency) => (otherCurrency(text, currency) ? { ok: false, say: `That is not in ${currency}, the currency that is chosen.` } : askAI('answer', { text, unit: 'money_month', salesPerDay: 0, lang: read.lang, currency: currency || undefined })),
-      accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', name: nameNow(), lang: read.lang, options: { answers } }), back: () => { one.open = false; show('words') }
+      accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', words, name: nameNow(), lang: read.lang, options: { answers } }), back: () => { one.open = false; show('words') }
     })
   }
   /** The words marked, the lines beside them, and one button that runs them: it says how many answers are missing, and which. */
@@ -250,7 +250,7 @@ export async function open(app, way) {
     const one = await seenAs(r.words, r.read)
     if (turn !== reading) return
     list_(r.words, one.read, 'What the AI reads in the words of an owner', said, {
-      exam: READING.exam, say: { ...one.say, ...say }, sides: one.sides, left: one.left, place: one.place, was: one.was, backWords: 'Back',
+      exam: READING.exam, say: { ...one.say, ...say }, sides: one.sides, left: one.left, place: one.place, after: one.after, was: one.was, backWords: 'Back',
       ask: (text, currency) => askAI('answer', { text, unit: 'money_month', salesPerDay: 0, lang: 'en', currency: currency || undefined }),
       accept: ({ read: left, answers }) => take(app, { draft: left.draft, read: left, source: 'words', name: 'Tidewater Print', lang: 'en', options: { answers }, invented: 'print-shop' }), back: () => show(readerHere || hasAI() || technical ? 'words' : 'form')
     }, [el('p', { class: narrow() ? 'small' : 'unseen', id: 'recorded' }, el('strong', {}, said)), ...(narrow() ? [el('blockquote', { class: 'told_' }, markedText(r.words, one.read, one.left))] : [])])
@@ -418,9 +418,18 @@ const NAMES = { sales: 'Sales', cash: 'Cash', payroll: 'Wages', rent: 'Rent', ow
 /** On a phone the panel is under the chart: it comes up, below the row of steps. */
 function toPanel() { if (narrow()) requestAnimationFrame(() => { const top = (app().typing ? $('panel') : document.querySelector('.tale') ?? $('panel')).getBoundingClientRect().top + scrollY; scrollTo({ top: Math.max(0, top - 56), behavior: 'instant' }) }) }
 
+const LINE = 'credit line|line of credit|overdraft|linea de credito|cupo de credito|sobregiro|descubierto|linha de credito|cheque especial|descoberto|ligne de credit|decouvert|kreditlinie|kreditrahmen|dispo|dispokredit|kontokorrent|kontokorrentkredit|uberziehungskredit'
+// between the «no» and the line only words that say nothing else: «no debt and a credit line of 5,000» is not a denial
+const DENIED = new RegExp(`(?<![\\p{L}])(?:no|not|without|never|don't|dont|doesn't|haven't|sin|ni|nunca|nao|sem|nem|pas|sans|aucune?|kein|keine|keinen|ohne|nahi|nahin)(?:\\s+(?:have|has|had|any|an?|the|use|with|bank|tengo|tenemos|tiene|hay|uso|usamos|con|un|una|ningun|ninguna|el|la|de|temos|tenho|ha|nenhuma?|uma?|du|der|die|eine?n?|haben|habe))*\\s+(?:d')?(?:${LINE})(?![\\p{L}])`, 'u')
+/** The sentence in which the owner says that there is no credit line, or ''. */
+export function noLine(words) {
+  return words.split(/(?<=[.!?\n])\s+/).find(s => DENIED.test(s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’`]/g, "'").toLowerCase()))?.trim() ?? ''
+}
 /** The draft becomes a company, takes the place of the example, and the first question is looked for. null, or why it cannot be a company: then nothing changes. */
-async function take(app, { draft, read = null, source, name, lang = 'en', history, options = {}, edits = {}, country = '', invented = null }) {
-  const before = { ...mine }
+async function take(app, { draft, read = null, source, words = '', name, lang = 'en', history, options = {}, edits = {}, country = '', invented = null }) {
+  const before = { ...mine }, none = !draft.line?.limit && !draft.line?.drawn && noLine(words)
+  // what the words deny is an answer: it is not asked
+  if (none) options = { ...options, answers: { line_limit: { v: 0, quote: none }, ...options.answers } }
   Object.assign(mine, started(), { draft, read, source, name, lang, history, country, edits, invented, options: { ...options, name, ...(read ? { read: { evidence: read.evidence, conflicts: read.conflicts, mentioned: read.mentioned, doubts: read.doubts, people: read.people } } : {}) } })
   try { await build(app, true) } catch (error) { if (!(error instanceof Impossible)) throw error; Object.assign(mine, before); return error.message }
   toPanel()
@@ -542,7 +551,7 @@ async function ask(app) {
   mine.question = 'looking'; drawQuestion(app)
   let next
   if (mine.checks.some(c => c.blocking)) next = null
-  else try { next = await askAI('question', { draft: mine.draft, options: mine.options, asked: mine.asked, lang: 'en' }) } catch (e) { console.warn(e); next = 'failed' }
+  else try { next = await askAI('question', { draft: mine.draft, options: mine.options, asked: mine.asked, known: mine.draft.suppliers?.some(s => s.amount) ? ['inputs'] : [], lang: 'en' }) } catch (e) { console.warn(e); next = 'failed' }
   if (turn !== asking) return
   mine.question = next; drawQuestion(app)
   if (!mine.checks.some(c => c.blocking)) weigh(app, turn)
@@ -559,22 +568,14 @@ export async function nameMonths(app, best, worst) {
   drawQuestion(app)
 }
 export const monthsSaid = () => [mine.draft?.best_months?.[0] ?? 0, mine.draft?.worst_months?.[0] ?? 0, Boolean(mine.draft)]
-/** Twelve months that rise can be a season or a company that grows, and the answer is the opposite: it is asked, and never supposed. */
-export async function useMonths(app, history, growing) {
-  const g = (await tools()).growthOf(history, app.company)
-  mine.history = history; mine.growth = { ...g, history, answered: growing !== undefined }
-  app.options = { ...app.options, growing: growing ? true : undefined }; app.useHistory(history); drawQuestion(app)
-}
 export function drawQuestion(app) {
   const box = $('question')
   if (!box || app.example || !mine.draft || app.own?.id !== 'mine') return
-  const q = mine.question, checks = mine.checks.map(c => el('div', { class: c.blocking ? 'check must' : 'check' }, el('p', {}, tidy(c.text)), el('div', { class: 'row' }, settle(app, c)))), more = app.history ? null : el('details', { class: 'all' }, el('summary', {}, 'Paste your last twelve months of sales'), el('div', { class: 'in' }, pasteBox(app, history => useMonths(app, history))))
+  const q = mine.question, checks = mine.checks.map(c => el('div', { class: c.blocking ? 'check must' : 'check' }, el('p', {}, tidy(c.text)), el('div', { class: 'row' }, settle(app, c)))), more = app.history ? null : el('details', { class: 'all' }, el('summary', {}, 'Paste your last twelve months of sales'), el('div', { class: 'in' }, pasteBox(app, history => { mine.history = history; app.useHistory(history); drawQuestion(app) })))
   const rows = (mine.guesses ?? []).filter(g => g.points >= .5 && originOf(app, g.field)?.from !== 'edited').slice(0, 5)
   const guessed = rows.length ? el('div', { class: 'every guesses' }, el('h3', {}, 'What we guessed that moves it most', el('em', {}, 'of 100 years')), rows.map(g => el('div', { class: 'r' }, el('span', {}, tidy(g.name), el('small', {}, tidy(g.question))), number(app, g.field, /pays_in_days$/.test(g.field) ? 'terms' : KIND[g.unit], tidy(g.name)), el('b', { class: 'moves' }, `±${Math.max(1, Math.round(g.points / 2))}`)))) : null
   const taken = mine.taken ? el('p', { class: 'small taken', role: 'status' }, el('strong', {}, `Taken: ${mine.taken.said}. `), mine.taken.changed) : null
-  const g = app.history && mine.growth, growth = !g ? null : el('div', { class: 'check', id: 'growth' }, g.rises ? el('p', {}, tidy(g.question)) : null,
-    g.rises ? el('div', { class: 'row' }, [[true, 'We are growing'], [false, 'It is our season']].map(([on, name]) => el('button', { class: 'plain', 'aria-pressed': String(g.answered && Boolean(app.options.growing) === on), onclick: () => useMonths(app, g.history, on) }, name))) : null, el('p', { class: 'small' }, tidy(g.total_text)))
-  const put = (...nodes) => box.replaceChildren(...checks, ...[growth, taken, ...nodes, guessed].filter(Boolean))
+  const put = (...nodes) => box.replaceChildren(...checks, ...[taken, ...nodes, guessed].filter(Boolean))
   if (mine.checks.some(c => c.blocking)) { put(); return }
   if (q === 'looking') { put(el('p', { class: 'small pending' }, 'Looking for the question that matters most')); return }
   if (!q || q === 'failed' || q.limit) { put(el('p', { class: 'small' }, silence(), q === 'failed' ? [' ', el('button', { class: 'quiet', onclick: () => ask(app) }, 'Try again')] : ''), more); return }

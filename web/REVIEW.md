@@ -373,6 +373,7 @@ Two AI judges (P2, in a hurry; T2, technical) and three AI readers who used the 
 
 Found on the way, by the new tests or by looking: with a company of one's own the list of guesses was asked for to the worker that was still looking for the blows, and cut it in half: the result never had its counts, nor its report (now it waits, and the test is `words of an owner`); on a phone step 4 did not have the second count;
 the second time that the report was measured it kept the size of the first one and reached the foot; the list of refused ideas closed by itself; names that begin with «A» kept their capital letter in the middle of a sentence; green was given to pairs of which only half was known.
+After it was closed, by whoever wrote the texts: with the slider at zero, step 4 said «520years run out of cash», because the rule of its two figures had been taken out of the styles. It is back, with a test, and the text under them is shorter: what the plan does to the years is one click away.
 
 ### Answered by the others
 `core/`: L9, L10, L16, L17, L18, L26, L27, L31, L33, L41, L42, B8, B10, B25 and the living costs of the owner (T2). `ai/`: B2, B7, B12, K32, L1, L6, L7, L11, L23 (letter), L29, L39. `model/`: B5, B30, K36. Their registers say how.
@@ -383,3 +384,28 @@ the second time that the report was measured it kept the size of the first one a
 - B23: «overdraft», «premises» and «goes bust» stay: other words would not be the ones of the bank or of the sources.
 - L24: how many times earnings cover the debt, and who prepared the accounts: the page does not know the second, and the first is a ratio that nobody asked the core for.
 - P2: a comparison with other tools on the same case, and a walk with an owner: not in the time that is left.
+
+### Two more, on page 5, who tried again the 29 grave findings
+21 were gone, 8 partly, and they found 4 new ones. What was the page's:
+
+| Code | Now |
+|---|---|
+| N1 a yearly figure placed from the list went in as monthly | the period of its own sentence is chosen beside the place, and it is seen; if the sentence does not say it, «a month or a year?» is asked and the run waits |
+| N2, L5 «We are growing» made every month half as large again | the button is out. Twelve months that rise say that this page reads a season and does not simulate growth, and nothing runs until «It is my season» |
+| N3 «27% more» was 37% | divided by the total of the months, and it says what to correct |
+| K3 the note of the guess was dropped beside a wide number | on a computer it is under the headline, always; on a phone, under the number |
+| B3 the red number was not of her main danger | one line says what is most often behind the years that ran out, and whether it is enough alone |
+| K4 a poor reading, and the days of a customer had no place | «It placed few of your figures: this reading went badly, and the short form is safer», with the way to it; «when this customer pays me» is in the list |
+| L15, T1 with a plan the squares told the figures of today, in green | the figures are of the year with the plan or are not there; the key says «no longer ten days without money» |
+| B22 it asked what she had answered | a credit line that the words deny and goods whose share was given are not asked |
+
+### How long it takes now
+`tests/slow.py`, version 5, one run of each on 24 December, on a laptop that was making a video at the same time and at low priority; the button is pressed as soon as it can be.
+
+| | First number | First blows | First plans | Every pair | Whole result |
+|---|---:|---:|---:|---:|---:|
+| This computer | 1.1 s | 1.9 s | 7.5 s | 4.4 s | 20 s |
+| 4G | 1.9 s | 2.7 s | 7.4 s | 4.8 s | 18 s |
+| Slow 4G | 5.7 s | 6.4 s | 11 s | 8.5 s | 23 s |
+| Processor slowed four times | 4.5 s | 6.6 s | 12 s | 43 s | 84 s |
+| 4G and processor slowed four times | 4.5 s | 8.4 s | 16 s | 52 s | 100 s |

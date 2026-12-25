@@ -365,12 +365,51 @@ test('the review: every line with its words, and the trade, the sales and the lo
   assert.equal(list.missing(), ''); assert.equal(said(), ''); assert.equal(await list.use(), true); assert.equal(given.answers.sales.v, 62000); assert.equal(given.read.draft.loans.length, 1); assert.deepEqual(given.read.draft.suppliers.map((k: any) => k.name), ['Flour']); assert.ok(words)
 })
 test('what the small reader could not place has a list with its places, and goes where the person says', { skip: !existsSync(new URL('model/src/after.js', root)) }, async () => {
-  const { reviewPanel } = await load('review.js'), { afterReading, place } = await import(new URL('model/src/after.js', root).href), { SAY, WAS } = await import(new URL('model/src/texts.js', root).href), { words, answers } = json('model/recorded/print-shop.json')
+  const { reviewPanel } = await load('review.js'), after = await import(new URL('model/src/after.js', root).href), { afterReading, place } = after, { SAY, WAS } = await import(new URL('model/src/texts.js', root).href), { words, answers } = json('model/recorded/print-shop.json')
   const got = await read([wordsSource(words, 'words')], (n => ({ id: 'kept', where: 'this-computer', says: '', ask: async () => answers[n++] ?? '{}' }))(0) as any), a = afterReading(got, words), said: any = {}
   let given: any = null
-  const list = reviewPanel({ read: a.read, sides: a.sides, left: a.left, place, was: WAS, said, sectors: [{ id: 'manufacturing', label: 'Workshops' }], currencies: ['GBP'], exam: [], say: SAY, ask: async (t: string) => readAnswer(t, 'money_month', NaN, 'en', 'GBP'), accept: async (x: any) => { given = x; return null }, back() {} }), panel = new Node_(); panel.append(...list.nodes)
+  const list = reviewPanel({ read: a.read, sides: a.sides, left: a.left, place, after, was: WAS, said, sectors: [{ id: 'manufacturing', label: 'Workshops' }], currencies: ['GBP'], exam: [], say: SAY, ask: async (t: string) => readAnswer(t, 'money_month', NaN, 'en', 'GBP'), accept: async (x: any) => { given = x; return null }, back() {} }), panel = new Node_(); panel.append(...list.nodes)
   assert.match(panel.textContent, /You wrote «[^»]*Harbour Press[^»]*»: that sounds like somebody who buys from you/); assert.match(panel.textContent, /The paper mill takes 14,000 a month/)
   const pick = (id: string, v: string) => { nodes[id].value = v; nodes[id].on.change({ target: { value: v } }) }
   pick('r_sector', 'manufacturing'); pick('r_currency', 'GBP'); nodes.r_sales.value = '62,000'; pick('r_loans.0', 'loan'); pick('r_customers.0', 'buys'); assert.equal(list.missing(), ''); assert.match(list.note(), /1 figure of your text is not used/)
   pick('r_left.0', 'supplier'); assert.equal(list.note(), ''); assert.equal(await list.use(), true); assert.equal(given.read.draft.suppliers.length, 1); assert.equal(given.read.draft.suppliers[0].amount.v, 14000)
+})
+
+// ---- what the last two visitors found (visitantes3) --------------------------------------------------------------------------------------------
+
+/** The review of words that the model did not place at all: `picks` = { figure: [place, period?, name?] }, in order. */
+async function placed(words: string, picks: [string, string, string?, string?][]) {
+  const { reviewPanel } = await load('review.js'), after = await import(new URL('model/src/after.js', root).href), { SAY, WAS } = await import(new URL('model/src/texts.js', root).href)
+  const got = await read([wordsSource(words, 'words')], { id: 'kept', where: 'this-computer', says: '', ask: async () => '{}' } as any), a = after.afterReading(got, words), said: any = {}
+  let given: any = null
+  const list = reviewPanel({ read: a.read, sides: a.sides, left: a.left, place: after.place, after, was: WAS, said, sectors: [{ id: 'personal', label: 'Repairs' }], currencies: ['EUR'], exam: [], say: SAY, ask: async (t: string) => readAnswer(t, 'money_month', NaN, 'en', 'EUR'), accept: async (x: any) => { given = x; return null }, back() {} }), panel = new Node_(); panel.append(...list.nodes)
+  const pick = (id: string, v: string) => { assert.ok(all(nodes[id], n => n.tag === 'option').some(o => o.value === v), `${v} is not in the list of ${id}: ${nodes[id].textContent}`); nodes[id].value = v; nodes[id].on.change({ target: { value: v } }) }
+  const item = (figure: string) => a.left.find((x: any) => x.figure.startsWith(figure))
+  nodes.r_sector.value = 'personal'; nodes.r_sector.on.change({ target: { value: 'personal' } }); nodes.r_currency.value = 'EUR'; nodes.r_currency.on.change({ target: { value: 'EUR' } })
+  for (const [f, as, period, name] of picks) { const x = item(f); assert.ok(x, `${f} is not among the ones without a place`); pick('r_' + x.id, as); if (name) { const box = all(panel, n => n['aria-label'] === `Name for ${x.figure}`)[0]; box.value = name; box.on.input({ target: { value: name } }) } if (period) pick(`r_${x.id}_every`, period) }
+  return { list, item, panel, run: async () => { await list.use(); return given }, sales: () => nodes.r_sales.value as string, value: (figure: string) => nodes['r_' + item(figure).id].value }
+}
+const here = { skip: !existsSync(new URL('model/src/after.js', root)) }
+test('N1 a yearly figure that is placed from the list goes in as yearly, and one without a period is asked', here, async () => {
+  const words = 'I groom dogs, three of us. Last year we billed 186,000 euros. Wages come to 5,400 with everything. The rent was 12,000 last year.'
+  const p = await placed(words, [['186,000', 'sales'], ['5,400', 'payroll', 'month'], ['12,000', 'rent']]), g = await p.run()
+  assert.match(p.sales(), /^186,000.* a year$/); assert.equal(Math.round(g.answers.sales.v), 15500)
+  const { company } = buildCompany(g.read.draft, { sectors: sectors as any, answers: g.answers, read: g.read } as any); assert.equal(Math.round(company.rent_month), 1000); assert.equal(Math.round(company.payroll_month), 5400)
+  // nothing goes in as monthly because nobody said it
+  const open = await placed(words, [['186,000', 'sales'], ['5,400', 'payroll']]); assert.match(open.list.missing(), /whether the 5,400 is of a month or of a year/); assert.equal(await open.run(), null)
+})
+test('K4 the days of a customer that is placed from the list can go to that customer', here, async () => {
+  const words = 'Fazemos próteses. Vendemos 38.000 euros por mês. A Sorriso compra 40% e paga a 75 dias.', p = await placed(words, [['40%', 'customer', undefined, 'Sorriso']]), days = p.item('75'); assert.ok(days, 'the 75 days have no place yet')
+  const choice = all(nodes['r_' + days.id], n => n.tag === 'option').find(o => /Sorriso/.test(o.textContent)); assert.ok(choice, 'when Sorriso pays me: ' + nodes['r_' + days.id].textContent)
+  nodes['r_' + days.id].value = choice.value; nodes['r_' + days.id].on.change({ target: { value: choice.value } }); nodes.r_sales.value = '38,000 a month'; nodes.r_sales.on.input({ target: nodes.r_sales }); const g = await p.run()
+  assert.ok(g, p.list.missing()); assert.equal(g.read.draft.customers.find((k: any) => /Sorriso/.test(k.name)).pays_in.v, 75)
+})
+test('B22 what the owner denies is not asked, and a debt beside a line is not a denial', () => {
+  for (const yes of ['Vendemos pan. No tengo línea de crédito.', 'We have no overdraft.', 'We do not have a credit line and no loans.', 'Sin sobregiro ni préstamos.', 'Não temos linha de crédito.', "Nous n'avons pas de ligne de crédit.", 'Wir haben keinen Kreditrahmen.']) assert.ok(own.noLine(yes), yes)
+  for (const no of ['We have no debt and a credit line of 5,000.', 'Tenemos una línea de crédito de 9.000 y no la usamos.', 'Our overdraft is 10,000.', 'No vendemos los domingos.']) assert.equal(own.noLine(no), '', no)
+})
+test('K4 a reading that placed few of the figures says so on top', async () => {
+  const { reviewPanel } = await load('review.js'), left = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `left.${i}`, figure: String(1000 + i), sentence: 'x', kind: 'money', period: null, places: [['', 'It is…'], ['cash', 'cash']] }))
+  const text = (n: number) => { const p = new Node_(); p.append(...reviewPanel({ read: { ...seen(), draft: { ...seen().draft, customers: [], loans: [], payroll: undefined } }, left: left(n), sectors: [], currencies: ['CAD'], exam: [], say: { sales: '?', loan: '?', who: '?', sector: '?' }, ask: async () => null, accept: async () => null, back() {}, toForm() {} }).nodes); return p.textContent }
+  assert.match(text(6), /It placed few of your figures: 6 are without a place\. This reading went badly, and the short form is safer/); assert.doesNotMatch(text(2), /went badly/)
 })

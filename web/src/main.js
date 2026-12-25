@@ -2,7 +2,7 @@
 import { $, about, calm, count, date, el, lower, money, monthOfDay, narrow, rich, setUnits, tidy } from './format.js'
 import { Core } from './core-port.js'
 import { Scope } from './scope.js'
-import { drawCompany, originWords, refreshCompany } from './company.js'
+import { drawCompany, drawGrowth, originWords, refreshCompany } from './company.js'
 import { drawResult, yearAsSet } from './result.js'
 import { aloneAsPlayed, averageAsPlayed, drawBlows, inPlan, keysOf, progress, lightStory, setAsPlayed, tellSet } from './blows.js'
 import { drawAdversary } from './adversary.js'
@@ -19,7 +19,7 @@ const PLAY = 3600
 const nothing = () => ({ bridged: false, result: {}, set: null, alone: null, proposedSet: null, proposedIn: null, single: null, plan: null, marked: false, touched: false, budget: 0, now: null, rough: null, plansDone: 0, looking: { pairs: 0, plans: 0 }, withPlan: false })
 const app = {
   core: new Core(), scope: null,
-  example: null, about: null, company: null, context: {}, origins: null, history: undefined, own: null, touch: null, skipped: [],
+  example: null, about: null, company: null, context: {}, origins: null, history: undefined, growth: null, own: null, touch: null, skipped: [],
   options: {},                                               // edits: blows changed by hand · extra_blows, accepted: those of the AI · crisis, regain: switches
   run: null, average: null,                                  // the company as it is simulated, with what the core filled in, and its normal year
   checks: [],                                                // contradictions in what was given; a blocking one stops everything until it is settled
@@ -29,13 +29,13 @@ window.app = app                                             // for the tests
 
 /** The one place where a question is put together: the same for every calculation, or two parts of the page would speak of two companies. */
 app.question = () => {
-  const { edits, extra_blows = [], accepted = [], crisis, regain, growing } = app.options, taken = extra_blows.filter(b => accepted.includes(b.id))
-  const options = { ...(edits && { edits }), ...(taken.length && { extra_blows: taken }), ...(crisis && { crisis }), ...(regain && { regain }), ...(app.history && { history: app.history }), ...(app.about?.focus && !app.changed && { focus: app.about.focus }), ...(growing && app.history && { growing: true }),
+  const { edits, extra_blows = [], accepted = [], crisis, regain } = app.options, taken = extra_blows.filter(b => accepted.includes(b.id))
+  const options = { ...(edits && { edits }), ...(taken.length && { extra_blows: taken }), ...(crisis && { crisis }), ...(regain && { regain }), ...(app.history && { history: app.history }), ...(app.about?.focus && !app.changed && { focus: app.about.focus }), 
     // which figures nobody gave: a story that rests on one of them says so
     ...(app.origins && !app.example && { guessed: Object.entries(app.origins).filter(([, o]) => o?.from === 'typical').map(([path]) => path) }) }
   return { company: app.company, context: app.context, options }
 }
-app.blocked = () => app.checks.filter(c => c.blocking)
+app.blocked = () => [...app.checks.filter(c => c.blocking), ...(app.growth?.rises && !app.options.season ? [{ id: 'growth', blocking: true }] : [])]
 
 // ---- which company ---------------------------------------------------------------------------------------------
 
@@ -44,7 +44,7 @@ app.choose = async source => {
   app.core.stop()                                            // whatever was being computed is of no use
   Object.assign(app, nothing(), {
     example: source.own ? null : source.id, company: structuredClone(source.company), context: structuredClone(source.context ?? {}), origins: source.origins ? { ...source.origins } : null,
-    history: source.history ? structuredClone(source.history) : undefined, about: source.about ?? null, options: source.options ? structuredClone(source.options) : {}, checks: source.checks ?? [], run: null, average: null, state: 'idle', changed: false, notice: '', typing: false, reading_: null, touch: null, skipped: source.own ? app.skipped : [], invented: source.invented ?? null
+    history: source.history ? structuredClone(source.history) : undefined, about: source.about ?? null, options: source.options ? structuredClone(source.options) : {}, checks: source.checks ?? [], run: null, average: null, state: 'idle', changed: false, notice: '', typing: false, growth: null, reading_: null, touch: null, skipped: source.own ? app.skipped : [], invented: source.invented ?? null
   })
   app.scope.empty = false; app.form = null; $('marked').hidden = true
   // shares as the engine uses them: parts of what all of them buy
@@ -58,6 +58,7 @@ app.choose = async source => {
   let drawn = false
   const show = () => { if (drawn) return; drawn = true; clearTimeout(late); setState('idle'); go(1, true); app.redrawCompany(); app.scope.draw(); words() }
   clearTimeout(late); late = setTimeout(() => { if (app.state === 'idle') show(); else app.redrawCompany() }, 250)
+  if (app.history) await readGrowth()
   await normalYear(true, show)
 }
 /** Somebody is going to write a company: from here on nothing of the one before is on the screen, and the large button runs what is written. */
@@ -151,7 +152,15 @@ function forget() {
 }
 /** A switch or a blow changed: { crisis }, { regain }, … `undefined` puts it back as it was. */
 app.change = change => { app.options = { ...app.options, ...change }; app.changed = !asGiven(); app.keep(); if (app.state === 'idle') normalYear(false); else fresh(false) }
-app.useHistory = history => { app.history = history; app.changed = true; app.origins = { ...app.origins, revenue_per_day: history ? { from: 'history', months: history.values.length } : app.origins?.revenue_per_day }; app.keep(); if (app.state === 'idle') normalYear(false); else fresh(false) }
+/** Twelve months that rise can be a season or a company that grows, and this page only knows how to live a season: nothing runs until somebody says that it is one.
+ *  That word travels with the company, in its options, and is not for the core. */
+const readGrowth = async () => { if (app.history) app.growthOf ??= (await import('../core/guesses.js')).growthOf; app.growth = app.history ? app.growthOf(app.history, app.company) : null }
+app.isSeason = () => { app.options = { ...app.options, season: true }; app.keep(); drawGrowth(app); if (app.state === 'idle') { words(); normalYear(false) } else fresh(false) }
+app.useHistory = async history => {
+  app.history = history; app.options = { ...app.options, season: undefined }; await readGrowth()
+  app.changed = true; app.origins = { ...app.origins, revenue_per_day: history ? { from: 'history', months: history.values.length } : app.origins?.revenue_per_day }; app.keep(); drawGrowth(app)
+  if (app.state === 'idle') { normalYear(false); words() } else fresh(false)
+}
 app.editBlow = (blow, change) => {
   const edits = { ...app.options.edits }
   if (change) edits[blow.key] = { ...edits[blow.key], ...change }; else delete edits[blow.key]
@@ -167,7 +176,11 @@ app.renew = () => fresh(false)
 /** Everything again. `sweep`: the year is lived in front of the person; without it the new result takes the place of the old. */
 async function fresh(sweep) {
   if (app.typing) return
-  if (app.blocked().length) { if (app.state !== 'idle') setState('idle'); go(1); words(); return }
+  if (app.blocked().length) {
+    // the result that was on the screen is of the company before the question: it does not stay behind it
+    if (app.state !== 'idle') { app.core.stop(); app.turn = (app.turn ?? 0) + 1; stop(); forget(); app.average = null; app.scope.begin(); app.scope.average = null; app.scope.play = 1; setState('idle') }
+    go(1); refreshCompany(app); app.scope.draw(); words(); return
+  }
   const { scope } = app, t0 = performance.now(), turn = (app.turn = (app.turn ?? 0) + 1), mine = () => turn === app.turn, time = k => { app.ms[k] = Math.round(performance.now() - t0) }
   forget()
   app.notice = ''
@@ -233,7 +246,7 @@ async function fresh(sweep) {
           if (p.plans.final && $('bought')) $('bought').plan = null
           panels(4); words(); if (soon) prepare(turn); else firstLook(); break
         }
-        case 'why': result.why = p.why; time('why'); panels(2); break
+        case 'why': result.why = p.why; time('why'); panels(2); panels(3); break
       }
       reportReady()
     })
@@ -533,7 +546,7 @@ function words() {
     if (average?.ran_out != null && !blocked) { dials.show({ before: ['If nothing changes,', 'cash runs out on'], n: shortDay(average.ran_out_date), tone: 'bad' }); small = 'And with other sales, or with a blow?' }
     else if (app.typing) dials.ask('', app.form?.q ?? 'Your company', app.form?.how ?? 'Write what you know. What you leave empty takes the usual figure of your trade, with dots under it, and you can correct it.')
     else dials.ask('For the owner of a small company and its accountant', app.example ? 'Would your company get through a bad year?' : 'Would it get through a bad year?', 'We play the next twelve months 10,000 times, with other sales and with blows: bad events, like a customer who leaves or a fire.')
-    if (blocked) small = app.blocked().every(c => c.id === 'no-currency') ? 'First say in which currency: it is asked beside your company.' : 'First settle what does not add up in what you gave: it is marked beside your company.'
+    if (blocked) small = app.blocked().every(c => c.id === 'growth') ? 'First say whether those twelve months are your season: it is asked beside your company.' : app.blocked().every(c => c.id === 'no-currency') ? 'First say in which currency: it is asked beside your company.' : 'First settle what does not add up in what you gave: it is marked beside your company.'
     if (app.typing && app.step === 1) small = app.form?.missing?.() || app.form?.note?.() || ''
     if (app.notice) small = app.notice
   } else if (app.state === 'run') {

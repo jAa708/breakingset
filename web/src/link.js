@@ -49,7 +49,7 @@ export const SHAPES = {
     edits: maybe(map(object({ per_year: maybe(share), size_median: maybe(money), size_bad: maybe(money), days_median: maybe(days), days_bad: maybe(days), off: maybe(flag) }))),
     extra_blows: maybe(list(object({ id, name: text(), sentence: text(400), type: oneOf(...TYPES), target: (v, at) => (v === null ? null : id(v, at)), per_year: share, size: object({ median: money, bad: money, max: money }), duration: object({ median: rate1(), bad: rate1() }), share: maybe(share),
       also: maybe(object({ type: oneOf(...TYPES), target: (v, at) => (v === null ? null : id(v, at)), size: object({ median: money, bad: money, max: money }), duration: object({ median: rate1(), bad: rate1() }), share: maybe(share), later: days })) }), 0, 40)),
-    accepted: maybe(list(id)), crisis: maybe(object({ per_year: maybe(share) })), regain: maybe(object({ part: share, days })), frequency: maybe(oneOf('by-company', 'low', 'high')), growing: maybe(flag)
+    accepted: maybe(list(id)), crisis: maybe(object({ per_year: maybe(share) })), regain: maybe(object({ part: share, days })), frequency: maybe(oneOf('by-company', 'low', 'high')), season: maybe(flag)
   })
 }
 function rate1() { return number(0, 36500) }
@@ -82,8 +82,8 @@ const filled = o => (o && Object.keys(o).length ? o : undefined)
 export async function linkOf(app) {
   if (isExample(app)) return location.href.split('#')[0] + '#' + EXAMPLE + app.example
   const { company, context, history, options = {}, origins } = app, guessed = Object.entries(origins ?? {}).filter(([, o]) => o.from === 'typical').map(([path]) => path).slice(0, MOST.list), from = app.example ?? app.invented ?? undefined
-  const { edits, extra_blows, accepted, crisis, regain, frequency } = options
-  const said = { v: VERSION, from, guessed: guessed.length ? guessed : undefined, company, context, history, options: filled(Object.fromEntries(Object.entries({ edits: filled(edits), extra_blows: extra_blows?.length ? extra_blows : undefined, accepted: accepted?.length ? accepted : undefined, crisis, regain, frequency }).filter(([, v]) => v !== undefined))) }
+  const { edits, extra_blows, accepted, crisis, regain, frequency, season } = options
+  const said = { v: VERSION, from, guessed: guessed.length ? guessed : undefined, company, context, history, options: filled(Object.fromEntries(Object.entries({ edits: filled(edits), extra_blows: extra_blows?.length ? extra_blows : undefined, accepted: accepted?.length ? accepted : undefined, crisis, regain, frequency, season: season || undefined }).filter(([, v]) => v !== undefined))) }
   check(said)
   const plain = new TextEncoder().encode(JSON.stringify(said))
   if (plain.length > MOST.open) throw new LinkProblem('This company is too long for a link.')
