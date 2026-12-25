@@ -2,7 +2,7 @@
 
 A stress test for any company. It looks for the smallest set of blows that would leave a company without cash, and for the cheapest help it can find. A prototype, for owners and their accountants.
 
-[Try it](https://jaa708.github.io/breakingset/) · [Video, under three minutes]({{VIDEO_URL}}) · [Code](https://github.com/jAa708/breakingset)
+[Try it](https://jaa708.github.io/breakingset/) · [Video, under three minutes](https://youtu.be/K3S6JLeCrP0) · [Code](https://github.com/jAa708/breakingset)
 
 ![With two blows in one year, cash runs out. With either of them alone, the company gets through.](web/shots/05_two_blows.png)
 
