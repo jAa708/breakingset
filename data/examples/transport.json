@@ -7,7 +7,7 @@
   "people": 18,
   "shows": "Falls with two blows and does not recover within the year.",
   "lesson": "Sales fall by a third and fuel gets dearer in the same year. Either one alone leaves it standing. Together, from the end of June it cannot pay everything, and the hole keeps growing until December: a bridge does not mend that. For that very year, what closes it is more days to pay suppliers and fixed prices, agreed before. Over all the years, what saves most for its price is more credit, and that is money to give back.",
-  "focus": null,
+  "focus": ["sales_fall", "input_price:fuel"],
   "note": "An invented company. No figure belongs to a real one.",
   "built_from": "Typical shares of the sector «Transport and storage» in data/sectors.json",
   "chosen": [
@@ -15,7 +15,8 @@
    "Fuel is most of what it buys. It has no fuel clause: it puts almost half of a rise into its prices, what US firms expect to do (Federal Reserve Bank of Atlanta, 2025). Irish hauliers have complained of customers that refuse a surcharge (Irish Examiner, 2005); other hauliers have the clause, and some countries order it by law.",
    "One customer with 30% of sales that pays in 60 days.",
    "It renews its trucks: what it spends on them in a year is what they wear out.",
-   "One truck loan, a small credit line and liability insurance."
+   "One truck loan, a small credit line and liability insurance.",
+   "Wages of €49,500 a month for 18 people: half of them drive or help part time."
   ]
  },
  "company": {

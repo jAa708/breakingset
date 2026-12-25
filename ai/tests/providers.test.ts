@@ -14,17 +14,17 @@ const file: Message[] = [...typed, { role: 'user', content: 'my table', carries:
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const code = (c: string) => (e: unknown) => e instanceof ProviderError && e.code === c;
 
-const job = { name: 'suggest' as const, vars: { task: 'bank_credit_line', lang: 'en' } };
+const job = { name: 'adversary' as const, vars: { lang: 'en' } };
 
 test('hosted: sends the name of the job and its variables, never a message, and only after consent', async () => {
   const sent: RequestInit[] = [];
   const fetch = async (_u: string, i: RequestInit) => { sent.push(i); return answer({ text: 'hello' }); };
   await assert.rejects(hosted('/api/ask', { fetch }).ask(typed, { job }), code('consent'));
   await assert.rejects(hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(file, { job }), code('consent'));
-  await assert.rejects(hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(typed), code('refused'), 'a message that is not one of the three jobs has no door');
+  await assert.rejects(hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(typed), code('refused'), 'a message that is not one of the two jobs has no door');
   assert.equal(sent.length, 0, 'nothing left the computer');
   assert.equal(await hosted('/api/ask', { fetch, allowed: ['typed'] }).ask(typed, { job }), 'hello');
-  assert.deepEqual(JSON.parse(String(sent[0].body)), { job: 'suggest', vars: { task: 'bank_credit_line', lang: 'en' } });
+  assert.deepEqual(JSON.parse(String(sent[0].body)), { job: 'adversary', vars: { lang: 'en' } });
   assert.equal(sent[0].credentials, 'omit'); assert.equal(sent[0].referrerPolicy, 'no-referrer');
 });
 test('hosted: the reader is recognised by its prompt, in the first and in the second look', async () => {
@@ -42,7 +42,6 @@ test('hosted: the reader is recognised by its prompt, in the first and in the se
 test('hosted: each answer of the function has its meaning', async () => {
   const ask = (body: unknown, status: number) => hosted('/x', { fetch: async () => answer(body, status), allowed: ['typed'] }).ask(typed, { job });
   await assert.rejects(ask({ error: 'off' }, 503), code('no-ai')); await assert.rejects(ask({ error: 'limit-visitor' }, 429), code('limit')); await assert.rejects(ask({ error: 'too-long' }, 413), code('too-long')); await assert.rejects(ask({ error: 'origin' }, 403), code('refused'));
-  await assert.rejects(ask({ refused: [{ what: 'digit', piece: '47' }] }, 200), (e: ProviderError) => e.code === 'refused-text' && e.refused![0].piece === '47');
 });
 test('one retry for what may pass, none for what will not', async () => {
   const count = async (make: () => Response | Promise<Response>, c: string) => { let n = 0; await assert.rejects(hosted('/x', { fetch: async () => { n++; return make(); }, allowed: ['typed'], timeoutMs: 30 }).ask(typed, { job }), code(c)); return n; };

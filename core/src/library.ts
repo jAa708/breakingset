@@ -73,12 +73,14 @@ function choose(e: Entry, c: Company, x: Context, frequency: Options['frequency'
 const ANY: Record<string, string> = {
   sales_fall: 'A fall of 10% or more in a year', input_price: 'A rise of 25% or more before passing any of it on', staff_cost_jump: 'A rise of 7% or more before passing any of it on', currency_move: 'A fall of the currency of 10% or more', rates_up: 'A rise of one point or more', late_payment: 'Fifteen days later or more',
 }
+/** Whom the figure was measured on, when a small company can be worse off. */
+const FROM: Record<string, string> = { late_payment: 'From large British companies: the ones that pay you may be slower.' }
 const inHundred = (p: number) => p >= 0.095 ? String(Math.round(p * 100)) : String(Number((p * 100).toFixed(1)))
 /** E7. How often of any size, and how often as strong as the case that is played: one in ten of them, when its size varies. */
 function oftenOf(id: string, any: number, row: Row, changed: string | null): Often {
   const varies = row.dial === 'size' ? row.size.bad > row.size.median * (1 + 1e-9) : row.dial === 'duration' ? row.duration.bad > row.duration.median * (1 + 1e-9) : row.dial === 'share' ? row.bad_share > row.share * (1 + 1e-9) : row.size.bad > row.size.median * (1 + 1e-9), strong = varies ? any * 0.1 : any
-  const any_text = varies || ANY[id] ? `${ANY[id] ?? 'Of any size'}: ${onceIn(any)}.` : upper(`${onceIn(any)}.`), strong_text = varies ? `One this strong: ${onceIn(strong)}.` : 'Always this strong.'
-  return { any, strong, any_text, strong_text, text: `${any_text} ${strong_text}`, changed }
+  const any_text = varies || ANY[id] ? `${ANY[id] ?? 'Of any size'}: ${onceIn(any)}.` : upper(`${onceIn(any)}.`), strong_text = varies ? `One this strong: ${onceIn(strong)}.` : `${upper(onceIn(any))}: it is always this strong.`, from_text = FROM[id] ?? null
+  return { any, strong, any_text, strong_text, from_text, text: `${any_text} ${varies ? strong_text : 'It is always this strong.'}${from_text ? ` ${from_text}` : ''}`, changed }
 }
 
 export function aim(c: Company, x: Context, o: Pick<Options, 'links' | 'frequency' | 'edits' | 'extra_blows' | 'regain'>, fall: FallStats | null): { rows: Row[]; infos: BlowInfo[]; left_out: LeftOut[] } {

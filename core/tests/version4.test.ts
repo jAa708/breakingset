@@ -4,11 +4,14 @@ import { test } from 'node:test'
 import { EXAMPLES, example, json, near, sales, sentences } from './helpers.ts'
 import { nodeHelpers } from '../tools/helpers.ts'
 import type { Company, Context, ExtraBlow, Options, Plan, Progress, StressResult } from '../src/types.ts'
-import { averageYear, oneSet, open, planNow, runNow, runStressTest } from '../src/run.ts'
+import { averageYear, oneSet, oneYear, open, planNow, planYears, runNow, runStressTest } from '../src/run.ts'
 import { DATES, gridPair, pairKey } from '../src/sets.ts'
 import { prepare } from '../src/model.ts'
-import { bad } from '../src/draw.ts'
+import { bad, createDraw, throwLuck } from '../src/draw.ts'
 import { impossible } from '../src/library.ts'
+import { offers } from '../src/protections.ts'
+import { Workshop } from '../src/plans.ts'
+import { accountsOf } from '../src/complete.ts'
 import { portFromCore } from '../src/port.ts'
 import { facts } from '../src/facts.ts'
 import { moneyIn } from '../src/format.ts'
@@ -59,14 +62,15 @@ test('two rounds: the first as soon as it is, the counts only in the second; and
 })
 
 // ---- what a plan leaves -----------------------------------------------------------------------------------------------------------
-test('each step says which pairs are the same, which are gone and which are new, with the reason, and the years it saves and loses', async () => {
+test('each step says which pairs are the same, which are gone and which we had not found before, with the reason, and the years it saves and loses', async () => {
   const { r } = await haulier(), P = r.plans!, today = pairsOf(r.blows!.pairs_out), n = r.years!.n, steps = P.slider.map((i) => P.plans[i])
   // the table of the judge, on the whole grid: 22, 17, 13 and 12 pairs
   assert.deepEqual(steps.slice(0, 5).map((p) => p.pairs_left.length), [34, 22, 17, 13, 12])
   for (const p of steps.slice(1)) {
     const left = pairsOf(p.pairs_left), kept = pairsOf(p.pairs_kept), gone = pairsOf(p.pairs_gone), fresh = pairsOf(p.pairs_new)
     assert.equal(left.size, kept.size + fresh.size); assert.equal(today.size, kept.size + gone.size); for (const x of kept) assert.ok(today.has(x) && left.has(x)); for (const x of fresh) assert.ok(!today.has(x) && left.has(x)); for (const x of gone) assert.ok(today.has(x) && !left.has(x))
-    assert.match(p.pairs_text, new RegExp(`before 34\\. With this, ${left.size}: ${kept.size} of the same and ${fresh.size} new, that come with the larger credit line: the bank can cut it\\.$`)); for (const [a, b] of p.pairs_new) assert.ok([a, b].some((i) => r.library[i].type === 'credit_cut'))
+    const known = p.pairs_known.filter((x) => x.pair.some((i) => r.library[i].type === 'credit_cut')).length, cut = fresh.size - known, say = cut === fresh.size ? 'all of them' : String(cut)
+    assert.match(p.pairs_text, new RegExp(`before 34\\. With this, ${left.size}: ${kept.size} of the same and ${fresh.size} that we had not found before\\..* In ${say} the bank cuts the credit: with a larger line there is more for the bank to cut\\.$`)); for (const [a, b] of p.pairs_new) assert.ok([a, b].some((i) => r.library[i].type === 'credit_cut'))
     assert.equal(p.net, p.back - p.lost); assert.equal(p.got_through, r.years!.got_through + p.net); assert.match(p.years_text, new RegExp(`^${p.back} saved, ${p.lost} lost: ${p.net} more\\. Some are lost because it has a price`)); assert.equal(p.through.reduce((a, b) => a + b, 0), p.got_through); assert.equal(p.through.length, n)
     // the price is a debt, and it is said beside it
     assert.ok(p.credit && p.credit.more === p.credit.limit - example('transport').company.line.limit); assert.match(p.credit!.text, /^Ask for €[\d,]+ more credit, €[\d,]+ in all\..* end owing €[\d,]+ on average, about €[\d,]+ of interest a year\.$/); assert.ok(near(p.credit!.interest_year, p.owes_after * p.credit!.rate))
@@ -84,6 +88,39 @@ test('a plan that comes later than the hole of the story says so, and a measure 
   for (const e of EXAMPLES) for (const p of plain(e).plans!.plans) for (const t of p.items) { assert.match(t.ready_text, /^Once in place/); if (t.ready_in > 180) { assert.match(t.ready_text, /most of the year is over/); assert.match(p.when_text, /most of the year/) } }
 })
 
+test('a year that misses its first payment before the plan can be in place is not saved: it is counted apart, and its line stays as it was', () => {
+  let some = 0, none = 0, apart = 0
+  for (const e of [example('restaurant'), example('bookshop'), example('seller'), JUDGE.japan]) {
+    const o: Options = { sales, years: 3000 }, r = runNow(e.company, e.context, { ...o, search: 'first', parts: ['years', 'plans'] }), was = r.years!, k = open(e.company, e.context, o), P = r.plans!
+    // the plans of the slider, and a measure that takes 90 days
+    const plans = [...P.slider.slice(1).map((i) => P.plans[i]), ...P.protections.filter((p) => p.judged && p.levels[0].ready_in >= 90).slice(0, 1).map((p) => planNow(e.company, e.context, { ...o, search: 'first' }, [{ protection: p.id, level: p.judged!.level }]))]
+    for (const p of plans) {
+      // the plan without the rule: every year run with it from the first day
+      const list = offers(k.company, k.context, accountsOf(k.company, k.context)).offers, luck = throwLuck(k.rows, 1, 3000), w = new Workshop(k.state, list, luck, k.paths, {} as any), choice = Uint8Array.from(list, (v) => p.items.find((t) => t.protection === v.entry.id)?.level ?? 0), state = w.build(choice), run = prepare(state), draw = createDraw(state.rows, luck), path = new Float64Array(12), saves = (y: number) => { k.paths.fill(y, path); return run.run(draw(y, k.paths.slump(path), Infinity), path).broke === null }
+      const with_ = planYears(e.company, e.context, o, p.items), changed = new Set(p.changed); let late = 0, back = 0
+      for (let y = 0; y < 3000; y++) {
+        assert.equal(with_.ran_out[y] < 0 ? 1 : 0, p.through[y]); if (was.ran_out[y] < 0) continue
+        if (p.through[y]) { back++; continue }
+        if (!saves(y)) continue
+        // the plan would have saved it, had it come in time: it stays as it is without the plan
+        const bare = oneYear(e.company, e.context, o, y), first_ = [...prepare(k.state, { keep: true }).run(bare.events.map((v) => ({ ...bad(k.rows[v.blow], v.day), size: v.size, duration: v.duration, share: v.share })), Float64Array.from(bare.sales)).cash].findIndex((v) => v < -1e-9)
+        assert.ok(first_ < p.ready_in, `${e.company.name} ${y}: ${first_} ${p.ready_in}`); assert.ok(!changed.has(y))
+        assert.equal(with_.ran_out[y], was.ran_out[y]); for (let i = 0; i < 92; i++) assert.equal(with_.money[y * 92 + i], was.money[y * 92 + i])
+        const one = oneYear(e.company, e.context, o, y, p.items); assert.equal(one.ran_out, bare.ran_out); late++
+      }
+      assert.equal(back, p.back); assert.equal(p.got_through, was.got_through + p.back - p.lost); assert.equal(p.net, p.back - p.lost)
+      assert.equal(late, p.late); apart += late
+      if (p.late) { some++; assert.match(p.late_text, new RegExp(`^It takes about ${p.ready_in} days to have it: ${p.late.toLocaleString('en-US')} of the years that it could save would have run short before, and are not counted\\.$`)) } else { none++; assert.match(p.late_text, /to have it: none of the years that it saves runs short before\.$/) }
+    }
+    for (const p of P.protections) if (p.judged?.late) assert.match(p.reason, /run short before the \d+ days that it takes to have it, and are not counted/)
+  }
+  assert.ok(some > 0 && none > 0 && apart > 0, `${some} ${none} ${apart}`)
+})
+test('the haulier and the cleaning company have no year that runs short before their plan is there; what takes a year to have saves none of the year', () => {
+  for (const name of ['transport', 'cleaning']) { const P = plain(example(name), { years: 10000 }).plans!; assert.ok(P.first_step, name); for (const i of P.slider) assert.equal(P.plans[i].late, 0, name); assert.ok(P.first_step!.text.includes(P.plans[P.first_step!.plan].late_text)); assert.equal(P.first_step!.text.match(/days? to have it/g)!.length, 1, 'said once') }
+  const cap = plain(example('transport')).plans!.protections.find((p) => p.id === 'customer_cap')!; assert.equal(cap.judged!.saved, 0); assert.ok(cap.judged!.late > 0); assert.equal(cap.verdict, 'harms'); assert.match(cap.reason, /are not counted\./)
+})
+
 // ---- two dates and what waits --------------------------------------------------------------------------------------------------------
 test('two dates in every story: the first payday that cannot be paid in full, and ten days in a row', () => {
   const sets = EXAMPLES.flatMap((e) => { const r = plain(e); return [...r.blows!.sets.map((s) => [e, s.hole, s.money, s.ran_out] as const), ...(r.average!.hole ? [[e, r.average!.hole, r.average!.money, r.average!.ran_out ?? -1] as const] : [])] }); let apart = 0
@@ -99,7 +136,7 @@ test('two dates in every story: the first payday that cannot be paid in full, an
 test('a year that recovers says at what price: the owner, the machines, and the tax that is still owed and taken off', () => {
   const e = example('cleaning'), r = plain(e), s = r.blows!.sets[r.blows!.main!], k = open(e.company, e.context, { sales }), run = prepare(k.state, { keep: true }), l = run.run(s.events.map((v) => bad(k.rows[v.blow], v.day)), k.state.flat), w = s.hole.waits!, paydays = [...Array(365).keys()].filter((t) => t % 30 === 29 && t >= l.reacted!).length
   assert.equal(l.cuts.length, 1); assert.equal(l.cuts[0].back, null); assert.ok(w.still); assert.ok(near(w.owner, paydays * k.company.owner_month)); assert.ok(near(w.tax_owed, paydays * k.company.tax_month!)); assert.ok(near(w.machines, paydays * k.context.equipment_year! / 12))
-  assert.ok(near(s.hole.ends_with, l.cash[364] - l.drawn[364] - w.tax_owed)); assert.match(s.text, /on the last day of the year they still are: the owner has not been paid £[\d,]+, machines for £[\d,]+ were not bought and £[\d,]+ of tax is still owed\.$/); assert.match(w.tax_note!, /interest and penalties/)
+  assert.ok(near(s.hole.ends_with, l.cash[364] - l.drawn[364] - w.tax_owed)); assert.match(s.text, /on the last day of the year they still are: the owner has not been paid £[\d,]+ and machines for £[\d,]+ were not bought\. £[\d,]+ of tax waited too, and the £[\d,]+ in the bank on the last day covers it: pay it first, before the owner\.$/); assert.match(w.tax_note!, /interest and penalties/)
   for (const x of EXAMPLES) for (const [path, t] of sentences(plain(x))) { if (!/repair/.test(path)) assert.doesNotMatch(t, /by itself/, path); assert.doesNotMatch(t, /taxes wait/, path) }
 })
 test('an owner who cannot live without pay: the café of the judge runs out on 28 August instead of getting through', () => {
@@ -113,7 +150,7 @@ test('an owner who cannot live without pay: the café of the judge runs out on 2
 // ---- words ---------------------------------------------------------------------------------------------------------------------------
 test('several blows that are each enough are not said to be needed together', () => {
   for (const name of ['canada', 'mexico'] as const) { const r = plain(JUDGE[name]); assert.equal(r.blows!.needed, 1); assert.match(r.blows!.enough_text!, /^Three different blows can each do it alone: /); for (const [p, t] of sentences(r)) assert.doesNotMatch(t, /(two|three|four) blows are enough/i, p) }
-  const r = plain(example('transport')); assert.match(r.blows!.text, /^With steady sales, no single blow is enough: it takes 2\.$/); assert.equal(r.blows!.fall_note, 'A lasting fall in sales counts as one blow.'); assert.equal(plain(example('cleaning')).blows!.fall_note, null)
+  const r = plain(example('transport')); assert.match(r.blows!.text, /^With steady sales, no single blow is enough, if costs are cut in time: it takes 2\.$/); assert.equal(r.blows!.fall_note, 'A lasting fall in sales counts as one blow.'); assert.equal(plain(example('cleaning')).blows!.fall_note, null)
 })
 test('the repair is given whenever the normal year does not pay for itself, also when one blow is needed', () => {
   const r = plain(JUDGE.japan); assert.equal(r.blows!.needed, 1); assert.ok(r.plans!.repair && r.plans!.repair.remedies.length >= 3); assert.deepEqual(r.plans!.repair, r.average!.repair); assert.match(r.plans!.text, /^Nothing of this list closes the gap of the month/)
@@ -122,7 +159,7 @@ test('the repair is given whenever the normal year does not pay for itself, also
 test('the bridge is an estimate, says its cushion, and never asks the bank that cuts the credit', () => {
   let cut = 0, bank = 0
   for (const e of [...EXAMPLES, ...Object.values(JUDGE)]) for (const s of plain(e).blows!.sets) if (s.bridge) {
-    assert.match(s.bridge.text, /an estimate of the money and of the days\. It is the .+ missing on the worst day and a tenth more\./); assert.ok(near(s.bridge.missing, s.hole.deepest))
+    assert.match(s.bridge.text, /an estimate of the money and of the days, with the same cuts and before fees and interest\. It is the .+ missing on the worst day and a tenth more\./); assert.ok(near(s.bridge.missing, s.hole.deepest))
     const r = plain(e), cuts = s.blows.some((b) => r.library[b].type === 'credit_cut'); if (cuts) { cut++; assert.ok(!s.bridge.ask.includes('bank')); assert.match(s.bridge.text, /another bank, because in this year yours cuts the credit/) } else { bank++; assert.equal(s.bridge.ask[0], 'bank') }
   }
   assert.ok(cut > 0 && bank > 0, `${cut} ${bank}`)
@@ -132,7 +169,7 @@ test('the first cause is the real one, weak sales included, and the headline say
   assert.equal(facts(r).find((f) => f.id === 'S3')!.value, 'weak sales, with no blow'); assert.match(plain(example('bookshop')).why!.first_cause!.text, /the company itself/); assert.equal(plain(example('seller')).why!.first_cause!.name, 'Currency falls')
 })
 test('how often: any size and this size, and a figure chosen for the company is not called measured', () => {
-  for (const e of EXAMPLES) for (const b of plain(e).library) { assert.equal(b.often.any, b.per_year); assert.ok(b.often.strong <= b.often.any); assert.equal(b.often.text, `${b.often.any_text} ${b.often.strong_text}`); if (b.often.changed) { assert.equal(b.confidence.per_year, 'chosen'); assert.match(b.often.changed, /^Chosen for this company among the figures of its sources: /) } }
+  for (const e of EXAMPLES) for (const b of plain(e).library) { assert.equal(b.often.any, b.per_year); assert.ok(b.often.strong <= b.often.any); assert.ok(b.often.text.startsWith(b.often.any_text)); if (b.often.strong < b.often.any) assert.ok(b.often.text.includes(b.often.strong_text)); else { assert.ok(b.often.text.includes('It is always this strong.')); assert.match(b.often.strong_text, /: it is always this strong\.$/) } assert.equal(b.often.from_text === null, b.id !== 'late_payment'); if (b.often.changed) { assert.equal(b.confidence.per_year, 'chosen'); assert.match(b.often.changed, /^Chosen for this company among the figures of its sources: /) } }
   const L = plain(example('transport')).library, fall = L.find((b) => b.id === 'sales_fall')!.often, staff = L.find((b) => b.id === 'staff_cost_jump')!
   assert.match(fall.text, /^A fall of 10% or more in a year: about once in 4 years\. One this strong: about once in 40 years\.$/); assert.equal(fall.changed, null); assert.match(staff.often.changed!, /5 in 100 years \(Western Europe\)\. All of them together: 25 in 100\./)
   const edited = plain(example('transport'), { edits: { staff_cost_jump: { per_year: 0.2 } } }).library.find((b) => b.id === 'staff_cost_jump')!; assert.equal(edited.often.changed, null); assert.equal(edited.often.any, 0.2)

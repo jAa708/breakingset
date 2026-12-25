@@ -72,9 +72,3 @@ test('56: the minute is of each copy, and the caps that are shared hold between 
   assert.deepEqual([await go(a), await go(a), await go(b)], ['ok', 'limit-visitor', 'ok'], 'as the README says: it stops a burst, it is not a cap'); assert.equal(await go(memoryStore(at)), 'limit-visitor', 'the limit of the day is one for all the copies');
   const { readFileSync } = await import('node:fs'), readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8'); assert.match(readme, /VISITOR_PER_MINUTE[\s\S]{0,400}each copy/i);
 });
-test('57: the suggestion of a paragraph has no place for the name of anybody, nor for a figure', async () => {
-  const seen: string[] = [], go = (vars: object) => handle(new Request('https://x/', { method: 'POST', body: JSON.stringify({ job: 'suggest', vars: { task: 'bank_credit_line', lang: 'en', ...vars } }), headers: { origin: PAGE, 'content-type': 'application/json' } }), paid({ BUDGET_USD: '50' }), { address: '192.0.2.1', store: memoryStore(), near: memoryStore(), fetch: async (_u, i) => { seen.push(String(i.body)); return Response.json({ choices: [{ message: { content: 'In our trade the wages come first.' } }] }); } });
-  for (const v of [{ task: 'Acme Ltd' }, { sector: 'Acme Ltd' }, { facts: [{ id: 'S1', value: '62 of 100' }] }, { company: 'Acme Ltd' }]) assert.equal((await go(v)).status, 400, JSON.stringify(v));
-  assert.equal(seen.length, 0, 'the model was never asked');
-  await go({ refused: [{ what: 'digit', piece: '15' }, { what: 'commitment', piece: 'Acme Ltd 62' }, { what: 'number-word', piece: 'two' }] }); assert.match(seen[0], /digit «15»; commitment; number-word «two»/, 'the reasons of the second attempt: only pieces that our rule finds again'); assert.ok(!seen[0].includes('Acme'));
-});

@@ -115,7 +115,7 @@ test('A9 and A10. longer terms cost nothing inside the usual term; what one year
   c.suppliers.forEach((s) => { s.paid_in_days = 45 }); assert.ok(plan(c, {}, []).o.find((v) => v.entry.id === 'supplier_terms')!.levels[0].price > 0)
   const P = json('data/protections.json').protections as any[]; assert.ok(P.every((p) => p.limits.length > 0)); assert.ok(P.find((p) => p.id === 'credit_insurance').assumptions.some((t: string) => /when all customers are insured/.test(t)))
   let beyond = 0
-  for (const [, r] of all()) for (const p of r.plans!.protections) { assert.ok(p.limit && p.limits.includes(p.limit)); if (p.verdict === 'beyond-a-year') { beyond++; assert.match(p.reason, /pays in later years/); assert.ok(!p.judged || p.judged.saved - p.judged.sunk <= 2 * Math.sqrt(p.judged.saved + p.judged.sunk), 'what helps already this year is not among the things of later years') } if (['customer_cap', 'second_supplier'].includes(p.id)) assert.ok(['beyond-a-year', 'in-a-plan', 'cannot-be-used', 'helps'].includes(p.verdict)) }
+  for (const [, r] of all()) for (const p of r.plans!.protections) { assert.ok(p.limit && p.limits.includes(p.limit)); if (p.verdict === 'beyond-a-year') { beyond++; assert.match(p.reason, /pays in later years/); assert.ok(!p.judged || p.judged.saved - p.judged.sunk <= 2 * Math.sqrt(p.judged.saved + p.judged.sunk), 'what helps already this year is not among the things of later years') } if (['customer_cap', 'second_supplier'].includes(p.id)) assert.ok(['beyond-a-year', 'in-a-plan', 'cannot-be-used', 'helps', 'harms'].includes(p.verdict)); if (p.verdict === 'harms') assert.ok(p.judged!.sunk > p.judged!.saved) }
   assert.ok(beyond >= 3)
 })
 

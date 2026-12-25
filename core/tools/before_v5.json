@@ -1,0 +1,8 @@
+[
+{"file":"transport.json","name":"Refrigerated transport","currency":"EUR","got":9471,"needed":2,"pairs":34,"set":"Sales fall + Fuel company dearer","steps":[[0,9471,0,0,34,0],[360,9605,152,18,22,45],[710,9618,199,52,17,45],[1100,9652,228,47,13,45],[3700,9682,249,38,12,45],[7800,9705,269,35,11,90]],"left":11760},
+{"file":"cleaning.json","name":"Office cleaning","currency":"GBP","got":9480,"needed":2,"pairs":9,"set":"Hospital group pays late + Bank cuts credit","steps":[[0,9480,0,0,9,0],[160,9488,53,45,9,45],[480,9534,104,50,5,45],[27000,9639,181,22,2,14]],"left":65220},
+{"file":"restaurant.json","name":"Restaurant","currency":"MXN","got":9672,"needed":1,"pairs":25,"set":"Premises closed","steps":[[0,9672,0,0,25,0],[4800,9746,95,21,21,30],[48300,9781,124,15,22,90]],"left":328200},
+{"file":"seller.json","name":"Lamp importer","currency":"PLN","got":9935,"needed":1,"pairs":22,"set":"Currency falls","steps":[[0,9935,0,0,22,0],[8800,9955,22,2,15,30],[30200,9971,37,1,14,90]],"left":235884},
+{"file":"bookshop.json","name":"Bookshop","currency":"CAD","got":993,"needed":0,"pairs":65,"set":null,"steps":[[0,993,0,0,65,0],[2600,1504,526,15,65,14],[5790,1701,714,6,65,30],[11000,1952,962,3,65,30],[13600,2432,1443,4,65,30],[19756,2688,1697,2,65,30]],"left":-90648},
+{"file":"laboratory.json","name":"Water laboratory","currency":"NZD","got":9952,"needed":4,"pairs":0,"set":null,"steps":[[0,9952,0,0,0,0]],"left":1021200}
+]

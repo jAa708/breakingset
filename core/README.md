@@ -25,8 +25,23 @@ worker, helpers share that work (`core/src/worker.ts` starts them by itself; in 
 
 ## What the page has to know
 
+**Version 5 (CHANGES_V5.md)**
+
+- **Two counts, always together (F3)**: `years.got_through` (never ten days in a row without money) and `years.all_paid` (every payment covered on its day). In each plan, `got_through`, `all_paid`, and `saved_short`: how many of the saved ones still miss a payment. The sentences are `years.paid_text` and `plan.paid_text`.
+- **How a story ends (F4)**: `set.outcome` is `runs-out`, `misses-payments`, `delays` (no payment missed and nine tenths or more of the credit line owed on the last day) or `gets-through`. Only the last one is green. `set.still_short` goes first when it is not null. `set.ends`: what is in the bank and what is owed on the last day.
+- **What arrives late (F5)**: a year that misses its first payment before the plan can be in place (`ready_in`) is not saved. It is in `plan.late`, out of every other count, and its line stays as it is without the plan, also in `plan-years`.
+- **What opens step 3 (F7)**: `blows.main` is, among the smallest sets, the one behind more of the years that ran out (`set.behind`). An example with `about.focus` opens with another one and then `blows.focus_note` says so. `set.guess`: the figure that nobody gave and that the story rests on; for that, send in `options.guessed` the paths that the form filled in.
+- **How often (F8)**: `set.came_text` is the whole sentence.
+- **From the accounts to the bank (F9)**: `average.to_bank.lines` add up to the unit; print them exact, with `exactIn`. `average.line_text`: why the line on the chart does not end where the bank does.
+- **Growth (F11)**: `growthOf(history, company)` says whether twelve months rise so evenly that it has to be asked. If the company grows, `options.growing`: the season is the one of the trade, and the normal year goes on at that pace. The random years do not get it on top: they already are stretches of businesses that had grown the same.
+- **Guesses (F12)**: `guessesOf(company, context, options)`, or op `guesses`: from the figure that moves most. `whatChanged(before, after, field, years, currency)`: the line after an answer. `context.extra_pay`: the extra pay of December, paid on the 20th.
+- **A normal year with a hole that passes (F13)**: `plans.with_bridge`, the same years with that bridge, goes before the plans.
+- **The year that justifies a letter (F14)**: `plan.closes`, the year of one or two blows that the plan closes with every payment covered and that needs most of what is asked for, or `plan.closes_why`. `plan.pairs_new` are pairs that we had not found before, not new ones: `plan.pairs_known` says which already fail today on other days.
+
+**Before that**
+
 - **Two dates (E1)**: `hole.dates.first_short` is the first day that cannot be paid in full, with what is missing; `ten_days`, the first of ten in a row, which is what «runs out» means here. The first one goes large. `hole.waits` (E8): what was not paid while costs were cut; `hole.ends_with` takes off the tax that waits.
-- **What a plan leaves (E4)**: `years_text` (saved, lost, net) and `pairs_text` (kept, new and why). `credit` (E3) is said beside the price, always. `when_text` (E5): the simulation has the plan from the first day.
+- **What a plan leaves (E4)**: `years_text` (saved, lost, net) and `pairs_text` (kept, and the ones that we had not found before). `credit` (E3) is said beside the price, always. `when_text` (E5): the simulation has the plan from the first day.
 - **How often (E7)**: `library[i].often.text` says two things, any size and this size. When `confidence.per_year` is `chosen`, do not print «measured»: `often.changed` says which figure of its sources was picked.
 - `context.owner_needs`: money a month, part of `owner_month`, that is paid even when costs are cut. `options.sales_cap`: a month sells at most this many times its normal month (1.5), an assumption said in `settings.sales_cap_note`.
 - Any plan that a person ticks: job `{ op: 'plan', plan }`, or `planNow`. It answers a whole `Plan`.
@@ -39,8 +54,8 @@ worker, helpers share that work (`core/src/worker.ts` starts them by itself; in 
 - `average.repair` (the same as `plans.repair`) is not null when the company does not pay for itself, whatever the number of blows needed: the answer starts there (the monthly gap, four remedies with their amounts, `urgent`), not with the plans.
 - `settings.costs_note` goes with the assumptions: how the wage cut is decided, and that it can be a little pessimistic.
 - **A set of blows** has `hole` (how much, how many days, in how many stretches, whether it recovers) and `bridge` (null when it does not recover). `money` goes on after the hole. Strong red only when `hole.recovers === null`.
-- **How often**: «both came in `set.came` of `set.came_of` years; `counts.pair_ran_out[a * m + b]` of them ran out», m = `library.length`; for one blow, `counts.came` and `counts.ran_out`. Those blows had any size: do not say it of the story, where both are at their worst size.
-- **One count of pairs**: the cells of the triangle that end without cash, the two together, whether or not one is enough: `blows.pairs_out`, in words in `blows.count.text` («43 pairs, 39 of them because one of the two is enough alone»), `plan.pairs_left`, `first_step.pairs_before` and `pairs_after`. `plan.pairs_new`: cells that got through without the plan and do not with it. State `impossible`: the two cannot both count; leave it empty.
+- **How often**, for any cell of the triangle: `counts.pair_came[a * m + b]` and `counts.pair_ran_out[a * m + b]`, m = `library.length`; for one blow, `counts.came` and `counts.ran_out`. Those blows had any size: do not say it of the story, where both are at their worst size.
+- **One count of pairs**: the cells of the triangle that end without cash, the two together, whether or not one is enough: `blows.pairs_out`, in words in `blows.count.text` («43 pairs, 39 of them because one of the two is enough alone»), `plan.pairs_left`, `first_step.pairs_before` and `pairs_after`. `plan.pairs_new`: cells that we had not found without the plan and find with it. State `impossible`: the two cannot both count; leave it empty.
 - **The slider** is `plans.slider`: positions in `plans.plans`, more money and more years at each step, and no two steps after the first print the same price. Each one is the best we found up to that price: never write «the best plan». For a budget, the last one with `money <= budget`; more budget never gives fewer years. `no_pair` and `no_single` are marks apart, not steps: they do not count on a new credit line, so they can give fewer years for the same money.
 - `plan.money` = `price` (what is gone) + what is kept apart in the first year. Say `kept_apart.text` next to the price, never inside it. `back_with_debt` and `owes_after`: years that come back owing the bank.
 - `got_through` is what the simulation gives. `credited` leaves out the few years saved by a protection that has nothing to do with them; the search chooses with it.
@@ -84,4 +99,4 @@ const r = runPlain(company, context, { sales, years: 300, seed: 1 })
 ## Checks
 
 From the root: `node --test core/tests/*.test.ts` · `node core/tools/cross_export.ts f.json` and `python -X utf8 core/tests/cross_check.py f.json` (against the Python engine) · `node core/tools/sanity.ts` (writes [SANITY.md](SANITY.md)) ·
-`node --single-threaded core/tools/speed.ts` · `node core/tools/try.ts data/examples/transport.json` (a result as text). What the engine lacks: [ENGINE_REQUESTS.md](ENGINE_REQUESTS.md). The two blind reviews, one by one: [REVIEW.md](REVIEW.md).
+`node --single-threaded core/tools/speed.ts` · `node core/tools/try.ts data/examples/transport.json` (a result as text). What the engine lacks: [ENGINE_REQUESTS.md](ENGINE_REQUESTS.md). The blind reviews, one by one: [REVIEW.md](REVIEW.md).

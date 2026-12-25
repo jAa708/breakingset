@@ -3,15 +3,12 @@
 
 import { MAX_ROUNDS, parseList, readProposal, REASONS, type BusinessView, type News, type Weak } from '../../ai/src/adversary.ts';
 import { DOUBT_CODES, type Again } from '../../ai/src/again.ts';
-import { checkParagraph, tidyText } from '../../ai/src/adviser.ts';
 import { countryName, KIND_NAMES, PLACE_NAMES, THING_NAMES } from '../../ai/src/kinds.ts';
 import { EVENT_TYPES, type EventType } from '../../ai/src/engine-port.ts';
 import type { Job } from '../../ai/src/jobs.ts';
-import type { Breach } from '../../ai/src/number-rule.ts';
 import { findQuote, fold } from '../../ai/src/quotes.ts';
 import { parseJson, PROTECTION_IDS } from '../../ai/src/reader.ts';
-import { LETTER_IDS } from '../../ai/src/letters.ts';
-import type { Lang, WriteLang } from '../../ai/src/types.ts';
+import type { Lang } from '../../ai/src/types.ts';
 import { SECTORS } from '../../ai/src/verify.ts';
 
 export interface Caps { input: number }
@@ -54,12 +51,12 @@ const kind = (x: unknown) => (x === undefined ? {} : { kind: one(x, KIND_NAMES) 
 const maybe = <K extends string, V>(k: K, x: unknown, read: (x: unknown) => V) => (x === undefined ? {} : { [k]: read(x) }) as { [P in K]?: V };
 const part = (x: unknown) => number(x, 0, 100);
 const things = (x: unknown) => list(x, 4).map((t) => one(t, THING_NAMES));
-const LANGS: readonly Lang[] = ['en', 'es', 'pt', 'fr', 'de', 'hi'], WRITTEN: readonly WriteLang[] = ['en', 'es'];
+const LANGS: readonly Lang[] = ['en', 'es', 'pt', 'fr', 'de', 'hi'];
 const BIG = 1e15;
 
 export function cleanJob(body: unknown, caps: Caps): Job {
   const b = only(body, ['job', 'vars']);
-  switch (one(b.job, ['read', 'adversary', 'suggest'] as const)) {
+  switch (one(b.job, ['read', 'adversary'] as const)) {
     case 'read': {
       const v = only(b.vars, ['input', 'again']);
       const input = text(v.input, caps.input);
@@ -70,20 +67,8 @@ export function cleanJob(body: unknown, caps: Caps): Job {
       const v = only(b.vars, ['lang', 'view', 'round', 'weak', 'news']);
       return { name: 'adversary', vars: { lang: one(v.lang, LANGS), view: viewIn(v.view), round: number(v.round, 1, MAX_ROUNDS), weak: weakIn(v.weak), ...(v.news !== undefined ? { news: newsIn(v.news) } : {}) } };
     }
-    // The kind of letter, the language and the sector: no fact of the company has a place here.
-    case 'suggest': {
-      const v = only(b.vars, ['task', 'lang', 'sector', 'refused']), lang = one(v.lang, WRITTEN);
-      return { name: 'suggest', vars: { task: one(v.task, LETTER_IDS), lang, ...(v.sector !== undefined ? { sector: one(v.sector, SECTORS) } : {}), ...(v.refused !== undefined ? { refused: list(v.refused, 6).map((x) => reason(x, lang)) } : {}) } };
-    }
   }
 }
-/** What the first text was refused for: our own words for the reason, and a piece only if our own rule finds it again. */
-function reason(x: unknown, lang: WriteLang): Breach {
-  const r = only(x, ['what', 'piece']), what = one(r.what, WHATS), piece = text(r.piece, 40).trim();
-  return { what, piece: checkParagraph(piece, lang).some((b) => b.what === what && b.piece === piece) ? piece : '' };
-}
-const WHATS: Breach['what'][] = ['digit', 'number-word', 'unknown-fact', 'broken-mark', 'foreign-script', 'forbidden-word', 'other-language', 'commitment', 'not-allowed', 'no-text'];
-
 const PATH = /^(?:answer|(?:sector|currency|sales|best_months|worst_months|customers|small_customers|suppliers|payroll|rent|other_fixed|owner|loans|line|cash|key_person|systems_share|premises_share|channels|existing_protections)(?:\.\d{1,2})?(?:\.[a-z_]{1,20})?)$/;
 /** The doubts of the second look: codes, places, and pieces that stand in the input. The message is written again from them. */
 function againIn(x: unknown, input: string): Again {
@@ -156,16 +141,12 @@ function newsIn(x: unknown): News {
 
 // ---- out --------------------------------------------------------------------------------------------------------
 
-export type Out = { text: string } | { refused: Breach[] } | null;
+export type Out = { text: string } | null;
 
 /** The answer of the model, reduced to what the job may give. null = nothing usable. */
 export function cleanAnswer(job: Job, raw: string): Out {
   switch (job.name) {
     case 'read': return { text: JSON.stringify(reading(parseJson(raw), job.vars.input)) };
-    case 'suggest': {
-      const t = tidyText(raw), breaches = checkParagraph(t, job.vars.lang);
-      return breaches.length === 0 ? { text: t } : { refused: breaches.slice(0, 6).map((b) => ({ what: b.what, piece: b.piece.slice(0, 40) })) };
-    }
     // The same rules as on the page: a proposal that breaks one does not come back, only the reason does.
     case 'adversary': return { text: JSON.stringify(parseList(raw).slice(0, 6).map((p) => { const t = readProposal(p, job.vars.view, job.vars.lang); return 'reason' in t ? { refused: t.reason } : t; })) };
   }

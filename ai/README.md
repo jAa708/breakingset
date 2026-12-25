@@ -1,6 +1,6 @@
 # What the AI does here, and what stops it
 
-The engine makes every calculation. The AI has three jobs: it reads, it proposes blows and it suggests a paragraph. Code stands between the model and the screen in the three. Any model works behind the same door
+The engine makes every calculation. The AI has two jobs: it reads what the owner says, and it proposes blows that nobody listed. Code stands between the model and the screen in both. Any model works behind the same door
 (one in the browser, a hosted one, your own key), and the page works with none.
 
 | Job | What the model does | What it cannot do | What enforces it | Test |
@@ -10,17 +10,15 @@ The engine makes every calculation. The AI has three jobs: it reads, it proposes
 | | | count an insurance that you said you do not have, or take the sales for the cash | a second step reads the words around each fact and takes it away, or asks you to confirm; it cannot add (`src/after-reader.ts`) | `after-reader` |
 | | | use a piece of a figure (`-500`, `(500)`, `1e6`, «in thousands»), or two currencies together | the same step looks at what touches the figure (`src/whole.ts`, `src/currency.ts`); what is not whole is left out and the page asks for it | `findings-v3`, `whole` |
 | **Adversary** | first ideas about this trade without a figure, then one or two events for each, judged as one | set how often they happen, go beyond the bad case one in ten, count in the result, or repeat the library with other words | one event that the library has with the same target is refused; the dates are those of the search of the page, as if it had been accepted; a story of a month, a season or a holiday is refused when the worst start is not in it; the engine looks for how little is enough; at most three are shown, or the one that came closest; under each one that ends without cash, what the engine played and which measure answers it, found by the engine; nothing counts until you accept it | `adversary`, `when`, `real-engine` |
-| | | accuse a customer of yours, name an authority, say how long or how much, or tell something that was not run | it only knows labels («C1, a hotel») and words of closed lists (`kinds.ts`); a story that breaks a rule is refused with its proposal; what the engine ran is written by code | `adversary` |
-| **Suggests a paragraph** | one or two sentences for a letter that is already whole without them, in English or Spanish | put them in the letter; know anything of your company | it is shown apart and goes in only when you press the button; the model gets the kind of letter, the language and the sector, and no fact (`src/adviser.ts`) | `adviser` |
-| | | promise, pledge, guarantee, admit, set a date or speak as a contract | a list of what a sentence may be (it describes this kind of business, gives the reason, or asks) and of words that no sentence may hold (`src/paragraph.ts`); 80 sentences written before the rule: no bad one of 40 goes through, 4 good ones of 40 are lost | `adviser` |
-| | | predict, or call the result a probability | the words that `CLAIMS.md` forbids (`src/claims.ts`) | `adviser` |
+| | | accuse a customer of yours, name an authority, say how long or how much, or tell something that was not run | it only knows labels («C1, a hotel») and words of closed lists (`kinds.ts`); a story that breaks a rule is refused with its proposal, and so is one in which one effect contains the other; what the engine ran is written by code | `adversary` |
 
 **Written by code, without a model:** the questions (the engine tries the low and the high value of every field that you did not give, and the one that moves the result most is asked, six at most: `src/interviewer.ts`), the ten letters and the summary (`src/letters.ts`), in English and in Spanish.
-A letter says only what is so: the credit line of today, money, dates and the reason with its figures; it tells a hole of the normal year as one; it never gives a bank a count of simulated years; and the bank that cuts the line is not the one that is asked. Above each one: «Check that everything is true before you sign it».
+A letter that asks for a credit tells a hard year that the credit closes, with every payment made on its day; without one it is not written, and `notWritten()` says why (a test plays that year again with the plan, for the six examples and six more companies).
+It hides nothing: it opens with what is good, says every debt, and that the payments of VAT and wage taxes are not counted. It gives no date of a year that has not happened, and leaves a marked blank where something is not known. The bank that cuts the line is not the one that is asked. Above each one: «Check that everything is true, and fill in the blanks, before you sign it».
 Nobody who speaks Spanish has read the Spanish ones yet: they are marked as a draft.
 
-A text of a model that breaks a rule is asked for once more, and then there is none. **Names of your company, customers and suppliers, what you buy, and the names of your files do not go into the requests of
-the other two jobs; the reader needs your text as you wrote it, and sends it only if you agree.** The hosted function (`../api`) does these three jobs and nothing else.
+**Names of your company, customers and suppliers, what you buy, and the names of your files do not go into the requests
+of the adversary; the reader needs your text as you wrote it, and sends it only if you agree.** The hosted function (`../api`) does these two jobs and nothing else.
 
 Every number of a company says where it comes from: your words, a cell, a typical value with its source, or your own edit. Tax paid, taxes still owed, days of stock, wages that go with a customer, the used part of
 the credit line and machines bought are **not** filled by the reader: the questions and the form ask for them, and what nobody says is filled by `core/`, which says so.
@@ -38,7 +36,7 @@ This is the reader alone, as it was frozen. The step after it was written later,
 
 ## What it does not guarantee
 The checks are rules and lists of words. They stop what they know; they do not certify a text. A figure that you did write can still land in the wrong field, so each field shows its quote. A sentence without figures
-can still say something that is not so: what a model wrote is marked and stays out of the letters until you add it. The other two jobs were tried with one model on a few companies (`RESULTS_DEV.md`), not in a sealed exam.
+can still say something that is not so: what a model wrote is marked, and no letter holds a word of it. The other job was tried with one model on a few companies (`RESULTS_DEV.md`), not in a sealed exam.
 What two outside reviews found, and what was done: `REVIEW.md`.
 
 Tests: `node --test ai/tests/*.test.ts` (Node 26, no packages). Use from code: the top of `src/index.ts`.

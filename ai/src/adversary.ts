@@ -48,7 +48,7 @@ export interface Proposal extends Run {   // the fields of `Run` are those of it
   lang: Lang;
   order: number;                      // place in the answer of the model, which puts the most believable first
 }
-export const REASONS = ['bad-shape', 'unknown-type', 'no-like', 'no-target', 'in-library', 'common-cause', 'not-about-it', 'says-figures', 'accuses', 'names-somebody', 'words', 'opposite', 'says-more', 'not-told', 'repeated', 'wrong-date'] as const;
+export const REASONS = ['bad-shape', 'unknown-type', 'no-like', 'no-target', 'in-library', 'common-cause', 'not-about-it', 'says-figures', 'accuses', 'names-somebody', 'words', 'opposite', 'says-more', 'not-told', 'repeated', 'wrong-date', 'contained'] as const;
 export type Refused = { reason: (typeof REASONS)[number]; said: unknown };
 
 export interface Found {
@@ -164,7 +164,18 @@ export function readProposal(raw: unknown, view: BusinessView, lang: Lang = 'en'
   // One ward is not the hospital, and one building is not seventy offices: that customer goes on buying the rest.
   if (ONE_PART.test(fold(story).s) && !MANY_PARTS.test(fold(story).s)) for (const e of events) if (e.type === 'demand_fall' && e.target) e.size = Math.min(e.size, A_PART);
   const later = b ? Math.round(clamp(Number.isFinite(Number(raw.later)) ? Number(raw.later) : 0, 0, 90)) : 0;
+  if (b && contains(a, b, later, view)) return { reason: 'contained' };
   return { story, events, later, month, why: goodWhy(raw.why, lang) };
+}
+/** The part of the sales from which a stop is the whole business. */
+const WHOLE = 0.8;
+/** «The premises close and the guests buy less»: when almost everything stops, a fall of the sales inside those same days is the same loss told twice. So is a platform that
+ *  closes, or a customer that leaves, beside that same customer buying less. */
+function contains(a: Told['events'][number], b: Told['events'][number], later: number, view: BusinessView): boolean {
+  const stops = (e: Told['events'][number]) => (e.type === 'premises_stop' ? view.premises_share ?? 1 : e.type === 'supplier_fails' ? view.suppliers.find((s) => s.label === e.target)?.stops_share ?? 0 : e.type === 'channel_closed' ? view.channels.find((c) => c.label === e.target)?.share ?? 0 : 0);
+  const less = (e: Told['events'][number]) => e.type === 'demand_fall' || e.type === 'customer_lost';
+  if (less(b) && stops(a) >= WHOLE) return later + b.days <= a.days;
+  return less(a) && stops(b) >= WHOLE && a.days <= later + b.days && later === 0;
 }
 /** Rounded as the sentence says it, so that what is read is exactly what is run, and never above the range. */
 function neat(type: EventType, size: number, most: number): number {
@@ -237,6 +248,8 @@ export function checkProposal(raw: unknown, company: Company, context: CompanyCo
     const who = e.target ? names.get(e.target)! : null, like = likeOf(library, e.type)!, first = asked.find((o) => o.type === e.type), least = e.type === 'supplier_fails' ? company.suppliers.find((x) => x.id === who?.id)?.replace_days ?? 0 : 0;
     return { type: e.type, target: who?.id ?? null, target_name: who?.name ?? null, size: e.size, said: e.size, duration: Math.max(e.days, least), least, cut: e.size < Number(first?.size) || e.days < Number(first?.days), like: like.id, ...stops(e.type, who?.id ?? null, context, like.share) };
   });
+  // the platform and the customer that stands for its payments have one name: one of the two is enough
+  const same = events.filter((e) => e.target_name !== null).map((e) => e.target_name); if (new Set(same).size < same.length && events.some((e) => e.type === 'channel_closed')) return { reason: 'contained', said: raw };
   const named = nameThem(told.story, view, names);
   if (CLUMSY.test(named)) return { reason: 'words', said: raw };
   const story = fill(named + '.', labelsIn(told.story).flatMap((l) => { const name = names.get(l)!.name; return [{ id: l, text: 'who it is about', value: called(name) }, { id: `${l}_BARE`, text: 'who it is about', value: inside(name).replace(/^(?:the|our|its|my) /, '') }]; }));
@@ -560,7 +573,7 @@ export function goodIdeas(raw: unknown[], { view }: RoundVars): string[] {
 const LANGUAGE: Record<Lang, string> = { en: 'English', es: 'Spanish', pt: 'Portuguese', fr: 'French', de: 'German', hi: 'Hindi' };
 const SAY: Record<Refused['reason'], string> = {
   'bad-shape': 'events badly written', 'unknown-type': 'an event of an unknown kind', 'no-like': 'a kind of event that this business does not have', 'no-target': 'an event without its label', 'in-library': 'a blow that the list already has', 'common-cause': 'a cause that any company has',
-  'not-about-it': 'a story that is not about this business', 'says-figures': 'a story with a figure or a duration', accuses: 'an accusation', 'names-somebody': 'the name of an authority or a firm', words: 'a forbidden word, or more than one sentence', opposite: 'a story that tells the opposite', 'says-more': 'a story that tells something that is not in its events', 'not-told': 'an event that its story does not tell', repeated: 'the same again', 'wrong-date': 'a story of a month, a season or a holiday, when the worst moment for this business is another one',
+  'not-about-it': 'a story that is not about this business', 'says-figures': 'a story with a figure or a duration', accuses: 'an accusation', 'names-somebody': 'the name of an authority or a firm', words: 'a forbidden word, or more than one sentence', opposite: 'a story that tells the opposite', 'says-more': 'a story that tells something that is not in its events', 'not-told': 'an event that its story does not tell', repeated: 'the same again', 'wrong-date': 'a story of a month, a season or a holiday, when the worst moment for this business is another one', contained: 'two events when one already contains the other: if the business is closed, nobody buys less',
 };
 
 const MEASURE: Record<EventType, [target: string, size: string]> = {

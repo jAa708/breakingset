@@ -1,7 +1,7 @@
 // The year of a set of blows told as dated facts. Every figure comes from the company or from the engine's books of that year.
 
-import type { Company, Hole, StoryFact, StoryKind, MoneyLeft } from './types.ts'
-import { forDays, type Ledger, type Runner, type State } from './model.ts'
+import type { BreakingSet, Company, Hole, StoryFact, StoryKind, MoneyLeft } from './types.ts'
+import { forDays, owedText, type Ledger, type Runner, type State } from './model.ts'
 import { H, INSURANCE_WAIT } from './model.ts'
 import { apartEvents, type Played } from './draw.ts'
 import { bare, dateOf, inside, moneyIn, percent, upper, verb } from './format.ts'
@@ -123,7 +123,8 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
       case 'credit_cut': {
         // on the limit that there is that day: another cut may have come before
         const was = d > 0 ? sim.limit[d - 1] : c.line.limit, now = was * (1 - Math.min(1, e.size)), due = d + 60, over = due < H ? Math.max(0, sim.drawn[due - 1] - sim.limit[due]) : 0
-        blow(now > 0 ? `The bank cuts the credit line from ${money(was)} to ${money(now)}. What is owed above that is due in 60 days.` : `The bank cancels the credit line of ${money(was)}. What is owed is due in 60 days.`, was - now)
+        const owed = d > 0 ? sim.drawn[d - 1] : c.line.drawn, due_text = owed <= Math.max(1e-6, now) ? (c.line.drawn > 1 && owed <= 1e-6 ? `Nothing is owed on it that day: the money that came in had paid back the ${money(c.line.drawn)} that was used, and it cannot be asked for again.` : '') : now > 0 ? 'What is owed above that is due in 60 days.' : 'What is owed is due in 60 days.'
+        blow(`${now > 0 ? `The bank cuts the credit line from ${money(was)} to ${money(now)}.` : `The bank cancels the credit line of ${money(was)}.`}${due_text ? ` ${due_text}` : ''}`, was - now)
         if (over > 0) at(due, 'credit-due', `The bank wants ${money(over)} back.`, over, e.row)
         break
       }
@@ -145,6 +146,8 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     if (used >= 0 && used !== full) at(used, 'credit-used', 'The cash is gone: the credit line starts to be used.', sim.drawn[used])
     if (full >= 0) at(full, 'credit-full', `The credit line of ${money(sim.limit[full])} is used up.`, sim.limit[full])
   }
+  // V5 (L10). Who owes on the line and has cash pays it back first: it is what the ledger does, and without this line nobody finds that money.
+  if (c.line.drawn > 1) { const paid = first((t) => t <= end && sim.drawn[t] <= 1e-6); if (paid >= 0) at(paid, 'credit-paid', `The money that came in has paid back the ${money(c.line.drawn)} of the credit line: nothing is owed on it, and that money is no longer there for the bills.`, c.line.drawn) }
   sim.cuts.forEach((k, i) => {
     const part = sim.payroll_cut ?? 0, payday = Math.min(H - 1, k.from - k.from % 30 + 29), less = r.savings(events, s.flat, payday, part), fired = c.payroll_month * part
     at(k.from, 'cuts', `${i ? 'Costs are cut again' : 'Only now are costs cut'}: ${money(less)} a month less${c.owner_month > 0 ? s.needs > 0 ? `. The owner takes only the ${money(s.needs)} a month to live on` : '. The owner takes nothing' : ''}, no machines are bought and tax is left unpaid, and owed.${fired > 0 ? ` There is less work, so people are let go: that costs ${money(fired)} on the day.` : ' Wages stay: the work is still there.'}`, less)
@@ -163,18 +166,25 @@ export function tell(r: Runner, x: { channels?: { id: string; name: string }[] }
     for (let t = 1; t < H; t++) if (left[t] < left[low]) low = t
     at(low, 'lowest', `The lowest point: ${money(left[low])} left. It gets through the year.`, left[low])
   }
-  const order: StoryKind[] = ['start', 'blow', 'unpaid', 'sales', 'invoices-late', 'insurance', 'credit-due', 'cuts', 'wages-stop', 'credit-used', 'credit-full', 'lowest', 'short', 'payday', 'ran-out', 'deepest', 'recovers', 'normal']
+  const order: StoryKind[] = ['start', 'blow', 'unpaid', 'sales', 'invoices-late', 'insurance', 'credit-due', 'cuts', 'wages-stop', 'credit-paid', 'credit-used', 'credit-full', 'lowest', 'short', 'payday', 'ran-out', 'deepest', 'recovers', 'normal']
   return facts.sort((a, b) => a.day - b.day || order.indexOf(a.kind) - order.indexOf(b.kind))
 }
 
 /** «The hotel pays 73 days late and, 30 days later, the oven stops: cash runs out on 27 April, day 117.» */
-export function sentence(r: Runner, x: { channels?: { id: string; name: string }[] }, events: readonly Played[], hole: Hole, names?: (string | undefined)[]): string {
-  const end = !hole.days ? hole.text : `${hole.dates.text}${hole.recovers === null ? ' It does not recover within the year.' : ` It has money again from ${hole.recovers_date}.`}${hole.waits ? ` ${hole.waits.text}` : ''}`
+/** V5 (F4). What has to be said first of a year that does not go ten days without money and is not all right: payments missed, or a credit line used up on the last day. */
+export function stillShort(c: Company, hole: Hole, ends: BreakingSet['ends'], plan: boolean): string | null {
+  const { first_short: f, ten_days, worst } = hole.dates, money = moneyIn(c.currency), last = dateOf(c.start_day, H - 1), used = `it owes ${owedText(ends, money)}: this delays the problem`
+  if (ten_days) return null
+  if (!f) return ends.used_up ? `It misses no payment, but on ${last} it has ${ends.cash >= 1 ? `${money(ends.cash)}` : 'nothing'} left, and ${used}.` : null
+  return `It ${plan ? 'no longer goes' : 'does not go'} ten days without money, but on ${f.date} it cannot pay in full: ${money(f.missing)} short.${worst!.day !== f.day ? ` The worst day is ${worst!.date}, ${money(worst!.missing)} short.` : ''} It is short on ${hole.days} day${hole.days === 1 ? '' : 's'} of the year${hole.last_day > 0 ? `, and on ${last} ${money(hole.last_day)} is still missing` : ''}.${ends.used_up ? ` ${hole.last_day > 0 ? 'By then' : `On ${last}`} ${used}.` : ''}`
+}
+export function sentence(r: Runner, x: { channels?: { id: string; name: string }[] }, events: readonly Played[], hole: Hole, names?: (string | undefined)[], short: string | null = null): string {
+  const end = short ? `${short}${hole.waits ? ` ${hole.waits.text}` : ''}` : !hole.days ? hole.text : `${hole.dates.text}${hole.recovers === null ? ' It does not recover within the year.' : ` It has money again from ${hole.recovers_date}.`}${hole.waits ? ` ${hole.waits.text}` : ''}`
   if (!events.length) return `No blow. ${end}`
   const parts = events.map((e, i) => {
     const gap = i ? e.day - events[i - 1].day : 0, last = i === events.length - 1
     return (i === 0 ? '' : gap ? `${last ? ' and' : ''}, ${gap} days later, ` : last ? ' and ' : ', ') + phrase(r.state, x, e, names?.[i])
   })
-  return `${upper(parts.join(''))}. ${hole.dates.ten_days === null ? 'It gets through the year. ' : ''}${end}`
+  return `${upper(parts.join(''))}. ${hole.dates.ten_days === null && !short ? 'It gets through the year. ' : ''}${end}`
 }
 export { bare }

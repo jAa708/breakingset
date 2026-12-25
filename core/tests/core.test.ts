@@ -155,9 +155,10 @@ test('a plan is run on every year that it can change: same count as running all 
       for (const t of p.items) choice[o.findIndex((v) => v.entry.id === t.protection)] = t.level
       const path = new Float64Array(12), tries = (c: Uint8Array) => { const s = w.build(c), run = prepare(s), draw = createDraw(s.rows, luck); return (y: number) => { k.paths.fill(y, path); return run.run(draw(y, k.paths.slump(path), Infinity), path).broke === null } }
       const whole = tries(choice), parts = new Map<string, (y: number) => boolean>()
+      const bare = prepare(k.state), drawn = createDraw(k.rows, luck), ready = Math.max(...p.items.map((t) => t.ready_in)), late = (y: number) => { k.paths.fill(y, path); const s = bare.run(drawn(y, k.paths.slump(path), Infinity), path); return s.broke !== null && s.cash.findIndex((v) => v < -1e-9) < ready }
       let got = 0, plain = 0
       for (let y = 0; y < 2500; y++) {
-        let ok = whole(y)
+        let ok = whole(y) && !late(y)                                     // what the plan would save after the first missed payment is not saved
         if (ok) plain++
         if (ok && base.ran_out[y] >= 0) {                                 // a year is only brought back by what answers it or brings cash
           const c = choice.map((v, i) => v && (o[i].answers === null || (base.events[y] ?? []).some((b) => o[i].answers!.has(k.rows[b.row].id))) ? v : 0)

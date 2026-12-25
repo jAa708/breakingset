@@ -1,5 +1,5 @@
-// The AI library. See AI_SPEC.md: the engine calculates. The AI has three jobs, it reads, proposes blows and suggests a paragraph, and code
-// stands between the model and the screen in the three. The questions, the letters and the summary are written by code.
+// The AI library. See AI_SPEC.md: the engine calculates. The AI has two jobs, it reads and it proposes blows, and code
+// stands between the model and the screen in both. The questions, the letters and the summary are written by code.
 //
 //   const provider = chain([browserModel(worker), hosted('/api/ask', { allowed: ['typed'] }), noAI()])     // `allowed` = what the person agreed to send
 //   const r = await read([wordsSource(text), tableSource(file.name, csv)], provider)                        // Draft + evidence, conflicts, mentioned, orders
@@ -9,7 +9,6 @@
 //   const a = readAnswer(typed, q.unit, company.revenue_per_day, lang); if (a.ok) options = withAnswer(options, q.key, a.answer)
 //   const found = await adversary(company, context, engine, provider, { onRound, onFound })                  // told as the engine judges; accepted ones: toExtraBlows(p, engine.library)
 //   const letters = lettersFor({ ...result, company, context }, plan, { lang, example })                     // whole, no model; print letter.check above each one
-//   const s = await suggest(letters[0].task, provider, lang, signal, sector)                                 // s.paragraph goes apart; addParagraph(text, s.paragraph) when the person says so
 
 export * from './types.ts';
 export * from './engine-port.ts';
@@ -26,8 +25,7 @@ export { numberPaths, type Answer, type SectorsFile } from './draft-to-company.t
 export { buildCompany, buildCompany as draftToCompany, forBuild, ALL_KEYS, NEW_KEYS, type AnyField, type AnyKey, type AnyUnit, type BuildOptions, type Built, type Check, type NewKey } from './build-company.ts';
 export { effects, nextField, nextQuestion, readAnswer, withAnswer, type AnswerProblem, type AnswerResult, QUESTIONS, MAX_QUESTIONS, MIN_EFFECT, type Effect, type Question, type AskState } from './interviewer.ts';
 export { adversary, checkProposal, choose, toExtraBlow, toExtraBlows, toEvents, rangeOf, judge, weigh, LABEL, RANGE_NOTE, SHOWN, whatAdversarySends, type AdversaryOptions, type AdversaryResult, type ExtraBlow, type Found, type Proposal, type Run } from './adversary.ts';
-export { lettersFor, summaryFor, addParagraph, NOTE, type ForLetters, type Letter, type LetterId, type LetterOptions } from './letters.ts';
-export { suggest, buysOf, checkParagraph, WHAT_IS_SENT, type Suggestion } from './adviser.ts';
+export { buysOf, lettersFor, NOTE, notWritten, onMonday, summaryFor, type ForLetters, type Letter, type LetterId, type LetterOptions, type NotWritten } from './letters.ts';
 export { numberRule, fill, type Fact, type Filled, type Breach } from './number-rule.ts';
 export { readAgain, writeAgain, type Again } from './again.ts';
 export { ANSWER_TOKENS, messagesOf, SECOND_STEP, secondMessages, secondSize, type Job, type JobName } from './jobs.ts';

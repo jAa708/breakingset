@@ -13,6 +13,8 @@ export const OUTSIDE = DATA.outside
 const COUNTRY: Record<string, string> = { USD: 'US', GBP: 'GB', CHF: 'CH', JPY: 'JP', CAD: 'CA', AUD: 'AU', NZD: 'NZ', SEK: 'SE', NOK: 'NO', DKK: 'DK', PLN: 'PL', CZK: 'CZ', HUF: 'HU', RON: 'RO', INR: 'IN', MXN: 'MX', COP: 'CO', BRL: 'BR', CLP: 'CL', PEN: 'PE', ARS: 'AR', KRW: 'KR', TWD: 'TW', SGD: 'SG', HKD: 'HK', ILS: 'IL', TRY: 'TR', ZAR: 'ZA', KES: 'KE', NGN: 'NG', EGP: 'EG', MAD: 'MA', IDR: 'ID', MYR: 'MY', PHP: 'PH', THB: 'TH', VND: 'VN', CNY: 'CN', PKR: 'PK', BDT: 'BD', AED: 'AE', SAR: 'SA', UAH: 'UA', RSD: 'RS', UYU: 'UY', CRC: 'CR', GTQ: 'GT', DOP: 'DO', BOB: 'BO', PYG: 'PY', ISK: 'IS' }
 export const countryOf = (c: Company, x: Context): string | undefined => x.country?.toUpperCase() ?? COUNTRY[c.currency]
 const source = (id?: string, says = ''): Source | null => { const s = id ? DATA.sources[id] : undefined; return s ? { publisher: s.publisher, url: s.url, year: s.year, geography: s.geography, says: says || s.title } : null }
+/** 20 December, counted from 1 January. */
+export const EXTRA_PAY_DAY = 353
 const sum = <T>(xs: readonly T[], f: (x: T) => number) => xs.reduce((s, x) => s + f(x), 0)
 
 /** Interest inside the payments of a loan: what is paid in twelve months above the part of the balance that goes down. */
@@ -20,14 +22,14 @@ const loanYear = (l: Company['loans'][number]) => { const n = Math.min(12, l.mon
 
 /** The normal year as its accounts would show it: today's sales, no blow. What the machines wear out in a year is taken as what is bought. */
 export function accountsOf(c: Company, x: Context): Accounts {
-  const sales = c.revenue_per_day * 365, purchases = sales * sum(c.suppliers, (s) => s.cost_rate), wages = c.payroll_month * 12, other_costs = sales * c.other_variable_rate + (c.rent_month + c.other_fixed_month) * 12, owner = c.owner_month * 12
+  const sales = c.revenue_per_day * 365, purchases = sales * sum(c.suppliers, (s) => s.cost_rate), wages = c.payroll_month * 12 + Math.max(0, x.extra_pay ?? 0), other_costs = sales * c.other_variable_rate + (c.rent_month + c.other_fixed_month) * 12, owner = c.owner_month * 12
   const loans = c.loans.map(loanYear), interest = sum(loans, (l) => l.interest) + c.line.drawn * c.line.rate_year, equipment = x.equipment_year ?? 0, tax = (c.tax_month ?? 0) * 12
   const profit = sales - purchases - wages - other_costs - owner - interest - equipment, loan_payments = sum(loans, (l) => l.paid), left = profit - tax - sum(loans, (l) => l.principal)
   const bills_day = (purchases + wages + other_costs + owner + tax + equipment + loan_payments + c.line.drawn * c.line.rate_year) / 365, money = moneyIn(c.currency)
   // E12. An account that an owner can add up: each month as it is printed, the year twelve times the month, and what is left is the sum of the lines.
   const line = (label: string, month: number) => { const k = month === 0 ? 1 : 10 ** Math.max(0, Math.floor(Math.log10(Math.abs(month))) - 3), m = Math.round(month / k) * k; return { label, month: m, year: 12 * m } }
   const lines = [
-    line('Sales', c.revenue_per_day * 30.4375), line('Purchases', -purchases / 12), line('Other costs of each sale', -sales * c.other_variable_rate / 12), line('Wages, rent and bills', -(wages + (c.rent_month + c.other_fixed_month) * 12) / 12), line('The owner', -owner / 12),
+    line('Sales', sales / 12), line('Purchases', -purchases / 12), line('Other costs of each sale', -sales * c.other_variable_rate / 12), line('Wages, rent and bills', -(wages + (c.rent_month + c.other_fixed_month) * 12) / 12), line('The owner', -owner / 12),
     line('Loans, machines and tax', -(interest + sum(loans, (l) => l.principal) + equipment + tax) / 12),
   ]
   lines.push({ label: 'What is left', month: sum(lines, (l) => l.month), year: sum(lines, (l) => l.year) })
@@ -64,6 +66,8 @@ export function complete(given: Company, context: Context): { company: Company; 
     c.tax_month = add('tax_month', 'Tax on profits', tax, 'money a month', { ...OUTSIDE.tax_rate, assumption: false }, x.tax_rate !== undefined ? `${pct} of the profit of a normal year, the rate you gave` : known !== undefined ? `${pct} of the profit of a normal year, the top rate of the country. Small companies often pay less` : `${pct} of the profit of a normal year, the average of the OECD: the country is not known`)
   }
   if (x.taxes_owed > 0) c.scheduled = [...(company.scheduled ?? []), { day: 20, amount: x.taxes_owed }]
+  // The extra pay of December is due before 20 December in the countries that have it: every year, also in the second and third of the long look.
+  if (x.extra_pay! > 0) { const day = ((EXTRA_PAY_DAY - c.start_day) % 365 + 365) % 365; c.scheduled = [...(c.scheduled ?? []), ...[0, 365, 730].map((later) => ({ day: day + later, amount: x.extra_pay! }))] }
   return { company: c, context: x, filled }
 }
 export const usualTerms = (sector: string): number => Math.max(OUTSIDE.usual_terms.days ?? 30, DATA.sectors[sector]?.suppliers_paid_days?.typical ?? 0)

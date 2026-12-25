@@ -1,6 +1,6 @@
 # What the AI does, what it may not do, and how it is measured, v1
 
-The engine (`ENGINE_SPEC.md`) does every calculation. The AI does three jobs that a formula cannot do, and none of them can put a number on the
+The engine (`ENGINE_SPEC.md`) does every calculation. The AI does two jobs that a formula cannot do, and none of them can put a number on the
 screen by itself.
 
 ## 1. Reader: from messy words and files to a company model
@@ -46,11 +46,9 @@ The library has the common blows. The adversary knows the particular business, s
 - Under each one that ends without cash goes what the engine played, in its words, and which measure of `data/protections.json` answers it: the cheapest with which that idea gets through on its worst dates
   tried again, or, when none is enough alone, the one that leaves the smallest hole. An idea ends in something to do.
 
-## 3. Suggests a paragraph for a letter
-The letters and the summary are written by code (`ai/src/letters.ts`), in English and Spanish, from the result: money, dates and reasons. They are whole without a model. The model may suggest one paragraph.
-It receives the kind of letter, the language and the sector, and no fact of the company. What it writes is shown apart, and goes in the letter only when the person presses the button after reading it.
-**What a paragraph may do** is a list: describe how a business of this kind works, give the reason for asking, or ask. Any other sentence is refused, and so is any with a figure, a promise, a guarantee, collateral,
-a personal surety, an admission («we cannot pay»), a deadline or the language of a contract. A refused text is asked for once more with the reason; if it fails again, there is no suggestion.
+## 3. The letters, without a model
+The letters and the summary are written by code (`ai/src/letters.ts`), in English and Spanish, from the result. A letter that asks for money tells a year that the money closes, or it is not written. It hides no debt, gives no date of
+a year that has not happened, and marks as a blank what is not known. A first version let a model suggest a paragraph: two judges found that it added little and carried the only risk, and it is out.
 
 ## 4. What is asked, without a model
 Code picks the question and words it. For each field that is `typical`, the engine runs the stress test with the low and the high value of that field (same luck, 400 paths) and measures how much the survival
@@ -72,4 +70,4 @@ and can be changed. The person decides which protection to take.
 Written by an author of another family who does not see the prompts. Measures, for the reader: share of the true fields found and right (2 % tolerance), share of fields **invented**
 (present without being said), contradictions noticed. Compared with the same model asked directly for the JSON without the quote rule, and with asking a chatbot directly
 «how many days would this company last if…» against the engine's answer. Adversary: share of proposals that are plausible for a blind reader, and how often it finds a lethal set the
-library alone did not have. Paragraph: 80 sentences written before the rule, half of them bad: how many bad ones go through (must be 0) and how many good ones are lost.
+library alone did not have.

@@ -11,7 +11,7 @@ import type { SalesPaths } from './sales.ts'
 import { search } from './sets.ts'
 
 /** What each year did as it is: day it ran out or -1, lowest room, whether costs were cut, what letting people go would cost it, whether its sales were a tenth under normal all year, and its blows. */
-export interface Base { n: number; ran_out: Int16Array; room: Float32Array; cut: Uint8Array; fire: Float32Array; go: Float32Array; gain: Float32Array; fell: Uint8Array; events: (Played[] | null)[] }
+export interface Base { n: number; ran_out: Int16Array; first: Int16Array; paid: Uint8Array; room: Float32Array; cut: Uint8Array; fire: Float32Array; go: Float32Array; gain: Float32Array; fell: Uint8Array; events: (Played[] | null)[] }
 export type Choice = Uint8Array                        // one entry per offer: 0 = without it, k = its level k
 export interface Judged { choice: Choice; price: number; score: number }
 
@@ -50,6 +50,10 @@ export class Workshop {
     const i = this.offers.findIndex((o) => o.levels[0].bank)
     return i >= 0 && choice[i] && (this.quotes(choice)[i]!.amount ?? 0) <= this.base.company.line.limit ? choice.with(i, 0) : choice
   }
+  /** Years of today with every payment covered. */
+  get paidToday(): number { return this.years.paid.reduce((a, b) => a + b, 0) }
+  /** Days until everything of a plan is in place. A year whose first payment is missed before that day (`years.first`) is not saved by it: it arrives late. */
+  ready(choice: Choice): number { let d = 0; choice.forEach((k, i) => { if (k) d = Math.max(d, this.offers[i].levels[k - 1].ready_in) }); return d }
   /** What is gone in the first year. */
   cost(choice: Choice): number { return this.quotes(choice).reduce((p, q) => p + (q?.price ?? 0), 0) }
   next(choice: Choice): number { return this.quotes(choice).reduce((p, q) => p + (q?.price_next ?? 0), 0) }
@@ -94,7 +98,7 @@ export function* tryYears(w: Workshop, s: State, years: ArrayLike<number>, each:
 /** Cheapest plans for the random years: greedy by years brought back per unit of money, then one change at a time. A year already brought back
  *  stays so while a plan grows; the years that a price can sink are looked at when a plan is taken. Yields the simulations done. */
 export function* frontier(w: Workshop, sizes = { out: 400, near: 150 }, report?: Map<string, number>): Generator<number, { best: Judged[]; close: Judged[] }> {
-  const { ran_out, room, n } = w.years, out: number[] = [], near: number[] = [], zero = new Uint8Array(w.offers.length)
+  const { ran_out, room, n, first: missed } = w.years, out: number[] = [], near: number[] = [], zero = new Uint8Array(w.offers.length)
   for (let p = 0; p < n; p++) if (ran_out[p] >= 0) out.push(p)
   const got = n - out.length
   if (!out.length || !w.offers.length) return { best: [{ choice: zero, price: 0, score: got }], close: [] }
@@ -118,8 +122,10 @@ export function* frontier(w: Workshop, sizes = { out: 400, near: 150 }, report?:
     A.forEach((p, i) => { if (!win[i] && (cash || w.relevant(choice, holds[i]).some((k) => k > 0)) && (!kinds || [...kinds].some((id) => holds[i].has(id)))) { todo.push(p); back.push(i) } })
     for (const _ of tryYears(w, s, todo, (i, _p, _r, _e, sim) => { if (sim.broke === null) win[back[i]] = 1 })) yield done
     done += todo.length
+    // `win` is what the simulation gives, and grows with the plan; what counts is what does not arrive late
     let score = got
-    for (const v of win) if (v) score += weightA
+    const ready = w.ready(choice)
+    win.forEach((v, i) => { if (v && missed[A[i]] >= ready) score += weightA })
     const r = { choice, price: w.price(choice), score, win, sure: false }
     seen.set(key, r)
     return r

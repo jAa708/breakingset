@@ -60,6 +60,66 @@ Another family of models read the published code and left 71 findings; these are
 | T «is the AI needed?»: an idea ended in a scare | | under each idea that ends without cash, what the engine played and which measure answers it (`answer` of core) | `adversary`, `when` |
 | one customer that bought less was played as a fall of all the sales | yes | it goes with that customer and its own percentage; core keeps its days of payment | `adversary`, `real-engine` |
 
+## After a bank loan officer, a baker and three judges (CHANGES_V5.md)
+
+| Id | Reproduced | What was done | Test |
+|---|---|---|---|
+| F1, K13 the paragraph of the AI | yes | out: code, prompt, sentences, recordings, and its job in the hosted function. The rows above that speak of it are history | `api` |
+| F14, L1 the letter justifies €206,000 with a year in which, with them, it runs out all the same | yes | the year of the letter is `plan.closes` of core, that misses no payment with the plan; without one there is no letter, and it is said why | `letters`: that year is played again with the plan, for the six examples and the six companies of the judges |
+| F15, L4, L6, L7 debts that were not said, VAT, only bad figures | yes | opens with sales, profit or loss, cash and the years that it gets through by both counts; every debt; what is not counted; two warnings above | `letters` |
+| F16, L11, L27 dates of an invented year | yes | «for about 4 months», «this has not happened»; the hole of the normal year says «about the end of February» | `letters`: no letter holds a date |
+| F17, L8, K32 letter and page tell two years | yes | the one of the page when the plan closes it; if not, a line above says which one and why | `letters` |
+| F18, L29, L39, B2, B12 | yes | marked blanks; the purchases of a line that stands for several suppliers are one; nobody gets two letters | `letters` |
+| F19, B7 | | the letter to the largest customer that pays in more than 35 days, and `onMonday()` for each fear | `letters` |
+| F20, L9, L33 | yes | the tax that waited is in no letter; the summary says to pay it first; «tax included» | `letters` |
+| F25, K12 one effect contains the other | yes: «the premises cannot be used» and «the guests buy less» in the same days | refused as «contained»; a fall that goes on after the business opens is not | `adversary` |
+| L2, L28 and the others of the page or of the core | | not of this side | |
+
+### Which year each letter to a bank names, and what is left on its worst day (24-Dec, 10,000 years, the options of the page)
+
+Each year was played again with the money of its letter, by another door of core (`oneSet`), for every step of the slider. «Missing today»: on the worst day, without the plan, with costs already cut and the tax inside.
+
+| Company | The letter asks for | The year that it names | Missing today | With the money, on the worst day |
+|---|---|---|---|---|
+| Haulier | credit line of EUR 88,500 (today 30,000); step 1: credit line | fuel dearer + the truck workshop fails | 23,263 | **34,934** left, 0 days short |
+| Haulier | credit line of EUR 147,000 (today 30,000); step 2: credit line | fuel dearer + the truck workshop fails | 23,263 | **59,477** left, 0 days short |
+| Haulier | credit line of EUR 206,000 (today 30,000); step 3: credit line | fuel dearer + the truck workshop fails | 23,263 | **86,480** left, 0 days short |
+| Haulier | credit line of EUR 206,000 (today 30,000); step 4: credit line, supplier terms | fuel dearer + the truck workshop fails | 23,263 | **80,332** left, 0 days short |
+| Haulier | credit line of EUR 206,000 (today 30,000); step 5: credit line, supplier terms, second person | sales fall + fuel dearer (the one of the page) | 81,182 | **5,418** left, 0 days short |
+| Cleaning company | bridge of GBP 70,000, to another bank | the hospital pays late + the bank cuts the line | 63,088 | **6,912** left with the same cuts, 0 days short also when it waits to cut |
+| Cleaning company | credit line of GBP 186,400, step 1 | **not written** | | no year that it closes with every payment covered |
+| Cleaning company | credit line of GBP 239,300 (today 160,000); step 2: credit line | sales fall + the hospital pays late | 61,345 | **17,753** left, 0 days short |
+| Restaurant | bridge of MXN 870,000 | the premises close | 785,079 | **84,921** left with the same cuts; if it had the money and waited to cut, 49,991 short for 4 days |
+| Lamp seller | bridge of PLN 21,000 | the currency falls | 18,507 | **2,493** left with the same cuts, 0 days short also when it waits to cut |
+| Bookshop | no letter to a bank | | | loses money in a normal year and no plan holds a credit line; the hole does not close, so there is no bridge |
+| Laboratory | no letter to a bank | | | nothing leaves it without cash |
+| Canada (software) | credit line of CAD 33,300, step 1 | **not written** | | no year that it closes with every payment covered |
+| Canada (software) | credit line of CAD 66,600 (today 0); step 2: credit line | sales fall + a cyberattack | 22,922 | **23,161** left, 0 days short |
+| Canada (software) | credit line of CAD 99,800 (today 0); step 3: credit line | sales fall + a cyberattack | 22,922 | **35,791** left, 0 days short |
+| Canada (software) | credit line of CAD 99,800 (today 0); step 4: credit line, second person | a key person is missing + a claim | 56,347 | **38,884** left, 0 days short |
+| Canada (software) | credit line of CAD 99,800 (today 0); step 5: reserve, credit line, second person, liability insurance | a key person is missing + a claim | 56,347 | **62,997** left, 0 days short |
+| Japan (café) | no letter to a bank | | | loses money in a normal year and no plan holds a credit line; the hole does not close, so there is no bridge |
+| Mexico (packaging) | bridge of MXN 690,000 | the board supplier fails | 625,858 | **64,142** left with the same cuts; if it had the money and waited to cut, 93,294 short for 10 days |
+| Mexico (packaging) | credit line of MXN 1,368,000 (today 600,000); step 1: credit line | ink dearer + the currency falls | 302,963 | **53,035** left, 0 days short |
+| Mexico (packaging) | credit line of MXN 1,750,000 (today 600,000); step 2: credit line | the board supplier fails (the one of the page) | 625,858 | **175,073** left, 0 days short |
+| Mexico (packaging) | credit line of MXN 1,750,000 (today 600,000); step 3: credit line, insurance of days closed | the board supplier fails (the one of the page) | 625,858 | **158,868** left, 0 days short |
+| Mexico (packaging) | credit line of MXN 1,750,000 (today 600,000); step 4: credit line, insurance of days closed, fixed prices | the board supplier fails (the one of the page) | 625,858 | **125,257** left, 0 days short |
+| Mexico (packaging) | credit line of MXN 1,750,000 (today 600,000); step 5: credit line, insurance of days closed, fixed prices | the board supplier fails (the one of the page) | 625,858 | **77,241** left, 0 days short |
+| Mexico (bakery) | no letter to a bank | | | no plan holds a credit line, and its year does not recover |
+| Portugal (inn) | bridge of EUR 14,000 | its normal year | 12,000 | **2,000** left with the same cuts, 0 days short also when it waits to cut |
+| Portugal (inn) | credit line of EUR 15,100, step 1 | **not written** | | its normal year is already short: the letter is the one of the bridge |
+| Portugal (inn) | credit line of EUR 9,410, step 2 | **not written** | | its normal year is already short: the letter is the one of the bridge |
+| Portugal (inn) | credit line of EUR 9,410, step 3 | **not written** | | its normal year is already short: the letter is the one of the bridge |
+| Portugal (inn) | credit line of EUR 2,690, step 4 | **not written** | | its normal year is already short: the letter is the one of the bridge |
+| Portugal (inn) | credit line of EUR 2,690, step 5 | **not written** | | its normal year is already short: the letter is the one of the bridge |
+| Canada (studio) | credit line of CAD 62,100 (today 20,000); step 1: credit line, supplier terms | the cloud provider dearer + a cyberattack | 18,904 | **22,237** left, 0 days short |
+| Canada (studio) | credit line of CAD 83,100 (today 20,000); step 2: credit line, supplier terms | sales fall | 50,063 | **189** left, 0 days short |
+| Canada (studio) | credit line of CAD 83,100 (today 20,000); step 3: credit line, supplier terms, second person | sales fall | 50,063 | **1,800** left, 0 days short |
+| Canada (studio) | credit line of CAD 83,100 (today 20,000); step 4: credit line, second supplier, supplier terms, second person, liability insurance | a key person is missing | 141,345 | **20,451** left, 0 days short |
+
+The 19 letters for a credit line miss no payment in their year. The amount of a bridge covers every day of its year with the cuts of that year. In two companies, one that had the money and waited to cut would need more, so those letters say that the amount counts on cutting costs as early.
+In four of the five steps of the haulier the line asked for is far larger than what its year misses: the year is the most frequent one that the plan closes, not the one that needs the whole line.
+
 **The exam, scored again on the recorded answers, without one request:** the reader alone 596 of 644 right, 8 wrong, 25 not said, 15 of 15 contradictions, with no file different. With the step after it 595, 8 and 23, and the sixty files are the same as before these corrections: none of the new rules acted in
 its sixty cases, so the exam says nothing about them. `draft-to-company.ts` changed only for 19; the exam does not go through it.
 

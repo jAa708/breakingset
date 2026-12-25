@@ -115,7 +115,7 @@ export interface Message {
 export interface AskOptions {
   schema?: object; maxTokens?: number; signal?: AbortSignal; temperature?: number;
   /** The same request as a job name and its variables. The hosted door sends this and never the messages (see jobs.ts). */
-  job?: { name: 'read' | 'adversary' | 'suggest'; vars: object };
+  job?: { name: 'read' | 'adversary'; vars: object };
 }
 
 export interface Provider {

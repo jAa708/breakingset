@@ -1,0 +1,250 @@
+{
+ "note": "Three invented companies of the second technical judge (23 December 2026). The owner needs part of the pay to live.",
+ "companies": {
+  "bakery": {
+   "company": {
+    "name": "Pan del Arco",
+    "sector": "food",
+    "currency": "MXN",
+    "start_day": 0,
+    "revenue_per_day": 8200,
+    "season": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "cash": 55000,
+    "customers": [
+     {
+      "id": "others",
+      "name": "Walk in customers",
+      "share": 1,
+      "pays_in_days": 0,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "flour",
+      "name": "Flour mill",
+      "cost_rate": 0.24,
+      "paid_in_days": 7,
+      "stops_share": 0.9,
+      "buffer_days": 5,
+      "stock_days": 5,
+      "replace_days": 8
+     }
+    ],
+    "other_variable_rate": 0.16,
+    "payroll_month": 79000,
+    "rent_month": 28000,
+    "other_fixed_month": 17000,
+    "owner_month": 15000,
+    "loans": [],
+    "line": {
+     "limit": 0,
+     "drawn": 0,
+     "rate_year": 0.1
+    },
+    "can_cut": {
+     "payroll": 0.1,
+     "other": 0.1,
+     "lag_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "people": 5,
+    "country": "MX",
+    "equipment_year": 36000,
+    "taxes_owed": 0,
+    "systems_share": 0.1,
+    "key_person_share": 0.3,
+    "premises_share": 1,
+    "owner_needs": 12000
+   }
+  },
+  "inn": {
+   "company": {
+    "name": "Casa da Duna",
+    "sector": "tourism",
+    "currency": "EUR",
+    "start_day": 0,
+    "revenue_per_day": 1200,
+    "season": [
+     0.25,
+     0.25,
+     0.5,
+     0.8,
+     1.2,
+     1.6,
+     2,
+     2.1,
+     1.5,
+     0.9,
+     0.5,
+     0.4
+    ],
+    "cash": 43000,
+    "customers": [
+     {
+      "id": "agency",
+      "name": "Sun Tours",
+      "share": 0.35,
+      "pays_in_days": 45,
+      "crowd": false
+     },
+     {
+      "id": "others",
+      "name": "Direct bookings",
+      "share": 0.65,
+      "pays_in_days": 0,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "linen",
+      "name": "Linen service",
+      "cost_rate": 0.08,
+      "paid_in_days": 30,
+      "stops_share": 0.6,
+      "buffer_days": 3,
+      "stock_days": 3,
+      "replace_days": 7
+     }
+    ],
+    "other_variable_rate": 0.16,
+    "payroll_month": 13300,
+    "rent_month": 5100,
+    "other_fixed_month": 3850,
+    "owner_month": 2200,
+    "loans": [],
+    "line": {
+     "limit": 0,
+     "drawn": 0,
+     "rate_year": 0.1
+    },
+    "can_cut": {
+     "payroll": 0.15,
+     "other": 0.1,
+     "lag_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "people": 8,
+    "country": "PT",
+    "equipment_year": 18000,
+    "taxes_owed": 0,
+    "systems_share": 0.6,
+    "key_person_share": 0.15,
+    "premises_share": 1,
+    "owner_needs": 1500
+   }
+  },
+  "studio": {
+   "company": {
+    "name": "Lake Pixel Studio",
+    "sector": "software",
+    "currency": "CAD",
+    "start_day": 0,
+    "revenue_per_day": 2350,
+    "season": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "cash": 48000,
+    "customers": [
+     {
+      "id": "anchor",
+      "name": "Maple Fleet",
+      "share": 0.56,
+      "pays_in_days": 75,
+      "crowd": false
+     },
+     {
+      "id": "others",
+      "name": "Support subscriptions",
+      "share": 0.44,
+      "pays_in_days": 5,
+      "crowd": true
+     }
+    ],
+    "suppliers": [
+     {
+      "id": "cloud",
+      "name": "Cloud provider",
+      "cost_rate": 0.08,
+      "paid_in_days": 15,
+      "stops_share": 1,
+      "buffer_days": 0,
+      "stock_days": 0,
+      "replace_days": 14
+     }
+    ],
+    "other_variable_rate": 0.04,
+    "payroll_month": 42000,
+    "rent_month": 2500,
+    "other_fixed_month": 6100,
+    "owner_month": 5500,
+    "loans": [],
+    "line": {
+     "limit": 20000,
+     "drawn": 0,
+     "rate_year": 0.1
+    },
+    "can_cut": {
+     "payroll": 0,
+     "other": 0.1,
+     "lag_days": 30
+    },
+    "insurance": {
+     "credit_cover": 0,
+     "interruption_cover": 0,
+     "interruption_wait_days": 3,
+     "cyber_cover": 0
+    }
+   },
+   "context": {
+    "people": 7,
+    "country": "CA",
+    "equipment_year": 8400,
+    "taxes_owed": 0,
+    "systems_share": 1,
+    "key_person_share": 0.4,
+    "premises_share": 0,
+    "owner_needs": 4000
+   }
+  }
+ }
+}

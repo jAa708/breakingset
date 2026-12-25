@@ -83,17 +83,19 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
     switch (e.id) {
       case 'cash_reserve': {
         // Payday by payday: the owners take less until the target is there, to the cent. The books, the price and the words follow this one list.
+        // Only of what is left after what the owner needs to live: the percentage and the ceiling.
+        const free = Math.max(0, c.owner_month - Math.max(0, x.owner_needs ?? 0))
         let before = 0
         e.levels.forEach((l, i) => {
-          const month = Math.min(c.owner_month, round3(l.part * c.owner_month)), days = Math.min(l.days, Math.floor(month * n.months_most / a.bills_day))
-          if (!(a.bills_day > 0) || days < 3) return
+          const month = Math.min(free, round3(l.part * free)), days = Math.min(l.days, Math.floor(month * n.months_most / a.bills_day))
+          if (!(a.bills_day > 0) || !(month > 0) || !(days >= 3)) return
           const target = round3(days * a.bills_day), months = Math.ceil(target / month - 1e-9), keeps = Array.from({ length: Math.min(12, months) }, (_, k) => Math.min(month, target - k * month)), first_year = sum(keeps, (v) => v)
           if (first_year < 1.2 * before) return
           before = first_year
           const kept: KeptApart = { month, target, days_of_bills: days, months, first_year, text: `${money(month)} a month that the owners do not take, until there are ${money(target)}, ${days} days of bills: full in ${months} month${months === 1 ? '' : 's'}` }
           add(i, 0, 0, (s) => { s.company.owner_keeps = keeps }, { name: `${days} days of bills`, charge: false, amount: target, kept, what: kept.text })
         })
-        if (!levels.length) reason = e.cannot
+        if (!levels.length) reason = free < c.owner_month ? 'After what the owner needs to live, too little is left to keep apart.' : e.cannot
         break
       }
       case 'credit_line': {
@@ -146,8 +148,10 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
         e.levels.forEach((l, i) => {
           // inside the usual term it costs nothing; the days beyond it do: the published prices are for 15 and for 30 days
           const cost = sum(large_, (k) => { const over = Math.min(l.days, Math.max(0, k.paid_in_days + l.days - Math.max(usual, k.paid_in_days))); return k.cost_rate * year * (over <= 15 ? n.per_15 * over / 15 : n.per_15 + (n.per_30 - n.per_15) * (over - 15) / 15) })
+          if (cost > 0.5 * l.days * per_day) return    // a year of it would cost more than half of the money that it frees
           add(i, 0, cost, (s) => { s.company.cash += l.days * per_day; for (const k of s.company.suppliers) if (ids.has(k.id)) k.paid_in_days += l.days }, { what: `${l.what}${cost > 0 ? '' : ', still inside the usual term'}: ${money(l.days * per_day)} stays with you once, not every year` })
         })
+        if (!levels.length) reason = 'More days to pay would cost, in one year, more than half of the money that they free.'
         break
       }
       case 'faster_collection': {
@@ -155,7 +159,7 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
         const slow = (now: Company) => now.customers.filter((k) => k.pays_in_days > 12 && k.share > 0), who = (now: Company, kind: string) => kind === 'discount' ? slow(now) : slow(now).filter((k) => !k.crowd)
         if (sum(slow(c), (k) => k.share) / total < 0.05) { reason = e.cannot; break }
         e.levels.forEach((l, i) => {
-          if (!who(c, l.kind).length) return
+          if (!who(c, l.kind).length || (l.kind !== 'discount' && sum(who(c, l.kind), (k) => k.share) / total < 0.1)) return    // almost nothing sold on credit: there is little to finance
           const part = l.kind === 'discount' ? n.discount_part : n.advance, soon = l.kind === 'discount' ? n.discount_days : n.advance_days
           const fee = (now: Company) => {
             const list = who(now, l.kind), weight = sum(list, (k) => k.share), sales = weight / sum(now.customers, (k) => k.share) * now.revenue_per_day * 365, waits = weight > 0 ? sum(list, (k) => k.share * k.pays_in_days) / weight : 0
@@ -238,7 +242,7 @@ export function offers(c: Company, x: Context, a: Accounts, within = Infinity): 
     }
     if (unpriced) cannot.push({ id: e.id, reason: `We have no exchange rate for ${c.currency}, so its price cannot be worked out.` })
     else if (!levels.length) cannot.push({ id: e.id, reason: reason ?? e.cannot ?? 'It does not apply.' })
-    else if (x.in_place?.includes(e.id)) cannot.push({ id: e.id, reason: 'You already have it: it is counted in the company as it is.' })
+    else if (x.in_place?.includes(e.id)) cannot.push({ id: e.id, reason: 'It is counted as something that this company already has. Check that you do.' })
     else if (e.ready_in > within) cannot.push({ id: e.id, reason: `It takes about ${e.ready_in} days to be in place.` })
     else out.push({ entry: e, levels, answers: answers && new Set(answers) })
   }

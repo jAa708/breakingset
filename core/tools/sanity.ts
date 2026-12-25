@@ -31,7 +31,7 @@ function typical(sector: string, year: number, o: { cash?: 'low' | 'typical' | '
   }
 }
 const out = (c: Company, x: Context, o: Options = {}) => 1 - survival(c, x, { sales, years: 3000, ...o })
-const helpers = nodeHelpers(6), whole = (c: Company, x: Context, o: Options) => runStressTest(c, x, { ...o, helpers }), each = async <A, B>(xs: readonly A[], f: (x: A) => Promise<B>): Promise<B[]> => { const out: B[] = []; for (const x of xs) out.push(await f(x)); return out }
+const helpers = nodeHelpers(+(process.env.HELPERS ?? 6)), whole = (c: Company, x: Context, o: Options) => runStressTest(c, x, { ...o, helpers }), each = async <A, B>(xs: readonly A[], f: (x: A) => Promise<B>): Promise<B[]> => { const out: B[] = []; for (const x of xs) out.push(await f(x)); return out }
 const doc: string[] = [], say = (...s: string[]) => doc.push(...s), table = (head: string[], rows: (string | number)[][]) => say('', `| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`), '')
 
 // The slow part is kept in core/tools/sanity.json: `--text` writes the document again from it.
@@ -175,26 +175,29 @@ say('', '**What made us laugh, and was changed before this version**', '',
   '- The bad case of the hospital is measured on large UK payers, averages over all their suppliers. For one supplier the delay can be longer.',
   '- The haulier has no clause on fuel: it puts almost half of a rise into its prices from the first day. Many have the clause, some customers refuse it, and some countries order it by law. Its story and its example say so.',
   '- A dismissal costs one month of pay (in many countries more), on one day.')
-// ---- (g) before and after the two judges and the three visitors ----
-const old = json('core/tools/before_v4.json') as any[], JUDGE = json('core/tests/fixtures/judge.json').companies as Record<string, { company: Company; context: Context }>
+// ---- (g) before and after the last five readers ----
+const old = json('core/tools/before_v5.json') as { file: string; name: string; currency: string; got: number; set: string | null; left: number; steps: number[][] }[]
 const WHY_: Record<string, string> = {
-  'transport.json': 'Four more pairs: the ones that the technical judge found, on dates that the first search did not try. Every step of the slider leaves more pairs for the same reason, and now says which are new. 29 more years: with the limit on sales 33 get through that did not and 4 no longer do. A year of very fast growth also ends without cash, because it pays its costs before its customers, who take 60 days, pay it.',
-  'cleaning.json': 'No year moves. The pair of the story is the same and its worst dates are not: the bank cancels 15 days after the hospital starts paying late, and not the same day. The first payday that is missed comes a month sooner, and the bridge is larger and longer.',
-  'restaurant.json': 'No year moves, and no pair. Its slider leaves one or two pairs more, on the whole grid.',
-  'seller.json': 'One more pair (the marketplace closes and later the premises). Two more years, by the limit on sales. Its first step has liability insurance too.',
-  'bookshop.json': '26 fewer years, all by the limit on sales: it lost money in a normal year, and those were years saved only by sales that a shop of its size could hardly make.',
+  'transport.json': 'No year moves, and none arrives late: its first missed payment is on day 89 at the earliest, and its plans take 45 or 90 days. What is new is the other half of each figure: of the years that a step saves, about a third or more still miss a payment on some day.',
+  'cleaning.json': 'No year moves, and none arrives late. Most of the years that its steps save still miss a payment on some day.',
+  'restaurant.json': 'The last step changes: the one before takes 90 days to have, and four of the years that it saved run short sooner. With those out it gets 9,777 years through, and the step that we find now, a little cheaper and in place in 30 days, 9,767.',
+  'seller.json': 'The last step changes for the same reason: the one before was fixed prices, that take 90 days to have, and 15 of the years that it saved run short sooner.',
+  'bookshop.json': 'One year arrives late in four of its steps.',
   'laboratory.json': 'Nothing moves.',
-  'judge:canada': 'Written by the technical judge. The larger credit line still leaves more pairs than there were, and the plan now says that they come with it.', 'judge:japan': 'Written by the technical judge. With the part that the owner lives on (`owner_needs`) its normal year runs out on 28 August instead of getting through.', 'judge:mexico': 'Written by the technical judge.',
 }
-say('', '## (g) Before and after the two judges and the three visitors (version 4)', '', '10,000 years. «Before» is core 2.3.2 (commit 5354b90). «Pairs» are the ones found: at least those. The reason of the years was measured by taking the limit on sales away.')
-const plansOf = (money: (x: number) => string, xs: [number, number, number][]) => xs.map(([m, y, q]) => `${money(m)}: ${y.toLocaleString('en-US')}, ${q}`).join('; ')
-const nine = [...EXAMPLES.map((e) => ({ file: e.file, company: e.company, context: e.context, focus: e.about.focus as string[] | null })), ...Object.entries(JUDGE).map(([k, v]) => ({ file: 'judge:' + k, ...v, focus: null }))]
-table(['Company', 'Years that get through', 'Blows needed', 'Pairs found', 'Smallest set', 'Ten days without money from, and most that is missing', 'Bridge', 'Steps of the slider: money in the first year, years, pairs'], (await each(old, async (o) => {
-  const e = nine.find((v) => v.file === o.file)!, r = await whole(e.company, e.context, { sales, focus: e.focus ?? undefined }), b = r.blows!, m = b.main === null ? null : b.sets[b.main], money = moneyIn(o.currency)
-  const line = (label: string, v: any) => [`${o.name}, ${label}`, v.got.toLocaleString('en-US'), v.needed === 4 ? 'none found' : v.needed, v.pairs, v.set ?? '-', v.missing ? `${v.runs_out}, ${money(v.missing)}` : v.runs_out ?? '-', v.bridge ? `${money(v.bridge[0])}, ${v.bridge[1]} days` : '-', plansOf(money, v.steps)]
-  return [line('before', o), line('now', { got: r.years!.got_through, needed: b.needed, pairs: b.pairs_out.length, set: m ? m.blows.map((i) => r.library[i].name).join(' + ') : null, runs_out: m ? m.ran_out_date : r.average!.ran_out_date, missing: Math.round(m?.hole.deepest ?? 0), bridge: m?.bridge ? [m.bridge.amount, m.bridge.days] : null, steps: r.plans!.slider.map((i) => [r.plans!.plans[i].money, r.plans!.plans[i].got_through, r.plans!.plans[i].pairs_left.length]) })]
-})).flat())
+const steps_ = (money: (x: number) => string, xs: number[][], more = false) => xs.map(([m, y, back, lost, pairs, ready, late, paid, short]) => `${money(m)}: ${y.toLocaleString('en-US')}${m ? ` (+${back} -${lost}, ${ready} days${more ? `, ${late} late` : ''})` : ''}${more ? `, ${paid.toLocaleString('en-US')} with every payment covered${m ? `, ${short} of the saved short on some day` : ''}` : ''}, ${pairs} pairs`).join('; ')
+say('', '## (g) Before and after the last five readers (version 5)', '', '10,000 years. «Before» is core 2.4 (tag core-v2.4). In each step of the slider: money in the first year, years that get through, saved and lost, days to have it, and pairs found. «Now» adds the years that arrive late, which are not counted, and the stricter count: years in which every payment is covered on its day. The table of the version before, with the limit on sales, is in that tag.')
+const now_ = await each(old, async (o) => {
+  const e = EXAMPLES.find((v) => v.file === o.file)!, r = await whole(e.company, e.context, { sales, focus: e.about.focus ?? undefined }), b = r.blows!, m = b.main === null ? null : b.sets[b.main]
+  return { o, got: r.years!.got_through, paid: r.years!.all_paid, left: r.average!.accounts.lines.at(-1)!.year, set: m ? m.blows.map((i) => r.library[i].name).join(' + ') : null, behind: m?.behind_text ?? '', steps: r.plans!.slider.map((i) => { const p = r.plans!.plans[i]; return [Math.round(p.money), p.got_through, p.back, p.lost, p.pairs_left.length, p.ready_in, p.late, p.all_paid, p.saved_short] }) }
+})
+for (const v of now_) if (v.got !== v.o.got) throw new Error(`The 10,000 years of ${v.o.name} moved: ${v.o.got}, ${v.got}`)
+table(['Company', 'Get through', 'Every payment covered', 'What a normal year leaves', 'Opens with', 'Steps of the slider'], now_.flatMap(({ o, ...v }) => { const money = moneyIn(o.currency); return [
+  [`${o.name}, before`, o.got.toLocaleString('en-US'), 'not said', money(o.left), o.set ?? '-', steps_(money, o.steps)],
+  [`${o.name}, now`, v.got.toLocaleString('en-US'), v.paid.toLocaleString('en-US'), money(v.left), v.set ? `${v.set}. ${v.behind}` : '-', steps_(money, v.steps, true)]] }))
 for (const o of old) say(`- **${o.name}.** ${WHY_[o.file]}`)
+say('- **What a normal year leaves** changes in every one because the line of sales counted 365.25 days and the year has 365. The simulation always had 365.')
+say('- **The years without a plan and the count of blows** are the same in 200 companies of the bankruptcy test, to the last digit of what `runPlain` gives (fingerprint f0ec0705 before and after), so evidence/real-engine and evidence/private-companies do not change.')
 say('', '**The limit on sales (1.5 times the normal month).** In the library 5.6% of the months are over it: 4.5% in bars and restaurants of Texas, 8.3% in listed companies of Taiwan, 12.2% in car services of New York, 0.5% in liquor shops of Oregon. It is rare and it does happen: 4.45% of the real months of the exam are over it too. It is an assumption about what a company can make, not a finding. ' +
   'The exam of evidence/sales, repeated with it on the same 6,000 futures: years down over 30%, 5.4% (5.1% without the limit, 6.2% real); level of the average year 0.984 (1.027 without, 0.996 real); years 20% over normal, 8.6% (11.8% without, 9.4% real). What gets worse: the loss, 11.75 (11.41 without), and the band of 95%, that holds 89.9% of the months (93.4% without).')
 
@@ -202,7 +205,7 @@ say('', '## What this cannot check', '',
   '- The simulated share is not a probability of closing (CLAIMS.md): in the test with listed companies, where the simulation said 98%, 4.8% went bankrupt.',
   '- The year is 365 days. Taxes are paid in twelve parts, not when each country wants them. Sales tax only counts as what is owed on the first day.',
   `- Dates: every blow alone starts on ${DATES.length} days of the year, and every pair on the ${(DATES.length ** 2).toLocaleString('en-US')} combinations of them. Sets of three, only among the 12 blows that leave least money, on a calendar of ${schedules([(d) => ({ day: d } as any), (d) => ({ day: d } as any), (d) => ({ day: d } as any)]).length} combinations, and around the worst ones for the ${CLOSE} that come closest. Other days could break a company that gets through these.`,
-  '- The plans are found by a search on a sample of the years, and counted whole afterwards. A step of the slider is the best we found up to that price, and there can be a better one: with the reserve of the owners added to the last step, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure is the same.',
+  '- The plans are found by a search on a sample of the years, and counted whole afterwards. A step of the slider is the best we found up to that price, and there can be a better one: with the reserve of the owners added to the last step, the haulier would get 46 more years of 10,000 through and the restaurant 36, for more money kept apart. The rounded figure is the same.',
   '- The typical figures are averages of US tax returns and EU turnover: they are not a real company, and firms that close or do not file are missing from them.',
   `- Speed: the slowest of these ${companies} companies took ${(slowest / 1000).toFixed(1)} s with 2,000 years, on a busy computer.`, '')
 writeFileSync('core/SANITY.md', doc.join('\n'))

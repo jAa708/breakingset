@@ -6,6 +6,7 @@ import type { Helpers, Job, Options, Progress, Reply } from './types.ts'
 import { CancelledError } from './types.ts'
 import { gridTask, type Cell, type GridTask } from './sets.ts'
 import { anyPlan, inSlices, oneSet, oneYear, runStressTest, sensitivity, yearsWithPlan } from './run.ts'
+import { guessSteps } from './guesses.ts'
 import { loadSales } from './sales.ts'
 
 interface Port { onmessage: ((m: { data: Job }) => void) | null; postMessage(message: unknown, transfer?: ArrayBuffer[]): void }
@@ -92,6 +93,14 @@ export function attach(port: Port, helpers: Helpers | undefined = undefined): vo
           if (turn !== mine) return
           running = null
           send({ id, type: 'result', result: p })
+          break
+        }
+        case 'guesses': {
+          running = id
+          const g = await inSlices(guessSteps(job.company, job.context, options), () => turn !== mine)
+          if (turn !== mine) return
+          running = null
+          send({ id, type: 'result', result: g })
           break
         }
         case 'set': send({ id, type: 'result', result: oneSet(job.company, job.context, options, job.events, job.plan) }); break

@@ -27,6 +27,20 @@ export function dateIn(date: string, lang: WriteLang): string {
   const m = /^(\d{1,2}) (\p{L}+)$/u.exec(date), at = m ? MONTHS.indexOf(m[2]) : -1;
   return !m || at < 0 || lang === 'en' ? date : `${m[1]} de ${MESES[at]}`;
 }
+/** «the end of February»: core has a payday every 30 days, so a day of the month would say more than what is known. */
+export function around(date: string, lang: WriteLang): string {
+  const m = /^(\d{1,2}) (\p{L}+)$/u.exec(date), at = m ? MONTHS.indexOf(m[2]) : -1;
+  if (!m || at < 0) return date;
+  const part = Number(m[1]) <= 10 ? 0 : Number(m[1]) <= 20 ? 1 : 2;
+  return lang === 'en' ? `the ${['beginning', 'middle', 'end'][part]} of ${MONTHS[at]}` : `${['comienzos', 'mediados', 'finales'][part]} de ${MESES[at]}`;
+}
+/** The tax on sales, as it is called with that currency. */
+export function taxName(currency: string, lang: WriteLang): string {
+  if (lang === 'es') return ({ PEN: 'IGV', DOP: 'ITBIS', PAB: 'ITBMS', USD: 'impuesto sobre las ventas' } as Record<string, string>)[currency] ?? 'IVA';
+  return currency === 'USD' ? 'sales tax' : ['CAD', 'AUD', 'NZD', 'INR', 'SGD'].includes(currency) ? 'GST' : currency === 'JPY' ? 'consumption tax' : 'VAT';
+}
+/** «Paying your large suppliers 15 days later» said by the company: «paying our large suppliers 15 days later». */
+export const ofOurs = (what: string, lang: WriteLang): string => (lang === 'en' ? what.replace(/\bwhat you take for yourself\b/, 'what the owners take').replace(/\byour\b/g, 'our').replace(/\byou\b/g, 'we') : what.replace(/lo que usted retira/, 'lo que retiran los dueños').replace(/lo que compra\b/, 'lo que compramos').replace(/\bsus proveedores\b/, 'nuestros proveedores').replace(/\bsus facturas\b/, 'nuestras facturas'));
 /** «for 45 days», «for about 6 months», «for the rest of the year». */
 export function lasting(days: number, lang: WriteLang): string {
   if (days >= 330) return lang === 'en' ? 'for the rest of the year' : 'el resto del año';

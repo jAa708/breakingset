@@ -13,7 +13,7 @@
 
 import { createRunner } from '../../engine/src/simulate.ts'
 import type { Event, Simulation } from '../../engine/src/types.ts'
-import type { Company, Dates, Hole, Waits } from './types.ts'
+import type { BreakingSet, Company, Dates, Hole, Waits } from './types.ts'
 import { apartEvents, type Played } from './draw.ts'
 import type { Row } from './library.ts'
 import { dateOf, list, moneyIn } from './format.ts'
@@ -28,11 +28,11 @@ export interface State { company: Company; rows: Row[]; yearly: number; one_off:
 
 /** `equipment`: what is bought in machines in a year. Like taxes, it stops when management reacts. `needs`: the part of the owner's pay that is lived on. It goes with the rent, because
  *  it is paid every month whatever happens. */
-export function start(company: Company, rows: Row[], trend = 0, equipment = 0, needs = 0): State {
+export function start(company: Company, rows: Row[], trend: number | Float64Array = 0, equipment = 0, needs = 0): State {
   const i = company.insurance, lives = Math.min(company.owner_month, Math.max(0, needs))
   return {
     company: { ...company, owner_month: company.owner_month - lives, rent_month: company.rent_month + lives, tax_month: (company.tax_month ?? 0) + equipment / 12, insurance: { ...i, credit_wait_days: i.credit_wait_days ?? 150, cyber_interruption_cover: i.cyber_interruption_cover ?? i.cyber_cover } },
-    rows, yearly: 0, one_off: 0, finance: new Map(), flat: new Float64Array(12).fill(1 + trend), tax: company.tax_month ?? 0, machines: equipment / 12, needs: lives,
+    rows, yearly: 0, one_off: 0, finance: new Map(), flat: typeof trend === 'number' ? new Float64Array(12).fill(1 + trend) : Float64Array.from(trend), tax: company.tax_month ?? 0, machines: equipment / 12, needs: lives,
   }
 }
 
@@ -260,11 +260,12 @@ export function prepare(state: State, o: RunOptions = {}): Runner {
     if (!cuts.length || cuts[0].from >= days) return null
     let owner = 0, paydays = 0
     for (const k of cuts) for (let d = k.from - k.from % 30 + 29; d < (k.back ?? days); d += 30) { paydays++; owner += Math.max(0, c.owner_month - kept(d)) }
-    const machines = paydays * state.machines, tax_owed = paydays * state.tax, dismissals = cuts.length * c.payroll_month * (sim.payroll_cut ?? 0), last = cuts[cuts.length - 1].back, still = last === null, from = cuts[0].from
-    const parts = [owner > 0 ? `the owner has not been paid ${say(owner)}${state.needs > 0 ? `, besides the ${say(state.needs)} a month to live on, which is paid` : ''}` : '', machines > 0 ? `machines for ${say(machines)} were not bought` : '', tax_owed > 0 ? `${say(tax_owed)} of tax is still owed` : ''].filter(Boolean)
+    const machines = paydays * state.machines, tax_owed = paydays * state.tax, tax_covered = tax_owed > 0 && sim.cash[days - 1] >= tax_owed, dismissals = cuts.length * c.payroll_month * (sim.payroll_cut ?? 0), last = cuts[cuts.length - 1].back, still = last === null, from = cuts[0].from
+    const parts = [owner > 0 ? `the owner has not been paid ${say(owner)}${state.needs > 0 ? `, besides the ${say(state.needs)} a month to live on, which is paid` : ''}` : '', machines > 0 ? `machines for ${say(machines)} were not bought` : '', tax_owed > 0 && !tax_covered ? `${say(tax_owed)} of tax is still owed` : ''].filter(Boolean)
+    const tax_first = tax_covered ? `${say(tax_owed)} of tax waited too, and the ${say(sim.cash[days - 1])} in the bank on the last day covers it: pay it first, before the owner.` : null
     return {
-      from, from_date: date(from), until: last, until_date: last === null ? null : date(last), still, owner, machines, tax_owed, dismissals,
-      text: `${still ? `Costs have been cut since ${date(from)} and on the last day of the year they still are` : `Costs were cut on ${date(from)} and were whole again on ${date(last!)}`}${parts.length ? `: ${list(parts)}` : ''}.`,
+      tax_covered, tax_first, from, from_date: date(from), until: last, until_date: last === null ? null : date(last), still, owner, machines, tax_owed, dismissals,
+      text: `${still ? `Costs have been cut since ${date(from)} and on the last day of the year they still are` : `Costs were cut on ${date(from)} and were whole again on ${date(last!)}`}${parts.length ? `: ${list(parts)}` : ''}.${tax_first ? ` ${tax_first}` : ''}`,
       tax_note: tax_owed > 0 ? 'Tax that is not paid on time carries interest and penalties: agree it with the tax office first.' : null,
       dismissals_note: dismissals > 0 ? `Letting people go is counted at ${say(dismissals)}, one month of the pay that is cut. It is our guess: check notice and severance in your country.` : null,
     }
@@ -280,6 +281,13 @@ export function prepare(state: State, o: RunOptions = {}): Runner {
   }
 }
 
+/** «the €206,000 of its credit line», «€201,000 of its credit line of €206,000». */
+export const owedText = (e: { owed: number; limit: number }, money: (x: number) => string) => e.limit > 1 && money(e.owed) !== money(e.limit) ? `${money(e.owed)} of its credit line of ${money(e.limit)}` : `the ${money(e.owed)} of its credit line`
+/** V5 (F4). The last day of the year: what is in the bank and what is owed on the line. Used up: nine tenths of the line or more are owed, so that the next bad month finds nothing. */
+export function endsOf(c: Company, sim: Simulation): BreakingSet['ends'] {
+  const last = H - 1, cash = Math.max(0, sim.cash[last]), owed = sim.drawn[last], limit = sim.limit[last], ends_ = { owed, limit }, used_up = owed > 1 && owed >= 0.9 * limit, money = moneyIn(c.currency), day = dateOf(c.start_day, last)
+  return { cash, owed, limit, used_up, text: `On ${day} it has ${cash >= 1 ? `${money(cash)} in the bank` : 'nothing left'}${owed > 1 ? ` and owes ${owedText(ends_, money)}` : ''}.` }
+}
 /** «for 30 days», or «for 30 days in all» when they are not in a row. */
 export const forDays = (h: { days: number; times: number }): string => `for ${h.days} day${h.days === 1 ? '' : 's'}${h.times > 1 ? ' in all' : ''}`
 
@@ -303,9 +311,9 @@ export function holeOf(c: Company, sim: Simulation, waits: Waits | null = null):
     ten_days ? `Ten days in a row without money${ten_days.day === from ? ' start that day' : `: from ${ten_days.date}`}.` : 'It is never ten days in a row without money.',
     worst!.day !== from ? `The worst day: ${worst!.date}, ${money(deepest)} short.` : '',
   ].filter(Boolean).join(' ')
-  const dates: Dates = { first_short, ten_days, worst, text: said }
+  const last_day = missing[last], dates: Dates = { first_short, ten_days, worst, text: said }
   return {
-    from, from_date: from < 0 ? '' : date(from), days, deepest, deepest_day, recovers: passes ? recovers : null, recovers_date: passes ? date(recovers) : null, ends_with, missing, dates, waits,
+    from, from_date: from < 0 ? '' : date(from), days, deepest, deepest_day, recovers: passes ? recovers : null, recovers_date: passes ? date(recovers) : null, ends_with, missing, last_day, dates, waits,
     times, text: !days ? (dry ? 'It gets down to nothing, and never under it.' : 'It is never without money.')
       : passes ? `Short of ${money(deepest)} at worst: from ${date(from)} to ${date(recovers)}, with ${days} day${days === 1 ? '' : 's'} under zero.${sim.broke === null ? ' Fewer than ten in a row: it does not run out of cash.' : ''}${waits ? ` ${waits.text}` : ''}`
       : `It does not recover within the year: up to ${money(deepest)} is missing.${waits ? ` ${waits.text}` : ''}`,

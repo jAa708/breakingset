@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adversary, checkProposal, choose, describe, eventMessages, goodIdeas, ideaMessages, LABEL, parseList, RANGE_NOTE, rangeOf, readProposal, toExtraBlow, toExtraBlows, viewOf, whatAdversarySends, type Found, type Proposal } from '../src/adversary.ts';
+import { REASONS, adversary, checkProposal, choose, describe, eventMessages, goodIdeas, ideaMessages, LABEL, parseList, RANGE_NOTE, rangeOf, readProposal, toExtraBlow, toExtraBlows, viewOf, whatAdversarySends, type Found, type Proposal } from '../src/adversary.ts';
 import type { LibraryBlow } from '../src/engine-port.ts';
 import { countryName, KIND_NAMES, kindOf, PLACE_NAMES, placeIn, THING_NAMES, thingsIn } from '../src/kinds.ts';
 import { inside, isPlural, manyDo, namesSomebody, overlap, saysHowLong, stems, stockCause, withoutSpans } from '../src/specific.ts';
@@ -154,6 +154,12 @@ test('an idea that ends without cash brings what the engine played and what can 
   assert.deepEqual(asked[0], [toExtraBlows(f.proposal, LIBRARY), f.proposal.later, f.lethal!.with[0]?.id ?? null], 'the same idea, as it is shown, with the same partner');
   const none = await go(() => null); assert.equal(none.found[0].answer, null); assert.match(none.found[0].todo!, /Nothing in our list of protections answers this one by itself\. Take it to your accountant/);
   const rich = { ...company, cash: 1e9 }, calm = await adversary(rich, context, { ...engineOf(rich, context), answer: () => { throw new Error('nobody asks for what does not run out'); } }, scripted(IDEAS, round(WET)), { rounds: 1 }); assert.equal(calm.found[0].todo, undefined);
+});
+test('F25: an idea in which one effect contains the other is refused, and one that goes on afterwards is not', () => {
+  const closed = (days: number, target: string | null, less_: number, later = 0, share = 1) => checkProposal({ story: `Mice in the flour store, so the premises close for cleaning and ${target ? 'C1 buys fewer loaves of bread' : 'all the sales fall'}`, events: [{ type: 'premises_stop', target: null, size: null, days }, less(target, 0.2, less_)], later, month: null, why: 'Ovens crack.' }, company, { ...context, premises_share: share }, LIBRARY, 'P1');
+  const why = (p: any) => p.reason ?? 'accepted';
+  assert.equal(why(closed(23, null, 23)), 'contained'); assert.equal(why(closed(23, 'C1', 20)), 'contained', 'if it is closed, nobody buys less'); assert.equal(why(closed(20, 'C1', 10, 5)), 'contained', 'later, but inside'); assert.equal(why(closed(15, 'C1', 60)), 'accepted', 'they come back slowly'); assert.equal(why(closed(20, 'C1', 20, 20)), 'accepted', 'after it opens'); assert.equal(why(closed(23, 'C1', 23, 0, 0.3)), 'accepted', 'most of the sales do not need the premises');
+  assert.ok((REASONS as readonly string[]).includes('contained'));
 });
 test('at most three on the screen: alone before with another blow, the one that needs least on top, and three different ones', () => {
   const p = ok(), f = (id: string, needed: number, partner = false, events = p.events, order = 0): Found => ({ proposal: { ...p, id, events, order }, alone: { broke: partner ? null : 100, min_room: -1, min_room_day: 100, start: 0 }, needed, sooner: null, plays: [], lethal: { with: partner ? [{ id: 'x', name: 'x', type: 'lawsuit', target_name: null }] : [], start: 0, broke: 100, chance: 0.1 } });

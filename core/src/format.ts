@@ -3,6 +3,7 @@
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const LENGTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
+export const monthName = (m: number): string => MONTHS[m]
 /** Day 0 is company.start_day of the year. */
 export function dateOf(startDay: number, day: number): string {
   let d = (startDay + day) % 365, m = 0
@@ -22,6 +23,11 @@ export function moneyIn(currency: string): (x: number) => string {
     const a = Math.abs(x), k = a < 1000 ? 1 : 10 ** (Math.floor(Math.log10(a)) - 2)
     return (x < 0 && Math.round(a / k) > 0 ? '-' : '') + sign + (Math.round(a / k) * k).toLocaleString('en-US', { maximumFractionDigits: 0 })
   }
+}
+/** To the unit: for figures that somebody adds up. */
+export function exactIn(currency: string): (x: number) => string {
+  const sign = moneyIn(currency)(1).replace(/1$/, '')
+  return (x) => (Math.round(x) < 0 ? '-' : '') + sign + Math.abs(Math.round(x)).toLocaleString('en-US')
 }
 export const percent = (x: number): string => `${x > 0 && x < 0.0995 ? Number((x * 100).toFixed(x < 0.02 ? 1 : 0)) : Math.round(x * 100)}%`
 export const count = (n: number, one: string, many = one + 's'): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`

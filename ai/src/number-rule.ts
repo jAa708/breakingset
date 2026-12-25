@@ -7,7 +7,7 @@ import type { Lang } from './types.ts';
 
 export interface Fact { id: string; text: string; value: string }
 
-export type Breach = { what: 'digit' | 'number-word' | 'unknown-fact' | 'broken-mark' | 'foreign-script' | 'forbidden-word' | 'other-language' | 'commitment' | 'not-allowed' | 'no-text'; piece: string };
+export type Breach = { what: 'digit' | 'number-word' | 'unknown-fact' | 'broken-mark' | 'foreign-script' | 'forbidden-word' | 'other-language' | 'no-text'; piece: string };
 export interface RuleResult { ok: boolean; breaches: Breach[]; used: string[] }
 
 const MARK = /\{\{\s*([A-Za-z][A-Za-z0-9_]{0,23})\s*\}\}/g;

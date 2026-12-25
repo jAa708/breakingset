@@ -2,7 +2,7 @@
 // places where a figure is read. Each one failed before its correction.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adversary, buildCompany, checkParagraph, emptyDraft, read, readAnswer, tableSource, toEvents, toExtraBlows, wordsSource, type BuildOptions, type Draft, type Fact, type Lang, type ReadResult, type Source } from '../src/index.ts';
+import { adversary, buildCompany, emptyDraft, read, readAnswer, tableSource, toEvents, toExtraBlows, wordsSource, type BuildOptions, type Draft, type Fact, type Lang, type ReadResult, type Source } from '../src/index.ts';
 import { checkProposal, viewOf, type Proposal } from '../src/adversary.ts';
 import { numberRule } from '../src/number-rule.ts';
 import { engineOf, LIBRARY, scripted, SECTORS_FILE } from './helpers.ts';
@@ -129,7 +129,7 @@ test('18: a quantity in words is a figure, in the six languages', async () => {
     fr: ['Dans une année normale, elle gagne un peu.', 'Un mauvais mois se remarque.'], de: ['In einem normalen Jahr bleibt etwas übrig.', 'Ein schlechter Monat fällt auf.', 'Langjährige Kunden zahlen gut.'], hi: ['सामान्य साल में थोड़ा बचता है।', 'Bank se baat kar do.', 'हर महीने किराया जाता है।'],
   };
   for (const l of Object.keys(BAD) as Lang[]) { for (const t of BAD[l]) assert.equal(numberRule(t, [], l).ok, false, `${l}: ${t}`); for (const t of GOOD[l]) assert.deepEqual(numberRule(t, [], l).breaches, [], `${l}: ${t}`); }
-  assert.ok(checkParagraph('Companies in this sector need two more months of cash.', 'en').some((b) => b.what === 'number-word'));
+
 });
 // 33 and 34 are in letters.test.ts
 

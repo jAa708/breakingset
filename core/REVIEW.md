@@ -84,7 +84,7 @@ A reader of another family of models read commit 8716635 blind and left 71 findi
 - The referee of the AI had a calendar of its own, so an idea could run out on one date in its sentence and on another when its year was played (the haulier: 27 September and 27 October). `port.judge()` now takes the idea in as if it had been accepted and asks the same functions as the triangle, `single` and `pairOf` of `sets.ts`. Tested on every recorded idea of the six examples.
 
 **Left as it is, and said**
-- The last step of the slider is the best we found up to that price, by a search on a sample, and there can be another one above it. With the reserve of the owners added, the haulier would get 42 more years of 10,000 through and the restaurant 30. The rounded figure on the screen is the same.
+- The last step of the slider is the best we found up to that price, by a search on a sample, and there can be another one above it. With the reserve of the owners added, the haulier would get 46 more years of 10,000 through and the restaurant 36 (version 5), for more money kept apart. The rounded figure on the screen is the same.
 - Sets of three: the dates around are tried only for the 20 sets that come closest, among the 12 blows that leave least money.
 - The dates around a pair are not tried when, adding up what each blow takes alone on its worst dates, more than ten days of sales are left. In 105 companies that lost no pair.
 
@@ -115,3 +115,33 @@ The decisions are in `CHANGES_V4.md` (E1 to E18). T, J, O and A are the numbers 
 - The first payment missed is the first day that cash and credit do not reach. The model pays everything on that day all the same and goes under zero: it does not choose whom to leave unpaid.
 - Tax that waits is counted as owed at the end; it is not paid when costs are whole again.
 - A customer that buys less cannot leave, go bust or pay late in the same year: those pairs are marked as impossible, not as safe.
+
+## Version 5: five readers more, 23-Dec-2026
+
+The decisions are in `CHANGES_V5.md` (F1 to F35). T2 is the second technical judge, P2 the judge in a hurry, K, B and L the findings of the builder of AI products, the baker and the bank loan officer. Tests: `core/tests/version5.test.ts`. Nothing of this touches `engine/`, the 10,000 years without a plan or the count of blows: 200 companies of the bankruptcy test give the same to the last digit.
+
+| Finding | What was wrong | What was done |
+|---|---|---|
+| T2 | A year «gets through» and still misses payments: 361 of the haulier's 9,471, and 76 of the 228 that the credit line saves | Two counts, always together. The stricter one is `min_cash >= 0`, the same tolerance as the engine |
+| T2, L3 | The pair on the screen with the €1,100 line «got through» 11 days short, up to €19,554 | `outcome`, `still_short` and `ends`. A year that ends with nine tenths of the line owed only delays the problem |
+| P2 | The plan counted from the first day although it takes 45 or 90 days | What misses its first payment before is out of every count. In the haulier and the cleaning company it is no year; less weight of the largest customer, that takes a year, saves none |
+| T2 | `owner_needs` over nothing broke the search of plans | The reserve is a part of what is left after it. His three companies are a test, with nothing, two parts and all |
+| T2 | «Six new pairs»: one of them already failed today, on days that were not tried | Before saying it, each one is looked for in the company of today: 31 days around each date of the plan, and every five days of the year. His five witnesses are a test |
+| K3, B3 | Step 3 opened with a fine that was behind 3 in 100 of the bad years, or with a figure that nobody had given | It opens with the set behind more of the years that ran out, and says when it rests on a guess, and why a tenth becomes six |
+| L2, L13 | «It differs because some invoices are paid in another month» | It was false: in a normal year customers owe the same at the end. A sum that adds up to the unit. While doing it we found that the line of sales counted 365.25 days |
+| L9 | Tax still owed with money in the bank | The engine does not pay it first. When the money of the last day covers it, we say «pay it first» and not «still owed» |
+| L10 | £45,900 that nobody could get from the figures shown | The missing step is a fact of the story: what comes in pays back the £60,000 of the line, days before the bank cancels it |
+| B11, B19, K5, K7 | Guesses that mattered and were not in the list; «stays the same» when it did not | `guessesOf`, `whatChanged` |
+| B10 | A second supplier that ruins 9,260 years, among what is «worth it» | What loses more than it saves is said to be so, whatever it does later |
+| L17, L18, L26 | «Not enough» over «enough»; an average said as every month; payments left said as what is owed | The three sentences, with the worst and the best month |
+| L23 | A park with a hole of weeks was offered a yearly plan first, terms that cost 80% of what they free, and invoice finance with 8% sold on credit | The years with its bridge go first. A measure that costs in a year more than half of the money it frees is not offered, nor invoice finance under a tenth of sales on credit |
+| L30, B25, B34, L41 | Two prices for one thing, a country three times, «you already have it» | One price, that of the list; each country once; «check that you do» |
+
+**Left as it is, and said**
+- «Pairs found» is a count on 37 x 37 days. On every day of the year the judge finds 37 and not 34 in the haulier, and 15 and not 13 with the line. We say «that we found».
+- The bridge of a normal year is counted as money that is there from the first day and is given back on the day on which that year has money again.
+- A company that grows: its costs follow only half of what sells over 110% of the normal day (`grow_costs`), so a year of growth looks better than it will be if it needs the same people per sale.
+- When money does not reach, the model does not choose who is left unpaid.
+- «Behind» is counted in the first 600 years that ran out, as in step 2.
+- Whether a customer already pays late (B8) is not asked: the line says that the figure comes from large British companies and that yours may be slower.
+- The invented year of a story has no calendar year (F28): the dates of the core say the day and the month, and the page adds the year.

@@ -87,6 +87,18 @@ export function seasonOf(h: SalesHistory, common: number[]): number[] {
   return out.map((x) => x / s)
 }
 
+/** F11. The pace of the last twelve months, by a line through their logarithms: what a month adds to the one before, and how straight the line is. */
+export function paceOf(h: SalesHistory): { per_month: number; straight: number; known: number } {
+  const at = h.values.slice(-12).flatMap((v, i) => ok(v) && v > 0 ? [[i, Math.log(v)]] : []), n = at.length
+  if (n < 6) return { per_month: 0, straight: 0, known: n }
+  const mx = at.reduce((s, [x]) => s + x, 0) / n, my = at.reduce((s, [, y]) => s + y, 0) / n, sxy = at.reduce((s, [x, y]) => s + (x - mx) * (y - my), 0), sxx = at.reduce((s, [x]) => s + (x - mx) ** 2, 0), syy = at.reduce((s, [, y]) => s + (y - my) ** 2, 0)
+  return { per_month: Math.exp(sxy / sxx) - 1, straight: syy > 0 ? sxy * sxy / (sxx * syy) : 0, known: n }
+}
+/** F11. A normal year of a company that grows: the same pace goes on from the last month, against the average of the twelve, which is the normal day. No month goes over the cap of the random years. */
+export function growthIn(h: SalesHistory, cap: number): Float64Array {
+  const { per_month: g } = paceOf(h)
+  return Float64Array.from({ length: 12 }, (_, m) => Math.min(cap, (1 + g) ** (m + 6.5)))
+}
 export interface FallStats { chance: number; median: number; bad: number; n: number; of: number }
 export interface SalesPaths {
   from: 'history' | 'sector' | 'formula'; note: string
