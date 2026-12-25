@@ -44,6 +44,8 @@ The two questions can give answers that look different. In the example it takes 
 
 A set found this way is minimal: take one blow away and the company gets through on those days. Safety engineers call it a minimal cut set, and bank regulators call the question a reverse stress test. It is a search and not a proof. Other days could give other results, so of a pair that gets through the page says «no failure was found on the dates tried».
 
+**One cause for two blows.** A pair looks like bad luck twice. So a strong model gets up to 12 of the pairs that the engine found, with labels in the place of names, and is asked which one thing would bring both blows. It answers with a sentence and no figure that is used. Code refuses an answer that explains another pair, accuses somebody or tells one blow and plays two. Then the engine plays the cause with both blows at the hard size of the library. It tries one length after another and gives the fewest days from which no longer one gets through. The pair was found before the model was asked. The page shows five recorded causes in three of the examples, and one counts in the ten thousand years only if the owner accepts it. [How three models did](EVIDENCE.md#6-one-cause-two-blows).
+
 ## 5. What would help
 
 There are 15 protections with three levels each. A protection changes the company or the blows and has a price, which is paid inside the simulation. One that the company cannot use is left out, with the reason. One that does not pay back in twelve months, such as a second supplier, says so.
@@ -71,6 +73,8 @@ Some rules keep the answer honest. The reasons are in [core/SANITY.md](../core/S
 
 ## 6. What is not in the model
 
+- A lender that calls in its loan, or takes over the company. The list has only a bank that cuts a credit line. Among [twelve real companies](EVIDENCE.md#7-real-companies) it is what is lacking most.
+- Suppliers that ask to be paid first, a landlord that ends the lease, and a product called back.
 - An owner who puts in money, renegotiates a debt or sells a truck.
 - Lost customers are not replaced within the year, unless you move that switch.
 - After a closure, sales return in one day. In reality they come back slowly.

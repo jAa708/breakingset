@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="t d" font-family="B612, Verdana, 'Segoe UI', sans-serif">
 <title id="t">How it is made</title>
-<desc id="d">A form or a file goes straight to the company. Your words go to the reader, which is AI: it marks where each fact is, and code checks each quote and reads each number. The company goes to the engine, which runs in the browser with public data on blows, protections and sales. The engine gives the smallest set of blows it finds that leaves the company without cash, what would help, and the letters. The adversary, also AI, proposes blows. Its ideas are recorded, and the engine judges them. A person checks each line that was read before anything runs.</desc>
+<desc id="d">A form or a file goes straight to the company. Your words go to the reader, which is AI: it marks where each fact is, and code checks each quote and reads each number. The company goes to the engine, which runs in the browser with public data on blows, protections and sales. The engine gives the smallest set of blows it finds that leaves the company without cash, what would help, and the letters. Two more jobs are of AI: one cause, which says what one thing would bring two of the blows that the engine found, and the adversary, which proposes blows. Their answers are recorded, and the engine judges them. A person checks each line that was read before anything runs.</desc>
 <defs>
   <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 .6L7 4L0 7.4" fill="none" stroke="#bccbc5" stroke-width="1.4"/></marker>
 </defs>
@@ -53,22 +53,27 @@
 
 <!-- right: what comes out -->
 <g fill="none" stroke="#bccbc5" stroke-width="1.8">
-  <path d="M664 208H724" marker-end="url(#a)"/>
-  <path d="M668 366H724" marker-end="url(#a)" marker-start="url(#a)"/>
-  <path d="M664 550H724" marker-end="url(#a)"/>
+  <path d="M664 199H724" marker-end="url(#a)"/>
+  <path d="M668 314H724" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M668 438H724" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M664 558H724" marker-end="url(#a)"/>
 </g>
-<rect x="728" y="160" width="204" height="96" fill="#ff6242"/>
-<text x="742" y="202" fill="#0a2428" font-size="15.5" font-weight="700">Smallest set it finds</text>
-<text x="742" y="229" fill="#0a2428" font-size="15">and what would help</text>
+<rect x="728" y="160" width="204" height="78" fill="#ff6242"/>
+<text x="742" y="194" fill="#0a2428" font-size="15.5" font-weight="700">Smallest set it finds</text>
+<text x="742" y="219" fill="#0a2428" font-size="15">and what would help</text>
 
-<rect x="728" y="306" width="204" height="120" fill="none" stroke="#3fd8cf" stroke-width="2.2"/>
-<text x="742" y="346" fill="#3fd8cf" font-size="20" font-weight="700">Adversary</text>
-<g fill="#bccbc5" font-size="15"><text x="742" y="375">proposes blows to try</text><text x="742" y="399">(recorded)</text></g>
-<g fill="#9db2ad" font-size="13" text-anchor="middle"><text x="696" y="334">engine</text><text x="696" y="351">judges</text></g>
+<rect x="728" y="262" width="204" height="104" fill="none" stroke="#3fd8cf" stroke-width="2.2"/>
+<text x="742" y="296" fill="#3fd8cf" font-size="20" font-weight="700">One cause</text>
+<g fill="#bccbc5" font-size="15"><text x="742" y="323">what would bring two</text><text x="742" y="346">blows (recorded)</text></g>
 
-<rect x="728" y="486" width="204" height="120" fill="#0a2428"/>
-<text x="742" y="526" fill="#f4ecda" font-size="20" font-weight="700">Letters</text>
-<g fill="#bccbc5" font-size="15"><text x="742" y="555">fixed texts, with the</text><text x="742" y="578">figures of the engine</text></g>
+<rect x="728" y="386" width="204" height="104" fill="none" stroke="#3fd8cf" stroke-width="2.2"/>
+<text x="742" y="420" fill="#3fd8cf" font-size="20" font-weight="700">Adversary</text>
+<g fill="#bccbc5" font-size="15"><text x="742" y="447">proposes blows to try</text><text x="742" y="470">(recorded)</text></g>
+<g fill="#9db2ad" font-size="13" text-anchor="middle"><text x="696" y="371">engine</text><text x="696" y="388">judges</text></g>
+
+<rect x="728" y="510" width="204" height="96" fill="#0a2428"/>
+<text x="742" y="543" fill="#f4ecda" font-size="20" font-weight="700">Letters</text>
+<g fill="#bccbc5" font-size="15"><text x="742" y="569">fixed texts, with the</text><text x="742" y="591">figures of the engine</text></g>
 
 <!-- key -->
 <rect x="729" y="36" width="17" height="17" fill="none" stroke="#3fd8cf" stroke-width="2.2"/>

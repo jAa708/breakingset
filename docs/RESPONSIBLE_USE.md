@@ -15,7 +15,9 @@ What the program refuses to do, how the code enforces it, and the test that prov
 | Choose what you are asked | The engine tries every field that you did not give and asks the one that moves your result most. Code words it | `ai/tests/interviewer.test.ts`: «asks first the field that moves the survival most» |
 | Say how often a blow happens | A proposal takes the frequency of the listed blow it resembles. The model does propose how hard and how long it hits, and code keeps that inside the range of the list | `ai/tests/adversary.test.ts`: «the chance is the one of the library, never the one of the model» |
 | Change your result with a proposal | It counts only when you accept it | `web/tests/test_page.py`: «the blows of the AI change nothing by themselves» |
-| Pass a recorded answer for a live one | The model that proposes blows does not run in the page. For the six examples it shows ideas that were recorded on 23 December, with that date, and the engine plays them live. With a company of your own the page says that this model does not run here | `web/tests/test_page.py`: «Without a model, the six examples show ideas that were kept, and say so» |
+| Give the days or the money of a cause | A model says which one thing would bring two blows that the engine had already found. The size is the one of the list, and the engine looks for the days one by one | `ai/tests/cause.test.ts`: «no figure of the model is played or shown: only whether a customer stops or buys less» |
+| Pass a good story for a fact | Each cause has a public page about its link, or the words «not checked», and a question for the owner. It counts only when the owner accepts it | `ai/tests/cause.test.ts`: «a source is of its own cause and of no other» |
+| Pass a recorded answer for a live one | The models that propose blows and causes do not run in the page. The examples show ideas recorded on 23 December and causes recorded on 25 December, with their date and their model, and the engine plays them live. With a company of your own, neither is asked unless a model is connected | `web/tests/test_page.py`: «Without a model, the six examples show ideas that were kept, and say so» |
 
 ## It does not say more than it knows
 
@@ -40,8 +42,9 @@ What the program refuses to do, how the code enforces it, and the test that prov
 |---|---|---|
 | Send your company anywhere without asking | The calculation runs in your browser. Text goes to a model only after you press the button, and the page shows what goes | `web/tests/test_page.py`: «nothing is sent before the person asks» |
 | Read what is hidden in your spreadsheet | Hidden sheets, rows and columns are not read, and the page counts them. Before anything of a file goes to a model you see the exact text and press «Send it» | `web/tests/entry.test.ts`: «26 nothing goes to a model before it is shown exactly, and what is shown is what goes» |
-| Give away the names of your customers | The adversary gets labels and figures, and never a name. Only the reader needs your text as you wrote it, and the one of the page reads it inside your browser | `ai/tests/adversary.test.ts`: «M04: no name and no word of the owner leaves: labels, figures, and words of our closed lists» |
+| Give away the names of your customers | The adversary and the one cause get labels and figures, and never a name. Only the reader needs your text as you wrote it, and the one of the page reads it inside your browser | `ai/tests/adversary.test.ts`: «M04: no name and no word of the owner leaves: labels, figures, and words of our closed lists» |
 | Keep your key or your company | The key lives in the memory of the page and the company is not stored. «Copy link» puts it after the # sign of the address, a part that browsers do not send to servers. Whoever has the link, or the printed report, can read it, and the page says so | `ai/tests/providers.test.ts`: «own key: the key goes in the header and appears nowhere else» |
+| Send your words to the hosted function | It is optional and off. It has no code that could receive a text of yours: only labels, sizes and pairs, which the page shows before sending | `api/tests/api.test.ts`: «H3: what the owner writes has no way to the hosted model, whatever they agreed to» |
 | Obey orders hidden in a file | Those pieces are not used, and you see them | `ai/tests/hostile.test.ts`: «an order inside a cell spoils that cell only» |
 | Spend without limit in the hosted function | The highest cost of each request is reserved before the call. If it does not fit in the budget, there is no call | `api/tests/api.test.ts`: «H11: the money is reserved before the call, at the highest it can cost, and the budget is never passed» |
 
@@ -53,9 +56,11 @@ Before publishing, fifteen AI reviewers tried to find what was wrong and left 56
 
 ## What I left out on purpose
 
-- Names of companies of today. The test on bankruptcies gives a score to companies that are alive, and it is not published. Only closed cases appear by name.
+- What the page would say of a company of today. The test on bankruptcies gives a score to companies that are alive, and it is not published. By name there are only closed cases, and well-known companies told by one past public event with its source.
+- The names of ten of the twelve real companies that ran into insolvency, because some of their businesses go on under other owners.
+- The word «agent». A model that saw what the engine said did no better, so it is asked once.
 - Advice. The page gives a list to discuss with a bank, a broker or an accountant. The owner decides.
-- A page that needs AI. Without the small model, your own company loses the reading of your words, and the form does the same job. The ideas of the large model, «A reason nobody listed», are there only for the six examples. Everything else works.
+- A page that needs AI. Without the small model, your own company loses the reading of your words, and the form does the same job. The ideas of the large models, «A reason nobody listed» and «One cause, two blows», are recorded and only for the examples. Everything else works.
 
 ## What it still gets wrong
 
@@ -64,6 +69,8 @@ Before publishing, fifteen AI reviewers tried to find what was wrong and left 56
 - **The advice has not been tried on real companies.** The page says it before the letters.
 - A letter can be true in every figure and still be a bad idea to send. A bank can use it to review the credit that you have today, and the page warns you.
 - The letters are in English and in Spanish, and nobody who speaks Spanish and works with companies has read the Spanish ones. They are marked as a draft. The other four languages were taken out for that reason. The reader of your words keeps its six.
+- The list of blows does not have a lender that calls in its loan. Among twelve real companies that ran into insolvency, a lender did that or took over in five.
+- A cause can sound right and be wrong. Two AI readers believed the ones that are shown, and nobody of the trade has read them.
 - The prices of credit and insurance are mostly of the United States and the United Kingdom, and each one says it.
 - The lists of forbidden words catch what they hold and nothing else.
 - It does not simulate growth. If twelve months of sales rise all year, it asks whether that is your season, and for a company that grows its answer does not hold.

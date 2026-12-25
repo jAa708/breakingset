@@ -1,6 +1,6 @@
 # BreakingSet
 
-A stress test for any company. It looks for the smallest set of blows that would leave a company without cash, and for the cheapest help it can find. It is a prototype, for owners and their accountants.
+A stress test for any company. It looks for the smallest set of blows that would leave a company without cash, and for the cheapest help it can find. A prototype, for owners and their accountants.
 
 [Try it](https://jaa708.github.io/breakingset/) · [Video, under three minutes]({{VIDEO_URL}}) · [Code](https://github.com/jAa708/breakingset)
 
@@ -14,23 +14,20 @@ A stress test for any company. It looks for the smallest set of blows that would
 2. Press **Run 10,000 years**.
 3. Press **See the blows**, then **What would help**.
 
-Nothing to install, no account. It runs on your device and stores nothing about the company. A shared link or a printed report carries its figures.
+No account. It runs on your device and stores nothing about the company. A shared link or a printed report carries its figures.
 
 ## The problem
 
 The largest banks go through a simulated crisis every year. In 2026 the Federal Reserve tested [32 of them against 708 billion dollars of losses](https://www.federalreserve.gov/publications/files/2026-dfast-results-20260624.pdf). A small company has less room. In the United States, half of small businesses held [27 days of cash or less](https://www.jpmorganchase.com/institute/all-topics/business-growth-and-entrepreneurship/report-cash-flows-balances-and-buffer-days) in 2015.
 
-## Two companies, two answers
+## Two invented companies, two answers
 
-Both are invented.
+**A haulier.** 10 trucks, €105,000 in the bank. It gets through 95 of 100 simulated years, and in 91 it misses no payday. With steady sales no single blow is enough if costs are cut in time, and at least 34 pairs are. In the one that opens, sales fall 34% and fuel gets dearer. On 29 June it cannot pay all its bills, and by 26 December €81,200 is missing.
 
-**A haulier.** 18 people, 10 trucks, €105,000 in the bank. It gets through 95 of 100 simulated years, and in 91 it misses no payday. With steady sales no single blow is enough if costs are cut in time, and at least 34 pairs are. In the one that opens, sales fall 34% and fuel gets dearer. On 29 June it cannot pay all its bills. From 29 July it is ten days in a row without money, which is what the page calls running out of cash. By 26 December €81,200 is missing.
+- **What to ask for:** €176,000 more credit: it goes from 95 to 97 years of 100. It costs about €1,100 a year to have it, and about €13,000 of interest if it is used. 226 of the 228 years that it saves end owing €153,000 on average.
+- **What it does not do:** 76 of those 228 still miss a payday, and 47 other years are lost. It is counted as if agreed today, and takes about 45 days.
 
-- **What to ask for:** €176,000 more credit. It goes from 95 to 97 years of 100. It costs about €1,100 a year to have it, and about €13,000 of interest if it is used. 226 of the 228 years that it saves end owing €153,000 on average.
-- **What it does not do:** 76 of those 228 still miss a payday, and 47 other years are lost.
-- **When:** counted as if agreed today. It takes about 45 days.
-
-**A cleaning company.** 95 people, and it earns money. Its largest customer pays 47 days late, and two weeks later the bank cancels its credit line. From 30 January it cannot pay, up to £63,100 is missing, and it has money again from 2 June. What it needs first is a bridge of about £70,000 for 123 days, agreed before, with another bank. The page writes the letter, in English or Spanish.
+**A cleaning company.** It earns money. Its largest customer pays 47 days late, and two weeks later the bank cancels its credit line. Up to £63,100 is missing until 2 June. What it needs first is a bridge of about £70,000, agreed before, with another bank. The page writes the letter, in English or Spanish.
 
 **This advice has not been tried on real companies.**
 
@@ -53,22 +50,33 @@ Of a company that went bankrupt within a year and one that did not, how many tim
 
 More: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
+## Real companies
+
+An AI read the public papers of [twelve real companies](evidence/real-cases/RESULTS.md) that ran into insolvency. Of the 26 events after their last accounts, the page plays 8, plays 7 only roughly and does not have 11. **What it lacks most is a lender that calls in its money or takes over: five of the twelve.** It is not a test of the page: none was tried in it before it closed.
+
+Beside each of the 15 blows the page tells [one well-known case](evidence/real-cases/known.json), with its source.
+
 ## How it was attacked before publishing
 
-- **Two programs**, written from the same text by two AI agents, give the same cash, every day, in 3,600 of 3,600 random companies. Their searches were compared on 78 and agree.
+- **Two programs**, written from the same text by two AI agents, give the same cash, every day, in 3,600 of 3,600 random companies.
 - **Fifteen AI reviewers, in new conversations,** left 563 findings.
-- **One of them.** An AI in the role of a bank's loan officer found a letter that asked for €206,000 for a year in which, even with that money, the company still ran out. Now a letter for a credit line can only describe a year that the money covers, and [a test](ai/tests/letters.test.ts) plays that year again.
+- **One of them,** in the role of a bank's loan officer, found a letter that asked for €206,000 for a year in which, even with that money, the company still ran out. Now [a test](ai/tests/letters.test.ts) plays the year of the letter again.
 
 More: [evidence/reviews](evidence/reviews/README.md).
 
 ## What the AI does, and what it may not do
 
-The engine gives every result and chooses each question, and the letters are fixed texts with its figures. The AI has two jobs, and the page works without it.
+The engine gives every result and chooses each question, and the letters are fixed texts with its figures. The AI has three jobs, and the page works without it.
 
 | Job | It does | It may not |
 |---|---|---|
+| One cause | Gets the pairs of blows that the engine found, with labels and no names, and says which one thing would bring both | Give a day or a figure: the engine finds from how many days it is enough. Or count unless you accept |
 | Reader | Marks in your words, in six languages, where each fact is. Code reads the number | Be used before you check each line. It never supposes who buys and who sells: it asks |
-| Adversary | Proposes blows for one business that the list does not have, with a size and days inside its range | Set how often they come, or count unless you accept |
+| Adversary | Proposes blows for one business that the list does not have | Set how often they come, or count unless you accept |
+
+**One cause, two blows** is asked of strong models: Claude Opus 5.6 and GPT-6.3 Astra, through my own plans. For the haulier, a river floods the estate: the depot closes, and the workshop beside it cannot repair. By the engine, 113 days are enough. Floods put industrial estates in Thailand under water in 2011, for more than a month.
+
+The same first question was asked once about four of the examples. The causes that were enough alone, and that two blind AI readers believed, were 3 of 14 of Claude, 4 of 15 of GPT and none of 16 of the open Qwen4-35B-A3B. The engine had the pairs before. The answers are recorded and [published whole](evidence/cause/RESULTS.md).
 
 **A small open model, Qwen3-0.6B, that I trained for this reads inside the browser**, so your words never leave the computer. It is 309 MB, downloaded only if you ask. Where it cannot run, a recorded reading is shown.
 
@@ -80,15 +88,15 @@ A sealed exam: 60 invented businesses in six languages, with 644 facts.
 | A large open model, with my checks | 596 (92.5%) | 40 | 8 of 629 | 25 of 629 |
 | The same large model, asked directly | 519 (80.6%) | 47 | 81 of 705 | 105 of 705 |
 
-**The adversary is a large open model, Qwen4-35B-A3B, and it does not run in the page.** Its ideas for the six examples are recorded, and the engine plays them live. One of them, for the haulier: a structural defect in the refrigerated loading bay closes the premises for 45 days and, at the same time, the supermarket buys 70% less for 2 months. Alone, the company gets through. If fuel gets dearer too, cash runs out on 27 September.
+**The adversary** is Qwen4-35B-A3B. Its ideas are recorded too.
 
-More: [docs/RESPONSIBLE_USE.md](docs/RESPONSIBLE_USE.md).
+[More](docs/RESPONSIBLE_USE.md).
 
 ## How it is made
 
 ![How a company comes in, what the engine does and where the AI works.](docs/how-it-is-made.svg)
 
-`engine/` calculates each day and `engine-check/` is the second program, in Python. `core/` searches, `ai/` holds the two jobs, `api/` an optional hosted model, `web/` the page and `model/` how the small model was trained.
+`engine/` calculates, `engine-check/` is the second program, in Python, `core/` searches, `ai/` holds the three jobs, `api/` an optional hosted model, `web/` the page and `model/` the training.
 
 More: [the method](docs/METHOD.md) and [the sources](docs/SOURCES.md) of each figure. AI coding agents (Claude and Codex) wrote much of the code under my direction.
 
@@ -122,7 +130,7 @@ I did not find another one for ordinary companies that does both searches.
 
 ## Limits
 
-One year, not a forecast and not financial advice. It is a search and not a proof: other dates could break a company that gets through. How much sales go up and down comes from real firms, seven in ten of them places in Texas that serve drinks, mostly bars and restaurants. Three of the 15 blows have a frequency that is an assumption, and most prices come from the United States and the United Kingdom. Growth and the quarterly payment of VAT are not simulated.
+One year, not a forecast and not financial advice. It is a search and not a proof: other dates could break a company that gets through. How much sales go up and down comes from real firms, seven in ten of them places in Texas that serve drinks, mostly bars and restaurants. Three of the 15 blows have a frequency that is an assumption, and most prices come from the United States and the United Kingdom. Growth, the quarterly payment of VAT and a lender that calls in its loan are not simulated.
 
 ## Licence
 

@@ -1,7 +1,7 @@
 # What the AI does, what it may not do, and how it is measured, v1
 
-The engine (`ENGINE_SPEC.md`) does every calculation. The AI does two jobs that a formula cannot do, and none of them can put a number on the
-screen by itself.
+The engine (`ENGINE_SPEC.md`) does every calculation. The AI does three jobs that a formula cannot do, and none of them can put a number on the
+screen by itself. The third one came with version 6 (`CHANGES_V6.md`, G): one cause that would bring two blows. What it may do is in `ai/README.md`, and how it did is in `evidence/cause/RESULTS.md`.
 
 ## 1. Reader: from messy words and files to a company model
 Input: what the owner writes or says in any language, and files (CSV, XLSX, text of a PDF) turned into text tables by code.
@@ -57,7 +57,7 @@ moves. The field that moves it most is asked first. It stops when the largest mo
 ## 5. Where it runs
 One interface, `ask(messages, schema?) -> text`, and several doors, tried in this order, always visible to the person:
 1. **On this computer**: a small open model trained for job 1, running in the browser. Nothing leaves the machine.
-2. **Hosted model** through one small function with a capped key (per visitor and per day). Only the text the person typed is sent, after saying so.
+2. **Hosted model** through one small function, optional and off (`api/README.md`). It answers only the adversary and the one cause, from labels and sizes that are shown before they are sent. What the owner writes cannot reach it.
 3. **Your own key**, kept in the page's memory only.
 4. **No AI**: the form, the questions, the letters and the summary. The whole product works without AI except for reading words and for new ideas.
 
