@@ -141,7 +141,7 @@ Two denominators: the 644 facts that the owners said, and the facts that each re
 
 **The small reader** is the one of the page. I trained it for this from an open model, Qwen3-0.6B. It runs inside the browser, so nothing you write leaves the computer. It weighs 309 MB and is downloaded only if you ask. It took the same exam once, by a plan committed before. The plan had fixed what each result would mean, and this one means a helper. «Use your company» opens on the short form, and the words have their own door beside it. The page always asks you for the trade and the total sales, which it often misses. By language: Spanish 86.9%, Portuguese 83.6%, French 81.8%, English 79.8%, Hindi 75.0% and German 67.1%. Short texts go worse. After the exam a step was added that lists every figure that it did not use, asks who buys and who sells instead of supposing it, and keeps the period that the sentence gives. On 815 amounts of texts kept aside it read the period of 799 right, asked for 16 and got none wrong.
 
-**Added after the exam, and not measured by it.** An AI that tried the page as a judge wrote in one sentence the money in the bank and the size of the overdraft, and the reader took the first for credit already used. The model was not touched. The page now asks two things: the money in the bank, whenever the reader did not find it, and what a figure is, when the credit used is larger than its limit. A model of your own, connected by its address, does not pass through these questions.
+**Added after the exam, and not measured by it.** An AI that tried the page as a judge wrote in one sentence the money in the bank and the size of the overdraft, and the reader took the first for credit already used. The model was not touched. The page now asks two things: the money in the bank, whenever the reader did not find it, and what a figure is, when the credit used is larger than its limit or no limit was read. A model of your own, connected by its address, does not pass through these questions.
 
 **The bad news.** In Portuguese the model alone found more facts than the reader. Each language other than English and Spanish has only six businesses. The reader was tried with one large model. The exam covers one of the three jobs. The one cause has its own trial, in section 6. The adversary has tests on what it may not do, and no exam on how well it does it.
 
@@ -247,7 +247,7 @@ Four companies and one answer to each question are too few to rank the models.
 - So it is GPT that decides, and it is too hard: some good causes were lost. Claude alone believed 401 of the 453 that they read.
 - 87 serve almost any company of their trade. The other 154 need one kind of company, such as a farm with hens, and are played only for one that says so. That is a match of words, and it can miss.
 - 97 of the 241 have a public page about their link, and for 61 of them it is the same page, the one of the bank. The others say «not checked».
-- No model looked at your company. That is why each cause ends in a question to you, and why it counts only if you accept it.
+- No model looked at your company. That is why each cause ends in a question to you, with two buttons: it could happen here, or not here. It counts only with the first, and then as often as the rarer of its two blows comes by itself. That is an assumption, the page says so, and you can change it.
 
 **The bad news.**
 
@@ -255,7 +255,7 @@ Four companies and one answer to each question are too few to rank the models.
 - The restaurant has no cause that both readers believed, and the page says so.
 - The rule that lets a minimum wage through was decided after reading the answers. Without it Claude has 2 and GPT 3.
 - The two readers are the same models that wrote most of the causes, and we wrote the eight false ones, that may be easy. Six invented companies.
-- Nobody measured how often these causes come. They count in nothing until the owner accepts them.
+- Nobody measured how often these causes come. They count in nothing until the owner says that they could happen there.
 
 **Repeat it.** `node evidence/cause/count.ts` and `node evidence/cause/library/build.ts` make the tables from the answers, which are all [published](../evidence/cause/RESULTS.md).
 

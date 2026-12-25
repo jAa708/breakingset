@@ -74,9 +74,9 @@ The engine gives every result and chooses each question, and the letters are fix
 | One cause | Says which one thing would bring two blows of a pair that the engine found | Give a day or a figure: the engine finds from how many days it is enough. Or count unless you accept |
 | Adversary | Proposes blows for one business that the list does not have | Set how often they come, or count unless you accept |
 
-**A small open model, Qwen3-0.6B, that I trained reads inside the browser**, so your words never leave the computer. It is 309 MB, downloaded only if you ask. Where it cannot run, a recorded reading is shown.
+**A small open model, Qwen3-0.6B, that I trained reads inside the browser**, so your words never leave the computer. It is 309 MB, only if you ask. Where it cannot run, a recorded reading is shown.
 
-A sealed exam: 60 invented businesses in six languages, with 644 facts.
+A sealed exam: 60 invented businesses in six languages, with 644 facts. Two questions that the page asks now came after it.
 
 | | Right | Wrong value | Missed | Also wrote, not said by the owner |
 |---|---|---|---|---|
@@ -88,7 +88,7 @@ A sealed exam: 60 invented businesses in six languages, with 644 facts.
 
 **For your own company there is a library**, written beforehand by the same two models and played now on your company by the engine. In 23 of 48 companies made by program, that nobody had looked at, it finds at least one cause. It depends on the trade: 1 of 8 in retail, 7 of 8 in transport. Of 582 asked for, in 12 trades, they left 117 blank, my rules refused 12, 212 were not believed by both models when they read them blind, and 241 went in. Neither believed any of the 22 false ones mixed in, and neither saw your company. [All the answers](evidence/cause/RESULTS.md).
 
-**The adversary** is Qwen4-35B-A3B. Its ideas are recorded too.
+**The adversary** is Qwen4-35B-A3B, recorded too.
 
 [More](docs/RESPONSIBLE_USE.md).
 
@@ -105,12 +105,12 @@ More: [the method](docs/METHOD.md) and [the sources](docs/SOURCES.md) of each fi
 You need Node 26, and Python 3.11 with numpy and pandas.
 
 ```
-node web/build.ts                                     # makes web/dist
+node web/build.ts                                     # web/dist
 node web/serve.ts 8130                                # http://127.0.0.1:8130/
 node core/tools/try.ts data/examples/transport.json   # the haulier
 python -X utf8 docs/run_tests.py                      # tests: 25 minutes
-python -X utf8 docs/run_tests.py --page               # and the page, with Playwright and Chrome: an hour
-node --test "evidence/reviews/repro/[0-9]*.mjs"       # the 50 scripts of a blind review
+python -X utf8 docs/run_tests.py --page               # and the page, with Chrome: an hour
+node --test "evidence/reviews/repro/[0-9]*.mjs"       # 50 scripts of a blind review
 ```
 
 The published page is `CODE_URL=https://github.com/jAa708/breakingset SITE_URL=https://jaa708.github.io/breakingset/ node web/build.ts`.
@@ -126,11 +126,11 @@ Bank regulators call this a [reverse stress test](https://www.bis.org/basel_cons
 | [reverse-stress-mas](https://github.com/Saimanisuper/reverse-stress-mas) | banks | searched: the smallest shock | searches the least costly repair |
 | **BreakingSet** | companies | searched: single blows, pairs and sets of three | searches by price, among 15 protections |
 
-I did not find another one for ordinary companies that does both searches.
+I found no other for ordinary companies that does both searches.
 
 ## Limits
 
-One year, not a forecast and not financial advice. It is a search and not a proof: other dates could break a company that gets through. How much sales go up and down comes from real firms, seven in ten of them places in Texas that serve drinks, mostly bars and restaurants. Three of the 15 blows have a frequency that is an assumption, and most prices come from the United States and the United Kingdom. Growth, the quarterly payment of VAT and a lender that calls in its loan are not simulated.
+One year, not a forecast, not financial advice. It is a search and not a proof: other dates could break a company that gets through. How much sales go up and down comes from real firms, seven in ten of them places in Texas that serve drinks, mostly bars and restaurants. Three of the 15 blows have a frequency that is an assumption, and most prices come from the United States and the United Kingdom. Growth, the quarterly payment of VAT and a lender that calls in its loan are not simulated.
 
 ## Licence
 

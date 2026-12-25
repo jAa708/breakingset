@@ -287,6 +287,7 @@
 ["of seven written by the reviewers of the project only 2 get one", "CAUSE: Written by reviewers of the project \\| 7 \\| 3 \\| 2 \\| 2 \\| \\*\\*2\\*\\*"],
 ["It depends on the trade: 1 of 8 in retail, 7 of 8 in transport|In the 96 companies made by program, 1 of 8 gets one in retail and in professional services, and 7 of 8 in transport and in tourism", "CAUSE: in the 96 companies: retail \\(1 of 8\\), professional services \\(1 of 8\\), .*transport \\(7 of 8\\), .*tourism \\(7 of 8\\)"],
 ["The other three are the audit", "AI: four written exceptions: the audit"],
+["Two questions that the page asks now|with two buttons|asks two things|two equal buttons|picture 4 of the evening|25 December 2026, and picture 4|The nine were opened|and picture 4|version 6", "PART counted beside it, date or place in the list"],
 ["half a second after each sentence|two and a half seconds|version 5\\.1", "PART length or version"],
 ["sales 34% lower and fuel 48% dearer", "RUN: transport[\\s\\S]*?Sales fall 34% for the rest of the year[\\s\\S]*?gets 48% dearer for the rest of the year"],
 ["leaves this company without cash: at least 34", "RUN: transport[\\s\\S]*?pairs out 34"],
