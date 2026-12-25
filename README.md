@@ -22,7 +22,7 @@ The largest banks go through a simulated crisis every year. In 2026 the Federal 
 
 ## Two invented companies, two answers
 
-**A haulier.** 10 trucks, €105,000 in the bank. It gets through 95 of 100 simulated years, and in 91 it misses no payday. With steady sales no single blow is enough if costs are cut in time, and at least 34 pairs are. In the one that opens, sales fall 34% and fuel gets dearer. On 29 June it cannot pay all its bills, and by 26 December €81,200 is missing.
+**A haulier.** 10 trucks, €105,000 in the bank. It gets through 95 of 100 simulated years, never ten days in a row without money, and in 91 it misses no payday. With steady sales no single blow is enough if costs are cut in time, and at least 34 pairs are. In the one that I chose, sales fall 34% and fuel gets dearer. On 29 June it cannot pay all its bills, and by 26 December €81,200 is missing.
 
 - **What to ask for:** €176,000 more credit: it goes from 95 to 97 years of 100. It costs about €1,100 a year to have it, and about €13,000 of interest if it is used. 226 of the 228 years that it saves end owing €153,000 on average.
 - **What it does not do:** 76 of those 228 still miss a payday, and 47 other years are lost. It is counted as if agreed today, and takes about 45 days.
@@ -52,7 +52,7 @@ More: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 ## Real companies
 
-An AI read the public papers of [twelve real companies](evidence/real-cases/RESULTS.md) that ran into insolvency. Of the 26 events after their last accounts, the page plays 8, plays 7 only roughly and does not have 11. **What it lacks most is a lender that calls in its money or takes over: five of the twelve.** It is not a test of the page: none was tried in it before it closed.
+An AI read the public papers of [twelve real companies](evidence/real-cases/RESULTS.md) that ran into insolvency. Of the 26 events after their last accounts, the page plays 8, plays 7 only roughly and does not have 11. **What it lacks most is a lender that calls in its money or takes over: five of the twelve.** None was tried in the page beforehand.
 
 Beside each of the 15 blows the page tells [one well-known case](evidence/real-cases/known.json), with its source.
 
@@ -66,19 +66,15 @@ More: [evidence/reviews](evidence/reviews/README.md).
 
 ## What the AI does, and what it may not do
 
-The engine gives every result and chooses each question, and the letters are fixed texts with its figures. The AI has three jobs, and the page works without it.
+The engine gives every result and chooses each question, and the letters are fixed texts. The AI has three jobs, and the page works without it.
 
 | Job | It does | It may not |
 |---|---|---|
-| One cause | Gets the pairs of blows that the engine found, with labels and no names, and says which one thing would bring both | Give a day or a figure: the engine finds from how many days it is enough. Or count unless you accept |
 | Reader | Marks in your words, in six languages, where each fact is. Code reads the number | Be used before you check each line. It never supposes who buys and who sells: it asks |
+| One cause | Says which one thing would bring two blows of a pair that the engine found | Give a day or a figure: the engine finds from how many days it is enough. Or count unless you accept |
 | Adversary | Proposes blows for one business that the list does not have | Set how often they come, or count unless you accept |
 
-**One cause, two blows** is asked of strong models: Claude Opus 5.6 and GPT-6.3 Astra, through my own plans. For the haulier, a river floods the estate: the depot closes, and the workshop beside it cannot repair. By the engine, 113 days are enough. Floods put industrial estates in Thailand under water in 2011, for more than a month.
-
-The same first question was asked once about four of the examples. The causes that were enough alone, and that two blind AI readers believed, were 3 of 14 of Claude, 4 of 15 of GPT and none of 16 of the open Qwen4-35B-A3B. The engine had the pairs before. The answers are recorded and [published whole](evidence/cause/RESULTS.md).
-
-**A small open model, Qwen3-0.6B, that I trained for this reads inside the browser**, so your words never leave the computer. It is 309 MB, downloaded only if you ask. Where it cannot run, a recorded reading is shown.
+**A small open model, Qwen3-0.6B, that I trained reads inside the browser**, so your words never leave the computer. It is 309 MB, downloaded only if you ask. Where it cannot run, a recorded reading is shown.
 
 A sealed exam: 60 invented businesses in six languages, with 644 facts.
 
@@ -88,6 +84,10 @@ A sealed exam: 60 invented businesses in six languages, with 644 facts.
 | A large open model, with my checks | 596 (92.5%) | 40 | 8 of 629 | 25 of 629 |
 | The same large model, asked directly | 519 (80.6%) | 47 | 81 of 705 | 105 of 705 |
 
+**One cause, two blows.** Claude Opus 5.6 and GPT-6.3 Astra, asked through my own plans, say which one thing would bring both. For the haulier, its food safety certificate is suspended, and the supermarket and the fruit cooperative stop buying. By the engine, 114 days empty the cash. The answer is recorded, and only partly documented.
+
+**For your own company there is a library**, written beforehand by the same two models and played now on your company by the engine. Of 412 causes asked for, in 12 trades, they left 89 blank, my rules refused 10, and 154 went in: the ones that both models believed when they read them blind. None of the 16 false ones mixed in was believed. Neither model saw your company. [All the answers](evidence/cause/RESULTS.md).
+
 **The adversary** is Qwen4-35B-A3B. Its ideas are recorded too.
 
 [More](docs/RESPONSIBLE_USE.md).
@@ -96,7 +96,7 @@ A sealed exam: 60 invented businesses in six languages, with 644 facts.
 
 ![How a company comes in, what the engine does and where the AI works.](docs/how-it-is-made.svg)
 
-`engine/` calculates, `engine-check/` is the second program, in Python, `core/` searches, `ai/` holds the three jobs, `api/` an optional hosted model, `web/` the page and `model/` the training.
+`engine/` calculates, `engine-check/` is the second program, `core/` searches, `ai/` holds the three jobs, `api/` an optional hosted model, `web/` the page and `model/` the training.
 
 More: [the method](docs/METHOD.md) and [the sources](docs/SOURCES.md) of each figure. AI coding agents (Claude and Codex) wrote much of the code under my direction.
 

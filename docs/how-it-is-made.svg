@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="t d" font-family="B612, Verdana, 'Segoe UI', sans-serif">
 <title id="t">How it is made</title>
-<desc id="d">A form or a file goes straight to the company. Your words go to the reader, which is AI: it marks where each fact is, and code checks each quote and reads each number. The company goes to the engine, which runs in the browser with public data on blows, protections and sales. The engine gives the smallest set of blows it finds that leaves the company without cash, what would help, and the letters. Two more jobs are of AI: one cause, which says what one thing would bring two of the blows that the engine found, and the adversary, which proposes blows. Their answers are recorded, and the engine judges them. A person checks each line that was read before anything runs.</desc>
+<desc id="d">A form or a file goes straight to the company. Your words go to the reader, which is AI: it marks where each fact is, and code checks each quote and reads each number. The company goes to the engine, which runs in the browser with public data on blows, protections and sales. The engine gives the smallest set of blows it finds that leaves the company without cash, what would help, and the letters. Two more jobs are of AI: one cause, which says what one thing would bring two of the blows that the engine found, and the adversary, which proposes blows. Their answers were written beforehand, and the engine judges them. A person checks each line that was read before anything runs.</desc>
 <defs>
   <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 .6L7 4L0 7.4" fill="none" stroke="#bccbc5" stroke-width="1.4"/></marker>
 </defs>
@@ -64,7 +64,7 @@
 
 <rect x="728" y="262" width="204" height="104" fill="none" stroke="#3fd8cf" stroke-width="2.2"/>
 <text x="742" y="296" fill="#3fd8cf" font-size="20" font-weight="700">One cause</text>
-<g fill="#bccbc5" font-size="15"><text x="742" y="323">what would bring two</text><text x="742" y="346">blows (recorded)</text></g>
+<g fill="#bccbc5" font-size="15"><text x="742" y="323">what would bring two</text><text x="742" y="346">blows, written before</text></g>
 
 <rect x="728" y="386" width="204" height="104" fill="none" stroke="#3fd8cf" stroke-width="2.2"/>
 <text x="742" y="420" fill="#3fd8cf" font-size="20" font-weight="700">Adversary</text>

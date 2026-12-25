@@ -16,8 +16,9 @@ What the program refuses to do, how the code enforces it, and the test that prov
 | Say how often a blow happens | A proposal takes the frequency of the listed blow it resembles. The model does propose how hard and how long it hits, and code keeps that inside the range of the list | `ai/tests/adversary.test.ts`: «the chance is the one of the library, never the one of the model» |
 | Change your result with a proposal | It counts only when you accept it | `web/tests/test_page.py`: «the blows of the AI change nothing by themselves» |
 | Give the days or the money of a cause | A model says which one thing would bring two blows that the engine had already found. The size is the one of the list, and the engine looks for the days one by one | `ai/tests/cause.test.ts`: «no figure of the model is played or shown: only whether a customer stops or buys less» |
+| Say that an AI looked at your company | The causes for a company of your own were written beforehand for its trade, and the page says so. The engine plays them now with your figures, on your device | `ai/tests/library.test.ts`: «in 55 companies: what is shown is fatal alone, inside what it was read for, with the names of that company and a question» |
 | Pass a good story for a fact | Each cause has a public page about its link, or the words «not checked», and a question for the owner. It counts only when the owner accepts it | `ai/tests/cause.test.ts`: «a source is of its own cause and of no other» |
-| Pass a recorded answer for a live one | The models that propose blows and causes do not run in the page. The examples show ideas recorded on 23 December and causes recorded on 25 December, with their date and their model, and the engine plays them live. With a company of your own, neither is asked unless a model is connected | `web/tests/test_page.py`: «Without a model, the six examples show ideas that were kept, and say so» |
+| Pass a recorded answer for a live one | The models that propose blows and causes do not run in the page. The examples show ideas recorded on 23 December and causes recorded on 25 December, with their date and their model, and the engine plays them live. With a company of your own, no model is asked unless you connect one: the causes come from a library that says when it was written | `web/tests/test_page.py`: «Without a model, the six examples show ideas that were kept, and say so» |
 
 ## It does not say more than it knows
 
@@ -60,7 +61,7 @@ Before publishing, fifteen AI reviewers tried to find what was wrong and left 56
 - The names of ten of the twelve real companies that ran into insolvency, because some of their businesses go on under other owners.
 - The word «agent». A model that saw what the engine said did no better, so it is asked once.
 - Advice. The page gives a list to discuss with a bank, a broker or an accountant. The owner decides.
-- A page that needs AI. Without the small model, your own company loses the reading of your words, and the form does the same job. The ideas of the large models, «A reason nobody listed» and «One cause, two blows», are recorded and only for the examples. Everything else works.
+- A page that needs AI. Without the small model, your own company loses the reading of your words, and the form does the same job. The ideas of «A reason nobody listed» are recorded and only for the examples. The causes of «One cause, two blows» were written beforehand. Everything else works.
 
 ## What it still gets wrong
 
@@ -70,7 +71,8 @@ Before publishing, fifteen AI reviewers tried to find what was wrong and left 56
 - A letter can be true in every figure and still be a bad idea to send. A bank can use it to review the credit that you have today, and the page warns you.
 - The letters are in English and in Spanish, and nobody who speaks Spanish and works with companies has read the Spanish ones. They are marked as a draft. The other four languages were taken out for that reason. The reader of your words keeps its six.
 - The list of blows does not have a lender that calls in its loan. Among twelve real companies that ran into insolvency, a lender did that or took over in five.
-- A cause can sound right and be wrong. Two AI readers believed the ones that are shown, and nobody of the trade has read them.
+- A cause can sound right and be wrong. Two AI readers believed the ones that are shown, and nobody of the trade has read them. The two are the same models that wrote them.
+- The library knows the trade and not the company. A cause for one kind of company is found by the words of yours, and that can miss.
 - The prices of credit and insurance are mostly of the United States and the United Kingdom, and each one says it.
 - The lists of forbidden words catch what they hold and nothing else.
 - It does not simulate growth. If twelve months of sales rise all year, it asks whether that is your season, and for a company that grows its answer does not hold.

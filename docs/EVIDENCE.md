@@ -11,7 +11,7 @@
 | [3. The reader's exam](#3-the-readers-exam) | Does the AI read a company correctly? | The small model of the page got 513 of 644 facts right and missed 107. A large one, 596 and 40 |
 | [4. The reviews](#4-the-reviews) | What did others find? | 563 findings of fifteen AI reviewers, and what was changed |
 | [5. The simulated sales](#5-the-simulated-sales) | Do sales move like real ones? | A little kinder than reality |
-| [6. One cause, two blows](#6-one-cause-two-blows) | Can a strong AI say what would bring two blows at once? | Sometimes. To the same first question on four companies, asked once each, 3 of 14 causes of Claude, 4 of 15 of GPT and none of 16 of the open model were enough alone and believed by two blind AI readers |
+| [6. One cause, two blows](#6-one-cause-two-blows) | Can a strong AI say what would bring two blows at once? | Sometimes. Of 412 causes asked for in 12 trades, 154 were believed by two blind AI readers, and those are the library that is played on your company |
 | [7. Real companies](#7-real-companies) | What do the papers of companies that ran into insolvency say came before? | Of 26 events in twelve companies, the page plays 8, plays 7 only roughly and does not have 11 |
 
 [tests.txt](tests.txt) is the record of the last run of every automatic test. `python -X utf8 docs/run_tests.py --page` writes it again.
@@ -223,21 +223,37 @@ Seven in ten of the 35,914 stretches come from places of Texas with a permit for
 | GPT-6.3 Astra | 15 | 2 | 13 | 7 | **4** |
 | Qwen4-35B-A3B | 16 | 12 | 4 | 2 | **0** |
 
+Four companies and one answer to each question are too few to rank the models.
+
 **Can the readers be trusted?** Their list also had four things that did happen to somebody, and eight that sound the same and are false. Both readers believed the four and none of the eight.
 
 **Does it help to show the model what the engine said?** We saw no gain, so there is one question. It was tried on one company, with a second question to Claude and to GPT. The causes of that second question are not in the table above.
 
-**What the page shows.** Five causes in three examples, recorded on 25 December 2026, each with its model and a public page about the link. For the haulier: a river floods the estate, the depot closes, and the workshop that stands beside it cannot repair. From 113 days of the workshop and 90 of the depot, cash runs out on 27 October. In 2011 floods in Thailand put industrial estates under water for more than a month. That shows that it can happen. It does not prove the 113 days.
+**What the page shows.** Five causes in three examples, recorded on 25 December 2026, each with its model and a public page about the link. For the haulier: its food safety certificate is suspended, and the supermarket and the fruit cooperative stop buying. From 114 days on, cash runs out on 27 October. It is partly documented. One food-safety scheme suspends a certificate for up to six months after a critical finding, but no haulier was found that it happened to. A public page shows that one thing can bring both blows. It does not prove the days of the engine.
+
+**For the company of a visitor: a library, written beforehand.** Claude Opus 5.6 and GPT-6.3 Astra were asked once for each of the 12 trades of the page, by kinds of pair and without any company in front. The page fills in the names of your customers and suppliers, and the engine plays each cause now with your figures. It shows the ones that empty the cash alone.
+
+| | Asked for | Left blank | Refused by the rules | Read blind | Believed by both |
+|---|---|---|---|---|---|
+| Claude Opus 5.6 | 206 | 42 | 3 | 161 | **72** |
+| GPT-6.3 Astra | 206 | 47 | 7 | 152 | **82** |
+| Both | 412 | 89 | 10 | 313 | **154** |
+
+- The readers are the same two models, in new conversations, and they did not know who wrote what. With the 313 there were 16 false causes and 10 that did happen. Neither believed a false one. Of the 10 real ones Claude believed 10 and GPT 6.
+- So it is GPT that decides, and it is too hard: some good causes were lost. Claude alone believed 281 of the 313.
+- 71 serve almost any company of their trade. The other 83 need one kind of company, such as a farm with hens, and are played only for one that says so. That is a match of words, and it can miss.
+- 29 of the 154 have a public page about their link. The others say «not checked».
+- No model looked at your company. That is why each cause ends in a question to you, and why it counts only if you accept it.
 
 **The bad news.**
 
 - The pair is of the engine, which had it before. What the model adds is a reason that somebody can check.
 - The restaurant has no cause that both readers believed, and the page says so.
 - The rule that lets a minimum wage through was decided after reading the answers. Without it Claude has 2 and GPT 3.
-- The two readers are the same models that wrote most of the causes, and we wrote the eight false ones, that may be easy. Six invented companies, one answer of each model to each question.
+- The two readers are the same models that wrote most of the causes, and we wrote the eight false ones, that may be easy. Six invented companies.
 - Nobody measured how often these causes come. They count in nothing until the owner accepts them.
 
-**Repeat it.** `node evidence/cause/count.ts` makes the tables from the answers, which are all [published](../evidence/cause/RESULTS.md).
+**Repeat it.** `node evidence/cause/count.ts` and `node evidence/cause/library/build.ts` make the tables from the answers, which are all [published](../evidence/cause/RESULTS.md).
 
 ## 7. Real companies
 
